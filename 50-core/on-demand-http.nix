@@ -9,6 +9,7 @@
 # last_reviewed: 2026-11-26
 # links:
 #   adr: ADR-0000
+# anchors: ["yagni", "bulkhead", "defense-in-depth", "least-privilege"]
 # provides: ["onDemandHttp"]
 # requires: []
 # ---

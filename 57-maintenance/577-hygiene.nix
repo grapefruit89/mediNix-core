@@ -18,6 +18,7 @@
 # state_dir: ""
 # uds_socket: false
 # systemd_hardened: true
+# anchors: ["garbage-collection",  "defensive-programming",  "poka-yoke"]
 # ---
 # Kanonisches Hygiene-Modul fuer mediNix (ADR-578):
 #   1. Drift Detection (alle 30 Min): State-Dir Permissions (GID 5000), Tier-Mounts & Secrets

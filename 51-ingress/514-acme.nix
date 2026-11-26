@@ -8,6 +8,7 @@
 # last_reviewed: 2026-09-02
 # links:
 #   adr: ADR-514
+# anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "declarative"]
 # provides: ["acme", "tls"]
 # ---
 # ACME uses its OWN Cloudflare token (never the DDNS token). No tokenFile.

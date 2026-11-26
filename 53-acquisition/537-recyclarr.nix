@@ -18,6 +18,7 @@
 # state_dir: ""
 # uds_socket: false
 # systemd_hardened: true
+# anchors: ["declarative",  "poka-yoke",  "single-source-of-truth"]
 # ---
 {
   config,

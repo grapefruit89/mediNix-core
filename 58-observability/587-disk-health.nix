@@ -9,6 +9,7 @@
 # links:
 #   adr: ADR-587
 # requires: ["50-core/hardening-profiles", "50-core/registry"]
+# anchors: ["predictive-maintenance",  "site-reliability-engineering",  "andon"]
 # ---
 # Monitors physical drive health (smartd with '-n standby,q' to avoid wakeups)
 # and sends urgent push notifications via ntfy on impending drive failures.

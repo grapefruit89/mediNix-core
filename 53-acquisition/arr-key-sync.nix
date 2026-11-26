@@ -9,6 +9,7 @@
 # last_reviewed: 2026-11-07
 # links:
 #   adr: ADR-532
+# anchors: ["design-by-contract",  "poka-yoke",  "least-privilege"]
 # ---
 # Warum es dieses Skript gibt (Messung 2026-11-07 auf q958):
 #

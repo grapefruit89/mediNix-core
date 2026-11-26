@@ -10,6 +10,7 @@
 # requires: ["50-core/hardening-profiles", "50-core/registry"]
 # links:
 #   adr: ADR-576
+# anchors: ["disaster-recovery",  "least-privilege",  "defense-in-depth"]
 # ---
 # Kanonisches Backup-Modul (ADR-576):
 #   1. Restic-Backup der A2-State-Verzeichnisse mit DB-Safe Stop/Start

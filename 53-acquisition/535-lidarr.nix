@@ -11,6 +11,7 @@
 #   adr: ADR-532, ADR-5050
 # provides: []
 # requires: ["53-acquisition/arr-module"]
+# anchors: ["twelve-factor-app",  "least-privilege",  "producer"]
 # ---
 {
   config,

@@ -18,6 +18,7 @@
 # state_dir: ""
 # uds_socket: false
 # systemd_hardened: true
+# anchors: ["testing-pyramid",  "fail-closed",  "defense-in-depth"]
 # ---
 # 58-observability/586-vpn-selftest.nix
 #

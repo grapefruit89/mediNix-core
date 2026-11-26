@@ -11,6 +11,7 @@
 # requires: []
 # links:
 #   adr: ADR-511
+# anchors: ["single-source-of-truth", "dry", "design-by-contract"]
 # ---
 # SSOT fuer die effektive `accessGroup` eines vHosts: der Vhost-Override
 # (`ingress.vhosts.<name>.accessGroup`) gewinnt, sonst das Manifest.

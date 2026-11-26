@@ -9,6 +9,7 @@
 # last_reviewed: 2026-10-16
 # links:
 #   adr: ADR-0000
+# anchors: ["single-source-of-truth", "dry", "design-by-contract", "mece"]
 # ---
 # Einzige Quelle der Dezimalrahmen-Formel (ADR-0000 §4): `50-core/registry.nix` UND
 # `50-core/501-decimal-engine.nix` importieren sie, statt sie doppelt zu pflegen (DRY/SSOT).

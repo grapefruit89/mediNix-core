@@ -7,6 +7,7 @@
 # kind: library
 # last_reviewed: 2026-10-15
 # complexity: 2
+# anchors: ["bulkhead", "least-privilege", "defensive-programming", "single-source-of-truth"]
 # ---
 # Defines the OOM-kill sacrifice hierarchy and cgroup v2 memory throttling.
 # Rules:

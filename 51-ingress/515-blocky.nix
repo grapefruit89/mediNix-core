@@ -8,6 +8,7 @@
 # last_reviewed: 2026-10-25
 # links:
 #   adr: ADR-515
+# anchors: ["split-horizon", "least-privilege", "defense-in-depth", "fail-safe"]
 # provides: ["split-dns"]
 # requires: ["50-core/registry", "50-core/service-factory"]
 # ports: [53]

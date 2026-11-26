@@ -9,6 +9,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-0000
+# anchors: ["testing-pyramid", "design-by-contract", "fail-loud"]
 # ---
 # 50-core/smoke-test.nix
 # Smoke-Test für mediNix-core — läuft in `nix flake check` via flake.nix checks.mediNix-smoke

@@ -8,6 +8,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-582
+# anchors: ["heartbeat-pattern",  "observability",  "fail-loud"]
 # ---
 {
   config,

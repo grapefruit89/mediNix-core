@@ -9,6 +9,7 @@
 # complexity: 1
 # links:
 #   adr: ADR-0000
+# anchors: ["single-source-of-truth", "deep-modules", "dry", "mece"]
 # ---
 { lib, ... }:
 

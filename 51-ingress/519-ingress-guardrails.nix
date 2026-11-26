@@ -7,6 +7,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-0000
+# anchors: ["poka-yoke", "design-by-contract", "fail-closed", "shift-left-security"]
 # complexity: 2
 # provides: ["ingress-guardrails"]
 # requires: ["511-caddy"]

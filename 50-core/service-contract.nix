@@ -9,6 +9,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-0010
+# anchors: ["design-by-contract", "poka-yoke", "single-source-of-truth", "fail-loud"]
 # ---
 # 50-core/service-contract.nix
 #

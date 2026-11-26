@@ -20,6 +20,7 @@
 # systemd_hardened: true
 # skill: nixos-context7-gate
 # note: "NO auto-update. Only notifies. User decides when to rebuild."
+# anchors: ["observability",  "least-privilege",  "andon"]
 # ---
 {
   config,

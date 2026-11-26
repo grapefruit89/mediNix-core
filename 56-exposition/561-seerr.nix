@@ -10,6 +10,7 @@
 # provides: ["seerr"]
 # links:
 #   adr: ADR-561
+# anchors: ["backend-for-frontend",  "least-privilege",  "separation-of-concerns"]
 # ---
 {
   config,

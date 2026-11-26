@@ -10,6 +10,7 @@
 # requires: ["511-caddy", "51-ingress/ingress-access"]
 # links:
 #   adr: ADR-518
+# anchors: ["single-source-of-truth", "least-privilege", "gof-template-method-pattern"]
 # ---
 # Renderer only. No program names. A vhost with accessGroup stream|public
 # becomes a tile (resolved via 51-ingress/ingress-access.nix, same as 511/513).

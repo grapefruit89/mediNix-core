@@ -9,6 +9,7 @@
 # last_reviewed: 2026-11-03
 # links:
 #   adr: ADR-0000
+# anchors: ["testing-pyramid", "fail-closed", "defense-in-depth", "site-reliability-engineering"]
 # ---
 { pkgs, inputs }:
 

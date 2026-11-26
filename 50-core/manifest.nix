@@ -9,6 +9,7 @@
 # last_reviewed: 2026-10-26
 # links:
 #   adr: ADR-0010, ADR-0000
+# anchors: ["single-source-of-truth", "deep-modules", "design-by-contract"]
 # ---
 # 50-core/manifest.nix
 #

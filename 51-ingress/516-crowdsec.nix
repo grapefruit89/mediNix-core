@@ -8,6 +8,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-516
+# anchors: ["defense-in-depth", "fail-closed", "least-privilege", "site-reliability-engineering"]
 # provides: ["crowdsec", "edge-bouncer"]
 # requires: ["51-ingress/ingress-access", "50-core/service-factory", "50-core/registry", "51-ingress/511-caddy"]
 # ports: []

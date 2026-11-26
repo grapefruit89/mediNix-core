@@ -18,6 +18,7 @@
 # state_dir: ""
 # uds_socket: false
 # systemd_hardened: true
+# anchors: ["single-source-of-truth",  "poka-yoke",  "least-privilege",  "staging-and-tiering"]
 # ---
 # Kanonisches Storage-, Tiering- und Spindown-Zentrum (ADR-570, ADR-543).
 #

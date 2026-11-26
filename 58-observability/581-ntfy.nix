@@ -10,6 +10,7 @@
 #   adr: ADR-581
 # requires: ["50-core/hardening-profiles", "50-core/registry", "51-ingress/ingress-access"]
 # systemd_hardened: true
+# anchors: ["andon",  "observability",  "least-privilege"]
 # ---
 # Loopback only. accessGroup=internal. ntfy itself is read-write; Caddy is the wall.
 {

@@ -10,6 +10,7 @@
 # requires: ["50-core/service-factory", "51-ingress/ingress-access"]
 # links:
 #   adr: ADR-513
+# anchors: ["least-privilege", "defense-in-depth", "idempotent", "single-source-of-truth"]
 # ---
 # Orchestrator. Spricht NUR mit dem DNS-Provider (Cloudflare) und dem
 # Router-Adapter (über medinix._internal.ddns.routerScripts).

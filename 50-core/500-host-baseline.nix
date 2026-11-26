@@ -8,6 +8,7 @@
 # last_reviewed: 2026-10-12
 # links:
 #   adr: ADR-5000
+# anchors: ["least-privilege", "defense-in-depth", "declarative", "site-reliability-engineering"]
 # ---
 {
   config,

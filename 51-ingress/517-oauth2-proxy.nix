@@ -7,6 +7,8 @@
 # complexity: 3
 # last_reviewed: 2026-10-17
 # links:
+#   adr: ADR-517
+# anchors: ["zero-trust", "least-privilege", "separation-of-concerns", "deep-modules"]
 # provides: ["forward-auth-proxy"]
 # requires: ["50-core/registry"]
 # ports: []

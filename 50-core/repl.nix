@@ -9,6 +9,7 @@
 # last_reviewed: 2026-10-15
 # links:
 #   adr: ADR-0000
+# anchors: ["developer-experience", "dry", "unix-philosophy"]
 # ---
 # Aufruf: nix repl --file 50-core/repl.nix
 let

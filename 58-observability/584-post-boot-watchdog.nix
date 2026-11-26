@@ -19,6 +19,7 @@
 # uds_socket: false
 # systemd_hardened: true
 # repo-harvest: NixmitGROK (post-boot-watchdog pattern)
+# anchors: ["site-reliability-engineering",  "heartbeat-pattern",  "fail-loud"]
 # ---
 {
   config,

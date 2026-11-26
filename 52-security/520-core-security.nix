@@ -18,6 +18,7 @@
 # systemd_hardened: true
 # links:
 #   adr: ADR-5200
+# anchors: ["defense-in-depth",  "least-privilege",  "fail-closed",  "site-reliability-engineering"]
 # ---
 # 520 is the host-baseline organ for domain 52.
 # Not a kitchen sink: VPN stays in 525 + 526 (different failure domain).

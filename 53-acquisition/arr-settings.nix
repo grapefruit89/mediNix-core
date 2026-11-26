@@ -13,6 +13,7 @@
 # note: "ASP.NET Configuration: {APP}__{SECTION}__{KEY}=value (doppelter Unterstrich trennt Ebenen)"
 # provides: ["arr-settings", "53-acquisition/arr-settings"]
 # requires: []
+# anchors: ["twelve-factor-app",  "single-source-of-truth",  "dry"]
 # ---
 { lib }:
 

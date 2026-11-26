@@ -8,6 +8,7 @@
 # last_reviewed: 2026-10-16
 # links:
 #   adr: ADR-585
+# anchors: ["single-source-of-truth",  "least-privilege",  "observability"]
 # ---
 # Reiner Manifest-Konsument: Kennt keinen Dienst namentlich.
 # Iteriert über config.medinix.manifest und generiert für alle

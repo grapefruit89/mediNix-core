@@ -8,6 +8,7 @@
 # last_reviewed: 2026-11-26
 # links:
 #   adr: ADR-0000, ADR-0003
+# anchors: ["single-source-of-truth", "dry", "gof-strategy-pattern", "deep-modules"]
 # ---
 # Zentrale Host-Konfiguration fuer mediNix:
 #   1. Unicast-Base-Domain, FQDN, Admin-Email, RAM & LAN-IP Baseline

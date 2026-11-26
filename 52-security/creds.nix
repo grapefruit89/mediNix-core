@@ -11,6 +11,7 @@
 # requires: []
 # links:
 #   adr: ADR-521
+# anchors: ["defense-in-depth",  "least-privilege",  "separation-of-concerns",  "single-source-of-truth"]
 # ---
 # LoadCredentialEncrypted only accepts a systemd-creds blob.
 # Eval cannot open the host file, so we require a sealed *name*:

@@ -7,6 +7,8 @@
 # complexity: 4
 # last_reviewed: 2026-09-01
 # links:
+#   adr: ADR-512
+# anchors: ["least-privilege", "zero-trust", "defense-in-depth", "single-source-of-truth"]
 # provides: ["pocket-id", "oidc"]
 # requires: ["51-ingress/ingress-access", "50-core/registry", "50-core/service-factory"]
 # ports: [5120]

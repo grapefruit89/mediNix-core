@@ -11,6 +11,7 @@
 # upstream_docs: ["https://github.com/Andre0512/speedport-api"]
 # links:
 #   adr: ADR-513
+# anchors: ["adapter-pattern", "defensive-programming", "separation-of-concerns"]
 # ---
 # Reiner Hardware-Übersetzer. Weiß NICHTS über Cloudflare, DNS-Records oder
 # Timer — das ist Aufgabe von 513-ddns.nix.
