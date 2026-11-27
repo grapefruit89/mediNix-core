@@ -160,6 +160,10 @@ in
             DynamicUser = lib.mkForce false;
             # S-07: DNS-Resolver lauscht auf Port 53 (UDP und TCP)
             SocketBindAllow = [ "53" ];
+            # Kritische Infrastruktur: DNS darf unter Speicherdruck nie sterben
+            Restart = lib.mkDefault "always";
+            RestartSec = lib.mkDefault "5s";
+            OOMScoreAdjust = lib.mkDefault (-900);
           };
         }
       ))
