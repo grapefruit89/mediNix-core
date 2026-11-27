@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-587
+#   adr: ADR-580
 # requires: ["50-core/hardening-profiles", "50-core/registry"]
 # anchors: ["predictive-maintenance",  "site-reliability-engineering",  "andon"]
 # ---

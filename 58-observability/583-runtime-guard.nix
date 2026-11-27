@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-08-25
 # links:
-#   adr: ADR-583
+#   adr: ADR-580
 # provides: []
 # requires: ["50-core/hardening-profiles", "50-core/registry"]
 # ports: []

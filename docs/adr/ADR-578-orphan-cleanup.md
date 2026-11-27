@@ -9,6 +9,11 @@ tags:
   - maintenance
   - hygiene
   - state
+anchors:
+  - poka-yoke
+  - least-privilege
+  - defense-in-depth
+  - single-source-of-truth
 links:
   adr: ""
   repo-harvest: ""

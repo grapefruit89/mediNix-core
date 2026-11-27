@@ -17,7 +17,7 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-5200
+#   adr: ADR-520
 # anchors: ["defense-in-depth",  "least-privilege",  "fail-closed",  "site-reliability-engineering"]
 # ---
 # 520 is the host-baseline organ for domain 52.

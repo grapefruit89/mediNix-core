@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-09-02
 # links:
-#   adr: ADR-514
+#   adr: ADR-513
 # anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "declarative"]
 # provides: ["acme", "tls"]
 # ---

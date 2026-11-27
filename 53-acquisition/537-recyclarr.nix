@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-08-19
 # links:
-#   adr: ADR-537
+#   adr: ADR-532
 # provides: []
 # requires: ["50-core/registry"]
 # ports: []

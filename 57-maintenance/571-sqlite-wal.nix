@@ -18,7 +18,7 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-571-sqlite-mcp
+#   adr: ADR-571
 # anchors: ["defensive-programming",  "idempotent",  "site-reliability-engineering"]
 # ---
 {

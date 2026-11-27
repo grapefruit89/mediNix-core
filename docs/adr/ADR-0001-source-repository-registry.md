@@ -1,5 +1,5 @@
 ---
-id: "ADR-0001-source-repository-registry"
+id: "ADR-0001"
 title: "ADR 0001 source repository registry"
 domain: 00
 status: active

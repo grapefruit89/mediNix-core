@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-10-16
 # links:
-#   adr: ADR-585
+#   adr: ADR-580
 # anchors: ["single-source-of-truth",  "least-privilege",  "observability"]
 # ---
 # Reiner Manifest-Konsument: Kennt keinen Dienst namentlich.

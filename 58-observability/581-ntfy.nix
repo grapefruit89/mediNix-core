@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-09-02
 # links:
-#   adr: ADR-581
+#   adr: ADR-580
 # requires: ["50-core/hardening-profiles", "50-core/registry", "51-ingress/ingress-access"]
 # systemd_hardened: true
 # anchors: ["andon",  "observability",  "least-privilege"]

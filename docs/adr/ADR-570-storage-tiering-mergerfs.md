@@ -6,6 +6,11 @@ complexity: 3
 last_reviewed: 2026-11-26
 links:
   adr: ADR-0000 (Dezimalrahmen/UPG), ADR-543 (Cold-Archive-Mover)
+anchors:
+  - site-reliability-engineering
+  - poka-yoke
+  - defense-in-depth
+  - single-source-of-truth
 ---
 
 # ADR-570: Storage-Tiering - 3-Tier-Modell, XFS-JBOD & MergerFS-Vertrag
@@ -40,6 +45,13 @@ Zwei Ebenen: **physisch** (der Host mountet die Platten, `fileSystems."/mnt/hdd0
 - `moveonenospc=mfs`, `minfreespace=50G` (XFS B-Tree-Fragmentierung vermeiden).
 - `cache.readdir=true`, `cache.entry=30`, `cache.negative_entry=30`, `cache.statfs=30`, `cache.symlinks=true`, `dropcacheonclose=true` ersetzen Userspace-`cache_dirs` im Kernel-Cache (ergänzt durch `EnableRealtimeMonitor: false` in Jellyfin und Ausschluss von `/mnt` in `updatedb`/`plocate`).
 - **Caveat:** Out-of-Band-Verschiebungen des Movers (`B -> C`) invalidieren `cache.readdir` nicht sofort; im Mediabox-Betrieb unkritisch, da Jellyfin über Event-Push statt inotify auf dem Union-Tree aktualisiert wird.
+
+### 5. Spindown-Garantie & Deferred Deletion Queue (**`site-reliability-engineering`**, **`defense-in-depth`**)
+- **Das Spindown-Dilemma:** Lösch- und Unlink-Operationen durch Dienste (z. B. Radarr/Sonarr bei Upgrade eines Medienfiles oder User-Löschung in Jellyfin) würden schlafende HDDs (Tier 3) für eine 10-Millisekunden-Metadaten-Operation aufwecken (Spindown-Zyklus unterbrochen, mechanischer Verschleiß).
+- **Asynchrones Löschen via SSD-Queue (**`poka-yoke`**):**
+  - Medien-Löschaufträge auf Tier 3 werden als Null-Byte-Marker (`.defer-delete-<hash>`) auf der schnellen Scratch-SSD (Tier 2) registriert.
+  - Das physische `unlink` auf der mechanischen Festplatte erfolgt erst, wenn die Zielfestplatte durch einen regulären Lesezugriff ohnehin aktiv ist (`hdparm -C` meldet `active/idle`, nicht `standby`) oder gebündelt während des planmäßigen nächtlichen Mover-Laufs.
+  - 100% HDD-Spindown-Garantie während des gesamten Tagesbetriebs.
 
 ## Konsequenzen
 - Composition Boundary bleibt strikt gewahrt: der Host besitzt die physischen Mounts und die FUSE-Union, das Flake prueft Konsistenz und legt die Verzeichnisstruktur an.

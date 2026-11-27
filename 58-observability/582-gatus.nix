@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-10-15
 # links:
-#   adr: ADR-582
+#   adr: ADR-580
 # anchors: ["heartbeat-pattern",  "observability",  "fail-loud"]
 # ---
 {

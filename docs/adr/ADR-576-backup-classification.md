@@ -1,18 +1,23 @@
 ---
-id: "ADR-576-backup-classification"
-title: "ADR 5721 backup data classification and applied strategy"
+id: ADR-576
+title: "Backup: Datenklassifizierung (A/B/C) und Restic A2-Umsetzung"
 domain: 57
 status: active
 complexity: 3
-last_reviewed: 2026-08-28
+last_reviewed: 2026-11-27
 tags:
   - backup
   - storage
   - classification
+  - restic
+anchors:
+  - single-source-of-truth
+  - least-privilege
+  - poka-yoke
+  - defense-in-depth
 links:
-  adr: "ADR-576-backup-classification"
-  repo-harvest: ""
-supersedes: ["5720"]
+  adr: ADR-0000 (Dezimalrahmen), ADR-570 (Storage-Tiering), ADR-571 (SQLite)
+supersedes: ["5720", "ADR-576-backup-strategy", "ADR-576-backup"]
 ---
 # ADR-576: Backup — Datenklassifizierung (allgemein) und angewandte Strategie (mediNix)
 
