@@ -62,6 +62,11 @@ SIGNALS: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("lazy", "P2", r"\bbuiltins\.trace\b", (".nix",)),
     # FHS-Reflexe
     ("fhs", "P1", r'"/(usr|sbin)/[a-z]', (".nix", ".sh")),
+    # Secrets & Deployment-Sicherheit (Antipatterns aus NixmitGROK-Audit)
+    ("secrets-im-store", "P0", r'environment\.etc\."secrets/|/etc/secrets/', (".nix",)),
+    ("secrets-in-argv", "P0", r'--api-key\s+(\$|"|\S)', (".nix", ".sh")),
+    ("destruktive-skripte", "P0", r'rm\s+-[a-zA-Z]*f[a-zA-Z]*\s+/etc/nixos/', (".sh", ".nix")),
+    ("kein-mkforce", "P1", r"\blib\.mkForce\b", (".nix",)),
 ]
 
 
