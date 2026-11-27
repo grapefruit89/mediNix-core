@@ -89,6 +89,7 @@ run "check_systemd_security"   python3 scripts/check_systemd_security.py
 run "nixos_idiom_audit --p0"   python3 scripts/nixos_idiom_audit.py --p0-only
 run "check_ai_cockpit"         python3 scripts/check_ai_cockpit.py
 run "check_markdown_links"     python3 scripts/check_markdown_links.py
+run "verify_no_secrets"        bash scripts/verify-no-secrets.sh
 
 echo
 if [ "$fail" -eq 0 ]; then
