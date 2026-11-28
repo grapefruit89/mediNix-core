@@ -1,3 +1,6 @@
+---
+sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-ganzes-repo, 52-security, 50-core-hilfsbibliotheken, 53-acquisition-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-playback-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
+---
 # TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
 
 > **Zweck:** Wir benutzen **etablierte Namen** statt Eigenschöpfungen. Referenz ist der
@@ -6,7 +9,7 @@
 > hier — nichts Ausgedachtes.
 >
 > **Definitionen eingelagert:** englische Originale unter `docs/anchors/<id>.md`
-> (Apache-2.0, © LLM-Coding) — offline lesbar; erneuern mit `scripts/fetch_anchors.py`.
+> (Apache-2.0, © LLM-Coding) — offline lesbar; erneuern mit `tools/fetch_anchors.py`.
 >
 > **Regel:** Methode/Konzept → **Anker nennen**. Fakt (Port/UID/Log) → **messen**
 > (Anker steuert das Denken, die Messung liefert die Wahrheit).

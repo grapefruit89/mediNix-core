@@ -13,6 +13,7 @@ tags:
   - stride
 links:
   adr: ADR-0000
+sections: [a1-arc42-c4-architecture-documentation-mapped, a2-iso-iec-25010-quality-attribute-scenarios, a3-stride-linddun-threat-modeling, a4-design-by-contract-fitness-functions, a5-di-taxis-separating-documentation-types, a6-architectural-open-decisions-roadmap, b1-migration-anchors-the-renumbering-strategy, b2-process-quality-anchors, b3-technical-writing-documentation-anchors, b4-knowledge-theory-building-anchors]
 ---
 
 # ARCH-0000 — Decimal Framework Appendix
@@ -45,7 +46,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 | **7. Deployment View** | Service map in `docs/INDEX.md`, `50-core/registry.nix` | Infrastructure mapping, physical ports, file paths |
 | **8. Crosscutting Concepts** | `docs/adr/ADR-5050-systemd-hardening-baseline.md`, `docs/adr/ADR-570-storage-tiering-mergerfs.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
 | **9. Architecture Decisions** | `docs/adr/` (ADR-0000 … ADR-577) | Log of architectural decision records (MADR format) |
-| **10. Quality Requirements** | `scripts/verify.sh`, `docs/CONVENTIONS.md` | Quality tree, scenarios, concrete verification metrics |
+| **10. Quality Requirements** | `tools/verify.sh`, `docs/CONVENTIONS.md` | Quality tree, scenarios, concrete verification metrics |
 | **11. Risks & Technical Debt** | `docs/arch/ARCH-57-impermanence-storage.md`, `ROADMAP.md` | Known technical debt, mitigations, migration roadmaps |
 | **12. Glossary** | `docs/INDEX.md`, `docs/repository.yaml` | Terminology, abbreviations, ubiquitous language |
 

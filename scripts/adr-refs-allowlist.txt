@@ -1,6 +1,0 @@
-# ADR-Verweise aus Modul-Headern, die (noch) nicht aufloesen - Kette Code -> ADR.
-# Format: <ADR-id> | <Begruendung>.  Der Check scripts/check_adrs.py meldet sie als
-# Hinweis; ein NICHT hier eingetragener toter Verweis macht die CI rot.
-#
-# Stand 2026-10-16: LEER - alle sieben Altfaelle abgearbeitet (6 neue ADRs angelegt,
-# 525 auf ADR-526 umgebogen). Neue Eintraege nur mit Begruendung und Ziel-Datum.

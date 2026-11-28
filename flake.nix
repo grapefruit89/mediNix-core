@@ -341,11 +341,11 @@
         # Ratsche mit dokumentiertem Scope: erzwungen werden Header, YAML-Gueltigkeit
         # und die Kernfelder id/title/domain/last_reviewed plus die objektiv
         # ableitbaren Regeln. folder/status/complexity/links.adr werden geprueft,
-        # sofern vorhanden (siehe scripts/nixmeta_check.py).
+        # sofern vorhanden (siehe tools/nixmeta_check.py).
         checks.nixmeta-check =
           mkCheck "nixmeta" (pkgs: [ (pkgs.python3.withPackages (ps: [ ps.pyyaml ])) ])
             ''
-              python3 scripts/nixmeta_check.py
+              python3 tools/nixmeta_check.py
             '';
 
         # ── Unit-Skripte wirklich BAUEN (nicht nur auswerten) ────────────────

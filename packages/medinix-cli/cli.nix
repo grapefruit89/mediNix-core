@@ -26,7 +26,7 @@ let
   effectiveDomain = if mediaDomain != null then mediaDomain else "";
 
   # Runbook = SSoT: packages/medinix-cli/runbook.json. EINE Quelle — das CLI liest sie direkt,
-  # docs/RUNBOOK.md §5 wird daraus generiert (scripts/gen_runbook.py).
+  # docs/RUNBOOK.md §5 wird daraus generiert (tools/gen_runbook.py).
   runbookJson = builtins.readFile ./runbook.json;
 in
 pkgs.writeShellApplication {

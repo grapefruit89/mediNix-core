@@ -8,6 +8,7 @@ complexity: 2
 last_reviewed: 2026-10-16
 links:
   adr: ADR-0000 (Verfassung), ADR-0002 (Grundfunktionen), ADR-0003 (Manifest)
+sections: [a-was-nixos-ist, b-was-nixos-nicht-ist, c-anti-patterns-die-wir-hier-ausschliessen, d-denkrahmen-nixos-eigenschaften]
 ---
 
 # NixOS-Anchors
@@ -17,7 +18,7 @@ nutzen · Missverstaendnisse · Kritik · Status · Quelle · Durchsetzung**.
 
 Der Anker steuert das Denken, die **Messung** liefert die Wahrheit. Unsere Konstrukte sind auf den
 vendorten Katalog (`docs/anchors/`, Apache-2.0) gemappt in `docs/TERMINOLOGY.md`; diese Datei ist
-das NixOS-spezifische Gegenstueck. Geprueft von `scripts/check_nixos_anchors.py` (Katalog-Lint:
+das NixOS-spezifische Gegenstueck. Geprueft von `tools/check_nixos_anchors.py` (Katalog-Lint:
 alle Abschnitte vorhanden, Quelle identifizierbar - Jahr, Version, ADR-Bezug oder ausdrueckliches "o. J." -, Status
 gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Regel).
 
@@ -31,7 +32,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Optionen sind nicht entdeckbar wie `--help`; man braucht Suche (`search.nixos.org`, Modul-Code).
 - **Status:** Kern von NixOS, etabliert.
 - **Quelle:** Dolstra 2006 (Dissertation, Kap. 1-2); NixOS Manual (Configuration).
-- **Durchsetzung:** ADR-0002 §1 · `scripts/check_banned_technologies.py`
+- **Durchsetzung:** ADR-0002 §1 · `tools/check_banned_technologies.py`
 
 ### 2. Pure Functional Model
 - **Details:** Das Deployment-Modell ist eine Funktion: Inputs -> Store-Pfade, ohne Seiteneffekte.
@@ -41,7 +42,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Fehlermeldungen sind schwer zu lesen, weil Ausdruecke verschachtelt sind.
 - **Status:** Kern (Nix-Sprache), etabliert.
 - **Quelle:** Dolstra 2004 ("Nix: A Safe and Policy-Free System for Software Deployment"); Dolstra 2006.
-- **Durchsetzung:** AB-043 · `scripts/check_banned_technologies.py` (unreine Eval-Quellen) · `scripts/nixos_idiom_audit.py --p0-only`
+- **Durchsetzung:** AB-043 · `tools/check_banned_technologies.py` (unreine Eval-Quellen) · `tools/nixos_idiom_audit.py --p0-only`
 
 ### 3. Deterministic Builds
 - **Details:** Gleicher Input -> gleicher Output; keine Uhrzeit, kein Zufall, kein Netz ohne Pin.
@@ -51,7 +52,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Upstream-Quellen (Webinhalte, Git-Branches) brechen die Zusage, wenn nicht gepinnt.
 - **Status:** Kern (Flake-Lock), etabliert.
 - **Quelle:** Dolstra 2006 (Kap. 3-5); nix.dev (Reproducibility).
-- **Durchsetzung:** AB-043 · `scripts/check_banned_technologies.py` (unreine Quellen) · `flake.lock`-Pin
+- **Durchsetzung:** AB-043 · `tools/check_banned_technologies.py` (unreine Quellen) · `flake.lock`-Pin
 
 ### 4. Reproducible Systems
 - **Details:** Ein System ist aus dem Lockfile nachbaubar - auf anderer Hardware oder Jahre spaeter.
@@ -101,7 +102,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Pfade sind unleserlich; Debugging erfordert `nix-store -q`.
 - **Status:** Kern (Nix), etabliert.
 - **Quelle:** Dolstra 2004; Dolstra 2006 (Kap. 5).
-- **Durchsetzung:** manuell (Diagnose) · `scripts/nixmeta_check.py` (Header zeigen auf Quellen)
+- **Durchsetzung:** manuell (Diagnose) · `tools/nixmeta_check.py` (Header zeigen auf Quellen)
 
 ### 9. Dependency Isolation
 - **Details:** Jede Ableitung sieht nur ihre deklarierten Abhaengigkeiten - kein globales `/usr/lib`.
@@ -121,7 +122,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Fehlermeldungen zeigen den Zyklus nicht immer direkt; `--show-trace`/Bisect noetig.
 - **Status:** Kern; im Repo konkret gelernt (L-046).
 - **Quelle:** Dolstra 2006 (Kap. 4); NixOS Manual (Module/`lib/modules.nix`).
-- **Durchsetzung:** AB-040 · AB-042 · ADR-040 · `scripts/check_adrs.py`
+- **Durchsetzung:** AB-040 · AB-042 · ADR-040 · `tools/check_adrs.py`
 
 ## B) Was NixOS NICHT IST
 
@@ -133,7 +134,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Manche Upstream-Doku erklaert nur den imperativen Weg.
 - **Status:** Anti-Anker (steht fest).
 - **Quelle:** NixOS Manual (nixos.org/manual/nixos, Stand 26.11); nix.dev (Anti-Patterns, Stand 2026).
-- **Durchsetzung:** `scripts/check_banned_technologies.py` (activationScripts mit imperativem Inhalt, `nix-channel`/`nix-env -i`) · `scripts/nixos_idiom_audit.py --p0-only`
+- **Durchsetzung:** `tools/check_banned_technologies.py` (activationScripts mit imperativem Inhalt, `nix-channel`/`nix-env -i`) · `tools/nixos_idiom_audit.py --p0-only`
 
 ### 12. Mutable State
 - **Details:** Zustand, der ausserhalb der Konfiguration lebt und sich unbemerkt aendert.
@@ -215,7 +216,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Manche Software liefert nur Images - dann ist es eine begruendete Ausnahme, kein Reflex.
 - **Status:** verbindlich (Denylist).
 - **Quelle:** ADR-5000; `50-core/BANNED_TECHNOLOGIES.md`.
-- **Durchsetzung:** AB-017 · AB-050 · `scripts/check_banned_technologies.py`
+- **Durchsetzung:** AB-017 · AB-050 · `tools/check_banned_technologies.py`
 
 ### 20. No mkForce
 - **Details:** `lib.mkForce` ueberschreibt fremde Definitionen - Komponierbarkeit kaputt.
@@ -235,7 +236,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** zu viele Assertions werden unlesbar; deshalb dezentral und mit Begruendung im Text.
 - **Status:** verbindlich (Manifest §3, ADR-0002 §4).
 - **Quelle:** ADR-5043 (Assertion-Qualitaet); ADR-0003 §3.
-- **Durchsetzung:** AB-049 · `scripts/check_adrs.py` · `scripts/check_banned_technologies.py`
+- **Durchsetzung:** AB-049 · `tools/check_adrs.py` · `tools/check_banned_technologies.py`
 
 ### 22. No Silent State
 - **Details:** Kein Zustand, den niemand kennt - jede Ablage ist registriert.
@@ -255,7 +256,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Least Privilege erzeugt mehr Konten/Regeln und damit Pflegeaufwand - der Preis fuer Nachvollziehbarkeit.
 - **Status:** verbindlich (ADR-0000 §4/§5, ADR-0003 §1).
 - **Quelle:** Saltzer/Schroeder 1975 (Least Privilege, "The Protection of Information in Computer Systems").
-- **Durchsetzung:** AB-025 · **AB-052** · `scripts/check_corridor.py` · `scripts/check_banned_technologies.py`
+- **Durchsetzung:** AB-025 · **AB-052** · `tools/check_corridor.py` · `tools/check_banned_technologies.py`
 
 ### 24. Defense in Depth
 - **Details:** Mehrere unabhaengige Schichten statt einer "perfekten".
@@ -275,7 +276,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** zu feine Aufteilung erzeugt Indirektion (Wrapper, die nur importieren).
 - **Status:** verbindlich (ADR-0000, ADR-040).
 - **Quelle:** Dijkstra 1974 ("On the Role of Scientific Thought", Separation of Concerns).
-- **Durchsetzung:** AB-040 · AB-042 · `scripts/check_adrs.py` · `scripts/check_corridor.py`
+- **Durchsetzung:** AB-040 · AB-042 · `tools/check_adrs.py` · `tools/check_corridor.py`
 
 ## D) Denkrahmen (NixOS-Eigenschaften)
 

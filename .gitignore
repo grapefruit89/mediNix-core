@@ -58,9 +58,9 @@ Textdatei.txt
 skills-lock.json
 
 # Scratch & Raw Chat-Inputs (T-28-14)
-todo/_input/
-todo/_chunks*/
-todo/_chunks_v3
+docs/archive/todo/_input/
+docs/archive/todo/_chunks*/
+docs/archive/todo/_chunks_v3
 
 # Batches: Build-Output, nicht versionieren
-Batches/*/merged.md
+docs/archive/Batches/*/merged.md

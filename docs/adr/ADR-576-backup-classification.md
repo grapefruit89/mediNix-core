@@ -18,6 +18,7 @@ anchors:
 links:
   adr: ADR-0000 (Dezimalrahmen), ADR-570 (Storage-Tiering), ADR-571 (SQLite)
 supersedes: ["5720", "ADR-576-backup-strategy", "ADR-576-backup"]
+sections: [status-active, date-2026-08-28, supersedes-adr-576-backup-strategy, source-review-zweier-fast-identischer-konzept-dokumente-chatgpt-grok-zu, warum-dieses-adr-zwei-teile-hat, teil-1-allgemeines-wissen-referenz-nicht-medinix-spezifisch, teil-2-angewandt-auf-medinix-die-eigentliche-entscheidung]
 ---
 # ADR-576: Backup — Datenklassifizierung (allgemein) und angewandte Strategie (mediNix)
 

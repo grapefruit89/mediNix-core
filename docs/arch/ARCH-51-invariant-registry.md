@@ -14,6 +14,7 @@ links:
   adr: ""
   model: "ARCH-51-ingress-architecture-model"
   matrix: "../ingress-security-matrix.md"
+sections: [classification, matrix, notes-on-selected-items, phases, rule-for-phase-a-onward]
 ---
 
 # ARCH 51 — Historical Failure → Contract Registry

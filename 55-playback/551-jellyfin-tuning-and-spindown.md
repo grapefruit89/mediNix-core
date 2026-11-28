@@ -8,6 +8,7 @@ target_system: "mediNix-core (NixOS)"
 origin_system: "Tower (Unraid 7.2.1 / Docker)"
 last_updated: "2026-09-14"
 tags: [jellyfin, nixos, unraid, spindown, storage-tiering, hardware-acceleration, security, automation, piggyback]
+sections: [1-das-kernproblem-warum-festplatten-tagsueber-aufwachen-und-wie-medinix-es-loest, 2-die-3-tier-speicher-architektur-storage-tiering, 3-der-lueckenlose-ingestion-atomic-move-kreislauf, 4-die-zwei-kritischen-jellyfin-bibliotheks-flags-invarianten, 5-das-spindown-paradigma-von-starren-triggern-zu-opportunistischem-piggybacking]
 ---
 
 # Jellyfin 12.0 — Production Tuning, Spindown & Migration Guide (Unraid $\rightarrow$ mediNix/NixOS)

@@ -20,4 +20,4 @@ Nützliche Einstiege:
 | Ordnungsregeln (Ordner, Root-Dateien) | [`CONVENTIONS.md`](CONVENTIONS.md) |
 | Befund-Gedächtnis (Quelle + Rollback je Zeile) | [`AUDIT-LEDGER.md`](AUDIT-LEDGER.md) |
 | Entscheidungs-Korridor (Whitelist/Blacklist) | [`../.agent-state.json`](../.agent-state.json) |
-| Roadmap (die einzige) | [`../ROADMAP.md`](../ROADMAP.md) |
+| Roadmap (die einzige) | [`meta/ROADMAP.md`](meta/ROADMAP.md) |

@@ -1,3 +1,6 @@
+---
+sections: [agent-routing-start-here, service-map, kategorien, vollstaendiger-index]
+---
 # mediNix-core Knowledge Base
 
 Diese Dokumentation dient als Single Source of Truth (SSoT) für das mediNix-core Projekt. Sie ist als "OKF-light" Wiki für Agenten und Menschen aufgebaut.
@@ -13,7 +16,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Frage | Ort | Gepflegt von |
 |---|---|---|
 | Wie lege ich einen Dienst / Ingress / Credential an? | [`NAVIGATION.md`](NAVIGATION.md) — Aufgabe → Lese-Reihenfolge | Mensch |
-| Was ist als Nächstes zu tun? | [`../todo/tasks.json`](../todo/tasks.json) — via `medinix` / SSoT | Mensch |
+| Was ist als Nächstes zu tun? | [`archive/todo/tasks.json`](archive/todo/tasks.json) — via `medinix` / SSoT | Mensch |
 | Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `50-core/registry.nix`) | Mensch |
 | Was war der Befund vom `<Datum>`? | [Obsidian-Archiv](file:///home/moritz/Obsidian/Nix%20Drama/audit-archive/) — Historischer Lernweg | Archiv |
 

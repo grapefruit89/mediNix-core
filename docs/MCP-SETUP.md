@@ -10,10 +10,10 @@ links:
 
 # MCP-Server (Stand 2026-10-16)
 
-Die **maschinenlesbare SSoT fuer die CI** ist `scripts/mcp-servers.txt` (versioniert) — die
+Die **maschinenlesbare SSoT fuer die CI** ist `tools/mcp-servers.txt` (versioniert) — die
 Live-Konfiguration liegt maschinenlokal in
 `/home/moritz/.config/opencode/opencode.jsonc` (Block `"mcp"`) und ist fuer die CI unsichtbar.
-Driftet beides, meldet `scripts/check_skills.py` lokal einen Hinweis.
+Driftet beides, meldet `tools/check_skills.py` lokal einen Hinweis.
 
 ## Konvention
 
@@ -30,7 +30,7 @@ mcp: [nixos]
 
 Mehrere Server als Liste (`mcp: [nixos, context7]`). Kein MCP-Bedarf -> Feld weglassen.
 Der Check verlangt die Deklaration **automatisch** (Aufruf erkannt, aber nicht deklariert -> rot)
-und lehnt unbekannte Server ab (nicht in `scripts/mcp-servers.txt` -> rot).
+und lehnt unbekannte Server ab (nicht in `tools/mcp-servers.txt` -> rot).
 
 ## Die acht Server
 

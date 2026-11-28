@@ -1,3 +1,6 @@
+---
+sections: [findings, findings-from-the-independent-cold-start-audit-2nd-pass, findings-from-the-51-ingress-red-team-round-3-2026-10-02, runtime-access-matrix]
+---
 # Ingress Security Matrix (Red-Team R1–R20)
 
 Scope: the red-team audit of `51-ingress` / `52-security`. This file records the

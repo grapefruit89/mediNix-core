@@ -1,8 +1,8 @@
 # mediNix-core — AGENTS.md (Verhalten & Invarianten)
 
 > **Navigation:** Inventar, Matrix und O(1)-Einstieg in `map.md`. Diese Datei ist
-> die Verfassungsquelle; `CLAUDE.md` und `GEMINI.md` sind reine Zeiger.
-> Budget: ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B. (`scripts/check_ai_cockpit.py`).
+> die Verfassungsquelle; `CLAUDE.md` und `GEMINI.md` sind relative Symlinks.
+> Budget: ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B. (`tools/check_ai_cockpit.py`).
 
 ## 1. Reine lokale Entwicklung (absolut)
 - **Kein Remote:** Zugriff auf Q958 oder externe Hosts ist verboten (kein SSH/rsync/ping).
@@ -10,14 +10,14 @@
 - Kein `--impure`, keine unreinen Quellen. Kein Push/Deploy ohne Freigabe.
 
 ## 2. Single Source of Truth für Arbeit
-- **Scratchboard-Pflicht (R0):** Befunde immer zuerst in `SCRATCHBOARD.md` erfassen – kein ungefragtes Direkt-Patching.
-- **Offene Arbeit lebt in `todo/tasks.json` (SSoT).**
-- Befunde als Task erfassen (`id`, `title`, `kind`, `status`, `priority`, `effort`, `wave`, `source.ref` + `why`/`steps_open`), danach Validierung (`check_tasks.py`).
-- Aufgaben abrufen via `medinix` CLI oder direkt in `todo/tasks.json`.
+- **Scratchboard-Pflicht (R0):** Befunde immer zuerst in `docs/meta/SCRATCHBOARD.md` erfassen – kein ungefragtes Direkt-Patching.
+- **Offene Arbeit lebt in `docs/archive/todo/tasks.json` (SSoT).**
+- Befunde als Task erfassen (`id`, `title`, `kind`, `status`, `priority`, `effort`, `wave`, `source.ref` + `why`/`steps_open`), danach Validierung (`tools/check_tasks.py`).
+- Aufgaben abrufen via `medinix` CLI oder direkt in `docs/archive/todo/tasks.json`.
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
 ## 3. Lokale Verifikations-Leiter (vor jedem Commit)
-- `bash scripts/verify.sh` — 14 Prüfungen inkl. `nix flake check` mit Builds.
+- `bash tools/verify.sh` — 14 Prüfungen inkl. `nix flake check` mit Builds.
   Muss grün sein vor jedem Commit (auch bei reiner Doku).
 - `--fast` überspringt Builds und ist nicht commit-fähig; `--no-build` ersetzt es nicht.
 - Rotes Gate = Ursache beheben, nie umgehen.
@@ -45,7 +45,7 @@
 - **Finden statt Suchen:** bekannten Pfad gezielt lesen; `grep`/`find` nie ungerichtet über `/`.
   Nach 3 Calls ohne Ergebnis: stoppen und fragen.
 - **Etablierte Begriffe:** Semantic Anchors aus `docs/TERMINOLOGY.md` / `docs/NIXOS-ANCHORS.md`.
-- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `scripts/nixmeta_check.py` erzwingt ihn.
+- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `tools/nixmeta_check.py` erzwingt ihn.
 
 ## 6. Abschluss
 - Antwort nennt am Ende: `RECHERCHE-CALLS: n | EXTERN: n`.

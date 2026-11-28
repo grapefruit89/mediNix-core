@@ -14,6 +14,7 @@ links:
   adr: ""
   registry: "ARCH-51-invariant-registry"
   model: "ARCH-51-ingress-architecture-model"
+sections: [phase-c-edge-security-feature-audit-actual-activation, phase-a-known-runtime-eval-bugs, phase-b-open-invariants, summary]
 ---
 
 # ARCH 51 — Closure Matrix (OPEN + Edge Security)

@@ -14,7 +14,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Host-Settings und Domain-Baseline (502)
 - `hostIntegration` — `firewall` / `nftables` / `reverseProxy` je `managed|external` (503)
 - `repl.nix` — Foundation-Tooling (Nix-REPL mit gepinnten nixpkgs, kein Modul im Auto-Import)
-- Verbotsliste `BANNED_TECHNOLOGIES.md` (maschinell: `scripts/check_banned_technologies.py`)
+- Verbotsliste `BANNED_TECHNOLOGIES.md` (maschinell: `tools/check_banned_technologies.py`)
 - Generator **aller** Ordner-`AGENTS.md`: `medinix-meta.py generate-docs` / `check-docs`
 
 **Nicht verantwortlich für:**
@@ -39,8 +39,8 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - **`systemd_hardened:` im NIXMETA-Header prüft kein Skript** — es ist eine Behauptung.
   Wer `true` schreibt, muss die Härtung im Modul zeigen (`50-core/hardening-profiles.nix`).
 - **Zwei Ratschen, beide nur schrumpfend:** `nixmeta_check.py` +
-  `scripts/nixmeta-baseline.txt` und `scripts/check_sources.py` +
-  `scripts/sources-baseline.txt` (AB-053). Neue Abweichungen sind rot.
+  `tools/nixmeta-baseline.txt` und `tools/check_sources.py` +
+  `tools/sources-baseline.txt` (AB-053). Neue Abweichungen sind rot.
 - **Generator-Pflicht:** Wer einen NIXMETA-Header ändert, lässt `generate-docs` **im selben**
   Commit laufen. `check-docs` prüft das in **keiner** CI — eine veraltete Karte fällt dort nicht auf.
 - **Kein Laufzeit-Müll ins Repo:** `mcp_server.log` ist nicht getrackt und bleibt es.
@@ -48,11 +48,11 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 ## Prüfen
 
 ```bash
-python3 scripts/medinix-meta.py generate-docs && python3 scripts/medinix-meta.py check-docs
-python3 scripts/nixmeta_check.py            # NIXMETA-Ratsche (Header-Vollstaendigkeit)
-python3 scripts/check_sources.py            # Upstream-Quellen je Manifest-Traeger
-python3 scripts/check_banned_technologies.py
-python3 scripts/check_corridor.py           # Korridor-Regeln aus .agent-state.json
+python3 tools/medinix-meta.py generate-docs && python3 tools/medinix-meta.py check-docs
+python3 tools/nixmeta_check.py            # NIXMETA-Ratsche (Header-Vollstaendigkeit)
+python3 tools/check_sources.py            # Upstream-Quellen je Manifest-Traeger
+python3 tools/check_banned_technologies.py
+python3 tools/check_corridor.py           # Korridor-Regeln aus .agent-state.json
 python3 docs/agents/shared/scripts/scan_inconsistencies.py   # Nummer/Port-Konsistenz
 ```
 
@@ -63,7 +63,7 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->
 
-> ⚙️ **Maschinell erzeugt** aus den NIXMETA-Headern der Module (`python3 scripts/medinix-meta.py generate-docs`).
+> ⚙️ **Maschinell erzeugt** aus den NIXMETA-Headern der Module (`python3 tools/medinix-meta.py generate-docs`).
 > **Nicht von Hand aendern** — handgepflegt ist nur der Teil **ueber** der Markierung; die Wahrheit steht in den unten verlinkten `.nix`-Dateien (`docs/CONVENTIONS.md` §1).
 
 ## Module Map
@@ -114,4 +114,4 @@ graph TD
 
 
 ---
-*Maschinell erzeugt durch `python3 scripts/medinix-meta.py generate-docs` aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*
+*Maschinell erzeugt durch `python3 tools/medinix-meta.py generate-docs` aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*

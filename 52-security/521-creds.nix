@@ -82,7 +82,7 @@ lib.mkIf cfg.enable {
         assertion = !(cfg.secrets.autoGenerate or false);
         message = ''
           [mediNix] secrets.autoGenerate writes plaintext keys. Off.
-          Use scripts/medinix-seal-secret.sh and LoadCredentialEncrypted.
+          Use tools/medinix-seal-secret.sh and LoadCredentialEncrypted.
         '';
       }
       {

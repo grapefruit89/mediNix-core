@@ -53,6 +53,6 @@
     "chain": [],
     "paths": ["/run/credentials"],
     "error_pattern": "LoadCredential|credential|No such file|CREDENTIALS_DIRECTORY",
-    "fix": "Blob vorhanden? systemd-creds entsiegeln; scripts/medinix-seal-secret.sh"
+    "fix": "Blob vorhanden? systemd-creds entsiegeln; tools/medinix-seal-secret.sh"
   }
 }

@@ -1,3 +1,6 @@
+---
+sections: [durchsetzung-verifikation-2026-10-16, quellennachweise-inspirationen, 2-maschinenlesbare-nachschlagequellen-agenten, 1-nixos-optionen-json-quellen, 2-systemd-direktiven-manpages, 3-systemd-d-bus-api-laufzeit-introspektion, 4-nixos-systemd-tools-fuer-agenten, 5-best-practices-primaerquellen, 6-lokale-ssot-anker-in-medinix-core]
+---
 # mediNix-core — Upstream-Quellen & Referenzen
 
 Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und Dokumentationen, die als architektonische Grundlage oder Inspiration für Module in mediNix dienen.
@@ -13,7 +16,7 @@ Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und D
 |---|---|---|
 | **Eval-Reihenfolge / Assertions** | [nixpkgs `nixos/modules/config/users-groups.nix`](https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/config/users-groups.nix) | Beleg fuer L-047: die Assertion „Neither the root account or any wheel user has a password…" greift genau bei `!mutableUsers && !allowNoPasswordLogin`. Grundlage fuer `testHostAccess` in den Pruefkonfigurationen. |
 | **ADR-Formregel / Index** | [NixOS/nixpkgs `lib/modules.nix`](https://github.com/NixOS/nixpkgs/blob/master/lib/modules.nix) + repo-eigen `docs/adr/llm-index.json` | Fixpunkt-Semantik (`_module.freeformType`) als Beleg fuer das Fixpunkt-Kreuz in 585; ADR-Namensschema aus dem eigenen Index (`naming`). |
-| **Upstream-Quellen-Pflicht** | repo-eigen `scripts/check_sources.py` (+ `scripts/sources-baseline.txt`) | Erzwingt die eiserne Regel **mechanisch**: jedes Dienst-Modul (Manifest-Traeger) nennt `sources.upstream` + `sources.repo`; Altabweichungen per Ratsche (AB-053). |
+| **Upstream-Quellen-Pflicht** | repo-eigen `tools/check_sources.py` (+ `tools/sources-baseline.txt`) | Erzwingt die eiserne Regel **mechanisch**: jedes Dienst-Modul (Manifest-Traeger) nennt `sources.upstream` + `sources.repo`; Altabweichungen per Ratsche (AB-053). |
 
 ## Quellennachweise & Inspirationen
 

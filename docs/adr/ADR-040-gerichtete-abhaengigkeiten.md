@@ -71,7 +71,7 @@ Beide Änderungen einzeln waren grün (`822a0d2` = 50 ✅).
 - Kein Zyklus mehr über `manifest ↔ users.users`/`factoryUnits`; `nix flake check`
   ist wieder 50/0 (Beleg: L-046).
 - Die Regel ist maschinenlesbar im Korridor hinterlegt (**AB-040**) und wird von
-  `scripts/nixos_idiom_audit.py` als Signal geführt.
+  `tools/nixos_idiom_audit.py` als Signal geführt.
 - **Endform (Roadmap):** Identitäten **einmal** ableiten. Wer heute in einem Modul
   eine Quelle liest, um daraus Accounts zu schreiben (Ordner `58`), verlagert das
   langfristig in die Engine (`50-core/derive.nix` + Manifest-Absicht) — dann baut das

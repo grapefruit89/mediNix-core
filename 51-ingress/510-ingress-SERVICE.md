@@ -1,3 +1,6 @@
+---
+sections: [the-access-path-who-gets-in, checklist, vhost-that-is-the-whole-contract, sprite, accessgroup-detail, pocket-id-once-per-host, host-setup-once, what-makes-the-build-fail-fail-closed, anti-pattern, edge-bouncer-516, verify]
+---
 # 510 — Attach a service to Caddy, Pocket ID and the landing page
 
 How-to for domain **51-ingress**. File id `510` is the service-attachment layer for the ingress modules in this domain.

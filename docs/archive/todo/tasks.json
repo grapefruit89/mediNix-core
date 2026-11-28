@@ -1,0 +1,2869 @@
+{
+  "version": 1,
+  "generated_from": "migration 2026-11-05 (docs/audit/2026-11-05/migrate-tasks.py)",
+  "validated_by": "tools/check_tasks.py",
+  "tasks": [
+    {
+      "id": "B8",
+      "title": "Aufgabe 8: `agent/skills/` → `skills/`",
+      "kind": "refactor",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B8",
+        "date": "2026-11-05",
+        "evidence": [
+          "`todo/backlog/08-…`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:11"
+      },
+      "why": "**Aufgabe 8: `agent/skills/` → `skills/`.** Wrapper-Ordner auflösen (`agent/` hat nur ein Kind). Dazu: `nix-packaging` archivieren (600+ Zeilen Package-Bau, für ein NixOS-Modul-Repo irrelevant), `cross-platform.md` archivieren, **`medinix-project.md` anlegen** (5xx-Regeln, YAML-Header, Validierungs-Gates — die Lücke, die der Agent heute raten muss), `skills-lock.json`/`link-skills.sh`/`check_skills.py` anpassen, `.claude/skills/` retargeten.",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": ".claude/skills ist untracked (nur lokal); agent/ weg, nix-packaging archiviert, medinix-project.md + skills-lock.json vorhanden"
+        }
+      ],
+      "notes": " · Aufwand: GROSS (~1 h) · Charakter: **Struktur**",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-16-01",
+      "title": "Gegenmaßnahmen in todo/README.md und/oder AGENTS.md integrieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-16-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematische Erfassung und Taxonomie wiederkehrender Fehler von Coding-Agenten bei der Bearbeitung des mediNix-Flakes. Unterscheidet Tool-Aufruf-Fehler (ungültige Attributpfade, Trailing Commas, mask"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/16-agent-error-taxonomy.json#N-16-01"
+      },
+      "why": "Gegenmaßnahmen in todo/README.md und/oder AGENTS.md integrieren",
+      "steps_open": [
+        "Gegenmaßnahmen in todo/README.md und/oder AGENTS.md integrieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "AGENTS.md Regel 8 'Agenten-Fehler-Taxonomie & Selbstkorrektur'"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 16-agent-error-taxonomy. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 5 Unterpunkte, inkl. Gate/Spekulation/Pipes",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-17-01",
+      "title": "Manifest-Schema als 50-core/manifest.nix formalisieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-17-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Etabliert ein zentrales SSoT-Servicemanifest in 50-core/manifest.nix mit formaler Schema-Versionierung zur Vermeidung von Breaking Changes zwischen mediNix-Core und Host-Konfigurationen. Jeder Dienst "
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/17-manifest-service-contract.json#N-17-01"
+      },
+      "why": "Manifest-Schema als 50-core/manifest.nix formalisieren",
+      "steps_open": [
+        "Manifest-Schema als 50-core/manifest.nix formalisieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "50-core/manifest.nix existiert mit Schema-Versionierung und mkManifestEntry"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 17-manifest-service-contract. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - check_manifest_edge gruen",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-27-03",
+      "title": "Caddy-Plugins in BANNED_TECHNOLOGIES.md aufnehmen (Tarpit/Defender/Cerberus)",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-27-03",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematische Bewertung von Caddy-Plugins auf Basis des mediNix-Prinzips 'Kernel-Nähe vor User-Space-Overhead'. Vier Caddy-Plugins (GeoIP, Cloudflare-DNS, Rate-Limiting, Dynamic-DNS) werden durch nati"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/27-caddy-plugin-replacements.json#N-27-03"
+      },
+      "why": "Caddy-Plugins in BANNED_TECHNOLOGIES.md aufnehmen (Tarpit/Defender/Cerberus)",
+      "steps_open": [
+        "Caddy-Plugins in BANNED_TECHNOLOGIES.md aufnehmen (Tarpit/Defender/Cerberus)"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "50-core/BANNED_TECHNOLOGIES.md nennt Tarpit/Defender/Cerberus"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 27-caddy-plugin-replacements. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 3 Treffer",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "Q-28-01",
+      "title": "586-vpn-selftest.nix:42 nutzt vpnCfg.enable, aber services.vpnKillSwitch hat kein Top-Level-enable (nur instan…",
+      "kind": "decision",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-01"
+      },
+      "why": "nix flake check --no-build ist dadurch rot (rc=1, attribute 'enable' missing).",
+      "steps_open": [
+        "586-vpn-selftest.nix:42 nutzt vpnCfg.enable, aber services.vpnKillSwitch hat kein Top-Level-enable (nur instances.<name>.enable). Fix wie 526: hasVpnInstances = activeInstances != {} ?"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "586-vpn-selftest.nix:41-44 nutzt activeInstances/hasVpnInstances statt vpnCfg.enable"
+        }
+      ],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points. BLOCKING.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "R24",
+      "title": "FIDO2 / Passkey-only Authentifizierung",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R24",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:24 (Stand 2026-11-04)`",
+          "`docs/TODO.md:20`",
+          "ADR-512",
+          "ADR-517"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/23-security-auth-features.md:11"
+      },
+      "why": "**FIDO2 / Passkey-only Authentifizierung.** Passkey-only-Flow für Pocket ID und hardwaregestütztes WebAuthn via Caddy / oauth2-proxy als zweiter Faktor. Status: `proposed`.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Security-Feature",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "R47",
+      "title": "L-047: echte Credential-Quelle für root/wheel. `users.mutableUsers = lib.mkDefault false` braucht einen realen…",
+      "kind": "bug",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R47",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:47 (Stand 2026-11-04)`",
+          "`docs/TODO.md:22`",
+          "ADR-0002 Punkt 1"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/20-build-blocker-gates.md:11"
+      },
+      "why": "**L-047: echte Credential-Quelle für root/wheel.** `users.mutableUsers = lib.mkDefault false` braucht einen realen Login-Pfad; heute existiert nur der `testHostAccess`-Stub in Prüfkonfigurationen. Ohne ihn blockiert die nixpkgs-Assertion jedes Host-Build.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: offen (messen) · Charakter: **Build-Blocker (P0)**",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "M",
+      "acceptance": [
+        "Host-Build ohne testHostAccess-Stub moeglich",
+        "users.mutableUsers = false mit realem Login-Pfad belegt",
+        "nix flake check gruen, kein mkForce als Abkuerzung"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/AUDIT-LEDGER.md",
+          "note": "L-047: Build-Blocker"
+        },
+        {
+          "type": "internal",
+          "ref": "docs/adr/ADR-0002-nixos-grundfunktionen.md",
+          "note": "mutableUsers-Entscheidung"
+        },
+        {
+          "type": "resource",
+          "ref": "nixos-manual",
+          "note": "users.mutableUsers, initialPassword, hashedPassword"
+        },
+        {
+          "type": "resource",
+          "ref": "nix-community-sops-nix",
+          "note": "Alternative Credential-Quelle"
+        }
+      ]
+    },
+    {
+      "id": "R55",
+      "title": "Identitäten einmal ableiten (ADR-040 Endform)",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R55",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:55 (Stand 2026-11-04)`",
+          "`docs/TODO.md:23`",
+          "ADR-040 Konsequenzen"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:12"
+      },
+      "why": "**Identitäten einmal ableiten (ADR-040 Endform).** Exportarr-/Fabrik-Konten heute in `58-observability/585-exporters.nix` (liest `manifest`, schreibt `users.users`+`factoryUnits`) in die Engine verlagern (`50-core/derive.nix` + Manifest-Absicht) — dann baut `585` nur noch `systemd.services` und alle Kanten sind gerichtet.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Struktur",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "L"
+    },
+    {
+      "id": "R56",
+      "title": "NIXMETA-Header vollständig nachziehen",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R56",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:56 (Stand 2026-11-04)`",
+          "`docs/TODO.md:24`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:14"
+      },
+      "why": "**NIXMETA-Header vollständig nachziehen.** Die Ratsche ist bewusst schrumpfend: offen `folder` (42/67), `status` (43/67), `complexity` (32/67), `links.adr` (17/67). Dazu die **zwei Dialekte** zusammenführen (`sprite:` + flaches `adr:` in 55/56-playback vs. `links.adr`). Braucht Urteilsvermögen je Modul — deshalb **nicht** automatisiert.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Struktur",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "L"
+    },
+    {
+      "id": "R74",
+      "title": "Pocket-ID Auto-Enrollment + Multi-User/RBAC über versiegelte Credentials",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R74",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:74 (Stand 2026-11-04)`",
+          "`docs/TODO.md:28`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/23-security-auth-features.md:12"
+      },
+      "why": "**Pocket-ID Auto-Enrollment + Multi-User/RBAC** über versiegelte Credentials.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Security-Feature",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "R80",
+      "title": "Vector + Loki + Grafana",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R80",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:80 (Stand 2026-11-04)`",
+          "`docs/TODO.md:31`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/22-observability-features.md:11"
+      },
+      "why": "**Vector + Loki + Grafana.** Journal + Caddy-JSON-Logs, 7 Tage Retention, Storage auf Tier B, Grafana hinter Caddy am Unix-Socket.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Observability",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "R82",
+      "title": "Label-basiertes Automounting/MergerFS",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R82",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:82 (Stand 2026-11-04)`",
+          "`docs/TODO.md:33`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:17"
+      },
+      "why": "**Label-basiertes Automounting/MergerFS.** Teilweise vorhanden: `570-storage.nix` kann MergerFS-Pools, das Einhängen macht der Host.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: GROSS · Charakter: Feature",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "T-28-01",
+      "title": "Q-28-01 fixen und `nix flake check --no-build` gruen nachweisen",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-01"
+      },
+      "why": "Q-28-01 fixen und `nix flake check --no-build` gruen nachweisen",
+      "steps_open": [
+        "Q-28-01 fixen und `nix flake check --no-build` gruen nachweisen"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "586 nutzt nicht mehr vpnCfg.enable; nix flake check gruen (62/62)"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - seit 85b9a4c nachgewiesen",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-04",
+      "title": "nixmeta-Check rot: pkgs/speedport-api/default.nix hat keinen NIXMETA-Header (Zeile 1 muss '# ---' sein) - Head…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-04",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-04"
+      },
+      "why": "nixmeta-Check rot: pkgs/speedport-api/default.nix hat keinen NIXMETA-Header (Zeile 1 muss '# ---' sein) - Header ergaenzen",
+      "steps_open": [
+        "nixmeta-Check rot: pkgs/speedport-api/default.nix hat keinen NIXMETA-Header (Zeile 1 muss '# ---' sein) - Header ergaenzen"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "nixmeta 69/69 gruen, pkgs/speedport-api hat Header"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - seit 85b9a4c",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-05",
+      "title": "check_adrs rot: ADR-019-community-flakes-benchmark.md fehlt in docs/adr/llm-index.json; 51-ingress/515-blocky.…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-05",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-05"
+      },
+      "why": "check_adrs rot: ADR-019-community-flakes-benchmark.md fehlt in docs/adr/llm-index.json; 51-ingress/515-blocky.nix verweist auf nicht existierende ADR-515-mdns-avahi-aliases - Index ergaenzen bzw. ADR anlegen/Allowlist",
+      "steps_open": [
+        "check_adrs rot: ADR-019-community-flakes-benchmark.md fehlt in docs/adr/llm-index.json; 51-ingress/515-blocky.nix verweist auf nicht existierende ADR-515-mdns-avahi-aliases - Index ergaenzen bzw. ADR anlegen/Allowlist"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "check_adrs gruen, ADR-019 im llm-index"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - seit 85b9a4c",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-11",
+      "title": "Roh-Chat-/Audit-Exporte mit Infra-Metadaten aus Git entfernen: todo/done/2026-10-25_*/input/chat.json, todo/do…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-11",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-11"
+      },
+      "why": "Roh-Chat-/Audit-Exporte mit Infra-Metadaten aus Git entfernen: todo/done/2026-10-25_*/input/chat.json, todo/done/chats-2-5/*.json, todo/done/2026-10-25_*/{plan,profile,snippets,todo,NOTtodo,antipatterns,decisions}.{json,md}, review/domain-matrix.*, blocks/05+06, todo/backlog-Notiz. Destillierte blocks/*.json bleiben. Dateien vorher in ein privates Archiv verschieben (Korridor AB-036: archivieren statt loeschen).",
+      "steps_open": [
+        "Roh-Chat-/Audit-Exporte mit Infra-Metadaten aus Git entfernen: todo/done/2026-10-25_*/input/chat.json, todo/done/chats-2-5/*.json, todo/done/2026-10-25_*/{plan,profile,snippets,todo,NOTtodo,antipatterns,decisions}.{json,md}, review/domain-matrix.*, blocks/05+06, todo/backlog-Notiz. Destillierte blocks/*.json bleiben. Dateien vorher in ein privates Archiv verschieben (Korridor AB-036: archivieren statt loeschen)."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: todo/done/ enthaelt weiterhin Roh-Exporte; tools/check_infra_leaks.py fehlt.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "L",
+      "acceptance": [
+        "keine Roh-Exporte mit Infra-Metadaten mehr in todo/done/",
+        "entfernte Dateien vorher in ein privates Archiv verschoben (AB-036)",
+        "`git log -S` nach der echten WAN-Domain liefert ab diesem Commit 0 Treffer"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/AUDIT-LEDGER.md",
+          "note": "L-044: Kante braucht einen Check"
+        },
+        {
+          "type": "internal",
+          "ref": "docs/archive/todo/tasks.json",
+          "note": "Fundstelle T-28-11 (Archiv in Obsidian/Nix Drama/audit-archive)"
+        }
+      ]
+    },
+    {
+      "id": "T-28-13",
+      "title": "Guard tools/check_infra_leaks.py: verbietet echte WAN-Domain, LAN-Subnetze (RFC 1918) und oeffentliche IPv4…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-13",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-13"
+      },
+      "why": "Guard tools/check_infra_leaks.py: verbietet echte WAN-Domain, LAN-Subnetze (RFC 1918) und oeffentliche IPv4 ausserhalb RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) sowie example.com/net/org; Einbindung in order-lint und in die lokale Gate-Kette (Korridor AB-044: Kante braucht einen Check).",
+      "steps_open": [
+        "Guard tools/check_infra_leaks.py: verbietet echte WAN-Domain, LAN-Subnetze (RFC 1918) und oeffentliche IPv4 ausserhalb RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) sowie example.com/net/org; Einbindung in order-lint und in die lokale Gate-Kette (Korridor AB-044: Kante braucht einen Check)."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: tools/check_infra_leaks.py existiert nicht.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "M",
+      "acceptance": [
+        "tools/check_infra_leaks.py existiert und findet 0 Treffer im Baum",
+        "erkennt die bekannten Exporte, wenn man sie zurueckspielt",
+        "eingebunden in .github/workflows/order-lint.yml und tools/verify.sh"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/AUDIT-LEDGER.md",
+          "note": "L-044: jede Kante braucht einen Check"
+        },
+        {
+          "type": "resource",
+          "ref": "nix-dev",
+          "note": "Muster fuer kleine Guard-Skripte"
+        }
+      ]
+    },
+    {
+      "id": "N-22-01",
+      "title": "513 Prune-Bug fixen",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-22-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Im Prune-Pfad von 513-cloudflare-dns.nix wurde ein subtiler Bash-Interpolationsfehler identifiziert: if [ '${foreign:-0}' != '0' ] wurde als Nix-Interpolation von foreign:-0 interpretiert. Dadurch ste"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/22-cloudflare-dns-bash-bug.json#N-22-01"
+      },
+      "why": "513 Prune-Bug fixen",
+      "steps_open": [
+        "513 Prune-Bug fixen"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "90553ad"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 22-cloudflare-dns-bash-bug. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-23-01",
+      "title": "SocketBindAllow auf Port-Syntax korrigieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-23-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematisches Review deckte zwei gravierende Direktivenfehler im Systemd-Hardening auf. Erstens erwartet SocketBindAllow laut systemd.resource-control(5) zwingend Port-Syntax ([protocol:]port), keine"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/23-systemd-hardening-syntax-bugs.json#N-23-01"
+      },
+      "why": "SocketBindAllow auf Port-Syntax korrigieren",
+      "steps_open": [
+        "SocketBindAllow auf Port-Syntax korrigieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "f3153df"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 23-systemd-hardening-syntax-bugs. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-23-02",
+      "title": "OnFailure nach unitConfig verschieben",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-23-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematisches Review deckte zwei gravierende Direktivenfehler im Systemd-Hardening auf. Erstens erwartet SocketBindAllow laut systemd.resource-control(5) zwingend Port-Syntax ([protocol:]port), keine"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/23-systemd-hardening-syntax-bugs.json#N-23-02"
+      },
+      "why": "OnFailure nach unitConfig verschieben",
+      "steps_open": [
+        "OnFailure nach unitConfig verschieben"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "f3153df"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 23-systemd-hardening-syntax-bugs. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-24-01",
+      "title": "mkForce in 500-host-baseline.nix durch composable Mechanismus ersetzen",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-24-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "In 500-host-baseline.nix wird system.nixos.label mittels lib.mkForce überschrieben, um die Git-Revision einzubinden. Dies stellt einen direkten Verstoß gegen BANNED_TECHNOLOGIES und ADR-0003 §2 dar, d"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/24-mkforce-500-host-baseline.json#N-24-01"
+      },
+      "why": "mkForce in 500-host-baseline.nix durch composable Mechanismus ersetzen",
+      "steps_open": [
+        "mkForce in 500-host-baseline.nix durch composable Mechanismus ersetzen"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "21ca67f"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 24-mkforce-500-host-baseline. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-29-01",
+      "title": "todo/README.md:56 und :141 nennen '/home/moritz/repos/mediNix-core/lib/*.nix'",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-01"
+      },
+      "why": "todo/README.md:56 und :141 nennen '/home/moritz/repos/mediNix-core/lib/*.nix'. Beide auf '50-core/*.nix' umstellen. Das ist aktive Anleitung, keine Historie - beim Sweep uebersehen, weil 'todo/' pauschal als Gruppe 3 (historisch) behandelt wurde.",
+      "steps_open": [
+        "todo/README.md:56 und :141 nennen '/home/moritz/repos/mediNix-core/lib/*.nix'. Beide auf '50-core/*.nix' umstellen. Das ist aktive Anleitung, keine Historie - beim Sweep uebersehen, weil 'todo/' pauschal als Gruppe 3 (historisch) behandelt wurde."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "6d82119"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-29-02",
+      "title": "Volle lokale Pruef-Leiter als ein Skript festschreiben (Vorschlag: /home/moritz/repos/mediNix-core/tools/ver…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-02"
+      },
+      "why": "Volle lokale Pruef-Leiter als ein Skript festschreiben (Vorschlag: /home/moritz/repos/mediNix-core/tools/verify.sh) mit: nix fmt -- --check $(find . -name '*.nix' -not -path './.git/*'), nix flake check OHNE --no-build, sowie gen_service_map.py --check, gen_runbook.py --check, nixos-resources.py --check, nixmeta_check.py, check_skills.py, check_adrs.py, medinix-meta.py check-docs, check-nixmap.py, check_manifest_edge.py, check_sources.py, check_corridor.py, check_nixos_anchors.py, check_banned_technologies.py, nixos_idiom_audit.py --p0-only. Grund: zwei CI-Rots in Folge (4d7d8c2, 85b9a4c) entstanden, weil die lokale Leiter kleiner war als die CI-Leiter - 'nix flake check --no-build' baut check-nixfmt nicht, und gen_service_map.py --check stand gar nicht in der Leiter.",
+      "steps_open": [
+        "Volle lokale Pruef-Leiter als ein Skript festschreiben (Vorschlag: /home/moritz/repos/mediNix-core/tools/verify.sh) mit: nix fmt -- --check $(find . -name '*.nix' -not -path './.git/*'), nix flake check OHNE --no-build, sowie gen_service_map.py --check, gen_runbook.py --check, nixos-resources.py --check, nixmeta_check.py, check_skills.py, check_adrs.py, medinix-meta.py check-docs, check-nixmap.py, check_manifest_edge.py, check_sources.py, check_corridor.py, check_nixos_anchors.py, check_banned_technologies.py, nixos_idiom_audit.py --p0-only. Grund: zwei CI-Rots in Folge (4d7d8c2, 85b9a4c) entstanden, weil die lokale Leiter kleiner war als die CI-Leiter - 'nix flake check --no-build' baut check-nixfmt nicht, und gen_service_map.py --check stand gar nicht in der Leiter."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "abgeschlossen (Commit aus dem alten Aggregat)",
+          "commit": "6d82119"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04).",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "B-CA",
+      "title": "`caddyClass` vs. `accessGroup`",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B-CA",
+        "date": "2026-11-05",
+        "evidence": [
+          "`todo/backlog/19-…`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:10"
+      },
+      "why": "**`caddyClass` vs. `accessGroup` — letzter echter SSOT-Verstoß.** `50-core/registry.nix` hat `caddyClass` (`public`/`stream`/`internal`/`idp`/`none`), `50-core/service-contract.nix` hat `accessGroup` mit denselben Werten. Beide beschreiben dieselbe Zugriffsklasse, historisch getrennt gewachsen. Konsolidieren: entweder `caddyClass` streichen (Registry liest aus Manifest) oder `accessGroup` streichen (Manifest liest aus Registry).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL (~30 min) · Charakter: **Struktur / SSOT**",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "M"
+    },
+    {
+      "id": "B-M4",
+      "title": "591 Options-Pfad-Assertion",
+      "kind": "bug",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B-M4",
+        "date": "2026-11-05",
+        "evidence": [
+          "`todo/backlog/16-claude-review-delta.md` (M4)"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/20-build-blocker-gates.md:14"
+      },
+      "why": "**591 Options-Pfad-Assertion.** Prüfen: jeder Registry-Dienst mit Port löst auf einen existierenden Options-Pfad auf. Plus Negativtest. Letzte offene `○` der Claude-Review-Delta-Tabelle.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL (~30 min) · Charakter: Gate",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "B-S11K",
+      "title": "ADR-0000 §11 vs. `docs/TERMINOLOGY.md`",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B-S11K",
+        "date": "2026-11-05",
+        "evidence": [
+          "`todo/backlog/19-…`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/26-kosmetik.md:12"
+      },
+      "why": "**ADR-0000 §11 vs. `docs/TERMINOLOGY.md`.** Die 10-Zeilen-Anker-Tabelle steht doppelt („Eine `num` leitet Port, UID, UPG-GID ab → SSOT\" usw.). Kürzen auf 3 Zeilen + Verweis auf `TERMINOLOGY.md`. **Gate-relevant: nein** (kein Skript zitiert §11).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": "Offen (MITTEL) · Aufwand: MITTEL · Charakter: Kosmetik",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "S"
+    },
+    {
+      "id": "B-S410",
+      "title": "ADR-0000 §4 (UPG) und §10 (Consequences) beschreiben teils dasselbe",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B-S410",
+        "date": "2026-11-05",
+        "evidence": [
+          "`todo/backlog/19-…`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/26-kosmetik.md:13"
+      },
+      "why": "**ADR-0000 §4 (UPG) und §10 (Consequences) beschreiben teils dasselbe.** Erst lesen, dann entscheiden — deshalb nicht als Klein-Punkt geführt.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": "Offen (MITTEL) · Aufwand: MITTEL · Charakter: Kosmetik",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "S"
+    },
+    {
+      "id": "L15",
+      "title": "`complexity:` fehlt bei 15 von 44 Modulen → Index zeigt `-/5`",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#L15",
+        "date": "2026-11-05",
+        "evidence": [
+          "`docs/AUDIT-LEDGER.md:25`",
+          "`docs/TODO.md:49`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:15"
+      },
+      "why": "**`complexity:` fehlt bei 15 von 44 Modulen** → Index zeigt `-/5`. Braucht je Modul ein Urteil (1–5), deshalb nicht automatisiert.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "S"
+    },
+    {
+      "id": "L18",
+      "title": "Single-Entry `medinixLib` fehlt",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#L18",
+        "date": "2026-11-05",
+        "evidence": [
+          "`docs/AUDIT-LEDGER.md:28`",
+          "`docs/TODO.md:50`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:13"
+      },
+      "why": "**Single-Entry `medinixLib` fehlt.** Heute `inherit (medinixLib) …` im Meisterstück, aber kein zentraler Export.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Struktur",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "M"
+    },
+    {
+      "id": "N-15-01",
+      "title": "Lint-Matrix als tools/check-nixmap.py implementieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-15-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Definiert eine 44-Regeln-Auditmatrix (Nixmap) für deklarativen, fehlertoleranten NixOS-Code. Kernregeln umfassen das Verbot des //-Operators zugunsten von lib.recursiveUpdate, das Verbot imperativer K"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json#N-15-01"
+      },
+      "why": "Lint-Matrix als tools/check-nixmap.py implementieren",
+      "steps_open": [
+        "Lint-Matrix als tools/check-nixmap.py implementieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "tools/check-nixmap.py existiert und laeuft in der Leiter"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 15-nixmap-ast-audit. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 57 Dateien, 0 Befunde",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-18-01",
+      "title": "CI-Check-Bündelung + QEMU-Entkopplung",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-18-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Strukturiert die Flake-Outputs und die CI-Pipeline zur Beschleunigung der Entwicklungszyklen. Führt treefmt.nix für eine konsistente, reproduzierbare Formatierung ein und entkoppelt langwierige QEMU-V"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/18-flake-architecture-ci.json#N-18-01"
+      },
+      "why": "CI-Check-Bündelung + QEMU-Entkopplung",
+      "steps_open": [
+        "CI-Check-Bündelung + QEMU-Entkopplung"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "AGENTS.md Regel 10 L1/L2: lokale Schleife vs. CI-Gates"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 18-flake-architecture-ci. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - L1 = verify.sh, L2 = CI-Builds + QEMU",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-20-01",
+      "title": "Agent-Prompt-Anleitung für maschinenlesbare Quellen in AGENTS.md verankern",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-20-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Identifiziert und kuratiert maschinenlesbare Schnittstellen für Systemd und NixOS zur Elimination von LLM-Halluzinationen. Durch die Abfrage von D-Bus (org.freedesktop.systemd1), nixpkgs options.json "
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/20-machine-readable-systemd-nixos.json#N-20-01"
+      },
+      "why": "Agent-Prompt-Anleitung für maschinenlesbare Quellen in AGENTS.md verankern",
+      "steps_open": [
+        "Agent-Prompt-Anleitung für maschinenlesbare Quellen in AGENTS.md verankern"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "AGENTS.md Regel 9 'Maschinenlesbare Quellen vor Spekulation'"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 20-machine-readable-systemd-nixos. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - systemd/busctl + nixos-option verankert",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-21-01",
+      "title": "Gatus-Healthcheck-Generierung aus Manifest implementieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-21-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Konzipiert die automatisierte Observability-Pipeline in Domain 58. Generiert Gatus-Healthchecks (582) vollautomatisch aus den im Manifest deklarierten Vhosts und Endpunkten. Etabliert feste, kollision"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/21-observability-automation.json#N-21-01"
+      },
+      "why": "Gatus-Healthcheck-Generierung aus Manifest implementieren",
+      "steps_open": [
+        "Gatus-Healthcheck-Generierung aus Manifest implementieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "58-observability/582-gatus.nix:35 liest config.medinix.manifest"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 21-observability-automation. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - Healthchecks werden aus dem Manifest erzeugt",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-21-02",
+      "title": "586-vpn-selftest.nix anlegen",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-21-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Konzipiert die automatisierte Observability-Pipeline in Domain 58. Generiert Gatus-Healthchecks (582) vollautomatisch aus den im Manifest deklarierten Vhosts und Endpunkten. Etabliert feste, kollision"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/21-observability-automation.json#N-21-02"
+      },
+      "why": "586-vpn-selftest.nix anlegen",
+      "steps_open": [
+        "586-vpn-selftest.nix anlegen"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "58-observability/586-vpn-selftest.nix existiert"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 21-observability-automation. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - in der Voll-Stack-Belegung enthalten",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-25-01",
+      "title": "Dokumentationstrias in ADR-0000 oder docs/ verankern",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-25-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Definiert eine dreistufige Dokumentationshierarchie für mediNix zur konsistenten Führung von KI-Coding-Agenten. Das Lastenheft definiert das 'Was' aus Auftraggebersicht (fachliche Anforderungen), das "
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/25-docs-trias.json#N-25-01"
+      },
+      "why": "Dokumentationstrias in ADR-0000 oder docs/ verankern",
+      "steps_open": [
+        "Dokumentationstrias in ADR-0000 oder docs/ verankern"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 25-docs-trias. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: 'Trias' ist weder in ADR-0000 noch in CONVENTIONS.md verankert.",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "S"
+    },
+    {
+      "id": "N-27-01",
+      "title": "nftables GeoIP-Sets evaluieren",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-27-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematische Bewertung von Caddy-Plugins auf Basis des mediNix-Prinzips 'Kernel-Nähe vor User-Space-Overhead'. Vier Caddy-Plugins (GeoIP, Cloudflare-DNS, Rate-Limiting, Dynamic-DNS) werden durch nati"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/27-caddy-plugin-replacements.json#N-27-01"
+      },
+      "why": "nftables GeoIP-Sets evaluieren",
+      "steps_open": [
+        "nftables GeoIP-Sets evaluieren"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 27-caddy-plugin-replacements. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: GeoIP-Sets wurden nie evaluiert.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "N-29-03",
+      "title": "tools/verify.sh (N-29-02) muss auch die Einschraenkung dokumentieren, dass 'nix fmt -- --check' ohne Dateili…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-03",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-03"
+      },
+      "why": "tools/verify.sh (N-29-02) muss auch die Einschraenkung dokumentieren, dass 'nix fmt -- --check' ohne Dateiliste auf Determinate Nix 3.23.2 / Nix 2.35.3 wirkungslos ist: nixfmt bekommt dann keine Dateien und liest stdin (Exit 1 aus dem falschen Grund).",
+      "steps_open": [
+        "tools/verify.sh (N-29-02) muss auch die Einschraenkung dokumentieren, dass 'nix fmt -- --check' ohne Dateiliste auf Determinate Nix 3.23.2 / Nix 2.35.3 wirkungslos ist: nixfmt bekommt dann keine Dateien und liest stdin (Exit 1 aus dem falschen Grund)."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "tools/verify.sh dokumentiert die nixfmt-Falle im Kopf"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - Stufe 1 uebergibt die Dateiliste explizit",
+      "depends_on": [
+        "N-29-02"
+      ],
+      "links": []
+    },
+    {
+      "id": "N-29-06",
+      "title": "Q-29-04 entscheiden und danach die vier Merge-Paare abarbeiten: medinix-nix-idioms+nixos-idiom-audit, nixos-fl…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-06",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-06"
+      },
+      "why": "Q-29-04 entscheiden und danach die vier Merge-Paare abarbeiten: medinix-nix-idioms+nixos-idiom-audit, nixos-flake-patterns+nixos-flake-ci, medinix-audit-suite+medinix-pre-commit, medinix-conventions+nixos-medinix-authoring. Danach tools/skills-exclude.txt bereinigen.",
+      "steps_open": [
+        "Q-29-04 entscheiden und danach die vier Merge-Paare abarbeiten: medinix-nix-idioms+nixos-idiom-audit, nixos-flake-patterns+nixos-flake-ci, medinix-audit-suite+medinix-pre-commit, medinix-conventions+nixos-medinix-authoring. Danach tools/skills-exclude.txt bereinigen."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: vier Merge-Paare, Entscheidung Q-29-04 steht aus.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "M"
+    },
+    {
+      "id": "Q-15-01",
+      "title": "Welche konkreten Prüfkriterien umfassen die restlichen der 44 Nixmap-Auditregeln im vollständigen Regelsatz?",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-15-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Definiert eine 44-Regeln-Auditmatrix (Nixmap) für deklarativen, fehlertoleranten NixOS-Code. Kernregeln umfassen das Verbot des //-Operators zugunsten von lib.recursiveUpdate, das Verbot imperativer K"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json#Q-15-01"
+      },
+      "why": "Im Chat wurden die 8 kritischsten Regeln explizit genannt und analysiert; die vollständige 44-Regeln-Tabelle lag als externes Audit-Artefakt vor.",
+      "steps_open": [
+        "Welche konkreten Prüfkriterien umfassen die restlichen der 44 Nixmap-Auditregeln im vollständigen Regelsatz?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 15-nixmap-ast-audit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-02",
+      "title": "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-core/) deklariert { lib, pkgs ? null }, n…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-02"
+      },
+      "why": "Verdacht aus dem Review; nicht gemessen.",
+      "steps_open": [
+        "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-core/) deklariert { lib, pkgs ? null }, nutzt in mkWanIpProvider aber pkgs ? pkgs - ist der aeussere Default toter Parameter?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-03",
+      "title": "Ist die nftables-Regel 'tcp dport 80 meter flood-http { ip saddr limit rate over 25/minute burst 50 packets }…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-03",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-03"
+      },
+      "why": "Nicht verifiziert; Pruefung: generiertes Ruleset gegen nft -c.",
+      "steps_open": [
+        "Ist die nftables-Regel 'tcp dport 80 meter flood-http { ip saddr limit rate over 25/minute burst 50 packets } drop' syntaktisch gueltig (Reihenfolge over/burst)?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-04",
+      "title": "515-blocky.nix setzt customDNS.mapping fuer 'lan' und '<domain>' auf 127.0.0.1",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-04",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-04"
+      },
+      "why": "Beim Schreiben der ADR-515 aufgefallen; nicht gemessen, welcher Wert fuer LAN-Clients wirkt.",
+      "steps_open": [
+        "515-blocky.nix setzt customDNS.mapping fuer 'lan' und '<domain>' auf 127.0.0.1. Fuer LAN-Clients ist 127.0.0.1 der Client selbst - muss dort die LAN-IP des Hosts stehen?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-05",
+      "title": "Korridor AB-036 ('Ausgemustertes archivieren statt loeschen') vs. geloeschte docs/archive/ARCHIVE-ADR-554-feis…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-05",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-05"
+      },
+      "why": "AB-036 verlangt Archivierung; der Loeschauftrag kam vom Betreiber ('Feishin komplett entfernen'). Beides ist begruendbar, die Entscheidung fehlt.",
+      "steps_open": [
+        "Korridor AB-036 ('Ausgemustertes archivieren statt loeschen') vs. geloeschte docs/archive/ARCHIVE-ADR-554-feishin-static-spa.md: Archivkopie aus HEAD wiederherstellen oder Loeschung als bewusste Entscheidung dokumentieren?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-06",
+      "title": "nixmeta meldet, dass 52-security/521-creds.nix inzwischen konform ist und aus tools/nixmeta-baseline.txt ent…",
+      "kind": "decision",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-06",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-06"
+      },
+      "why": "Hinweis des Checks (kein Fehler); Baseline darf laut Kommentar nur schrumpfen.",
+      "steps_open": [
+        "nixmeta meldet, dass 52-security/521-creds.nix inzwischen konform ist und aus tools/nixmeta-baseline.txt entfernt werden darf - Zeile entfernen?"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "521-creds steht nicht mehr in tools/nixmeta-baseline.txt (0 Treffer)"
+        }
+      ],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "Q-28-07",
+      "title": "check_adrs listet 8 Legacy-Slug-IDs (ADR-571-sqlite-wal, ADR-576-backup-classification, ...) statt numerischer…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-07",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-07"
+      },
+      "why": "Hinweise, keine Fehler; Umbenennung beruehrt Dateinamen, Ueberschriften und Verweise.",
+      "steps_open": [
+        "check_adrs listet 8 Legacy-Slug-IDs (ADR-571-sqlite-wal, ADR-576-backup-classification, ...) statt numerischer IDs - auf ADR-<nummer> umbenennen (llm-index.naming)?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-28-08",
+      "title": "19 committete Dateien (Roh-Chat-Exporte in todo/done/, Destillate in todo/*.json) enthalten Infra-Metadaten (e…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-08",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-08"
+      },
+      "why": "Remote ist github.com/grapefruit89/mediNix-core (oeffentlich). Keine Secrets (P0-Scan = 0), aber Infra-Metadaten in 19 committeten Dateien. Befund: der Host-Anschluss existiert bereits (50-core/502-host-settings.nix: host.domain/adminEmail/hostname/fqdn/ramGb, Alias medinix.domain; 503-host-integration.nix: hostIntegration.* = managed|external|off; default.nix: host.credentials). Im .nix-Code steht KEIN Infra-Datum (grep = 0 Treffer) - die Treffer sind Roh-Chat-Exporte und destillierte Todo-JSONs. Damit ist es reine Repo-Hygiene, kein Flake-Problem.",
+      "steps_open": [
+        "19 committete Dateien (Roh-Chat-Exporte in todo/done/**, Destillate in todo/*.json) enthalten Infra-Metadaten (echte WAN-Domain, LAN-Subnetz, oeffentliche IPv4, Admin-E-Mail). Vor dem Push entscheiden: Exporte entfernen + Destillate sanitisieren ODER Repo privat halten?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "S",
+      "acceptance": [
+        "Entscheidung im Task dokumentiert (behalten + begruenden ODER entfernen + Archiv)",
+        "Konsequenz fuer T-28-11 und T-28-13 notiert"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/archive/todo/tasks.json",
+          "note": "Q-28-08: 19 committete Dateien (Archiv in Obsidian/Nix Drama/audit-archive)"
+        }
+      ]
+    },
+    {
+      "id": "Q-28-09",
+      "title": "Host-Anschluss bestaetigt: 502-host-settings (host.domain/adminEmail/hostname/fqdn/ramGb + Alias medinix.domai…",
+      "kind": "decision",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-28-09",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-09"
+      },
+      "why": "Befund aus der Infra-Leak-Analyse 2026-10-26; Doku-Ort noch nicht entschieden.",
+      "steps_open": [
+        "Host-Anschluss bestaetigt: 502-host-settings (host.domain/adminEmail/hostname/fqdn/ramGb + Alias medinix.domain), 503-host-integration (managed|external|off), default.nix host.credentials. Soll diese Verkabelung in docs/ (z. B. docs/HOST-WIRING.md) sichtbar dokumentiert werden?"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "502-host-settings.nix verdrahtet host.domain/hostname"
+        }
+      ],
+      "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "Q-29-04",
+      "title": "tools/skills-exclude.txt fuehrt seit Wochen vier Merge-Kandidaten als Kommentar: medinix-nix-idioms (doppelt…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-29-04",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#Q-29-04"
+      },
+      "why": "Merge heisst Inhalte zusammenfuehren und einen Skill archivieren - das braucht eine Entscheidung pro Paar, keine pauschale Regel.",
+      "steps_open": [
+        "tools/skills-exclude.txt fuehrt seit Wochen vier Merge-Kandidaten als Kommentar: medinix-nix-idioms (doppelt zu nixos-idiom-audit), nixos-flake-patterns (doppelt zu nixos-flake-ci), medinix-audit-suite (doppelt zu medinix-pre-commit), medinix-conventions (doppelt zu nixos-medinix-authoring). Mergen oder weiter parallel verlinken?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-29-05",
+      "title": "Soll ein Front-Matter-Feld 'scope: medinix|generic' eingefuehrt werden (31 SKILL.md-Dateien + eine Regel in sc…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-29-05",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#Q-29-05"
+      },
+      "why": "Die Klassifikation existiert bereits als Sichtbarkeitsregel (tools/skills-exclude.txt). Ein zweites Feld waere eine zweite Quelle fuer dieselbe Eigenschaft - nur sinnvoll, wenn 'scope: medinix' zusaetzlich einen ADR-0000-Verweis erzwingt (heute haben 10 von 17 mediNix-Skills keinen).",
+      "steps_open": [
+        "Soll ein Front-Matter-Feld 'scope: medinix|generic' eingefuehrt werden (31 SKILL.md-Dateien + eine Regel in tools/check_skills.py)?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-29-06",
+      "title": "Die 9 in tools/skills-exclude.txt ausgeschlossenen Skills (kanban-orchestrator, kanban-worker, hermes-sessio…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-29-06",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#Q-29-06"
+      },
+      "why": "Die Entscheidung 'nicht verlinken' ist gefallen, die Entscheidung 'nicht im aktiven Baum liegen' nicht. Ein physisches Archiv ist sichtbarer, kostet aber Pfadanpassungen in link-skills.sh und check_skills.py.",
+      "steps_open": [
+        "Die 9 in tools/skills-exclude.txt ausgeschlossenen Skills (kanban-orchestrator, kanban-worker, hermes-session-checkpoint, webhook-subscriptions, unraid-ssh-access, nixos-llm-first-workflow, medinix-knowledge-extraction, medinix-knowledge-pipeline, nixos-chat-export-mining) physisch nach docs/agents/_archive/ verschieben, oder nur per Sichtbarkeitsregel unsichtbar lassen?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-29-07",
+      "title": "Zwei Kategorien ohne Skill: /home/moritz/repos/mediNix-core/docs/agents/08-mcp-second-brain (nur CONCEPT.md) u…",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-29-07",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#Q-29-07"
+      },
+      "why": "folder_lint meldet sie nicht, weil sie Dateien enthalten. Ob die Kategorie-Achse sie braucht, ist eine Taxonomiefrage.",
+      "steps_open": [
+        "Zwei Kategorien ohne Skill: /home/moritz/repos/mediNix-core/docs/agents/08-mcp-second-brain (nur CONCEPT.md) und /home/moritz/repos/mediNix-core/docs/agents/shared (references/ + tools/, kein SKILL.md). Kategorie auflösen, in eine bestehende Kategorie ueberfuehren, oder als Struktur behalten?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "Q-29-08",
+      "title": "ADR-0000 §11 und /home/moritz/repos/mediNix-core/docs/TERMINOLOGY.md beschreiben beide Semantic Anchors",
+      "kind": "decision",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-question",
+        "ref": "docs/archive/todo/tasks.json#Q-29-08",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#Q-29-08"
+      },
+      "why": "Zweimal dieselbe Information widerspricht der Zeiger-Regel (docs/CONVENTIONS.md §4). Beim Meta-Batch aufgefallen, nicht entschieden.",
+      "steps_open": [
+        "ADR-0000 §11 und /home/moritz/repos/mediNix-core/docs/TERMINOLOGY.md beschreiben beide Semantic Anchors. Welche Datei ist die Quelle, welche wird Zeiger?"
+      ],
+      "steps_done": [],
+      "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "R100",
+      "title": "Doc-Nit (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixp…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "roadmap",
+        "ref": "docs/archive/todo/tasks.json#R100",
+        "date": "2026-11-05",
+        "evidence": [
+          "**Doc-Nit** (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixpkgs.nixos-mcp` auf `mediahost@192.168.0.10`) → auf den lokalen `nixos`-MCP umstellen."
+        ],
+        "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:100"
+      },
+      "why": "**Doc-Nit** (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixpkgs.nixos-mcp` auf `mediahost@192.168.0.10`) → auf den lokalen `nixos`-MCP umstellen.",
+      "steps_open": [
+        "**Doc-Nit** (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixpkgs.nixos-mcp` auf `mediahost@192.168.0.10`) → auf den lokalen `nixos`-MCP umstellen."
+      ],
+      "steps_done": [],
+      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "R161",
+      "title": "ADR-Verweis-Rest (Kette Code → ADR). 7 Allowlist-Einträge in `tools/adr-refs-allowlist.txt` abarbeiten",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R161",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:161 (Stand 2026-11-04)`",
+          "`docs/TODO.md:44`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:10"
+      },
+      "why": "**ADR-Verweis-Rest (Kette Code → ADR).** 7 Allowlist-Einträge in `tools/adr-refs-allowlist.txt` abarbeiten — für 514 (ACME), 554, 582 (Gatus), 543 (Mover), 570 (Storage), 587 (Disk-Health), 525 (VPN-Interface) fehlen ADRs. Entscheiden: anlegen oder auf ADR-0000/zuständigen Beschluss verweisen. Dazu die Sonderfälle `ADR-571-*` (3 Dateien, **eine** Nummer) und `ADR-52-ssh-port-policy` (Überschrift sagt „ADR-21\").",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku / ADRs",
+      "depends_on": [],
+      "links": [],
+      "wave": 3,
+      "effort": "M"
+    },
+    {
+      "id": "R163",
+      "title": "Skill-Trigger nachschärfen. 18 von 30 Projekt-Skills haben eine `description` unter 80 Zeichen",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R163",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:163 (Stand 2026-11-04)`",
+          "`docs/TODO.md:45`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:11"
+      },
+      "why": "**Skill-Trigger nachschärfen.** 18 von 30 Projekt-Skills haben eine `description` unter 80 Zeichen — und die Beschreibung ist das Einzige, was eine Session ohne Laden sieht. Dazu `nixos-llm-audit` / `medinix-nix-idioms` / `nixos-flake-patterns` als Merge-Kandidaten prüfen.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku / Skills",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "R37",
+      "title": "Generator `medinix-meta.py new-service` („Ankreuzbogen Schicht 3\"): fragt 8 Felder, prüft Paketexistenz live ü…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R37",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:37 (Stand 2026-11-04)`",
+          "`docs/TODO.md:11`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:14"
+      },
+      "why": "**Generator `medinix-meta.py new-service`** („Ankreuzbogen Schicht 3\"): fragt 8 Felder, prüft Paketexistenz live über den NixOS-MCP.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Tooling Optionen (Korridor D-04): ja | spaeter",
+      "depends_on": [],
+      "links": [],
+      "options": [
+        "ja",
+        "spaeter"
+      ],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "R66",
+      "title": "Datei-basierte Ports härter prüfen",
+      "kind": "bug",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R66",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:66 (Stand 2026-11-04)`",
+          "`docs/TODO.md:25`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/20-build-blocker-gates.md:12"
+      },
+      "why": "**Datei-basierte Ports härter prüfen.** Für Jellyfin den *gerenderten* XML-Inhalt greppen — heute nur Seed-Platzhalter + Substitution im Quelltext.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Gate",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "R72",
+      "title": "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "roadmap",
+        "ref": "docs/archive/todo/tasks.json#R72",
+        "date": "2026-11-05",
+        "evidence": [
+          "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
+        ],
+        "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:72"
+      },
+      "why": "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8.",
+      "steps_open": [
+        "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
+      ],
+      "steps_done": [],
+      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "M"
+    },
+    {
+      "id": "R73",
+      "title": "`vpn-killswitch-test.sh`",
+      "kind": "security",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R73",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:73 (Stand 2026-11-04)`",
+          "`docs/TODO.md:27`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/20-build-blocker-gates.md:13"
+      },
+      "why": "**`vpn-killswitch-test.sh`** — echter Egress-Leak-Test (nicht nur Konfigurations-Assertion).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Sicherheit",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "M"
+    },
+    {
+      "id": "R75",
+      "title": "Prometheus-Scraper fehlt",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R75",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:75 (Stand 2026-11-04)`",
+          "`docs/TODO.md:29`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/22-observability-features.md:10"
+      },
+      "why": "**Prometheus-Scraper fehlt — Exporter ohne Konsument.** `532–536` setzen `metrics.type = \"exportarr\"`, `585-exporters.nix` erzeugt die Exporter, aber niemand liest sie. Entweder Store ergänzen (Prometheus / VictoriaMetrics / vmagent) **oder** die Exporter abschalten (YAGNI).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: **Observability / toter Code**",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "M"
+    },
+    {
+      "id": "R76",
+      "title": "Flake-Lock-Auto-Update: wöchentlicher Workflow mit `nix flake check`",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R76",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:76 (Stand 2026-11-04)`",
+          "`docs/TODO.md:30`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:11"
+      },
+      "why": "**Flake-Lock-Auto-Update:** wöchentlicher Workflow mit `nix flake check`.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: CI",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "R81",
+      "title": "Deferred-Deletion-Queue:",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R81",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:81 (Stand 2026-11-04)`",
+          "`docs/TODO.md:32`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:16"
+      },
+      "why": "**Deferred-Deletion-Queue:** HDD-freundlich (`hdparm -C`-Check, Force nach `maxAgeDays = 7`).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Feature/Tooling",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "M"
+    },
+    {
+      "id": "R88",
+      "title": "`git branch -d refactor/decades-conformance` lokal und remote",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "roadmap",
+        "ref": "docs/archive/todo/tasks.json#R88",
+        "date": "2026-11-05",
+        "evidence": [
+          "`git branch -d refactor/decades-conformance` lokal und remote — ist in `audit-2026-10-15` gemergt."
+        ],
+        "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:88"
+      },
+      "why": "`git branch -d refactor/decades-conformance` lokal und remote — ist in `audit-2026-10-15` gemergt.",
+      "steps_open": [
+        "`git branch -d refactor/decades-conformance` lokal und remote — ist in `audit-2026-10-15` gemergt."
+      ],
+      "steps_done": [],
+      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "R93",
+      "title": "`tools/systemd-facts.sh`: host-seitiges JSON-Bundle („was systemd hier kann\") aus `systemctl list-units --ou…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R93",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:93 (Stand 2026-11-04)`",
+          "`docs/TODO.md:36`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:12"
+      },
+      "why": "**`tools/systemd-facts.sh`:** host-seitiges JSON-Bundle („was systemd hier kann\") aus `systemctl list-units --output=json`, `show -p …`, `systemd-analyze security --json=short`, `busctl introspect … --json=short`; redigiert + token-gekappt; Runbook-Eintrag. Läuft nur auf der Nix-Maschine.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Tooling",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "R94",
+      "title": "`docs/AUDIT-NIXOS-IDIOMS.md`:",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R94",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:94 (Stand 2026-11-04)`",
+          "`docs/TODO.md:37`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:12"
+      },
+      "why": "**`docs/AUDIT-NIXOS-IDIOMS.md`:** Methodik (drei Schichten, „**Signal ≠ Fund**\"), Signal-Tabelle P0/P1/P2, datierter Lauf von `tools/nixos_idiom_audit.py`, plus der harte Beweis = Schicht 3 (`nix flake check` **ohne** `--impure`).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "S"
+    },
+    {
+      "id": "R95",
+      "title": "CONVENTIONS §Audit: drei Schichten + Prüf-Leiter Stufe 0a (`idiom_audit --p0-only`) und Stufe 1a (`nix flake c…",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R95",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:95 (Stand 2026-11-04)`",
+          "`docs/TODO.md:38`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:13"
+      },
+      "why": "**CONVENTIONS §Audit:** drei Schichten + Prüf-Leiter **Stufe 0a** (`idiom_audit --p0-only`) und **Stufe 1a** (`nix flake check` ohne `--impure`); Korridor-Blacklist `AB-0xx` für die harten Reflexe (`--impure` im Code, `nix-env -i`/`nix-channel`, Schreibzugriff `/nix/store/`, `/usr/`-Pfade).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "S"
+    },
+    {
+      "id": "R96",
+      "title": "CI Stufe 0a: `nixos_idiom_audit.py --p0-only` in `.github/workflows/order-lint.yml` (fail-closed)",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R96",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:96 (Stand 2026-11-04)`",
+          "`docs/TODO.md:39`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:10"
+      },
+      "why": "**CI Stufe 0a:** `nixos_idiom_audit.py --p0-only` in `.github/workflows/order-lint.yml` (fail-closed). Läuft lokal schon, fehlt in CI.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: CI",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "S"
+    },
+    {
+      "id": "R97",
+      "title": "`docs/HOST-INTERFACE.md`: eine Seite „Host-Schnittstelle\"",
+      "kind": "docs",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R97",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:97 (Stand 2026-11-04)`",
+          "`docs/TODO.md:40`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:14"
+      },
+      "why": "**`docs/HOST-INTERFACE.md`:** **eine** Seite „Host-Schnittstelle\" — `medinix.host.*`, `hostIntegration.*` (`managed`/`external`/`off`), `secrets.*`, `recommended.*`, `storage.*` — plus „was gehört **nicht** in den Flake\".",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "R98",
+      "title": "`arr-provision` bündeln: 8 Einzel-CLIs (`arr-sync-*`) → ein `arr-provision <subcommand>` (weniger Entry-Points…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R98",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:98 (Stand 2026-11-04)`",
+          "`docs/TODO.md:41`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:13"
+      },
+      "why": "**`arr-provision` bündeln:** 8 Einzel-CLIs (`arr-sync-*`) → **ein** `arr-provision <subcommand>` (weniger Entry-Points, ein `--help`).",
+      "steps_open": [],
+      "steps_done": [
+        "Gebündelt in ein zentrales arr-provision CLI mit Subcommands und Symlink-Kompatibilität",
+        "Event-basierte Kernel-Readiness (events.py) integriert (Zero-Polling)",
+        "ADR-0010 Konformität hergestellt (keine direkten SQLite-Schreibzugriffe oder unberechtigte systemctl-Aufrufe)"
+      ],
+      "notes": " · Aufwand: MITTEL · Charakter: Tooling",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "L"
+    },
+    {
+      "id": "R99",
+      "title": "`medinix gather <symptom>`",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R99",
+        "date": "2026-11-05",
+        "evidence": [
+          "`ROADMAP.md:99 (Stand 2026-11-04)`",
+          "`docs/TODO.md:42`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/22-observability-features.md:12"
+      },
+      "why": "**`medinix gather <symptom>`.** Die 7 geordneten Abschnitte (WAS · WER · IST · LOGS · PFADE · DIFF · FIX) aus Registry + systemd, redigiert + token-gekappt.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": " · Aufwand: MITTEL · Charakter: Tooling / Observability",
+      "depends_on": [],
+      "links": [],
+      "wave": 4,
+      "effort": "L"
+    },
+    {
+      "id": "T-28-06",
+      "title": "check_banned_technologies rot: todo/scripts/aggregate.py:342 enthaelt 'caddy-security' (Antipattern-Text) - pr…",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-06",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-06"
+      },
+      "why": "check_banned_technologies rot: todo/scripts/aggregate.py:342 enthaelt 'caddy-security' (Antipattern-Text) - pruefen, ob die Pruefung das Antipattern-Register ausschliessen muss",
+      "steps_open": [
+        "check_banned_technologies rot: todo/scripts/aggregate.py:342 enthaelt 'caddy-security' (Antipattern-Text) - pruefen, ob die Pruefung das Antipattern-Register ausschliessen muss"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "aggregate.py archiviert, check_banned_technologies gruen"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - Antipattern-Text nicht mehr im Scan-Pfad",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-07",
+      "title": "Q-28-04 pruefen: Blocky-customDNS-Mapping auf die LAN-IP des Hosts statt 127.0.0.1 (Verhalten fuer LAN-Clients…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-07",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-07"
+      },
+      "why": "Q-28-04 pruefen: Blocky-customDNS-Mapping auf die LAN-IP des Hosts statt 127.0.0.1 (Verhalten fuer LAN-Clients messen)",
+      "steps_open": [
+        "Q-28-04 pruefen: Blocky-customDNS-Mapping auf die LAN-IP des Hosts statt 127.0.0.1 (Verhalten fuer LAN-Clients messen)"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: 515-blocky.nix setzt customDNS weiter auf 127.0.0.1 - Verhalten ungemessen.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "M"
+    },
+    {
+      "id": "T-28-08",
+      "title": "Q-28-05 entscheiden: ARCHIVE-ADR-554 aus HEAD als Archivkopie zurueckholen ODER Loeschung in .agent-state.json…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-08",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-08"
+      },
+      "why": "Q-28-05 entscheiden: ARCHIVE-ADR-554 aus HEAD als Archivkopie zurueckholen ODER Loeschung in .agent-state.json/corridor als bewusste Ausnahme zu AB-036 eintragen",
+      "steps_open": [
+        "Q-28-05 entscheiden: ARCHIVE-ADR-554 aus HEAD als Archivkopie zurueckholen ODER Loeschung in .agent-state.json/corridor als bewusste Ausnahme zu AB-036 eintragen"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: Entscheidung zu ARCHIVE-ADR-554 steht aus.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "M"
+    },
+    {
+      "id": "T-28-12",
+      "title": "Restliche Infra-Strings in den destillierten Todo-Daten (todo/plan.json, todo/decisions.json, todo/antipattern…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-12",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-12"
+      },
+      "why": "Restliche Infra-Strings in den destillierten Todo-Daten (todo/plan.json, todo/decisions.json, todo/antipatterns.md, todo/blocks/28-verify-open-points.json) auf example.com bzw. RFC-5737-Netze umschreiben (Scrub-Skript + aggregate.py).",
+      "steps_open": [
+        "Restliche Infra-Strings in den destillierten Todo-Daten (todo/plan.json, todo/decisions.json, todo/antipatterns.md, todo/blocks/28-verify-open-points.json) auf example.com bzw. RFC-5737-Netze umschreiben (Scrub-Skript + aggregate.py)."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: todo/plan.json ist entfallen; Ziele sind jetzt todo/decisions.json, todo/antipatterns.md und docs/audit/2026-11-05/todo-blocks/.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "M",
+      "acceptance": [
+        "Infra-Strings in todo/decisions.json, todo/antipatterns.md und den archivierten Blocks gescrubbt",
+        "Ersatz durch example.com und RFC-5737-Netze",
+        "check_infra_leaks.py meldet 0"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/archive/todo/tasks.json",
+          "note": "Fundstelle (Archiv in Obsidian/Nix Drama/audit-archive)"
+        },
+        {
+          "type": "resource",
+          "ref": "nix-security-tracker",
+          "note": "Umgang mit sensiblen Host-Daten"
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "QEMU-Smoke-Test lokal freischalten (Stufe 3 der Prüf-Leiter)",
+      "kind": "feature",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#T12",
+        "date": "2026-11-05",
+        "evidence": [
+          "`docs/TODO.md:13`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/24-tooling-ci.md:15"
+      },
+      "why": "**QEMU-Smoke-Test lokal freischalten** (Stufe 3 der Prüf-Leiter). Heute nur in CI.",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": "· Aufwand: MITTEL · Charakter: CI Optionen (Korridor D-05): einmal laufen lassen | nur CI",
+      "depends_on": [],
+      "links": [],
+      "options": [
+        "einmal laufen lassen",
+        "nur CI"
+      ],
+      "wave": 4,
+      "effort": "M"
+    },
+    {
+      "id": "T14",
+      "title": "515 mDNS-Refresh umbauen. ⚠️ Der Punkt sagt selbst: `.path`-Trigger ist bereits systemd-nativ, „Umbau = latera…",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#T14",
+        "date": "2026-11-05",
+        "evidence": [
+          "`docs/TODO.md:14`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:16"
+      },
+      "why": "**515 mDNS-Refresh umbauen.** ⚠️ Der Punkt sagt selbst: `.path`-Trigger ist bereits systemd-nativ, „Umbau = lateral\". **Kein Nutzen erkennbar — Kandidat zum Verwerfen.**",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": "· Aufwand: MITTEL · Charakter: Struktur (fraglich) Optionen (Korridor D-06): so lassen (empfohlen) | A: reload statt restart | B: Poll, 1 Unit | C: self-watch (ip monitor)",
+      "depends_on": [],
+      "links": [],
+      "options": [
+        "so lassen (empfohlen)",
+        "A: reload statt restart",
+        "B: Poll, 1 Unit",
+        "C: self-watch (ip monitor)"
+      ],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "T9",
+      "title": "Root-Dateien nach `docs/CONVENTIONS.md` konsolidieren (`ADMIN-HANDOFF.md`, `AGENTS.md`, `CLAUDE.md`, `opencode…",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#T9",
+        "date": "2026-11-05",
+        "evidence": [
+          "`docs/TODO.md:10`"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:15"
+      },
+      "why": "**Root-Dateien nach `docs/CONVENTIONS.md` konsolidieren** (`ADMIN-HANDOFF.md`, `AGENTS.md`, `CLAUDE.md`, `opencode.json`, `ROADMAP.md`, `UPSTREAM-SOURCES.md`).",
+      "steps_open": [],
+      "steps_done": [],
+      "notes": "· Aufwand: MITTEL · Charakter: Struktur Optionen (Korridor D-01): Kategorie B verschieben | nur dokumentieren | unangetastet",
+      "depends_on": [],
+      "links": [],
+      "options": [
+        "Kategorie B verschieben",
+        "nur dokumentieren",
+        "unangetastet"
+      ],
+      "wave": 3,
+      "effort": "M"
+    },
+    {
+      "id": "B-MF",
+      "title": "2 verbleibende `mkForce` (512 `UMask`, 515 `DynamicUser`)",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#B-MF",
+        "date": "2026-11-05",
+        "evidence": [],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/26-kosmetik.md:21"
+      },
+      "why": "2 verbleibende `mkForce` (512 `UMask`, 515 `DynamicUser`)",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "in todo/backlog als erledigt gefuehrt"
+        }
+      ],
+      "notes": "Bereits erledigt — nur die Quelle aufräumen · Aufwand: Upstream-Konflikte, in `todo/backlog/17-…` dokumentiert und in ADR-0003 §2 als Ausnahme verankert. **Kein Fix geplant.** Der 512-Punkt braucht einen Start-Test auf einem laufenden Host, keinen Commit. · Charakter: ",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "R92",
+      "title": "Plan (Momentaufnahme): `PLAN-offene-punkte.md`\"",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#R92",
+        "date": "2026-11-05",
+        "evidence": [
+          "ROADMAP.md:92 (Stand 2026-11-04): **Plan (Momentaufnahme):** `docs/audit/2026-10-16/PLAN-offene-punkte.md` — ausgearbeiteter **Stand/Lücke/Ziel** je offenem Punkt (F/A/C/B/H/I/G/N + D-06). Quell"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/26-kosmetik.md:20"
+      },
+      "why": "„Plan (Momentaufnahme): `PLAN-offene-punkte.md`\"",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "in todo/backlog als erledigt gefuehrt"
+        }
+      ],
+      "notes": "Bereits erledigt — nur die Quelle aufräumen · Aufwand: Durch diese Konsolidierung ersetzt (2026-11-04). · Charakter:  ROADMAP.md fuehrt die Zeile noch als offen - dort nachziehen.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T10",
+      "title": "Voll-Stack-Check erweitern um pocket-id, cloudflare-ddns, avahi, recyclarr, smartd\"",
+      "kind": "feature",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/archive/todo/tasks.json#T10",
+        "date": "2026-11-05",
+        "evidence": [],
+        "original_ref": "docs/audit/2026-11-05/todo-backlog/26-kosmetik.md:19"
+      },
+      "why": "„Voll-Stack-Check erweitern um pocket-id, cloudflare-ddns, **avahi**, recyclarr, smartd\"",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "in todo/backlog als erledigt gefuehrt"
+        }
+      ],
+      "notes": "Bereits erledigt — nur die Quelle aufräumen · Aufwand: `grep -rn avahi` → **0 Treffer**. avahi wurde durch Blocky ersetzt (ADR-515). Die übrigen fünf stehen längst in `stackConfig` (`flake.nix:231-261`). Der Punkt ist **veraltet** und müsste aus `ROADMAP.md` entfernt werden — nicht aus `docs/TODO.md` (generiert). · Charakter:  Optionen (Korridor D-03): erweitern | so lassen",
+      "depends_on": [],
+      "links": [],
+      "options": [
+        "erweitern",
+        "so lassen"
+      ]
+    },
+    {
+      "id": "N-19-01",
+      "title": "Community-Muster in docs/adr/ dokumentieren",
+      "kind": "feature",
+      "status": "done",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-19-01",
+        "date": "2026-11-05",
+        "evidence": [
+          "Detaillierter architektonischer Benchmark von mediNix gegen prominente Community-Homelab-Flakes (Nixarr, Nixflix, jellarr, phenax/homeserver, lukethacoder). Bestätigt die Überlegenheit des mediNix-Zer"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/19-community-flakes-benchmark.json#N-19-01"
+      },
+      "why": "Community-Muster in docs/adr/ dokumentieren",
+      "steps_open": [
+        "Community-Muster in docs/adr/ dokumentieren"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "docs/adr/ADR-019-community-flakes-benchmark.md existiert"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 19-community-flakes-benchmark. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - check_adrs gruen",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "N-27-02",
+      "title": "caddy-ratelimit durch nftables ersetzen",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-27-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Systematische Bewertung von Caddy-Plugins auf Basis des mediNix-Prinzips 'Kernel-Nähe vor User-Space-Overhead'. Vier Caddy-Plugins (GeoIP, Cloudflare-DNS, Rate-Limiting, Dynamic-DNS) werden durch nati"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/27-caddy-plugin-replacements.json#N-27-02"
+      },
+      "why": "caddy-ratelimit durch nftables ersetzen",
+      "steps_open": [
+        "caddy-ratelimit durch nftables ersetzen"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 27-caddy-plugin-replacements. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: caddy-ratelimit laeuft (v0.1.0), Ersatz durch nftables nicht bewertet.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "N-29-04",
+      "title": "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht un…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-04",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-04"
+      },
+      "why": "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-core-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI.",
+      "steps_open": [
+        "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-core-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: scan_inconsistencies.py kennt §14 nicht.",
+      "depends_on": [],
+      "links": [],
+      "wave": 5,
+      "effort": "S"
+    },
+    {
+      "id": "N-29-05",
+      "title": "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/rep…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-05",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-05"
+      },
+      "why": "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/repos/mediNix-core/.claude/skills. Beide sind leer und damit Git-unsichtbar (CI gruen). Entweder rmdir oder in die Basename-Allowlist von docs/agents/shared/scripts/folder_lint.sh aufnehmen.",
+      "steps_open": [
+        "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/repos/mediNix-core/.claude/skills. Beide sind leer und damit Git-unsichtbar (CI gruen). Entweder rmdir oder in die Basename-Allowlist von docs/agents/shared/scripts/folder_lint.sh aufnehmen."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Teil erledigt 2026-11-05: todo/_index entfernt. .claude/skills ist weiterhin leer.",
+      "depends_on": [],
+      "links": [],
+      "wave": 0,
+      "effort": "S",
+      "acceptance": [
+        "folder_lint meldet 0 Ordner mit weniger als 3 Dateien",
+        "`.claude/skills` ist entfernt oder in der Allowlist begruendet"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/agents/shared/scripts/folder_lint.sh",
+          "note": "Allowlist Zeile 17: tests|scripts|references|templates|evals|audit"
+        }
+      ]
+    },
+    {
+      "id": "N-29-07",
+      "title": "`.agent-state.json` enthaelt 18 lib/-Treffer: 2 `component`-Felder in datierten `dead_ends_and_failures`-Eintr…",
+      "kind": "feature",
+      "status": "rejected",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#N-29-07",
+        "date": "2026-11-05",
+        "evidence": [
+          "Nacharbeit nach dem Meta-Batch. Der lib/-Sweep ist abgeschlossen: 36 aktive Ersetzungen (1b701f2), danach 14 weitere aktive Stellen (AGENTS.md, ADR-040, ADR-0000 §14.7-Einleitung, ROADMAP, HANDOFF-AN-"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-07"
+      },
+      "why": "`.agent-state.json` enthaelt 18 lib/-Treffer: 2 `component`-Felder in datierten `dead_ends_and_failures`-Eintraegen, 4 `corridor`-Eintraege mit `status: parked` und 12 Beleg-/Log-Zeilen. Bleibt als Zeitprotokoll unveraendert (ein umgeschriebener Fehlerbericht verliert seinen Beweiswert). Nur pruefen, ob ein kuenftiger Eintrag versehentlich einen Altpfad als AKTUELLEN Zustand nennt - solche Eintraege korrigieren.",
+      "steps_open": [
+        "`.agent-state.json` enthaelt 18 lib/-Treffer: 2 `component`-Felder in datierten `dead_ends_and_failures`-Eintraegen, 4 `corridor`-Eintraege mit `status: parked` und 12 Beleg-/Log-Zeilen. Bleibt als Zeitprotokoll unveraendert (ein umgeschriebener Fehlerbericht verliert seinen Beweiswert). Nur pruefen, ob ein kuenftiger Eintrag versehentlich einen Altpfad als AKTUELLEN Zustand nennt - solche Eintraege korrigieren."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: geschlossen - Entschieden: .agent-state.json bleibt Zeitprotokoll, Altpfade in datierten dead_ends/refactorings werden nicht umgeschrieben (ein umgeschriebener Fehlerbericht verliert seinen Beweiswert). Nur NEUE Eintraege muessen aktuell sein.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-02",
+      "title": "Q-28-02 pruefen: aeusseren pkgs-Default entfernen oder im Funktionskopf nutzen",
+      "kind": "feature",
+      "status": "rejected",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-02",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-02"
+      },
+      "why": "Q-28-02 pruefen: aeusseren pkgs-Default entfernen oder im Funktionskopf nutzen",
+      "steps_open": [
+        "Q-28-02 pruefen: aeusseren pkgs-Default entfernen oder im Funktionskopf nutzen"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: geschlossen - 50-core/wan-ip-provider.nix existiert nicht und wurde nie gebaut - der aeussere pkgs-Default ist damit gegenstandslos.",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-03",
+      "title": "Q-28-03 pruefen: nftables-Syntax mit nft -c gegen das generierte Ruleset verifizieren",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-03",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-03"
+      },
+      "why": "Q-28-03 pruefen: nftables-Syntax mit nft -c gegen das generierte Ruleset verifizieren",
+      "steps_open": [
+        "Q-28-03 pruefen: nftables-Syntax mit nft -c gegen das generierte Ruleset verifizieren"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: nftables-Regel nie mit 'nft -c' gegen das generierte Ruleset geprueft.",
+      "depends_on": [],
+      "links": [],
+      "wave": 0,
+      "effort": "S",
+      "acceptance": [
+        "generiertes nftables-Ruleset mit `nft -c -f` geprueft, Exit 0",
+        "Pruefausgabe im Commit dokumentiert"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "52-security/520-core-security.nix",
+          "note": "Quelle der Regeln"
+        },
+        {
+          "type": "resource",
+          "ref": "nixos-manual",
+          "note": "networking.nftables-Syntax und Regelsatz"
+        }
+      ]
+    },
+    {
+      "id": "T-28-09",
+      "title": "Q-28-06 umsetzen: 52-security/521-creds.nix aus tools/nixmeta-baseline.txt entfernen (Baseline schrumpfen)",
+      "kind": "feature",
+      "status": "done",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-09",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-09"
+      },
+      "why": "Q-28-06 umsetzen: 52-security/521-creds.nix aus tools/nixmeta-baseline.txt entfernen (Baseline schrumpfen)",
+      "steps_open": [
+        "Q-28-06 umsetzen: 52-security/521-creds.nix aus tools/nixmeta-baseline.txt entfernen (Baseline schrumpfen)"
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": "521-creds.nix steht nicht mehr in nixmeta-baseline.txt"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - Ratsche geschrumpft",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-10",
+      "title": "Q-28-07 pruefen: 8 ADR-Slug-IDs auf numerische IDs umstellen (Dateiname + Ueberschrift + Index + Verweise)",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-10",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-10"
+      },
+      "why": "Q-28-07 pruefen: 8 ADR-Slug-IDs auf numerische IDs umstellen (Dateiname + Ueberschrift + Index + Verweise)",
+      "steps_open": [
+        "Q-28-07 pruefen: 8 ADR-Slug-IDs auf numerische IDs umstellen (Dateiname + Ueberschrift + Index + Verweise)"
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: 35 ADR-Dateien mit Slug-IDs vorhanden.",
+      "depends_on": [],
+      "links": [],
+      "wave": 2,
+      "effort": "S"
+    },
+    {
+      "id": "T-28-14",
+      "title": "`.gitignore` ergaenzen: todo/_input/ und todo/_chunks*/ (33 MB Chat-Inputs = Scratch, nicht versionieren)",
+      "kind": "feature",
+      "status": "done",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-14",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-14"
+      },
+      "why": "`.gitignore` ergaenzen: todo/_input/ und todo/_chunks*/ (33 MB Chat-Inputs = Scratch, nicht versionieren).",
+      "steps_open": [
+        "`.gitignore` ergaenzen: todo/_input/ und todo/_chunks*/ (33 MB Chat-Inputs = Scratch, nicht versionieren)."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-11-05",
+          "what": ".gitignore deckt todo/_input und _chunks ab"
+        }
+      ],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 3 Regeln vorhanden",
+      "depends_on": [],
+      "links": []
+    },
+    {
+      "id": "T-28-15",
+      "title": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) uebe…",
+      "kind": "feature",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "chat-block",
+        "ref": "docs/archive/todo/tasks.json#T-28-15",
+        "date": "2026-11-05",
+        "evidence": [
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+        ],
+        "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-15"
+      },
+      "why": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten.",
+      "steps_open": [
+        "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten."
+      ],
+      "steps_done": [],
+      "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: 1.1.1.1 steht weiterhin hartkodiert in 515-blocky.nix; der Route-Probe-Teil entfaellt (Modul existiert nicht).",
+      "depends_on": [],
+      "links": [],
+      "wave": 0,
+      "effort": "S",
+      "acceptance": [
+        "1.1.1.1 nicht mehr hartkodiert in 51-ingress/515-blocky.nix",
+        "Option fuer den DoH-Upstream mit Default 1.1.1.1",
+        "check_nixos_anchors und nixmeta gruen"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "51-ingress/515-blocky.nix",
+          "note": "heutiger DoH-Upstream"
+        },
+        {
+          "type": "resource",
+          "ref": "nixos-wiki",
+          "note": "services.blocky Optionen"
+        }
+      ]
+    },
+    {
+      "id": "T-29-01",
+      "title": "medinix-seal-secret.sh versiegelt unter falschem Credential-Namen (NAME-apikey statt NAME-api-key)",
+      "kind": "bug",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "host-build",
+        "ref": "tools/medinix-seal-secret.sh",
+        "date": "2026-11-07",
+        "evidence": [
+          "sonarr.service: LoadCredentialEncrypted=sonarr-api-key:/var/lib/medinix/secrets/sonarr-apikey.encrypted",
+          "Failed to set up credentials: Name in credential doesn't match expectations (status=243/CREDENTIALS)",
+          "Seal-Skript setzt --name=\"$name\" (= sonarr-apikey), die Units erwarten sonarr-api-key"
+        ]
+      },
+      "why": "Das Skript und die Units benutzen unterschiedliche Credential-Namen. Wer dem Skript folgt, bekommt einen Dienst, der mit 243/CREDENTIALS nicht startet. Der Fehler ist nur durch manuelles Nachversiegeln mit dem Unit-Namen zu umgehen.",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-07",
+          "what": "Auf q958 manuell umgangen: systemd-creds encrypt --name=sonarr-api-key; sonarr.service laeuft (127.0.0.1:5320)"
+        },
+        {
+          "date": "2026-11-07",
+          "what": "tools/medinix-seal-secret.sh (+ .ps1 fuer Paritaet): Suffix-Mapping -apikey -> -api-key, andere Namen unveraendert; Konvention im Skript-Kopf dokumentiert; SECRETS_DIR-Override fuer testbares Versiegeln. Verifiziert auf q958 in /tmp: sonarr-apikey -> Credential sonarr-api-key (decrypt ok), falscher Name wird abgelehnt (Embedded credential name does not match), zz-test-token bleibt unveraendert. Echtes Secret /var/lib/medinix/secrets/sonarr-apikey.encrypted unberuehrt."
+        }
+      ],
+      "notes": "Gefunden beim ersten echten Host-Build/Deploy (q958). Siehe AUDIT-LEDGER L-050. | Behoben 2026-11-07: Mapping im Skript, Units unveraendert, kein Nachversiegeln noetig.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "S",
+      "acceptance": [
+        "Skript und Units verwenden denselben Credential-Namen",
+        "Ein mit dem Skript versiegeltes Secret startet den zugehoerigen Dienst ohne Nacharbeit"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "tools/medinix-seal-secret.sh",
+          "note": "erzeugt --name=$name"
+        },
+        {
+          "type": "internal",
+          "ref": "53-acquisition/532-sonarr.nix",
+          "note": "erwartet sonarr-api-key"
+        }
+      ]
+    },
+    {
+      "id": "T-29-02",
+      "title": "Arr-API-Keys kommen nicht an: SONARR_API_KEY_FILE ist Docker-Konvention, die das Binary ignoriert",
+      "kind": "bug",
+      "status": "done",
+      "priority": "high",
+      "legacy": false,
+      "source": {
+        "type": "host-build",
+        "ref": "53-acquisition/532-sonarr.nix",
+        "date": "2026-11-07",
+        "evidence": [
+          "Unit setzt SONARR_API_KEY_FILE=/run/credentials/sonarr.service/sonarr-api-key",
+          "Sonarr config.xml: <Config><ApiKey>569a9146...</ApiKey></Config> - also der selbst erzeugte Key",
+          "Versiegelter Key: 7b6fbde0... - API-Test damit gegen 127.0.0.1:5320 -> HTTP 401",
+          "Sonarr liest Konfiguration ueber SONARR__<SECTION>__<KEY> (.NET), nicht ueber *_FILE (Docker-Entrypoint-Konvention)"
+        ]
+      },
+      "why": "Die API-Key-Plumbing funktioniert nur in Docker-Images (deren Entrypoint *_FILE auswertet). Auf NixOS laeuft das Sonarr-Binary direkt, also wird SONARR_API_KEY_FILE ignoriert: Sonarr erzeugt einen eigenen Key, exportarr scrapt mit dem versiegelten Key und bekommt 401. Der Exporter laeuft, liefert aber keine Metriken - ein stiller Ausfall.",
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-11-07",
+          "what": "Pfad auf /run/credentials/... umgestellt (vorher zeigte er auf den .encrypted-Blob); dadurch erst sichtbar, dass der Variablenname selbst nicht greift"
+        },
+        {
+          "date": "2026-11-07",
+          "what": "Env-Weg widerlegt (SONARR__CONFIG__APIKEY greift weder bei Erstinitialisierung noch auf bestehender config.xml; SONARR__AUTH__APIKEY schreibt keinen Key). Umgesetzt als ExecStartPre: 53-acquisition/arr-key-sync.nix schreibt den versiegelten Key in config.xml (Seed, falls Datei fehlt; sonst Tag ersetzen/einfuegen), verdrahtet in 532-536. *_API_KEY_FILE entfernt (Binary ignoriert es). Gemessen auf q958: API mit versiegeltem Key 200, exportarr /metrics 200 (vorher 500), Key ueberlebt zwei Neustarts, Journal 'arr-key-sync: ApiKey bereits aktuell'."
+        }
+      ],
+      "notes": "Gefunden auf q958, nachdem exportarr aktiv war aber 401 lieferte. Siehe AUDIT-LEDGER L-051. | Behoben 2026-11-07: ExecStartPre statt Env; Deployment-Gate prueft jetzt exportarr /metrics auf 200.",
+      "depends_on": [],
+      "links": [],
+      "wave": 1,
+      "effort": "M",
+      "acceptance": [
+        "config.xml des Arr-Dienstes enthaelt den versiegelten Key",
+        "exportarr liefert HTTP 200 statt 401",
+        "kein Klartext-Key in der Unit-Umgebung, der in /proc sichtbar waere"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "53-acquisition/532-sonarr.nix",
+          "note": "setzt SONARR_API_KEY_FILE"
+        },
+        {
+          "type": "internal",
+          "ref": "58-observability/585-exporters.nix",
+          "note": "exportarr --api-key-file"
+        }
+      ]
+    },
+    {
+      "id": "T-30-01",
+      "title": "Task-Navigation fehlt: 17 Dateien und 3 Fehlgriffe fuer 'neuen Dienst anlegen'",
+      "kind": "docs",
+      "status": "done",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "review",
+        "ref": "docs/INDEX.md:9",
+        "date": "2026-11-13",
+        "evidence": [
+          "Navigationstest 2026-11-13: frischer Agent, Start nur docs/INDEX.md, Aufgabe '589-foo anlegen'",
+          "17 Dateien geoeffnet, davon 3 Fehlgriffe (588, 583, manifest.nix-Helper)",
+          "docs/INDEX.md nennt keinen Pfad 'neuen Dienst anlegen' - die Reihenfolge musste hergeleitet werden"
+        ]
+      },
+      "why": "Der Einstieg beantwortet 'welche Frage -> welcher Ort', aber nicht 'welche Aufgabe -> welche Reihenfolge'. Der Test zeigt den Preis: 17 Dateien, 1 grep, 3 Sackgassen, 6 Stellen mit Ratemoment. Eine Tabelle mit 4-5 Aufgaben (neuer Dienst, Ingress-Eintrag, Credential, Debugging) wuerde die Zahl senken und die Reihenfolge explizit machen.",
+      "steps_open": [],
+      "steps_done": [
+        "Messung erhoben: 17 Dateien, 3 Fehlgriffe, 6 Ratestellen",
+        "6 Ratestellen am Code verifiziert: mkManifestEntry ohne Aufrufer (manifest.nix:67/173); 583/584/586/587/588 ohne Manifest und ohne Registry; gen_service_map.py:50-60 bricht bei abweichender Zeilenform; Ingress manifest-getrieben (ingress-access.nix:30); num-Range nur mit Manifest-Eintrag (service-contract.nix:427-432); kein Check fuer docs/modules",
+        "docs/NAVIGATION.md mit 4 Aufgaben angelegt (neuer Dienst, Ingress, Credential, Debugging), Fallen je mit Beleg",
+        "Gegenversuch mit demselben Prompt: 13 Dateien (vorher 17), 0 Fehlgriffe (vorher 3), 0 grep (vorher 1)",
+        "Zwei im Gegenversuch gefundene Luecken nachgetragen: default.nix als Auto-Import, caddyClass vs accessGroup (4 vs 5 Werte)"
+      ],
+      "notes": "Aufwand S. Abnahme erfuellt: 13 < 17 Dateien, 0 < 3 Fehlgriffe. Vorbild: android/map.md im Obsidian-Vault.",
+      "depends_on": [],
+      "links": [
+        "docs/modules/README.md"
+      ],
+      "wave": 2,
+      "effort": "S",
+      "acceptance": [
+        "docs/NAVIGATION.md existiert mit mindestens 4 Aufgaben und je einer geordneten Dateiliste",
+        "jede Zeile nennt die Datei mit absolutem Pfad",
+        "Navigationstest wiederholt: Dateizahl kleiner als 17, Fehlgriffe kleiner als 3"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/INDEX.md"
+        },
+        {
+          "type": "internal",
+          "ref": "docs/modules/README.md"
+        }
+      ]
+    },
+    {
+      "id": "T-30-02",
+      "title": "mkManifestEntry ist definiert und exportiert, aber nirgends aufgerufen - nutzen oder entfernen?",
+      "kind": "decision",
+      "status": "open",
+      "priority": "low",
+      "legacy": false,
+      "source": {
+        "type": "review",
+        "ref": "50-core/manifest.nix:67",
+        "date": "2026-11-13",
+        "evidence": [
+          "`grep -rn mkManifestEntry --include=*.nix` liefert nur Treffer innerhalb von 50-core/manifest.nix (Kommentar :16, Definition :67, Assertions :91/:95/:98, Export :173)",
+          "Praxis in allen Modulen: flaches Attrset `medinix.manifest.<name> = { ... }` (z. B. 58-observability/582-gatus.nix:91)",
+          "Der Helper traegt die Pruefungen, die im flachen Attrset nur teilweise greifen (num 500-599, Slot 0, accessGroup-Enum)"
+        ]
+      },
+      "why": "Zwei Wege existieren parallel: der typisierte Generator und das flache Attrset. Kein Modul nutzt den Generator, also laufen seine Pruefungen ins Leere - die num-Range wird nur ueber die Manifest-Assertion in service-contract.nix:427-432 geprueft. Entweder die Module auf den Helper umstellen (dann greifen die Pruefungen beim Schreiben) oder den Helper entfernen (dann ist die API ehrlich). Beides ist eine Entscheidung, keine Reparatur.",
+      "steps_open": [
+        "Entscheiden: umstellen oder entfernen",
+        "bei Entfernen: Export in manifest.nix:173 und die Assertions mitnehmen",
+        "bei Umstellen: ein Modul als Muster (581-ntfy) und ADR-Notiz"
+      ],
+      "steps_done": [],
+      "notes": "Aufwand S. Kein Build-Impact heute: der Helper ist unbenutzt, aber exportiert.",
+      "depends_on": [],
+      "links": [
+        "50-core/manifest.nix",
+        "docs/NAVIGATION.md"
+      ],
+      "wave": 3,
+      "effort": "S",
+      "acceptance": [
+        "entweder nutzt mindestens ein Modul mkManifestEntry, oder der Export ist entfernt",
+        "verify.sh gruen"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "50-core/manifest.nix"
+        },
+        {
+          "type": "internal",
+          "ref": "50-core/service-contract.nix"
+        }
+      ]
+    }
+  ]
+}

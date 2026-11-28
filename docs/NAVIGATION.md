@@ -1,5 +1,6 @@
 ---
 title: NAVIGATION — Aufgabe → Lese-Reihenfolge
+sections: [1-neuen-dienst-anlegen, 2-ingress-zugang-eines-dienstes-aendern, 3-credential-versiegeln-und-anwenden, 4-dienst-debuggen, 5-deployment-flake-integritaet, pflege]
 ---
 
 # NAVIGATION — Aufgabe → Lese-Reihenfolge
@@ -38,7 +39,7 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 
 | Falle | Beleg |
 |---|---|
-| Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `scripts/gen_service_map.py:50-60` → `SystemExit` bei unbekanntem Muster; `scripts/check_manifest_edge.py:19` liest dieselbe Form textuell |
+| Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `tools/gen_service_map.py:50-60` → `SystemExit` bei unbekanntem Muster; `tools/check_manifest_edge.py:19` liest dieselbe Form textuell |
 | `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `50-core/manifest.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
 | `583`, `584`, `586`, `587`, `588` sind Oneshot-/Timer-Units **ohne** Manifest und **ohne** Registry-Eintrag. Sie sind **kein** Vorbild für einen Dienst mit Port. | `grep 'medinix\.manifest\.'` = 0 in allen fünf Dateien |
 | Keine eigene Caddy-Datei anlegen. Der Ingress liest den Manifest-Eintrag. | `51-ingress/ingress-access.nix:30` — `accessGroupOf` = Vhost-Override, sonst Manifest |
@@ -48,14 +49,14 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | `accessGroup = "internal"` erzeugt einen vHost. Ein vHost mit **leerem** `trustedCidrs` ist ein Build-Fehler — es gibt keinen impliziten LAN-Vertrauensbereich. | `default.nix:412-416` |
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `50-core/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |
-| Eine Modulseite (`docs/modules/<id>-<dienst>.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für `docs/modules` in `scripts/` und `.github/` |
+| Eine Modulseite (`docs/modules/<id>-<dienst>.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für `docs/modules` in `tools/` und `.github/` |
 | `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-core/hardening-profiles.nix` & `52-security/526-vpn-killswitch.nix` |
 
 **Nicht ableitbar, also Entscheidung:** welches Hardening-Profil (`base`, `network`, …) zu
 welchem Diensttyp passt. `50-core/hardening-profiles.nix` liefert die Sets, aber keine
 Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anhaltspunkt.
 
-**Abnahme:** `bash /home/moritz/repos/mediNix-core/scripts/verify.sh` grün — darunter
+**Abnahme:** `bash /home/moritz/repos/mediNix-core/tools/verify.sh` grün — darunter
 `check_manifest_edge` (Registry ↔ Manifest) und `gen_service_map --check`.
 
 ---
@@ -82,7 +83,7 @@ Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anha
 
 1. `/home/moritz/repos/mediNix-core/52-security/creds.nix` — der Pfad-Vertrag (`systemd-creds`)
 2. `/home/moritz/repos/mediNix-core/52-security/521-creds.nix` — die Optionen und der `sealed`-Helper
-3. `/home/moritz/repos/mediNix-core/scripts/medinix-seal-secret.sh` — wie versiegelt wird
+3. `/home/moritz/repos/mediNix-core/tools/medinix-seal-secret.sh` — wie versiegelt wird
 4. `/home/moritz/repos/mediNix-core/53-acquisition/arr-key-sync.nix` — **das Muster für den Verbraucher** (`ExecStartPre` schreibt den Klartext dorthin, wo die App ihn liest)
 5. `/home/moritz/repos/mediNix-core/docs/AUDIT-LEDGER.md` — L-051: warum `*_FILE` nicht greift
 
@@ -131,7 +132,7 @@ mit dem versiegelten Wert antwortet 200.
 **Reihenfolge:**
 
 1. `flake.nix` — Flake-Inputs prüfen (nur `nixpkgs` und `flake-utils`; keine externen Frameworks wie disko, nixos-anywhere oder srvos)
-2. `scripts/verify.sh` — 15-Stufen-Leiter lokal ausführen
+2. `tools/verify.sh` — 15-Stufen-Leiter lokal ausführen
 3. `git diff` & `git status` — auf saubere Git-Staging-Area achten (Nix Flakes ignorieren untracked Dateien hermetisch)
 
 ---

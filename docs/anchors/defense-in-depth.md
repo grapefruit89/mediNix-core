@@ -1,3 +1,6 @@
+---
+sections: [core-concepts, when-to-use, common-misunderstandings, criticism, current-status]
+---
 <!-- Vendored from https://llm-coding.github.io/Semantic-Anchors/anchor/defense-in-depth (English original, anchors/defense-in-depth.txt)
      Fetched: 2026-10-16 . License: Apache-2.0 (see LICENSE-APACHE-2.0.txt) . (c) LLM-Coding
      Modification: none to the text below; only this wrapper header was added. -->

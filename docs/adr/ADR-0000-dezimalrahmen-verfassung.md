@@ -12,6 +12,7 @@ tags:
   - upg
 links:
   adr: ADR-5043
+sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-slots-0-1-2-9, 3-universal-functional-10-slot-taxonomy-0-to-9, 4-derivations-user-private-groups-upg, 5-the-structural-proofs, 6-system-root-alignment-host-boundary, 7-example-document-appliance-40-documents-h-4-shared-gid-4000, 8-why-this-constitution-bears-the-0000, 9-exclusion-log-rejected-alternatives, 10-consequences, 11-semantic-anchors, 13-documentation-triad-dokumentationstrias-lastenheft-pflichtenheft-adrs, 14-datei-klassifikation]
 ---
 
 > # ⚠ CONSTITUTION — this document must not be lost
@@ -242,7 +243,7 @@ Partitioning of top-level system directories across multiple independent applian
 
 > **Nummerierung:** §12 bleibt frei. Die Sektion war bis `edb04f3` der Appendix und
 > wurde bei der Einführung von §14 (Datei-Klassifikation) zu §15. Die Nummer 12 wird
-> nicht nachbesetzt, damit bestehende „§14"-Verweise (u. a. in `scripts/nixmeta_check.py`)
+> nicht nachbesetzt, damit bestehende „§14"-Verweise (u. a. in `tools/nixmeta_check.py`)
 > gültig bleiben.
 
 ## 13. Documentation Triad (Dokumentationstrias: Lastenheft, Pflichtenheft, ADRs)

@@ -20,59 +20,59 @@ jobs:
 
       # Projekt-Skills: Front-Matter mit name (== Ordnername, eindeutig) und
       # description. Der lokale Symlink (~/.config/opencode/skills) ist
-      # maschinenlokal -> nicht CI-pruefbar, dafuer scripts/link-skills.sh.
+      # maschinenlokal -> nicht CI-pruefbar, dafuer tools/link-skills.sh.
       - name: "Projekt-Skills formal ok? (Front-Matter + mcp-Deklaration, docs/agents/**)"
-        run: python3 scripts/check_skills.py
+        run: python3 tools/check_skills.py
 
       # ADR-Formregel (id, Dateiname, Ueberschrift, Index-Registrierung).
       - name: "ADR-Formregel ok? (docs/adr/ADR-*.md + llm-index.json)"
-        run: python3 scripts/check_adrs.py
+        run: python3 tools/check_adrs.py
 
       # NixOS-Grundfunktionen (ADR-0002) + verbotene Technologien laufen zusammen in
       # check_banned_technologies.py (unten) - kein eigener Schritt mehr.
 
       # Kette: Registry -> Manifest -> Modul (jeder Dienst mit Port braucht einen
-      # medinix.manifest-Eintrag; Ausnahmen in scripts/manifest-edge-allowlist.txt).
-      - name: "Kante Registry -> Manifest ok? (scripts/check_manifest_edge.py)"
-        run: python3 scripts/check_manifest_edge.py
+      # medinix.manifest-Eintrag; Ausnahmen in tools/manifest-edge-allowlist.txt).
+      - name: "Kante Registry -> Manifest ok? (tools/check_manifest_edge.py)"
+        run: python3 tools/check_manifest_edge.py
 
       # Eiserne Regel docs/UPSTREAM-SOURCES.md: jedes Dienst-Modul (Manifest-
       # Traeger) nennt sources.upstream + sources.repo. Altabweichungen: Ratsche
-      # scripts/sources-baseline.txt (nur schrumpfend) - AB-053.
-      - name: "Upstream-Quellen genannt? (scripts/check_sources.py)"
-        run: python3 scripts/check_sources.py
+      # tools/sources-baseline.txt (nur schrumpfend) - AB-053.
+      - name: "Upstream-Quellen genannt? (tools/check_sources.py)"
+        run: python3 tools/check_sources.py
 
       # Kette: Korridor -> Checks. Muster mit dokumentierten Ausnahmen
-      # (scripts/corridor-allowlist.txt): DynamicUser, Group=media, stateDir-Suffix,
+      # (tools/corridor-allowlist.txt): DynamicUser, Group=media, stateDir-Suffix,
       # hartkodierte uid.
-      - name: "Korridor-Muster ok? (scripts/check_corridor.py)"
-        run: python3 scripts/check_corridor.py
+      - name: "Korridor-Muster ok? (tools/check_corridor.py)"
+        run: python3 tools/check_corridor.py
 
       # NixOS-Vokabular (Semantic Anchors): Katalog-Lint - alle acht Felder je
       # Anker, Quelle mit Jahr, Durchsetzung zeigt auf existierenden Check/AB-Regel.
       - name: "NixOS-Anchors vollstaendig? (docs/NIXOS-ANCHORS.md)"
-        run: python3 scripts/check_nixos_anchors.py
+        run: python3 tools/check_nixos_anchors.py
 
       # Verbotene Technologien (Denylist): nur AKTIVIERENDE Muster; verbietende
       # Assertions und Kommentare/Meldungen sind erlaubt.
       - name: "Verbotene Technologien? (BANNED_TECHNOLOGIES.md)"
-        run: python3 scripts/check_banned_technologies.py
+        run: python3 tools/check_banned_technologies.py
 
       # Zero-Polling & Anti-Sleep Invariante (ADR-0010 / ADR-5000)
-      - name: "Zero-Polling & Anti-Sleep? (scripts/check_no_polling.py)"
-        run: python3 scripts/check_no_polling.py
+      - name: "Zero-Polling & Anti-Sleep? (tools/check_no_polling.py)"
+        run: python3 tools/check_no_polling.py
 
       # Schicht 0a: Klassische-Distro-Reflexe (P0) - Exit 1 bei Fund.
-      - name: "NixOS-Idiome ok? (scripts/nixos_idiom_audit.py --p0-only)"
-        run: python3 scripts/nixos_idiom_audit.py --p0-only
+      - name: "NixOS-Idiome ok? (tools/nixos_idiom_audit.py --p0-only)"
+        run: python3 tools/nixos_idiom_audit.py --p0-only
 
       # AI-Cockpit Budgets (AGENTS.md / map.md / Pointer)
-      - name: "AI-Cockpit Budgets ok? (scripts/check_ai_cockpit.py)"
-        run: python3 scripts/check_ai_cockpit.py
+      - name: "AI-Cockpit Budgets ok? (tools/check_ai_cockpit.py)"
+        run: python3 tools/check_ai_cockpit.py
 
       # todo/tasks.json ist die EINZIGE Handquelle fuer offene Arbeit (2026-11-05,
       # zusammengefuehrt aus ROADMAP, backlog/*.md, blocks/*.json). Der Validator
       # prueft u. a. source.ref auf existierende Datei:Zeile - genau dieser Test
       # haette die lib/-Leichen gefunden.
       - name: "Offene Arbeit valide? (todo/tasks.json)"
-        run: python3 scripts/check_tasks.py
+        run: python3 tools/check_tasks.py

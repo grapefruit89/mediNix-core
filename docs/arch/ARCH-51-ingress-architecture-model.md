@@ -15,6 +15,7 @@ tags:
 links:
   adr: "ADR-511"
   registry: "ARCH-51-invariant-registry"
+sections: [layered-model, 1-declarative-intent-model, 2-registry-is-the-identity-ssot, 3-service-factory, 4-ownership-boundary-51-door-52-house, 5-ingress-flow, 6-canonical-address-model-exactly-two-addresses, 7-dns-and-acme-are-separate-models, 8-auth-is-its-own-intent-model, 9-access-groups-are-exposure-semantics, 10-lan-is-discovery-not-a-security-boundary, 11-consumer-graph, 12-chameleon-caddy-ownership, 13-fail-closed-as-early-as-possible]
 ---
 
 # ARCH 51 — Ingress Architecture Model
