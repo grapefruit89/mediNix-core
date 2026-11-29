@@ -36,6 +36,11 @@ Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und D
 | **581 ntfy** | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | HTTP-basiertes Push-Benachrichtigungssystem für Statusmeldungen und Alerting. |
 | **NixOS Tests / VM-Runner** | [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs) (`nixos/lib/testing/python.nix`) | Headless Python-basierte QEMU Test-Treiber für automatisierte Integrationstests (`testers.runNixOSTest`). |
 | **CI Action** | [cachix/install-nix-action](https://github.com/cachix/install-nix-action) | Schnelle und deterministische Nix-Installation im GitHub Actions Runner. |
+| **570 Storage Tiering & Rollen** | [Perfect Media Server](https://perfectmediaserver.com/02-tech-stack/nixos/) | Inspiration für Datensatz-Klassifizierung (WORM-Medien auf MergerFS vs. unersetzbarer State auf SSD-Mirror) und Anti-Drift-Rhetorik. (Die dortige Docker-Schicht wird in mediNix bewusst durch native systemd-Module ersetzt). |
+| **570 Bare-Metal / Disko** | [ironicbadger/nix-config](https://github.com/ironicbadger/nix-config) | Deklarative Partitionierung via Disko und data-driven Auslesen von Nix-Attributen für Shell-Tools. |
+| **Architektur & Modul-Kapselung** | [Vimjoyer Nixmap](https://vimjoyer.com/nixmap/) | Visuelle Wissenslandkarte und Referenz für idiomatische Modul-Konzepte (`lib.mkIf`, Vermeidung von Scope-Verschmutzung und zirkulären Imports). |
+| **Modul- & Flake-Muster** | [NixOS & Flakes Book](https://nixos-and-flakes.thiscute.world/) (Ryan Yin) | Praxismuster für saubere Flake-Inputs/Outputs, Modultrennung und Multi-Host-Strukturen. |
+| **Typ- & Funktionssuche** | [Noogle](https://noogle.dev/) | Semantische Typsuche für `lib`-Funktionen zur Entdeckung idiomatischer Nixpkgs-Bibliothekshelfer. |
 
 ---
 

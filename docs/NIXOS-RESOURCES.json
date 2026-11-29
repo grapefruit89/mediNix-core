@@ -30,7 +30,12 @@
       "language": "en",
       "license": "CC-BY-SA-4.0",
       "relevance": "high",
-      "use_cases": ["nix-language", "flakes", "modules", "tutorials"],
+      "use_cases": [
+        "nix-language",
+        "flakes",
+        "modules",
+        "tutorials"
+      ],
       "machine_readable": false,
       "why": "Official Nix documentation. Start here for language basics, flakes, and module system."
     },
@@ -42,7 +47,11 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["packages", "modules", "overlays"],
+      "use_cases": [
+        "packages",
+        "modules",
+        "overlays"
+      ],
       "machine_readable": false,
       "why": "The package set and NixOS modules. Every option and package mediNix uses comes from here; `nix search nixpkgs` and `nixos-option` query it."
     },
@@ -54,7 +63,11 @@
       "language": "en",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["nixos-options", "services", "hardware"],
+      "use_cases": [
+        "nixos-options",
+        "services",
+        "hardware"
+      ],
       "machine_readable": false,
       "why": "Versioned manual. Option reference and service documentation."
     },
@@ -66,7 +79,11 @@
       "language": "en",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["package-development", "overlays", "builders"],
+      "use_cases": [
+        "package-development",
+        "overlays",
+        "builders"
+      ],
       "machine_readable": false,
       "why": "Package build reference. Relevant for packages/arr-provision and packages/medinix-cli."
     },
@@ -78,7 +95,9 @@
       "language": "en",
       "license": "CC-BY-SA-4.0",
       "relevance": "medium",
-      "use_cases": ["nix-language"],
+      "use_cases": [
+        "nix-language"
+      ],
       "machine_readable": false,
       "why": "Language reference. Needed when reading or writing Nix expressions."
     },
@@ -90,7 +109,10 @@
       "language": "en",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["patterns", "troubleshooting"],
+      "use_cases": [
+        "patterns",
+        "troubleshooting"
+      ],
       "machine_readable": false,
       "why": "Community knowledge. Often more current than the manual for 'how do I X?' questions."
     },
@@ -102,7 +124,10 @@
       "language": "en",
       "license": "CC-BY-SA-4.0",
       "relevance": "medium",
-      "use_cases": ["flakes", "tutorials"],
+      "use_cases": [
+        "flakes",
+        "tutorials"
+      ],
       "machine_readable": false,
       "why": "Best free Flakes book. Opinionated but readable."
     },
@@ -114,7 +139,10 @@
       "language": "en",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["nixos-options", "packages"],
+      "use_cases": [
+        "nixos-options",
+        "packages"
+      ],
       "machine_readable": true,
       "api_url": "https://search.nixos.org/backend/latest-43-nixos-unstable/_search",
       "api_method": "POST",
@@ -130,7 +158,10 @@
       "language": "nix",
       "license": "CC0-1.0",
       "relevance": "medium",
-      "use_cases": ["flake-design", "templates"],
+      "use_cases": [
+        "flake-design",
+        "templates"
+      ],
       "machine_readable": false,
       "why": "Clean flake templates. Compare structure, do not copy."
     },
@@ -142,7 +173,10 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["flake-design", "homelab"],
+      "use_cases": [
+        "flake-design",
+        "homelab"
+      ],
       "machine_readable": false,
       "why": "Real-world homelab flake. Useful as an architecture reference."
     },
@@ -154,7 +188,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "low",
-      "use_cases": ["module-structure"],
+      "use_cases": [
+        "module-structure"
+      ],
       "machine_readable": false,
       "why": "Module structure reference. Older style."
     },
@@ -166,7 +202,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["user-config"],
+      "use_cases": [
+        "user-config"
+      ],
       "machine_readable": false,
       "why": "User dotfile management. Not part of mediNix-core; relevant if the host config wants it."
     },
@@ -178,7 +216,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["flake-design"],
+      "use_cases": [
+        "flake-design"
+      ],
       "machine_readable": false,
       "why": "Used in mediNix-core flake.nix (eachDefaultSystem)."
     },
@@ -190,7 +230,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "low",
-      "use_cases": ["flake-design"],
+      "use_cases": [
+        "flake-design"
+      ],
       "machine_readable": false,
       "why": "Dendritic pattern helper. Explicitly not used in mediNix-core (see AGENTS.md). Reference only."
     },
@@ -202,7 +244,10 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["hardening", "server-profiles"],
+      "use_cases": [
+        "hardening",
+        "server-profiles"
+      ],
       "machine_readable": false,
       "why": "Server-hardening profiles. Direct comparison to 50-core/hardening-profiles.nix."
     },
@@ -214,7 +259,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["impermanence"],
+      "use_cases": [
+        "impermanence"
+      ],
       "machine_readable": false,
       "why": "Ephemeral root filesystem. Not used in mediNix; relevant for future hardening."
     },
@@ -226,7 +273,9 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["deployment"],
+      "use_cases": [
+        "deployment"
+      ],
       "machine_readable": false,
       "why": "Remote installation via SSH. Relevant when mediNix is deployed for the first time."
     },
@@ -238,7 +287,10 @@
       "language": "nix",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["disks", "installation"],
+      "use_cases": [
+        "disks",
+        "installation"
+      ],
       "machine_readable": false,
       "why": "Declarative disk partitioning. Not used; relevant for reproducible installs."
     },
@@ -250,7 +302,9 @@
       "language": "nix",
       "license": "GPL-3.0",
       "relevance": "medium",
-      "use_cases": ["secure-boot"],
+      "use_cases": [
+        "secure-boot"
+      ],
       "machine_readable": false,
       "why": "Secure Boot for NixOS. Not used; relevant for boot-chain integrity."
     },
@@ -262,7 +316,9 @@
       "language": "nix",
       "license": "CC0-1.0",
       "relevance": "medium",
-      "use_cases": ["hardware"],
+      "use_cases": [
+        "hardware"
+      ],
       "machine_readable": false,
       "why": "Hardware quirks. Not an input today; relevant when hardware-specific modules are needed."
     },
@@ -274,7 +330,10 @@
       "language": "nix",
       "license": "GPL-3.0",
       "relevance": "medium",
-      "use_cases": ["media-stack", "comparison"],
+      "use_cases": [
+        "media-stack",
+        "comparison"
+      ],
       "machine_readable": false,
       "why": "Media-server module collection. Direct comparison to 53/54/55/56 modules."
     },
@@ -286,7 +345,10 @@
       "language": "python",
       "license": "BSD-3",
       "relevance": "medium",
-      "use_cases": ["cve", "security"],
+      "use_cases": [
+        "cve",
+        "security"
+      ],
       "machine_readable": true,
       "api_notes": "CLI produces JSON with --json; no daemon required.",
       "why": "CVE scanner for NixOS closures. Recommended if mediNix ever wants CVE monitoring."
@@ -299,7 +361,9 @@
       "language": "python",
       "license": "MIT",
       "relevance": "low",
-      "use_cases": ["cve"],
+      "use_cases": [
+        "cve"
+      ],
       "machine_readable": true,
       "why": "CVE web service. Reference only; no integration."
     },
@@ -311,7 +375,10 @@
       "language": "nix",
       "license": "GPL-3.0",
       "relevance": "medium",
-      "use_cases": ["hardening", "comparison"],
+      "use_cases": [
+        "hardening",
+        "comparison"
+      ],
       "machine_readable": false,
       "why": "Extreme hardening module. Comparison only; conflicts with mediNix's profile-based approach."
     },
@@ -323,7 +390,10 @@
       "language": "rust",
       "license": "EUPL-1.2",
       "relevance": "high",
-      "use_cases": ["rebuild", "devshell"],
+      "use_cases": [
+        "rebuild",
+        "devshell"
+      ],
       "machine_readable": false,
       "why": "Better output for nixos-rebuild. Already in the flake devShell."
     },
@@ -335,7 +405,10 @@
       "language": "python",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["search", "tools"],
+      "use_cases": [
+        "search",
+        "tools"
+      ],
       "machine_readable": true,
       "why": "Weekly nix-index update. Faster than nix-index for ad-hoc lookups."
     },
@@ -347,7 +420,9 @@
       "language": "haskell",
       "license": "BSD-3",
       "relevance": "high",
-      "use_cases": ["dependency-graph"],
+      "use_cases": [
+        "dependency-graph"
+      ],
       "machine_readable": false,
       "why": "Interactive dependency graph. Already in the flake devShell."
     },
@@ -359,7 +434,9 @@
       "language": "python",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["version-diff"],
+      "use_cases": [
+        "version-diff"
+      ],
       "machine_readable": true,
       "why": "Post-rebuild version diff. Shows what changed between generations."
     },
@@ -371,7 +448,9 @@
       "language": "rust",
       "license": "GPL-3.0",
       "relevance": "high",
-      "use_cases": ["lint"],
+      "use_cases": [
+        "lint"
+      ],
       "machine_readable": true,
       "api_notes": "--output-format=json available.",
       "why": "Dead-code checker. Active as checks.deadnix-check."
@@ -384,7 +463,9 @@
       "language": "rust",
       "license": "MIT",
       "relevance": "high",
-      "use_cases": ["lint"],
+      "use_cases": [
+        "lint"
+      ],
       "machine_readable": false,
       "why": "Anti-pattern linter. Active as checks.statix-check."
     },
@@ -396,7 +477,9 @@
       "language": "haskell",
       "license": "MPL-2.0",
       "relevance": "high",
-      "use_cases": ["formatter"],
+      "use_cases": [
+        "formatter"
+      ],
       "machine_readable": false,
       "why": "Official formatter. Active as nixfmt-rfc-style in devShell and checks."
     },
@@ -408,7 +491,9 @@
       "language": "shell",
       "license": "MIT",
       "relevance": "medium",
-      "use_cases": ["devshell"],
+      "use_cases": [
+        "devshell"
+      ],
       "machine_readable": false,
       "why": "direnv integration for flakes. Optional."
     },
@@ -420,7 +505,10 @@
       "language": "en",
       "license": "CC-BY-SA-4.0",
       "relevance": "high",
-      "use_cases": ["questions", "patterns"],
+      "use_cases": [
+        "questions",
+        "patterns"
+      ],
       "machine_readable": true,
       "api_url": "https://discourse.nixos.org/search.json?q=<term>",
       "api_method": "GET",
@@ -434,7 +522,9 @@
       "language": "en",
       "license": "n/a",
       "relevance": "low",
-      "use_cases": ["chat"],
+      "use_cases": [
+        "chat"
+      ],
       "machine_readable": false,
       "why": "Real-time chat. Not searchable as data."
     },
@@ -613,6 +703,83 @@
       "license": "MIT",
       "relevance": "low",
       "why": "NixOS reproducibility. Not project-relevant."
+    },
+    {
+      "id": "vimjoyer-nixmap",
+      "category": "patterns",
+      "title": "Vimjoyer Nixmap",
+      "url": "https://vimjoyer.com/nixmap/",
+      "language": "en",
+      "relevance": "high",
+      "use_cases": [
+        "concept-map",
+        "nix-language",
+        "modules",
+        "best-practices"
+      ],
+      "machine_readable": false,
+      "why": "Interactive concept map and visual learning path explaining dependencies between Nix language, flakes, modules, recursion, and merging strategies."
+    },
+    {
+      "id": "noogle",
+      "category": "tools",
+      "title": "Noogle",
+      "url": "https://noogle.dev",
+      "language": "en",
+      "relevance": "high",
+      "use_cases": [
+        "nix-functions",
+        "lib-search",
+        "type-signatures"
+      ],
+      "machine_readable": false,
+      "why": "Nix library function search engine by type signature ((a -> b) -> [a] -> [b]), essential for discovering idiomatic lib functions."
+    },
+    {
+      "id": "zero-to-nix",
+      "category": "standard-docs",
+      "title": "Zero to Nix",
+      "url": "https://zero-to-nix.com",
+      "language": "en",
+      "relevance": "high",
+      "use_cases": [
+        "flakes",
+        "nix-cli",
+        "onboarding"
+      ],
+      "machine_readable": false,
+      "why": "Opinionated, modern flake-first Nix introduction without legacy channel overhead by Determinate Systems."
+    },
+    {
+      "id": "perfect-media-server",
+      "category": "server-ops",
+      "title": "Perfect Media Server (PMS)",
+      "url": "https://perfectmediaserver.com/02-tech-stack/nixos/",
+      "language": "en",
+      "relevance": "medium",
+      "use_cases": [
+        "storage-tiering",
+        "mergerfs",
+        "snapraid",
+        "hardware-burnin"
+      ],
+      "machine_readable": false,
+      "why": "Conceptual reference for storage tiering and WORM media vs. state separation (mergerfs + ZFS mirror). App stack avoided in mediNix (Zero Docker)."
+    },
+    {
+      "id": "ironicbadger-nix-config",
+      "category": "patterns",
+      "title": "ironicbadger/nix-config",
+      "url": "https://github.com/ironicbadger/nix-config",
+      "language": "en",
+      "relevance": "medium",
+      "use_cases": [
+        "disko",
+        "nixos-anywhere",
+        "proxmox-templates"
+      ],
+      "machine_readable": false,
+      "why": "Reference implementation for Disko declarative disk layouts and Nix-data-driven shell automation."
     }
   ]
 }
