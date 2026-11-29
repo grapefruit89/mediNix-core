@@ -14,8 +14,8 @@ summary: "Scratchboard: Informationssammlung zu Befunden und Ideen. Je Zeile: wo
 >
 > **Kein Ausführungs-Tracker.** Offene Arbeit, Statusführung, Wellen und Abhängigkeiten leben
 > ausschließlich in `/home/moritz/repos/mediNix-core/docs/archive/todo/tasks.json` (SSoT,
-> `tools/check_tasks.py`). Die Spalte `Status` hier ist rein informativ (`offen` / `behoben`) und
-> steuert nichts.
+> `tools/check_tasks.py`). Die Spalte `Status` hier ist rein informativ (Vokabular: siehe Regeln
+> unten) und steuert nichts.
 >
 > **Regel R0 (unverändert):** Befunde immer zuerst ins Scratchboard — kein ungefragtes
 > Direkt-Patching. Jede Beobachtung wird eine Zeile mit Typ, Bereich, Beleg und Status. Erst nach
@@ -23,6 +23,24 @@ summary: "Scratchboard: Informationssammlung zu Befunden und Ideen. Je Zeile: wo
 >
 > **Belegpflicht:** Jede Sachaussage trägt `Pfad:Zeile` oder eine URL mit Stand (`oldid=`, Commit).
 > Ohne Beleg steht dort `ungeprüft` — und der Punkt gehört in die Lückenliste, nicht in den Fakt.
+
+> **Regeln (verbindlich ab 2026-11-29):**
+> - **R1 — Kein Code.** Dieses Dokument ändert nichts am Repo. Kein `nix`-Edit, kein
+>   `systemctl`, kein Deploy. Was hier steht, ist Wissen — keine Anweisung.
+> - **R2 — Append-only.** Zeilen werden **nie** umgeschrieben, umnummeriert oder gelöscht.
+>   Eine Korrektur ist eine **neue** Zeile, die im Befund mit `ersetzt S-xx` auf die alte
+>   verweist; die alte Zeile bleibt lesbar stehen. Git-Historie ist kein Ersatz dafür.
+> - **R3 — Upstream-Pflicht.** Jede Zeile nennt ihre externe Quelle mit Stand (Commit, Tag,
+>   `oldid=`, Datum). Existiert keine, steht dort `—` **mit Begründung**. Ohne Quelle ist
+>   die Aussage `ungeprüft`.
+> - **R4 — Nächste Tiefe.** Jede Zeile sagt, **was als nächstes gemessen oder geprüft**
+>   werden muss, damit sie belegbar wird. Eine Zeile ohne diese Angabe ist unfertig.
+> - **R5 — Chronik statt Umschreiben.** Jeder Recherche-Schritt wird als datierter Block in
+>   Abschnitt 4 angehängt (Quellen, Methode, Ergebnis, offene Tiefe). Die Tabelle in
+>   Abschnitt 1 ist der Wissensstand, die Chronik der Weg dorthin.
+>
+> **Status-Vokabular:** `offen` = Information unvollständig · `belegt` = vollständig belegt ·
+> `überholt` = durch eine spätere Zeile ersetzt (siehe `ersetzt S-xx`).
 
 ---
 
@@ -118,3 +136,32 @@ gepflegt.
 | S-20 | GOV | Archive/Knowledge | Legacy-Repository `/home/moritz/repos/mediNix` konsolidieren und restlos auflösen. | `repos/mediNix/`, `repos/mynixos-knowledge-base/` | 15.816 Zeilen ADRs, Learnings und Architektur nach `mynixos-knowledge-base/medinix-50-core/` überführt; ungenutztes Altmaterial gelöscht, Repo vollständig entfernt. | behoben |
 | S-24a | ARCH | Maintenance/S3 | Offsite-State-Replication ist implementiert, nicht nur geplant: `restic copy --from-repo` mit clientseitiger Verschlüsselung, Restic-Passwörter und `rclone.conf` per `LoadCredentialEncrypted`, Pruning 7/4/6, ntfy-Alarm bei Fehlschlag. | `57-maintenance/576-backup.nix:83-95` (copy + Alarm), `:159-163` (Pruning), `:175`, `:189` (Credentials) | Belegt: kein Klartext-Secret (systemd-creds), Offsite-Kopie nach jedem erfolgreichen lokalen Lauf (`OnSuccess`), `restic check` mit ntfy-Warnung (Anchors: `defense-in-depth`, `least-privilege`). | behoben |
 | S-26 | DOC | Tooling/Nixmap | Die nixmap (131 Knoten, requires-Kanten) war bisher nur Regelquelle (D-15), nie gegen den Repo-Code gemessen. | `docs/meta/nixmap-coverage.md`, `docs/meta/nixmap-concept-map.tsv` | Bruecke Konstrukt->Knoten dokumentiert (21 Konstrukte, 20 im Repo belegt); Review-Reihenfolge aus der Topologie abgeleitet; Grenzen ausgewiesen (Regex kein AST, didaktisch != normativ). (Anchors: `single-source-of-truth`, `mECE`, `poka-yoke`). | behoben |
+
+---
+
+## 4. Chronik (append-only)
+
+Jeder Eintrag dokumentiert einen Recherche-Schritt: Quellen, Methode, Ergebnis, offene Tiefe.
+Neue Einträge kommen **unten** dazu. Alte Einträge werden nicht verändert.
+
+### 2026-11-29 · Upstream-Vergleich `nix-media-server/nixarr`
+
+- **Quellen:** `github.com/nix-media-server/nixarr`, Shallow-Clone Commit `8bbadb5c4ccb3e06ce58b8517997c7633db7a51d` (2026-11-23), GPL-3.0, keine Tags/Releases; GitHub-API (Stars/Issues/Releases).
+- **Methode:** Modul-Inventar (`nixarr/**`), Optionen-Zählung, Test-/CI-Sichtung, Vergleich gegen `5b9fada` (58 Moduldateien, 10.739 Zeilen Nix).
+- **Ergebnis:** 13 Themen verglichen; mediNix bei 10 weiter (Hardening, Secrets, UPG, VPN, Backup, Tiering, Observability, Ingress/Auth, Guardrails, Test-Breite), nixarr vorn bei deklarativer *arr-Verdrahtung, Update-Konsistenz und VM-Test-Härte. Abgeleitet: `S-30` … `S-37`.
+- **Nicht übernommen:** netns-VPN, nginx als Zweitproxy, UPNP, Klartext-API-Keys, statische UID-Tabelle, GPL-3-Code (Repo ist MIT).
+- **Offene Tiefe:** ob der `BuiltIn`-Updater im Store real scheitert (`S-30`) und ob das Provisioning ohne Warte-Gate messbar Fehlversuche erzeugt (`S-31`) — beides ungeprüft, braucht Host-Messung.
+
+### 2026-11-29 · Zero-Polling-Politik erweitert (Nutzer-Entscheid)
+
+- **Quellen:** `tools/check_no_polling.py:2-15` (Selbstbeschreibung, ADR-0010/ADR-5000), Repo-Zensus `Restart`/`RestartSec` über alle Domänen.
+- **Methode:** Vollzensus aller Unit-Retry-Settings; Vergleich mit dem bestehenden Script-Gate.
+- **Ergebnis:** Das Gate deckt nur Skripte ab. Genau **ein** Konvergenz-Fall nutzt Wiederholung als Wartestrategie (`538-provisioning.nix:157-158`); alle anderen `Restart`-Einträge sind Daemon-Crash-Recovery (caddy, blocky, vpn) und bleiben zulässig. Abgeleitet: `S-38`.
+- **Offene Tiefe:** Grenze muss schriftlich fixiert und als zweite Musterklasse im Gate verankert werden; ein VM-Test muss zeigen, dass ein Dienst ohne Readiness-Gate tatsächlich Retry-Fehler im Journal erzeugt.
+
+### 2026-11-29 · Adressschema `127.X.Y.Z` (DeepSeek-Export)
+
+- **Quellen:** `/home/moritz/Downloads/DeepSeek_Dezimalrahmen-Verfassung_20261129-1714.md` (Chat-Export, Sekundärquelle, `[reference:N]` ohne URLs) + lokale Kernel-Messung.
+- **Methode:** Kernel-Route geprüft (`ip -4 addr show lo`, `ip route get 127.0.0.5`), laufende Bindungen inventarisiert (`ss -ltnp`), Gegenprüfung gegen `hardening-profiles.nix` und `525-vpn.nix`.
+- **Ergebnis:** Die Kernaussage „kostet keine Konfiguration" ist für den Kernel **belegt** (ganzes `/8` auf `lo`, Präzedenz systemd-resolved `127.0.0.53/.54`). Für mediNix ist sie **falsch**: die Sandbox-Profile erlauben nur `127.0.0.1`, der VPN-`lo`-Egress nur `.1` — zwei Blocker (`S-40`). Abgeleitet: `S-39` … `S-46`.
+- **Offene Tiefe:** VM-Test, ob ein Dienst auf `127.Y.Z` mit `networkPolicy.*` ohne Drop läuft; Messung der `reverse_proxy`-Wiederholungen im Caddyfile vor jedem Map-Umbau (`S-41`).
