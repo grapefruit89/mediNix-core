@@ -2,9 +2,22 @@
 """Phase 5: Self-Archive. Verschiebt den aktuellen Chat nach done/<chat-id>/."""
 import json, pathlib, datetime, shutil, collections, sys
 
-TODO = pathlib.Path("/home/moritz/repos/mediNix-core/todo")
+# Pfad aus dem Skriptort ableiten (Skript liegt im todo/-Wurzelverzeichnis) statt hartkodieren.
+TODO = pathlib.Path(__file__).resolve().parent
 
 def main():
+    # 0. Schutz VOR jedem Zugriff: der Move ist destruktiv und _input/ ist gitignored.
+    chats = sorted(p.name for p in (TODO / "_input").glob("*.json"))
+    if len(chats) > 1 and "--force" not in sys.argv[1:]:
+        sys.exit(
+            f"❌ _input/ enthält {len(chats)} Chat-Dateien ({', '.join(chats[:3])} …).\n"
+            "   Phase 5 ist Ein-Chat-Betrieb (_input/chat.json) und verschiebt das GANZE\n"
+            "   Verzeichnis nach done/. _input/ ist gitignored — der Move wäre nicht rückholbar.\n"
+            "   Bewusst archivieren: Skript mit --force aufrufen."
+        )
+    if not (TODO / "_input" / "chat.json").is_file():
+        sys.exit(f"❌ {TODO}/_input/chat.json fehlt — Phase 5 erwartet den aktuellen Chat dort.")
+
     # 1. Chat-ID ableiten
     data = json.loads((TODO / "_input/chat.json").read_text(encoding="utf-8"))
     if not data:
@@ -67,7 +80,7 @@ def main():
     (TODO / "blocks").mkdir()
     (TODO / "plan.json").write_text(json.dumps({
         "generated_at": None,
-        "source_chat": "/home/moritz/repos/mediNix-core/todo/_input/chat.json",
+        "source_chat": str(TODO / "_input" / "chat.json"),
         "blocks_processed": [],
         "summary": {"decided": 0, "proposed": 0, "rejected": 0, "open": 0},
         "todos": [],

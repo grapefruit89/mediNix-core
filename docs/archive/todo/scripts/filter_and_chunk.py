@@ -8,10 +8,13 @@ import json
 import os
 import shutil
 
-INPUT_DIR = Path("/home/moritz/repos/mediNix-core/todo/_input")
+# Pfade werden aus dem Skriptort abgeleitet, nicht hartkodiert: das Skript liegt in
+# <todo>/scripts/, also ist das Elternverzeichnis <todo> — egal wie das Repo umsortiert wird.
+TODO_DIR = Path(__file__).resolve().parents[1]
+INPUT_DIR = TODO_DIR / "_input"
 FILTERED_DIR = INPUT_DIR / "_filtered"
 CHUNKS_DIR = INPUT_DIR / "_chunks_v3"
-CHUNKS_SYMLINK = Path("/home/moritz/repos/mediNix-core/todo/_chunks_v3")
+CHUNKS_SYMLINK = TODO_DIR / "_chunks_v3"
 
 LARGE_CHATS = [
     "DeepSeek_NixOS-Homelab-Conceptual-Audit_20261025-2334.json",
