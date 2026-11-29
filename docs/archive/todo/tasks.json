@@ -2864,6 +2864,89 @@
           "ref": "50-core/service-contract.nix"
         }
       ]
+    },
+    {
+      "id": "N-15-02",
+      "title": "Nixmap-Checker erweitern (D-15-01 bis D-15-06) und dendritische Modul-Kapselung absichern",
+      "kind": "refactor",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "review",
+        "ref": "tools/check-nixmap.py",
+        "date": "2026-11-28",
+        "evidence": [
+          "D-15-01 bis D-15-06 aus decisions.json sind unvollständig in check-nixmap.py abgebildet",
+          "False Positive bei Python-Strings in VM-Tests (NIXMAP-02)",
+          "Dendritische Co-Location (options, assertions, ports in NNN-*.nix) fehlt als Gate"
+        ]
+      },
+      "why": "Vollständige Absicherung der NixOS-Idiome (mkIf, rekursive Merges, Scope-Schutz) und mechanischer Schutz der dendritischen Architektur gegen Verwässerung.",
+      "steps_open": [
+        "NIXMAP-05 für lib.mkIf statt if..then..else implementieren (D-15-02)",
+        "NIXMAP-06 für rec-Check implementieren (D-15-05)",
+        "NIXMAP-04 für generelles // erweitern (D-15-01)",
+        "False Positives in vm-smoke-test.nix und Listenliteralen beheben",
+        "NIXMAP-07 für dendritische Kapselung (Co-Location von options, assertions, port) integrieren"
+      ],
+      "steps_done": [],
+      "notes": "Aufwand M. Erweitert tools/check-nixmap.py. Schützt O(1) Cognitive Load.",
+      "depends_on": [],
+      "links": [
+        "tools/check-nixmap.py",
+        "docs/archive/todo/decisions.json"
+      ],
+      "wave": 2,
+      "effort": "M",
+      "acceptance": [
+        "tools/check-nixmap.py --strict läuft ohne Fehler",
+        "verify.sh bleibt grün"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "tools/check-nixmap.py"
+        },
+        {
+          "type": "internal",
+          "ref": "docs/archive/todo/decisions.json"
+        }
+      ]
+    },
+    {
+      "id": "T-31-01",
+      "title": "check-nixmap.py: tote Quellenangabe, zu enge Muster, statix fehlt im Gate",
+      "kind": "bug",
+      "status": "open",
+      "priority": "medium",
+      "legacy": false,
+      "source": {
+        "type": "backlog",
+        "ref": "docs/meta/nixmap-coverage.md",
+        "date": "2026-11-29",
+        "evidence": [
+          "docs/meta/nixmap-coverage.md (D-15-Matrix, Stand 2026-11-29)",
+          "tools/check-nixmap.py:4 verweist auf docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json (Verzeichnis existiert nicht)",
+          "tools/check-nixmap.py:5 nennt Regel 5 (if..then..else), implementiert sind nur NIXMAP-01..04",
+          "tools/verify.sh: nur Kommentar zu statix, keine run-Zeile"
+        ]
+      },
+      "why": "Der Nixmap-Checker laeuft im Gate (tools/verify.sh:81), meldet aber nur 4 der 6 entschiedenen Regeln und zitiert eine Quelle, die es nicht mehr gibt. Die Messung 2026-11-29 zeigt: rohe `if … then` in 36 Dateien (Kandidaten, ungeprueft), D-15-06-Muster 0 Treffer bei 22 Dateien mit `//`-Merge. Ohne Korrektur der Quelle und der Muster ist der Checker ein gruener Haken ohne Aussage.",
+      "steps_open": [
+        "Docstring-Quelle auf docs/archive/todo/decisions.json (Block 15-nixmap-ast-audit) korrigieren",
+        "False Positive NIXMAP-01 (packages = with pkgs; [ ... ]) per Allowlist/Scope-Regel beseitigen",
+        "D-15-02 und D-15-05 als NIXMAP-05/06 ergaenzen oder Entscheidung dokumentieren, dass sie entfallen",
+        "statix in tools/verify.sh verdrahten (oder Begruendung, warum nicht)"
+      ],
+      "steps_done": [],
+      "notes": "Abgrenzung: S-22 beschreibt den Ausbau (D-15-01 generell, NIXMAP-07). Dieser Task ist der Korrektheits-Teil. Querschnitt: S-21 (Tool-Wildwuchs).",
+      "depends_on": [],
+      "links": [
+        "docs/meta/nixmap-coverage.md"
+      ],
+      "wave": 5,
+      "effort": "S"
     }
   ]
 }

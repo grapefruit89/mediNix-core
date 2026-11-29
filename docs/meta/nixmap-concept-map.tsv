@@ -1,0 +1,22 @@
+konstrukt	node	map_titel	regel	tiefe	dateien	ordner
+with pkgs; / with lib;	with	with	D-15-04	8	2	50-core, flake.nix
+assert … / throw …	throw-assert	throw and assert	D-15-03	7	3	50-core, flake.nix
+rec { … }	rec	rec	D-15-05	8	7	50-core, 51-ingress, 52-security, 53-acquisition
+// (Attributset-Merge)	merging	Merging definitions	D-15-01	12	22	50-core, 51-ingress, 53-acquisition, 54-processing, 55-playback, 57-maintenance, 58-observability, flake.nix, packages/
+mkIf	mkif	mkIf and enable options	D-15-02	15	37	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails
+imports = lib.optional … cfg.	module-recursion	Conditional imports and infinite recursion	D-15-06	16	0	
+imports = [ … ]	imports	imports	—	11	3	50-core, flake.nix
+inherit	inherit	inherit	—	8	50	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/
+mkOption	mkoption	Declaring options	—	14	21	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability
+types.*	option-types	Option types	—	15	20	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability
+lib.*	lib	lib	—	9	54	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/
+callPackage	callpackage	callPackage	—	10	2	53-acquisition, flake.nix
+mkDerivation	mkderivation	Your first package	—	10	2	flake.nix, packages/
+overlays	overlays	Overlays	—	13	1	flake.nix
+flake / inputs / nixosSystem	flakes	Flakes	—	11	1	flake.nix
+systemd.services.X	nixos-services	Services	—	11	31	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix
+{ config, … }: (Argument)	config-argument	The config argument	—	13	6	50-core, 51-ingress, 52-security, 59-guardrails
+{ lib, pkgs, … }: (Argument)	set-arguments	Set arguments	—	8	16	50-core, 51-ingress, 52-security, 53-acquisition, 59-guardrails, flake.nix
+… (Ellipse)	ellipsis	Extra arguments with ...	—	9	9	50-core, 51-ingress, 52-security, 59-guardrails, packages/
+let … in	let-in	let … in	—	6	53	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/
+rohes if … then … else	if-then-else	if … then … else	D-15-02	6	36	50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, flake.nix, packages/
