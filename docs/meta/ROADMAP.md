@@ -2,9 +2,11 @@
 
 Zukunftsorientierte Meilensteine und Entwicklungsphasen.
 
-> **Regel:** Offene Einzelaufgaben leben ausschließlich in `todo/tasks.json`
-> (Sichten `docs/TODO.md` / `docs/PLAN.md`). Erledigte Meilensteine und historische
-> Roadmaps sind archiviert in `docs/audit/2026-11-26/2026-Q4-roadmap-alt.md`.
+> **Regel:** Offene Einzelaufgaben leben ausschließlich in
+> `/home/moritz/repos/mediNix-core/docs/archive/todo/tasks.json` (einzige Handquelle seit 2026-11-05;
+> die früheren Sichten `docs/TODO.md` und `docs/PLAN.md` sind abgeschafft und existieren nicht mehr).
+> Alt-Roadmaps liegen nicht mehr im Repo: `docs/audit/` wurde mit Commit `3ffaf27` nach Obsidian
+> ausgelagert; die Quellen migrationsbedingter Punkte stehen als `original_ref` in `tasks.json`.
 > Budget: ≤ 50 Zeilen (0x `[x]`).
 
 ---
