@@ -532,3 +532,11 @@ Je Übernahme-Kandidat ein Dossier mit dem Stand der Recherche: Quellen mit Datu
 - **Bewusste Nicht-Regeln:** kein forward/nat (`ip_forward=0`), kein output-Eingriff (Killswitch deckt UID 5410), kein ARP-Filter (`inet` beruehrt ARP nicht), keine Endpoint-IP-Pinnung beim WireGuard-Transport (Stabilitaet nicht belegbar).
 - **Dead-Man:** `nixos-rebuild-ng` ruft bei `--rollback` nachweislich `nix.rollback(profile)` = `nix-env --rollback`, also exakt eine Generation. Timer-Mechanik mit No-Op verifiziert (feuert: `Result=success`, Exit 0; Abbruch: `systemctl stop <unit>.timer` entfernt ihn). Die praktische Probe gegen eine echte Generation ist NICHT erfolgt.
 
+### 2026-11-30 · S-112 Korrektur nach Review: IPv6-Reihenfolge und Tunnel-Quellen
+
+- **Echter Policy-Bruch gefunden und behoben:** `meta nfproto ipv6 counter drop` stand nach `lo accept` und `established,related accept`. Damit waren etablierte IPv6-Verbindungen und `::1` weiterhin erlaubt — die dokumentierte Sperre galt nur teilweise. Regel steht jetzt an Position 2, direkt hinter `ct state invalid`.
+- **Neue Regel 4 (vor `established`):** `iifname "wg-medinix" ip saddr { 0.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 192.168.0.0/16, 224.0.0.0/4, <eigene Tunnel-Adresse> } counter drop`. Grund: `allowedIPs = 0.0.0.0/0` erlaubt dem Peer jede Quelladresse; eine behauptete LAN-Quelle haette die Established-Pruefung passiert, sobald ein Conntrack-Eintrag existiert.
+- **Bewusst nicht gesperrt:** `10.0.0.0/8`, `172.16.0.0/12`, `100.64.0.0/10`, `198.18.0.0/15`. Die Tunnel-DNS laeuft laut `host.nix` auf `198.18.0.1/2`; ein pauschales RFC1918-Drop haette den DNS-Verkehr durch den Tunnel getoetet. Fuer die anderen Bereiche gibt es keinen Beleg, dass der Anbieter sie nicht intern nutzt.
+- **Empirie:** `/proc/net/nf_conntrack` enthielt keinen einzigen Eintrag mit der Tunnel-IP (10 KB Transfer = nur Keepalives). Die Sperrliste ist daher aus der Konfiguration abgeleitet, nicht aus Verkehr — das ist im Modul dokumentiert.
+- Belegt: `nft -c` EXIT 0, Toplevel-Build `nmby3iz…`, Regeln im gebauten `nftables-rules` in korrekter Reihenfolge (Z. 75 IPv6, Z. 85 Tunnel-Quellen, Z. 90 established), `verify.sh` 19/19.
+

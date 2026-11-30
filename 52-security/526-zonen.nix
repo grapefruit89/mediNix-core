@@ -77,6 +77,19 @@ let
 
   vpnDrops = lib.concatMapStringsSep "\n" (i: ''iifname "${i}" counter drop'') cfg.vpnInterfaces;
 
+  # Quelladressen, die ueber einen Ausgangstunnel niemals legitim ankommen
+  # koennen. Bewusst NICHT enthalten: 10/8, 172.16/12, 100.64/10 und
+  # 198.18/15 -- dafuer gibt es keinen Beleg, dass der Provider sie nicht
+  # intern verwendet (die Tunnel-DNS laeuft laut host.nix auf 198.18.0.1/2).
+  # Die eigene Tunnel-Adresse wird mitgesperrt: sie kann nie Quelle sein.
+  wgForbiddenSet = "{ ${
+    lib.concatStringsSep ", " (cfg.vpnForbiddenSources ++ (vpn.address or [ ]))
+  } }";
+
+  vpnBogonDrops = lib.concatMapStringsSep "\n" (
+    i: ''iifname "${i}" ip saddr ${wgForbiddenSet} counter drop''
+  ) cfg.vpnInterfaces;
+
   vpnDesc = if cfg.vpnInterfaces == [ ] then "keine" else lib.concatStringsSep ", " cfg.vpnInterfaces;
 in
 {
@@ -162,6 +175,35 @@ in
       default = "5/second";
       description = "Rate-Limit fuer ICMP echo-request aus dem LAN.";
     };
+
+    vpnForbiddenSources = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "0.0.0.0/8" # "this network" -- nie eine gueltige Quelle
+        "127.0.0.0/8" # Loopback
+        "169.254.0.0/16" # Link-Local
+        "192.168.0.0/16" # unser LAN
+        "224.0.0.0/4" # Multicast
+      ];
+      description = ''
+        Quelladressen, die auf einem Tunnel-Interface vor der
+        `established,related`-Regel verworfen werden.
+
+        Hintergrund: der WireGuard-Peer hat `allowedIPs = 0.0.0.0/0` und darf
+        damit jede Quelladresse behaupten. Ohne diese Regel wuerde ein Paket
+        mit behaupteter LAN-Quelle die Established-Pruefung passieren, wenn
+        ein passender Conntrack-Eintrag existiert.
+
+        Bewusst NICHT in der Liste: 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10
+        und 198.18.0.0/15. Fuer diese gibt es keinen Beleg, dass der
+        VPN-Anbieter sie nicht intern nutzt -- die Tunnel-DNS laeuft sogar
+        explizit auf 198.18.0.1/2. Ein pauschales RFC1918-Drop wuerde den
+        DNS-Verkehr durch den Tunnel toeten.
+
+        Die eigene Tunnel-Adresse (medinix.vpn.address) wird automatisch
+        ergaenzt.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -217,28 +259,37 @@ in
           # 1) Unmoegliche Zustaende (kaputte Handshakes, out-of-window)
           ct state invalid counter drop
 
-          # 2) Loopback: blocky:53, exportarr:8532, Sonarr:5320, Helper:5410
-          iifname "lo" counter accept
-
-          # 3) Rueckverkehr. Deckt AUCH den VPN-Ausgang ab: die Antworten
-          #    auf Sabnzbd-Verbindungen sind established und passieren hier,
-          #    bevor Regel 5 den Tunnel dichtmacht.
-          ct state established,related counter accept
-
-          # 4) IPv6 ist deaktiviert (networking.enableIPv6 = false). Trotzdem
-          #    explizit dicht, damit ein spaeteres Aktivieren nicht still
-          #    die Zonen umgeht.
+          # 2) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
+          #    VOLLSTAENDIG gesperrt -- vor Loopback und vor Rueckverkehr.
+          #    Nach `established` waeren etablierte IPv6-Verbindungen und ::1
+          #    weiterhin erlaubt; die dokumentierte Policy waere dann nur
+          #    teilweise durchgesetzt.
           meta nfproto ipv6 counter drop
 
-          # 5) Tunnel sind Ausgaenge, keine Client-Zonen: ${vpnDesc}
-          #    Nur Rueckverkehr (Regel 3) kommt durch.
+          # 3) Loopback: blocky:53, exportarr:8532, Sonarr:5320, Helper:5410
+          iifname "lo" counter accept
+
+          # 4) Tunnel-Quellen, die es nicht geben kann (LAN, Loopback,
+          #    Link-Local, Multicast, eigene Tunnel-Adresse).
+          #    MUSS vor der Established-Regel stehen: sonst passiert eine
+          #    behauptete LAN-Quelle den Tunnel, sobald ein passender
+          #    Conntrack-Eintrag existiert (allowedIPs = 0.0.0.0/0).
+        ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnBogonDrops}
+
+          # 5) Rueckverkehr. Deckt AUCH den VPN-Ausgang ab: die Antworten
+          #    auf Sabnzbd-Verbindungen sind established und passieren hier,
+          #    bevor Regel 6 den Tunnel dichtmacht.
+          ct state established,related counter accept
+
+          # 6) Tunnel sind Ausgaenge, keine Client-Zonen: ${vpnDesc}
+          #    Nur Rueckverkehr (Regel 5) kommt durch.
         ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnDrops}
 
-          # 6) ICMP-Fehler fuer Path-MTU-Discovery. Kein Ping -- nur die
+          # 7) ICMP-Fehler fuer Path-MTU-Discovery. Kein Ping -- nur die
           #    Meldungen, ohne die grosse Pakete (VPN, TLS) haengen bleiben.
           ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } counter accept
 
-          # 7) WireGuard-Transport zum lokalen Listener.
+          # 8) WireGuard-Transport zum lokalen Listener.
           #    Die Endpoint-IP ist ABSICHTLICH nicht gepinnt: ob
           #    91.148.245.125 dauerhaft stabil ist, ist nicht belegbar (kein
           #    DNS-Name, keine Historie). Ein IP-Pin wuerde den Tunnel nach
@@ -247,20 +298,19 @@ in
           #    die Firewall.
           iifname "${lanIf}" udp dport ${wgPortSet} counter accept
 
-          # 8) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
-          #    Quelle auftreten. Schliesst den Tunnel-Peer aus, der wegen
-          #    allowedIPs = 0.0.0.0/0 jede Adresse behaupten darf.
+          # 9) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
+          #    Quelle auftreten.
           iifname "${lanIf}" ip saddr != ${lanCidrSet} counter drop
 
-          # 9) LAN-Dienste
+          # 10) LAN-Dienste
           iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
         ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
 
-          # 10) Diagnose: Ping aus dem LAN, gebremst. Steht NACH Regel 8,
+          # 11) Diagnose: Ping aus dem LAN, gebremst. Steht NACH Regel 9,
           #     damit nur echte LAN-Quellen pingen koennen.
           iifname "${lanIf}" icmp type echo-request limit rate ${cfg.icmpEchoRate} burst 10 packets counter accept
 
-          # 11) Alles Uebrige: verwerfen und zaehlen.
+          # 12) Alles Uebrige: verwerfen und zaehlen.
           counter drop
         }
       '';
