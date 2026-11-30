@@ -34,6 +34,30 @@ let
       rootUuid = null;
     };
   registry = import ../50-core/registry.nix { inherit lib; };
+
+  # ── Keyformat-Politik (SCRATCHBOARD S-82) ─────────────────────────────────
+  # Erlaubt sind genau drei Typen: ed25519 und die beiden FIDO2-Varianten.
+  # ecdsa-sha2-* (Software-ECDSA), ssh-rsa (jede Laenge) und ssh-dss sind
+  # gesperrt. Die Zertifikatsformen derselben Typen bleiben erlaubt (gleiche
+  # Krypto, nur mit CA-Signatur).
+  #
+  # Geprueft wird das Typfeld der authorized_keys-Zeile. Das ist hier korrekt,
+  # weil RSA komplett gesperrt ist: eine RSA-Zeile beginnt immer mit "ssh-rsa",
+  # auch wenn spaeter rsa-sha2-512 verhandelt wird - ein Allowlist-Check darf
+  # deshalb nicht auf "rsa-sha2-*" pruefen.
+  allowedKeyTypes = [
+    "ssh-ed25519"
+    "sk-ssh-ed25519@openssh.com"
+    "sk-ecdsa-sha2-nistp256@openssh.com"
+  ];
+  allowedKeyTypesWithCerts = allowedKeyTypes ++ map (t: "${t}-cert-v01@openssh.com") allowedKeyTypes;
+  keyTypeOf = key: lib.head (lib.splitString " " (lib.trim key));
+  declaredKeys = cfg.security.loginKeys ++ lib.optionals em.enable em.sshKeys;
+  badKeyTypes = lib.unique (
+    map keyTypeOf (
+      lib.filter (key: !(builtins.elem (keyTypeOf key) allowedKeyTypesWithCerts)) declaredKeys
+    )
+  );
 in
 {
   options.medinix.firewall.debug = lib.mkEnableOption "Firewall-Debug-Modus (reject + Logging statt stillem drop)";
@@ -137,6 +161,23 @@ in
     # (fail-closed, kein Lockout). listOf merged additiv, kein mkForce.
     (lib.mkIf (cfg.enable && cfg.security.loginKeys != [ ]) {
       users.users.root.openssh.authorizedKeys.keys = cfg.security.loginKeys;
+    })
+
+    # S-82: Keyformat-Politik. Nur ed25519 und die beiden FIDO2-Typen sind
+    # erlaubt; Software-ECDSA, RSA und DSA brechen den Build (fail-closed).
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = badKeyTypes == [ ];
+          message = ''
+            [mediNix] SSH-Keyformat gesperrt: ${lib.concatStringsSep ", " badKeyTypes}
+            Erlaubt sind ausschliesslich ssh-ed25519, sk-ssh-ed25519@openssh.com
+            und sk-ecdsa-sha2-nistp256@openssh.com (jeweils auch als
+            -cert-v01@openssh.com). ecdsa-sha2-* (Software), ssh-rsa (jede
+            Laenge) und ssh-dss sind gesperrt. Ref: SCRATCHBOARD S-82.
+          '';
+        }
+      ];
     })
 
     (lib.mkIf (cfg.enable && em.enable) {

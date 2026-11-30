@@ -303,20 +303,24 @@ in
         wantedBy = [ "multi-user.target" ];
         onFailure = [ "alert-ntfy@%n.service" ];
         preStart = ''
+          # network.xml ist schema-unabhaengig und MUSS immer geseedet werden:
+          # ohne sie startet Jellyfin auf 0.0.0.0:8096, wogegen die
+          # SocketBindAllow-Regel (Port ${toString port}) den Bind verweigert.
+          ${pkgs.coreutils}/bin/mkdir -p '${stateDir}/config'
+          if [ ! -f '${stateDir}/config/network.xml' ]; then
+            ${pkgs.coreutils}/bin/cp '${networkXmlSeed}' '${stateDir}/config/network.xml'
+            ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/network.xml'
+          fi
+
           # First-boot guard: Jellyfin must initialize its SQLite schema (ActivityLog etc.)
           # unseeded. Pre-seeding system.xml triggers migration against a non-existent DB (L7/docs/RUNBOOK.md §1).
           if [ ! -f '${stateDir}/data/jellyfin.db' ]; then
             exit 0
           fi
 
-          ${pkgs.coreutils}/bin/mkdir -p '${stateDir}/config'
           if [ ! -f '${stateDir}/config/system.xml' ]; then
             ${pkgs.coreutils}/bin/cp '${systemXmlSeed}' '${stateDir}/config/system.xml'
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/system.xml'
-          fi
-          if [ ! -f '${stateDir}/config/network.xml' ]; then
-            ${pkgs.coreutils}/bin/cp '${networkXmlSeed}' '${stateDir}/config/network.xml'
-            ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/network.xml'
           fi
           if [ ! -f '${stateDir}/config/branding.xml' ]; then
             ${pkgs.coreutils}/bin/cp '${brandingXmlSeed}' '${stateDir}/config/branding.xml'
@@ -367,6 +371,15 @@ in
             User = "jellyfin";
             Group = "jellyfin"; # UPG (ADR-0000 §4): media nur als Supplementary
             UMask = "0002";
+            # systemd >= 262 erzwingt SocketBindAllow auch beim bind() (vorher nur
+            # connect/send). Jellyfin bindet 0.0.0.0 und laesst sich nicht auf eine
+            # Adresse festlegen; das Profil setzt SocketBindDeny="any" ohne Allow,
+            # deshalb scheiterte der Start mit SocketException(13). Port-Regel ohne
+            # Adresse, damit der Bind erlaubt ist.
+            SocketBindAllow = [
+              "ipv4:tcp:${toString port}"
+            ]
+            ++ lib.optional (config.networking.enableIPv6 or false) "ipv6:tcp:${toString port}";
             SupplementaryGroups = [
               "video"
               "render"

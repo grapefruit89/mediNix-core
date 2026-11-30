@@ -153,7 +153,7 @@
     },
     {
       "id": "R24",
-      "title": "FIDO2 / Passkey-only Authentifizierung",
+      "title": "FIDO2 / Passkey als zusaetzlicher Faktor (nicht only)",
       "kind": "feature",
       "status": "open",
       "priority": "high",
@@ -170,7 +170,7 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-backlog/23-security-auth-features.md:11"
       },
-      "why": "**FIDO2 / Passkey-only Authentifizierung.** Passkey-only-Flow für Pocket ID und hardwaregestütztes WebAuthn via Caddy / oauth2-proxy als zweiter Faktor. Status: `proposed`.",
+      "why": "**FIDO2 / Passkey zusaetzlich, nie ausschliesslich.** Hardwaregestuetztes WebAuthn ueber Caddy / oauth2-proxy als **zweiter** Faktor neben Passwort bzw. Software-Key. Passkey-only ist verworfen (SCRATCHBOARD `S-76`: 'dann baue ich ja ein System aus dem ich mich absichtlich selber ausschliesse!'). Zusatzbefund `S-85`: der vorhandene YubiKey (Firmware 5.1.2) kann nur `sk-ecdsa-sha2-nistp256@openssh.com`, kein `ed25519-sk`.",
       "steps_open": [],
       "steps_done": [],
       "notes": " · Aufwand: GROSS · Charakter: Security-Feature",

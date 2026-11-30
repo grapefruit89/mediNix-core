@@ -414,6 +414,13 @@
               medinix.hostIntegration.nftables = "external";
             };
 
+        # S-82: gesperrte SSH-Keyformate MUESSEN den Build abbrechen.
+        checks.mediNix-negative-ssh-key-type = expectAssertion "ssh-key-type" "[mediNix] SSH-Keyformat" {
+          medinix.security.loginKeys = [
+            "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBnegativtest keytest@host"
+          ];
+        };
+
         # 570/543 Storage & Mover Poka-Yoke Negativtests
         checks.mediNix-negative-storage-half-backends =
           expectAssertion "storage-half-backends" "[mediNix/570-storage]"
