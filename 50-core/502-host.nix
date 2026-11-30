@@ -87,6 +87,15 @@ in
       cfg.hostIntegration.nftables == "managed"
     ) cfg.recommended.nftables;
 
+    # Kernel-Guardrail gegen Quell-IP-Spoofing: loose (2) heisst, die Quelle
+    # muss ueber irgendein Interface erreichbar sein. Strict (1) waere falsch,
+    # weil Docker-Bridges und VPN asymmetrisch routen. mkDefault, damit ein
+    # Host bewusst abweichen kann.
+    boot.kernel.sysctl = {
+      "net.ipv4.conf.all.rp_filter" = lib.mkDefault 2;
+      "net.ipv4.conf.default.rp_filter" = lib.mkDefault 2;
+    };
+
     # ── Host & Domain Assertions ─────────────────────────────────────────────
     assertions =
       let
