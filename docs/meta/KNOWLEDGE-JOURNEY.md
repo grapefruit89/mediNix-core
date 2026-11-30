@@ -32,6 +32,7 @@
 | 13 | Welche SSH-Keyformate sind sicher — und gibt es quantensichere? | Annahme: PQ-**Signatur**keys gibt es in OpenSSH noch nicht (nur Draft) | Prüfung gegen Release Notes statt gegen die veraltete `pq.html` | offen: Warnung auf `ssh-dss`/RSA < 3072 (`S-79`), PQ beobachten (`S-80`), Bitwarden nur Desktop (`S-81`) | **Recherche 2026-11-30** |
 | 14 | Welche SSH-Keyformate dürfen ins System — und sind wir quantensicher? | „Bei schwachen Formaten warnen“ (`S-79`) und die Annahme „PQ gibt es nicht“ | Nur `ed25519`/`sk-ed25519` zulassen (`S-82`); PQ nach Transport und Signatur trennen (`S-83`) | offen: Assertion bauen. Transport **ist** PQ (`mlkem768x25519` default seit OpenSSH 10.0), Authentifizierung nicht | **Recherche 2026-11-30** |
 | 15 | Welches FIDO2-Format kann der vorhandene Token? | „Hardware-Key als ed25519-sk" (aus dem Datenblatt) | Am Gerät gemessen: FW 5.1.2, `ed25519-sk` = `requested feature not supported` | `S-85`: Assertion muss `sk-ecdsa-sha2-nistp256@openssh.com` erlauben, sonst sperrt sie den einzigen Hardware-Key aus | **Messung 2026-11-30** |
+| 16 | Wird OpenSSH zum Problem — braucht der Server ein Update? | Annahme: „Server ist zu alt für PQ" | An drei Orten gemessen statt vermutet | `S-86`: Server 10.6p2 (ML-DSA vorhanden), Flake-nixpkgs 10.6p1, **nur der Client** 10.2p1 ist veraltet | **Messung 2026-11-30** |
 
 ---
 
