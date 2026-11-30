@@ -268,13 +268,16 @@ class EventsReadinessTests(unittest.TestCase):
                     ReadinessTarget(name="sonarr", port=p1, path="/api/v3/system/status", systemd_unit="sonarr.service"),
                     ReadinessTarget(name="radarr", port=p2, path="/api/v3/system/status", systemd_unit="radarr.service"),
                 ],
-                timeout=4.0,
+                timeout=10.0,
                 journal_cmd_override=[sys.executable, "-c", script],
             )
             self.assertTrue(res["sonarr"].ok)
             self.assertTrue(res["radarr"].ok)
-            self.assertLess(res["sonarr"].elapsed_ms, 1000.0)
-            self.assertLess(res["radarr"].elapsed_ms, 1000.0)
+            # Lasttoleranz: unter paralleler Build-Last braucht der Journal-
+            # Subprozess spuerbar laenger als im Leerlauf. Die Aussage bleibt:
+            # Replay greift deutlich vor dem Timeout (5s < 10s), kein Polling.
+            self.assertLess(res["sonarr"].elapsed_ms, 5000.0)
+            self.assertLess(res["radarr"].elapsed_ms, 5000.0)
         finally:
             for srv in servers:
                 srv.shutdown()

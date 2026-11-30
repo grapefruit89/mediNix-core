@@ -35,6 +35,8 @@
 | 16 | Wird OpenSSH zum Problem — braucht der Server ein Update? | Annahme: „Server ist zu alt für PQ" | An drei Orten gemessen statt vermutet | `S-86`: Server 10.6p2 (ML-DSA vorhanden), Flake-nixpkgs 10.6p1, **nur der Client** 10.2p1 ist veraltet | **Messung 2026-11-30** |
 | 17 | Client zu alt für PQ-Signaturen | `dnf upgrade` — Fedora 44 hat nur 10.2p1 | nix-Profil plus Wrapper gegen Fedoras Krypto-Profil | `S-87`: Client 10.6p1 läuft, Rückweg dokumentiert | **Umsetzung 2026-11-30** |
 | 18 | Zielsystem kann PQ-Signatur nicht | Annahme „Client-Update reicht" | q958 läuft 10.5p1 mit nur dem Experiment-Typ (`@openssh.com`) | `S-88`: erst q958 ≥10.6 schafft eine gemeinsame PQ-Signatur | **Messung 2026-11-30** |
+| 19 | Zugriff für Außenstehende ohne Account | Share-Link mit signiertem Token (Pangolin-/Cloudflare-Modell) | Verworfen: ein Link ist ein Umgehungsweg um das Gate | `S-99` + `50-core/BANNED_TECHNOLOGIES.md`: Zugriff nur mit Pocket-ID-Account | **Entscheid 2026-11-30** |
+| 20 | „Wer hat was aufgerufen?" war nicht beantwortbar | Caddy-Log um `X-Auth-Request-User` erweitern (`log_append`) — in Caddy 2.11.9 nicht verfügbar | Identität liegt bereits im oauth2-proxy-Log (jeder `/oauth2/auth`) | `S-102`: `who`-Werkzeug liest VictoriaLogs, aggregiert Nutzer × Host × Pfad | **Umsetzung 2026-11-30** |
 
 ---
 
