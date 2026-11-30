@@ -29,6 +29,7 @@
 | 10 | SSH nur mit Hardware-Key (`sk-ssh-ed25519` ausschließlich) | `enforceHardwareKeys` aus dem Altrepo übernehmen | Hardware-Key **nur als Notfallschlüssel**, Software-Keys bleiben | **verworfen** (`S-76`, Entscheid 2026-11-30): „dann baue ich ja ein System aus dem ich mich absichtlich selber ausschliesse" | **Review** → `S-74` → `S-76` |
 | 11 | Tippfehler in Credential-Namen fällt erst zur Laufzeit auf | Nur die Form prüfen (versiegelter Pfad) | Zusätzlich die **Namensliste** prüfen | offen (`S-75`); heute `52-security/creds.nix:48-64` (nur Form/Pfad) | **offen** |
 | 12 | Ein Dienst deklariert sich an bis zu vier Stellen (Registry, Manifest, `dns.hostnames`, `ingress.vhosts`) | — (gewachsen) | Eine Deklaration, viele Ableitungen (Grundsatz `S-47`) | Teilstand: `accessGroup` als SSOT (`51-ingress/ingress-access.nix:31-40`), Rest offen (`S-48`/`S-49`) | **offen** |
+| 13 | Welche SSH-Keyformate sind sicher — und gibt es quantensichere? | Annahme: PQ-**Signatur**keys gibt es in OpenSSH noch nicht (nur Draft) | Prüfung gegen Release Notes statt gegen die veraltete `pq.html` | offen: Warnung auf `ssh-dss`/RSA < 3072 (`S-79`), PQ beobachten (`S-80`), Bitwarden nur Desktop (`S-81`) | **Recherche 2026-11-30** |
 
 ---
 
