@@ -1189,6 +1189,24 @@ in
         description = "IP-Adressen (CIDR) des WireGuard-Interfaces.";
       };
 
+      listenPort = lib.mkOption {
+        type = lib.types.nullOr lib.types.port;
+        default = null;
+        example = 38417;
+        description = ''
+          Fester UDP-Listenport des WireGuard-Interfaces.
+
+          null (Default) = das Interface bekommt KEINEN ListenPort, der Kernel
+          vergibt bei jedem Start einen zufaelligen Port. Das ist fuer den
+          Betrieb unkritisch, macht aber jede Firewall-Regel auf einen
+          konkreten Port wertlos: nach dem naechsten Reboot lauscht der Tunnel
+          woanders, und eine Regel `udp dport 38417` greift ins Leere.
+
+          Sobald eine INPUT-Filterung den WireGuard-Transport explizit
+          freigibt, MUSS dieser Wert gesetzt sein (526-zonen.nix prueft das).
+        '';
+      };
+
       dns = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];

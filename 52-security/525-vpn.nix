@@ -140,6 +140,11 @@ in
         ips = vpn.address;
         privateKeyFile = credMount;
         allowedIPsAsRoutes = false;
+        # 0 = kein ListenPort in der generierten Konfiguration, der Kernel
+        # vergibt dann bei jedem Start einen zufaelligen Port. Sobald die
+        # INPUT-Filterung den Transport explizit freigibt, MUSS hier ein
+        # fester Wert stehen (526-zonen.nix erzwingt das per Assertion).
+        listenPort = if vpn.listenPort != null then vpn.listenPort else 0;
 
         peers = lib.optional (vpn.peer.publicKey != "") {
           publicKey = vpn.peer.publicKey;
