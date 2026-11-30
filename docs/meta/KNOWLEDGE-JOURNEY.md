@@ -30,6 +30,7 @@
 | 11 | Tippfehler in Credential-Namen fällt erst zur Laufzeit auf | Nur die Form prüfen (versiegelter Pfad) | Zusätzlich die **Namensliste** prüfen | offen (`S-75`); heute `52-security/creds.nix:48-64` (nur Form/Pfad) | **offen** |
 | 12 | Ein Dienst deklariert sich an bis zu vier Stellen (Registry, Manifest, `dns.hostnames`, `ingress.vhosts`) | — (gewachsen) | Eine Deklaration, viele Ableitungen (Grundsatz `S-47`) | Teilstand: `accessGroup` als SSOT (`51-ingress/ingress-access.nix:31-40`), Rest offen (`S-48`/`S-49`) | **offen** |
 | 13 | Welche SSH-Keyformate sind sicher — und gibt es quantensichere? | Annahme: PQ-**Signatur**keys gibt es in OpenSSH noch nicht (nur Draft) | Prüfung gegen Release Notes statt gegen die veraltete `pq.html` | offen: Warnung auf `ssh-dss`/RSA < 3072 (`S-79`), PQ beobachten (`S-80`), Bitwarden nur Desktop (`S-81`) | **Recherche 2026-11-30** |
+| 14 | Welche SSH-Keyformate dürfen ins System — und sind wir quantensicher? | „Bei schwachen Formaten warnen“ (`S-79`) und die Annahme „PQ gibt es nicht“ | Nur `ed25519`/`sk-ed25519` zulassen (`S-82`); PQ nach Transport und Signatur trennen (`S-83`) | offen: Assertion bauen. Transport **ist** PQ (`mlkem768x25519` default seit OpenSSH 10.0), Authentifizierung nicht | **Recherche 2026-11-30** |
 
 ---
 
@@ -37,7 +38,7 @@
 
 1. **Der beste Umgang mit einem Befund ist nicht „fixen", sondern die Klasse abschaffen.** Beispiel 1 und 3: nicht Ports aufräumen, sondern Ports ableiten; nicht Quoten escapen, sondern das Kommando weglassen.
 2. **Sicherheits-Reviews finden selten das, was schon gelöst ist** — sie finden Klassen, die noch offen sind (`S-62` Ist-Soll-Bruch, `S-75` Namensprüfung).
-3. **Fortschritt ohne Spur ist Glückssache.** Von 12 Einträgen sind 5 „Kanal unbekannt" — sie sind im Code, aber die Begründung fehlt. Genau das repariert dieses Dokument.
+3. **Fortschritt ohne Spur ist Glückssache.** Von 14 Einträgen sind 4 „Kanal unbekannt" (Stand 2026-11-30) — sie sind im Code, aber die Begründung fehlt. Genau das repariert dieses Dokument.
 4. **Verworfene Ansätze sind Wissen.** `S-53` (Adressschema), `S-60` (nixflix-Bloat) und `S-76` (Hardware-only) verhindern, dass dieselbe Idee in einem Jahr neu diskutiert wird.
 
 ---
