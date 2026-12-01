@@ -115,12 +115,21 @@ SystemMaxUse=500M      # HARTE Kappe: Journal wird NIE größer
 SystemMaxFileSize=50M
 SystemKeepFree=2G      # hält zusätzlich 2 G Platte frei
 MaxRetentionSec=2week
-RateLimitIntervalSec=0 # kein Verwerfen von Zeilen
-RateLimitBurst=0
+RateLimitIntervalSec=30s # systemd-Default: 10.000 Zeilen / 30 s, pro Dienst
+RateLimitBurst=10000
 ```
 
-- **Trade-off:** Rate-Limit aus + *arr auf `debug` = mehr Zeilen/Zeit → die 500 M
-  füllen sich **schneller** → **kürzere Historie** (nicht mehr Platz).
+- **Trade-off (2026-12-01 geändert):** Das Rate-Limit war vorher `0/0` =
+  **unbegrenzt**. Ein Log-Sturm schrieb damit bis zur 500-M-Kappe voll und
+  verdrängte die älteste Spur — die Aufbewahrungsdauer war eine Funktion der
+  Angriffsintensität. Jetzt gilt der systemd-Standard.
+- **Zwei Eigenschaften, die man kennen muss:** Die Grenze gilt **pro Dienst**,
+  nicht systemweit; und das effektive Limit wird mit einem Faktor aus dem
+  freien Plattenplatz multipliziert (`journald.conf(5)`).
+- **Abweichung nur mit Messwerten:** Spitzenrate je 30-Sekunden-Fenster aus
+  `journalctl -o json` (`__REALTIME_TIMESTAMP` gruppiert).
+- **Was noch gilt:** *arr auf `debug` = mehr Zeilen/Zeit → die 500 M füllen sich
+  **schneller** → **kürzere Historie** (nicht mehr Platz).
 - ***arr-Datei-Logs**: je ~1 MB × max. 51 Dateien ≈ **~50 MB pro App** (gedeckelt).
 - **Erster Schritt auf der Maschine** (Ausgangscheck):
   ```bash

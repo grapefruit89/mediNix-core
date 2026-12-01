@@ -29,6 +29,8 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 **Bekannte Klemmen:**
 - `stream` ist WAN-offen ohne Ingress-Auth. 511 lässt es nur zu, wenn der Manifest-Eintrag `stream` deklariert **oder** der Dienst in `medinix.ingress.streamAck` steht (Review 2026-10-17, Finding 20) — ein Vhost-Override auf `stream` ist kein Freibrief.
 - `idp` ist per Assertion dem IdP selbst vorbehalten.
+- **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur die eigene Benutzer-DB plus `ExtAuth` (Header). Damit heißt `stream` bei `553` **App-Passwort im WAN**, nicht Pocket-ID-SSO — `ADR-517` §1 behauptet das Gegenteil (`SCRATCHBOARD.md` `S-120`). Eine vorgeschaltete `forward_auth` ist keine Lösung: sie bricht die Subsonic-Clients unter `/rest/*`.
+- **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
 
 **Kern vs. Zulieferer:**
 Die drei Dienste in `55-playback` (Jellyfin, Audiobookshelf, Navidrome) bilden den eigentlichen Kern des Systems. Alle anderen Dekaden existieren primär, um diesen Kern mit Inhalten, Sicherheit, Infrastruktur und Wartung zu versorgen. Das erklärt das bewusste architektonische Verhältnis: Der Kern bleibt kompakt und fokussiert, während die Zulieferer- und Wartungsdomänen breiter aufgestellt sind.

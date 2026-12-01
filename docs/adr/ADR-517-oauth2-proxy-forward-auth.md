@@ -29,8 +29,16 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 ## Entscheidung
 
 1. **Dienste MIT nativem OIDC → Pocket ID (app-nativ, kein Proxy):**
-   Audiobookshelf (552), Navidrome (553). Sie bleiben `accessGroup = "stream"`
-   (kein `forward_auth`); die App authentifiziert selbst gegen Pocket ID.
+   Audiobookshelf (552). Es bleibt `accessGroup = "stream"` (kein `forward_auth`);
+   die App authentifiziert selbst gegen Pocket ID
+   (`authActiveAuthMethods = ["openid"]`, in der ABS-DB belegt).
+   **Navidrome (553) gehört NICHT hierher** — Korrektur 2026-12-01: die App hat
+   kein natives OIDC. Upstream ist `navidrome/navidrome#858` als `not_planned`
+   geschlossen (2025-08-06), und `55-playback/553-navidrome.nix` deklariert
+   folgerichtig nichts. 553 bleibt `stream`, authentifiziert aber per
+   **App-Passwort im WAN** — das ist keine SSO-Aussage.
+   Eine vorgeschaltete `forward_auth` ist **keine** Alternative: sie bricht die
+   Subsonic-Clients unter `/rest/*`. Befund: `SCRATCHBOARD` `S-120`.
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (541),
    ntfy (581), Gatus (582).

@@ -2,6 +2,24 @@
 
 > **Zweck:** Fundamentale Host-Sicherheit: sealed systemd-Credentials (521), Break-glass-User `media-admin` (520), `medinix.recommended.*`-Vorschläge und optional LUKS+TPM2 (520), WireGuard-Interface mit encrypted Private Key (525) sowie fail-closed VPN-Confinement per skuid-Policy-Routing (526). Additive Host-Integration — schreibt nichts bei `hostIntegration.* = external|off`.
 
+**Bekannte Klemmen (an Code und Fremdmessung geprüft):**
+
+- **Das Kernel-Rate-Limit deckt nur Port 80 ab.** `medinix.firewall.rateLimitPort80`
+  (`520-core-security.nix:64-68`) rendert genau eine Regel auf `tcp dport 80`
+  (`:176-189`) und **zusätzlich** nur bei `hostIntegration.nftables == "managed"`
+  (`:177`) — bei `external` ist D-27-03 wirkungslos. Port 443 ist ungedrosselt.
+  Grund und offener Prüfauftrag: `docs/meta/SCRATCHBOARD.md` `S-115`.
+- **`526` und `ADR-520` §2 widersprechen sich beim Paketfilter-Owner.** `526` verbietet
+  `networking.firewall.enable` per Assertion (`526-zonen.nix:226-234`) und baut eine
+  eigene `table inet medinix_zonen`; `ADR-520:38-39` nennt `networking.firewall` mit
+  nftables-Backend als einzigen Weg. Nicht eigenmächtig auflösen — Befund:
+  `SCRATCHBOARD.md` `S-119`.
+- **`516` deklariert keine CrowdSec-Whitelist.** LAN- und VPN-Clients sind nicht
+  ausgenommen, die Ban-Dauer ist 168 h — ein Selbst-Ban ist damit möglich
+  (`516-crowdsec.nix:148-151,161-173`). Befund: `SCRATCHBOARD.md` `S-116`.
+- **Kein GeoIP im Code.** `D-27-01` (`decided`) und `ADR-520:41` beschreiben
+  nftables-GeoIP-Sets; im Repo existiert keine Zeile dazu. Befund: `SCRATCHBOARD.md` `S-114`.
+
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->
 

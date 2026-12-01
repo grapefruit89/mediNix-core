@@ -127,6 +127,27 @@ in
 
     (lib.mkIf (cfg.enable && cfg.hostHygiene.enable) {
       services.logrotate.enable = lib.mkDefault false;
+      # Vorher `RateLimitIntervalSec=0` + `RateLimitBurst=0` = UNBEGRENZT.
+      # Folge: ein Log-Sturm (Dienst in Fehlerschleife, SSH-Bruteforce,
+      # fehlerhafter Container) schreibt bis SystemMaxUse (500M) voll und
+      # verdraengt dabei genau die Ereignisse, die man danach auswertet.
+      # SystemKeepFree=2G verhindert nur, dass die Platte ganz vollaeuft -
+      # nicht, dass die Vorfallspur verschwindet.
+      #
+      # Best Practice: die systemd-Vorgabe. `RateLimitBurst=10000` pro 30 s ist
+      # der Default aus journald.conf(5) - eine Abweichung braucht Messwerte
+      # (Sptzenrate je 30-s-Fenster aus `journalctl -o json`), nicht Geschmack.
+      #
+      # Zwei Eigenschaften, die man kennen muss (journald.conf(5)):
+      #   1. Die Grenze gilt PRO DIENST, nicht systemweit. 50 Dienste in
+      #      Fehlerschleife erzeugen weiterhin 50x den Burst.
+      #   2. Das effektive Limit wird mit einem Faktor aus dem freien
+      #      Plattenplatz multipliziert.
+      #
+      # Verworfene Alternative: 0/0 behalten und nur ueber SystemMaxUse
+      # begrenzen. Dann ist die Aufbewahrungsdauer eine Funktion der
+      # Angriffsintensitaet - der Angreifer bestimmt, wie weit zurueck die
+      # Spur reicht.
       environment.etc."systemd/journald.conf.d/10-mediNix.conf".text = ''
         [Journal]
         Storage=persistent
@@ -134,8 +155,8 @@ in
         SystemMaxFileSize=50M
         SystemKeepFree=2G
         MaxRetentionSec=2week
-        RateLimitIntervalSec=0
-        RateLimitBurst=0
+        RateLimitIntervalSec=30s
+        RateLimitBurst=10000
       '';
     })
 

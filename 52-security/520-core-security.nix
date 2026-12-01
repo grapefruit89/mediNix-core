@@ -67,6 +67,18 @@ in
     description = "Aktiviert kernel-nahes Rate-Limiting via nftables auf Port 80 (Schutz vor HTTP-Scan-Fluten, D-27-03).";
   };
 
+  # `medinix.recommended.sysctl` bleibt reine EMPFEHLUNG: Publish-Don't-Apply
+  # (ADR-0003, Abschnitt Host-Integration). 520 schreibt kein `boot.kernel.sysctl`.
+  #
+  # Historie (2026-12-01): Ein Consumer (Option `applyRecommendedSysctl`,
+  # `boot.kernel.sysctl = lib.mkDefault cfg.recommended.sysctl`) wurde wieder
+  # entfernt. Er hat ADR-0003 stillschweigend ausgehebelt und war fuer den
+  # einzigen kritischen Wert redundant: `50-core/502-host.nix:94` setzt
+  # rp_filter=2 bereits selbst. Der Befund "deklariert, aber nicht wirksam" war
+  # falsch - die Empfehlung ist absichtlich nicht angewendet.
+  #
+  # Wer die Werte will, setzt sie im HOST. Nicht hier.
+
   options.medinix.security.fde = {
     enable = lib.mkEnableOption "LUKS2 root + TPM2 unlock (initrd systemd)";
     rootUuid = lib.mkOption {
