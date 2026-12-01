@@ -132,3 +132,14 @@
 - **Q** `Q-42-01` — Welche Module braucht q958 tatsächlich beim Boot — und wie erzeugt man die Liste reproduzierbar aus dem Ist-Zustand statt aus dem Gedächtnis?
 - **Q** `Q-42-02` — Verträgt sich lockdown=integrity mit Nix-Builds und dem Laden eigener Kernelmodule?
 
+## 43-siem-schichtung — SIEM: drei Schichten, drei Orte — nur eine gehört ins Flake
+*externer Export, keine msg-IDs, 4 Nuggets, 3 offene Fragen*
+
+- **D** `D-43-01` (proposed) — Die lokale Erfassungs- und Erkennungsschicht auf einem mediNix-Host ist Flake-Thema (58-observability). Zentrale Sammlung und Auswertung sind es nicht.
+- **D** `D-43-02` (decided) — Die zentrale Schicht bleibt auf Unraid (VictoriaLogs + vmalert); der überwachte Host sendet nur ausgehend.
+- **R** — *verworfen:* Das komplette SIEM (Wazuh/Elastic/Graylog) deklarativ in das mediNix-Flake aufnehmen.
+- **R** — *verworfen:* Drei parallele Log-Agenten (journald-Forward, Vector, ein zweiter SIEM-Agent) gleichzeitig betreiben.
+- **Q** `Q-43-01` — Welche Hosts sollen überhaupt berichten — nur der Realtox-VPS, ganz q958, oder die gesamte Infrastruktur?
+- **Q** `Q-43-02` — Wie kommt ein ausgehender Strom in die zentrale Instanz, die heute nur auf 127.0.0.1:9428 lauscht?
+- **Q** `Q-43-03` — Gehört das LLM-Gate in dasselbe Projekt oder in ein eigenes?
+

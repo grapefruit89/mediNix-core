@@ -1,0 +1,88 @@
+{
+  "block_id": "43-siem-schichtung",
+  "title": "SIEM: drei Schichten, drei Orte — nur eine gehört ins Flake",
+  "topics": [
+    "siem",
+    "logging",
+    "observability",
+    "architektur"
+  ],
+  "source_chat": "downloads/ChatGPT_SIEM-unter-NixOSrichten_20261201-0057.md",
+  "source_file": "ChatGPT_SIEM-unter-NixOSrichten_20261201-0057.md",
+  "message_ids": [],
+  "summary": "Ein ChatGPT-Export schlägt für den Realtox-VPS (1 vCPU, 1 GB RAM, channel-basiert ohne Flakes) ein SIEM in vier Schichten vor: journald, auditd, CrowdSec lokal — zentral gesammelt und ausgewertet auf einem separaten Host (Unraid), mit einem LLM-Gate für Berichte. Die entscheidende Frage 'Flake oder Host' ist falsch gestellt: es sind drei Orte. Nur die lokale NixOS-Seite des überwachten Hosts gehört ins Flake; die zentrale Sammlung ist Host-/Container-Betrieb, das LLM-Gate ist eine Anwendung.",
+  "decisions": [
+    {
+      "id": "D-43-01",
+      "statement": "Die lokale Erfassungs- und Erkennungsschicht auf einem mediNix-Host ist Flake-Thema (58-observability). Zentrale Sammlung und Auswertung sind es nicht.",
+      "status": "proposed",
+      "rationale": "Alles, was als NixOS-Option deklarierbar ist — journald-Aufbewahrung, auditd-Regeln, CrowdSec-Konfiguration, ein Log-Collector mit Ziel und Puffer — gehört in den deklarativen Bestand, sonst driftet es. Was auf einem anderen Host als Container läuft (VictoriaLogs, vmalert, LLM-Gate), kann in einem Zero-Docker-Flake nicht wohnen und gehört auch nicht hinein.",
+      "evidence": "Repo 2026-12-01: 51-ingress/516-crowdsec.nix existiert bereits (medinix.crowdsec.enable/bouncer, inkl. Negativ-Check flake.nix:409). 58-observability hat 7 Module, alle lokal (ntfy, gatus, runtime-guard, post-boot-watchdog, exporters, vpn-selftest, disk-health). Kein Collector, keine Weiterleitung: vector 0, loki 0, victoria 0 Treffer."
+    },
+    {
+      "id": "D-43-02",
+      "statement": "Die zentrale Schicht bleibt auf Unraid (VictoriaLogs + vmalert); der überwachte Host sendet nur ausgehend.",
+      "status": "decided",
+      "rationale": "Ein kompromittierter Host darf seine eigenen Logs nicht löschen können — genau das ist der Zweck der Trennung (Export: 'Die zentrale Protokollierung muss auch dann noch vertrauenswürdig sein, wenn der überwachte Rechner kompromittiert wurde'). Auf Unraid läuft VictoriaLogs bereits als Host-Daemon; ein zweiter Stack wäre ein Parallelbau.",
+      "evidence": "Unraid-Bestand laut AGENTS.md: VictoriaLogs/vlagent auf 127.0.0.1:9428/8429. Repo: keine Gegenstelle auf q958 (0 Treffer für vector/victoria/loki)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Das komplette SIEM (Wazuh/Elastic/Graylog) deklarativ in das mediNix-Flake aufnehmen.",
+      "reason": "Der Export selbst rechnet vor, dass Wazuh 2 GB für den Manager und je 4 GB für Indexer und Dashboard braucht; ein Elastic- oder Graylog-Stack wäre auf einem Homelab-Host mit 16–32 GB RAM der größte Einzelverbraucher. Dazu kommt: es wäre ein Container-Stack in einem Zero-Docker-Repo. Die Auswertung gehört auf den Host, der dafür dimensioniert ist.",
+      "source_message_ids": [],
+      "verified": "Ressourcenangaben aus dem Export (Wazuh-Doku); mediNix-Prinzipien: AGENTS.md §4 'Zero Docker'. Kein Gegenbeleg im Repo."
+    },
+    {
+      "idea": "Drei parallele Log-Agenten (journald-Forward, Vector, ein zweiter SIEM-Agent) gleichzeitig betreiben.",
+      "reason": "Der Export warnt ausdrücklich davor: drei Agenten sammeln dieselben Ereignisse und erzeugen drei Wahrheiten. Ein Collector, ein Ziel, ein Puffer.",
+      "source_message_ids": [],
+      "verified": "Grundsatz, keine Messung — im Repo existiert heute kein Collector."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-43-01",
+      "question": "Welche Hosts sollen überhaupt berichten — nur der Realtox-VPS, ganz q958, oder die gesamte Infrastruktur?",
+      "why_open": "Davon hängt alles ab. Der Export lässt die Frage ausdrücklich offen. Meldet nur der VPS, ist im Flake nichts zu tun; meldet auch q958, braucht es genau ein Modul (Collector + Ziel + Puffer) in 58-observability.",
+      "blocking": true
+    },
+    {
+      "id": "Q-43-02",
+      "question": "Wie kommt ein ausgehender Strom in die zentrale Instanz, die heute nur auf 127.0.0.1:9428 lauscht?",
+      "why_open": "VictoriaLogs ist auf Unraid loopback-gebunden. Ein Empfang von q958 oder dem VPS verlangt einen exponierten Listener mit TLS/mTLS — und damit eine bewusste Entscheidung gegen die aktuelle Bindung.",
+      "blocking": false
+    },
+    {
+      "id": "Q-43-03",
+      "question": "Gehört das LLM-Gate in dasselbe Projekt oder in ein eigenes?",
+      "why_open": "Es ist eine Anwendung mit eigener Zustandslogik (Deduplizierung, Untersuchungsauftrag, Berichte) — kein NixOS-Modul. Der Export behandelt es als eigene Phase 4.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-43-01",
+      "action": "Q-43-01 beantworten. Erst danach entscheidet sich, ob ein Modul in 58-observability entsteht oder ob am Flake nichts zu tun ist.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-43-02",
+      "action": "Falls q958 berichten soll: Collector als Modul 588 mit journald-Quelle, TLS-Ziel, begrenztem Puffer und Alarm bei ausgebliebener Übertragung (der Export nennt genau diese Abnahmekriterien).",
+      "priority": "low",
+      "depends_on": [
+        "N-43-01"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (crowdsec, vector, loki, victoria, audit) + Modulliste 58-observability + Abgleich mit AGENTS.md (Zero Docker, VictoriaLogs auf Unraid)",
+    "generated_by": "externer-export",
+    "extraction_status": "809 Zeilen gelesen: Abschnitte 3–8 des ersten Teils, Komponenten-Tabelle und NixOS-Umsetzung des dritten Teils; SIEM-Grundlagenkapitel 1–2 nur als Struktur"
+  }
+}
