@@ -1,0 +1,105 @@
+{
+  "block_id": "45-q958-standalone-siem",
+  "title": "q958 Standalone-SIEM: alle Rollen auf einem Host, bewusste Abweichung von I2",
+  "topics": [
+    "siem",
+    "q958",
+    "standalone",
+    "journald"
+  ],
+  "source_chat": "entwurf/2026-12-01",
+  "source_file": "eigener Entwurf (Profil des Rollenmodells aus Block 44)",
+  "message_ids": [],
+  "summary": "q958 bekommt ein eigenes, in sich geschlossenes SIEM — kein Sammler-Modul für fremde Streams, keine Abhängigkeit von Unraid, kein Vector. Das ist das 'Single-Host-Profil' des Rollenmodells aus Block 44: Quelle, Sender, Sammler, Auswerter und Melder liegen auf derselben Maschine. Damit wird Invariante I2 (Sammler ≠ Produzent) bewusst verletzt; das ist der Preis für Standalone und muss dokumentiert sein, nicht wegdefiniert. Der Speicher ist journald, das bereits persistent läuft — keine zweite Datenbank.",
+  "decisions": [
+    {
+      "id": "D-45-01",
+      "statement": "q958 betreibt ein Standalone-SIEM: alle fünf Rollen lokal, ohne Datenabfluss an einen anderen Host.",
+      "status": "decided",
+      "rationale": "Nutzerentscheid 2026-12-01: 'q958 soll standalone SIEM haben'. Ein Standalone-Aufbau hat keinen Kopplungspunkt an ein zweites System — kein Sammler, der ausfällt, kein Netzpfad, der konfiguriert werden muss. Der Preis ist bekannt (I2) und wird als Einschränkung geführt.",
+      "evidence": "Kein Code-Beleg nötig; es ist eine Platzierungsentscheidung."
+    },
+    {
+      "id": "D-45-02",
+      "statement": "Speicher bleibt systemd-journald. Keine zweite Log-Datenbank auf q958 (kein VictoriaLogs, kein Loki, kein Graylog).",
+      "status": "decided",
+      "rationale": "journald ist persistent konfiguriert (500 MB, 2 Wochen) und bereits die Quelle. Eine zweite Datenbank bedeutet: doppelter Schreibpfad, doppelte Retention, doppelte Ausfallfläche — für 500 MB Logs ohne erkennbaren Gewinn. Erst wenn Abfragen über journalctl hinaus gebraucht werden (Korrelation über Wochen, Dashboards), ist ein Store gerechtfertigt.",
+      "evidence": "Repo 2026-12-01: 50-core/500-host-baseline.nix:130 (Storage=persistent, SystemMaxUse=500M, MaxRetentionSec=2week). victoria-logs ist unter diesem Namen nicht in nixpkgs zu finden (Abfrage 2026-12-01); vector/loki/victoria je 0 Treffer im Repo."
+    },
+    {
+      "id": "D-45-03",
+      "statement": "Erkennung erfolgt mit Kernel- und systemd-Mitteln plus CrowdSec; Alarmierung über den vorhandenen ntfy-Pfad.",
+      "status": "decided",
+      "rationale": "Die Kette bleibt damit vollständig im Bestand: auditd für sicherheitsrelevante Systemaktionen, nftables-log für verworfene Pakete, CrowdSec für bekannte Muster, ntfy für die Zustellung. Jede dieser Komponenten ist entweder Kernel, systemd oder ein paketiertes Go-Programm — es kommt kein neuer Dienst hinzu.",
+      "evidence": "CrowdSec: 51-ingress/516-crowdsec.nix. ntfy: 58-observability/581-ntfy.nix (113 Treffer im Repo). auditd: 0. nftables-log: 0."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "VictoriaLogs auch auf q958 betreiben, um 'dasselbe wie auf Unraid' zu haben.",
+      "reason": "Gleiche Software ist kein Wert an sich; hier wäre sie ein zweiter Store mit eigener Retention und eigener Ausfallfläche, der dieselben 500 MB Logs hält. Für Standalone bringt sie nur dann etwas, wenn Abfragen nötig sind, die journalctl nicht kann.",
+      "source_message_ids": [],
+      "verified": "Paketlage: victoria-logs unter diesem Namen nicht in nixpkgs (2026-12-01) — ein Betrieb wäre Handarbeit oder Container, was dem Zero-Docker-Prinzip widerspricht."
+    },
+    {
+      "idea": "Vector als Sender einsetzen, weil das der übliche Weg zu VictoriaLogs sei.",
+      "reason": "Für den Versand an VictoriaLogs ist er nicht nötig: VictoriaLogs nimmt systemd-journal-upload direkt an (/insert/journald, Upstream-Doku). Und für Standalone gibt es gar keinen Versand. Vector wäre ein zusätzlicher Prozess ohne Aufgabe.",
+      "source_message_ids": [],
+      "verified": "docs.victoriametrics.com/victorialogs/data-ingestion/journald/ (2026-12-01): '[Upload] URL=http://localhost:9428/insert/journald'."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "journald.upload könne nicht mit VictoriaLogs sprechen; dafür brauche es einen Agenten.",
+      "to": "Falsch. VictoriaLogs implementiert den Empfang des journald-Exportformats; systemd-journal-upload sendet direkt dorthin. Die Aussage betraf außerdem das VPS-Projekt, nicht q958 — hier ist sie ohnehin gegenstandslos, weil Standalone nichts versendet.",
+      "source_message_ids": []
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-45-01",
+      "question": "Welche Ereignisse lösen einen Alarm aus — und welche bleiben still im Journal?",
+      "why_open": "Ohne diese Liste ist jede Regel geraten. Kandidaten: fehlgeschlagene SSH-Logins, Modul-Ladeversuche, Änderungen an systemd-Units, nftables-Drops in Serie, CrowdSec-Bans.",
+      "blocking": true
+    },
+    {
+      "id": "Q-45-02",
+      "question": "Wie wird die I2-Verletzung abgefedert — reicht ein periodischer Export von Journal-Digests an einen anderen Host?",
+      "why_open": "Standalone heißt: wer q958 kontrolliert, kontrolliert auch die Spuren. Ein täglicher Hash-/Digest-Export nach außen wäre die kleinste Gegenmaßnahme, ohne die Standalone-Eigenschaft zu verlieren.",
+      "blocking": false
+    },
+    {
+      "id": "Q-45-03",
+      "question": "Reicht journald-Retention (500 MB / 2 Wochen) für eine SIEM-Auswertung, oder braucht es mehr Tiefe?",
+      "why_open": "Bei einem Vorfall zählt, wie weit man zurückblicken kann. 2 Wochen sind eine Betriebs-, keine Ermittlungsfrist.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-45-01",
+      "action": "Q-45-01 beantworten: Ereignisliste festlegen, dann Regeln daraus ableiten (auditd, nftables-log, Journal-Abfragen als systemd-Timer).",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-45-02",
+      "action": "Stufe Kernel bauen: security.auditd.enable mit einer kleinen Regelmenge + log an den nftables-Drop-Pfaden. Unabhängig von allen anderen Fragen.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-45-03",
+      "action": "Rate-Limit im Journal prüfen: RateLimitIntervalSec=0 bedeutet keine Drosselung — bei einem Log-Sturm läuft die Platte voll, bevor der Alarm greift.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg im Repo (journald.conf, crowdsec, ntfy, auditd, nftables-log) + Upstream-Doku VictoriaLogs Journald-Setup",
+    "generated_by": "eigener-entwurf",
+    "extraction_status": "Profil aus Block 44 abgeleitet; Nutzerentscheid Standalone aufgenommen"
+  }
+}

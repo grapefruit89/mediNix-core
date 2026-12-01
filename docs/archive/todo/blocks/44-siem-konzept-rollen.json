@@ -1,0 +1,128 @@
+{
+  "block_id": "44-siem-konzept-rollen",
+  "title": "SIEM-Konzept maschinenunabhängig: fünf Rollen, sechs Invarianten",
+  "topics": [
+    "siem",
+    "architektur",
+    "logging",
+    "rollen"
+  ],
+  "source_chat": "entwurf/2026-12-01",
+  "source_file": "eigener Entwurf (aus Block 43 abgeleitet)",
+  "message_ids": [],
+  "summary": "Das Konzept beschreibt keine Maschinen, sondern Rollen und die Verträge zwischen ihnen. Jede Rolle kann auf jedem Host liegen; verboten ist nur eine Kombination: der Sammler eines Streams darf nicht der Produzent dieses Streams sein. q958 ist der Zielvektor und übernimmt Rolle 1+2 (Quelle und Sender). Der Sammler ist damit ausdrücklich ein anderer Host — welcher, ist eine Platzierungsentscheidung, keine Architekturentscheidung.",
+  "decisions": [
+    {
+      "id": "D-44-01",
+      "statement": "Das Konzept wird in fünf Rollen geschnitten: Quelle, Sender, Sammler, Auswerter, Melder. Die Schnittstelle zwischen je zwei Rollen ist ein Vertrag, keine Hostgrenze.",
+      "status": "decided",
+      "rationale": "Maschinenunabhängigkeit entsteht nur, wenn man die Rollen von den Hosts trennt. Sonst wird jede neue Maschine zu einer Architekturänderung. Mit Rollen ist ein Host-Wechsel eine Zeile in einer Platzierungsmatrix.",
+      "evidence": "Eigener Entwurf; Rollen deckungsgleich mit den Schichten aus Block 43, aber ohne Hostbezug."
+    },
+    {
+      "id": "D-44-02",
+      "statement": "Invariante I1: kein stiller Verlust. Jeder Sender hat einen begrenzten Puffer, einen Rückstandszähler und einen Alarm, wenn die Übertragung ausbleibt.",
+      "status": "decided",
+      "rationale": "Ein Logpfad, der bei Verbindungsabbruch still weiterläuft, ist schlimmer als keiner: man glaubt an Überwachung, die nicht stattfindet. Der Export nennt das selbst als Abnahmekriterium ('Ereignisse dürfen nicht unbemerkt verschwinden').",
+      "evidence": "Grundsatz; in mediNix existiert heute kein Sender, also auch kein Puffer."
+    },
+    {
+      "id": "D-44-03",
+      "statement": "Invariante I2: der Sammler eines Streams ist nie der Produzent dieses Streams.",
+      "status": "decided",
+      "rationale": "Ein kompromittierter Host darf seine eigenen Spuren nicht löschen können. Diese eine Regel erzeugt die gesamte Topologie — deshalb steht sie im Konzept und nicht in einer Betriebsanleitung.",
+      "evidence": "Export: 'Die zentrale Protokollierung muss auch dann noch vertrauenswürdig sein, wenn der überwachte Rechner kompromittiert wurde.'"
+    },
+    {
+      "id": "D-44-04",
+      "statement": "Invariante I3: der Produzent öffnet keinen eingehenden Port für die Überwachung; die Verbindung geht immer von ihm aus.",
+      "status": "decided",
+      "rationale": "Ein Empfangsport auf dem überwachten Host ist eine zusätzliche Angriffsfläche für ein Sicherheitsfeature — und widerspricht dem Zugangsmodell (kein eingehender Port außer dem, was der Dienst ohnehin braucht).",
+      "evidence": "AGENTS.md §4: Backends binden strikt an 127.0.0.1; eingehende Ports nur über Caddy."
+    },
+    {
+      "id": "D-44-05",
+      "statement": "Invariante I4: der Quell-Zeitstempel bleibt unverändert, und alle beteiligten Hosts müssen zeitsynchron sein (NTP), sonst ist Korrelation wertlos.",
+      "status": "decided",
+      "rationale": "Ein Ereignis, das im Sammler mit Ankunftszeit gestempelt wird, verliert die Reihenfolge gegenüber Ereignissen anderer Quellen. Falsche Uhrzeit ist schlimmer als fehlende Zeit, weil sie plausibel aussieht.",
+      "evidence": "Kein Messwert; Grundsatz. Prüfbar später über einen Vergleich Quell-/Sammler-Zeit im ersten Finding."
+    },
+    {
+      "id": "D-44-06",
+      "statement": "Invariante I5: Ereignisse werden strukturiert erzeugt (SYSLOG_IDENTIFIER, PRIORITY, UNIT, UID), nicht als Freitext, den der Auswerter parst.",
+      "status": "decided",
+      "rationale": "Freitext-Parsing im Auswerter bricht bei der ersten Umformulierung einer Meldung. Wer ein Feld braucht, setzt es an der Quelle.",
+      "evidence": "journald liefert diese Felder standardmäßig; mediNix setzt SyslogIdentifier bereits zentral (50-core/service-factory.nix:117,165)."
+    },
+    {
+      "id": "D-44-07",
+      "statement": "Invariante I6: keine Secrets, Tokens oder Schlüssel im Log; der Sender maskiert, was maskierbar ist, und die Quelle protokolliert keine Kommandozeilen mit Credentials.",
+      "status": "decided",
+      "rationale": "Ein zentraler Logspeicher ist der schlechteste Ort für Geheimnisse: er ist langlebig, weit lesbar und wird selten gelöscht. Genau deshalb prüft mediNix bereits Secret-Pfade in der Config — dieselbe Logik gilt für Logs.",
+      "evidence": "Verweis auf 52-security/creds.nix (Secret-Prüfung) und AGENTS.md §4 'Keine Inline-Secrets'."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Die Rollen an Maschinen binden (z. B. 'q958 sammelt, Unraid speichert'), weil das heute die vorhandenen Hosts sind.",
+      "reason": "Dann ist jede neue Maschine ein Umbau des Konzepts, und jede Rollenverschiebung ein Projekt. Die Bindung gehört in eine Platzierungsmatrix mit einer Zeile je Stream — nicht in die Architektur.",
+      "source_message_ids": [],
+      "verified": "Eigene Korrektur: Block 43 hatte die Rollen noch an Hosts gehängt."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Die zentrale Schicht ist Unraid (Block 43).",
+      "to": "Die zentrale Schicht ist eine Rolle. Wo sie liegt, ist eine Platzierungsentscheidung; q958 kann sie für fremde Streams übernehmen, aber nie für den eigenen.",
+      "source_message_ids": []
+    },
+    {
+      "from": "journald.upload kann nicht nach VictoriaLogs senden — dafür braucht man Vector.",
+      "to": "VictoriaLogs nimmt systemd-journal-upload direkt an. Beleg: docs.victoriametrics.com/victorialogs/data-ingestion/journald/ — '[Upload] URL=http://localhost:9428/insert/journald', seit systemd-journal-upload v258 mit Headern und Kompression. Vector ist für diesen Pfad nicht nötig.",
+      "source_message_ids": []
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-44-01",
+      "question": "Welches Transportprotokoll gilt für S→Sammler?",
+      "why_open": "KORRIGIERT 2026-12-01: Die Aussage 'journal-upload kann nur mit journal-remote sprechen' war falsch. VictoriaLogs nimmt systemd-journal-upload direkt an: URL=http://<host>:9428/insert/journald (Upstream-Doku, live geprüft). Damit ist Variante A ohne Agent möglich; die Frage reduziert sich auf die Authentifizierung des Endpunkts.",
+      "blocking": true
+    },
+    {
+      "id": "Q-44-02",
+      "question": "Wo liegt der Sammler für den q958-Stream — und gibt es überhaupt einen zweiten Host, der die Rolle tragen kann?",
+      "why_open": "Aus I2 folgt zwingend ein anderer Host. Existiert keiner, ist die Alternative ein Container-Sammler auf einem bestehenden Host oder eine neue Maschine.",
+      "blocking": true
+    },
+    {
+      "id": "Q-44-03",
+      "question": "Welche Felder machen ein Ereignis auswertbar — und werden sie an der Quelle gesetzt oder im Sammler angereichert?",
+      "why_open": "Ohne festes Feldschema bleibt der Auswerter an Freitext gebunden. Die Quelle kann Hostname, Unit, UID, Priorität liefern; Anreicherung (Geo, Rolle) wäre Sammlersache.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-44-01",
+      "action": "Q-44-01 entscheiden, dann N-44-02. Erst danach entsteht Code — die Rollen bleiben davon unberührt.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-44-02",
+      "action": "Für q958 als Produzent: Modul in 58-observability mit auditd-Regeln, nftables-log an den Drop-Pfaden und dem Sender (journald.upload oder Agent) inklusive Puffer und Rückstandsalarm.",
+      "priority": "medium",
+      "depends_on": [
+        "N-44-01"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": false,
+    "verification_date": "2026-12-01",
+    "verification_method": "Konzeptentwurf; I3 belegt über AGENTS.md §4. Transportprotokoll gegen Upstream geprüft (VictoriaLogs Journald-Setup, 2026-12-01): systemd-journal-upload -> /insert/journald.",
+    "generated_by": "eigener-entwurf",
+    "extraction_status": "Rollen und Invarianten aus Block 43 abgeleitet, maschinenunabhängig reformuliert"
+  }
+}

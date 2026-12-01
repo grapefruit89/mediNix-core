@@ -1,7 +1,7 @@
 # NUGGETS — was aus den Chats geborgen wurde
 
 > **Generiert** aus `blocks/*.json` (2026-12-01). Nicht von Hand ändern — die Quelle sind die Blöcke.
-> Typen: `D` Entscheidung · `R` verworfene Idee · `C` Korrektur · `Q` offene Frage. Belege stehen im jeweiligen Block.
+> Typen: `D` Entscheidung · `R` verworfene Idee · `C` Korrektur · `Q` offene Frage.
 
 ## 28-kernel-haertung — Kernel-Härtung: Modul-Sperre, Boot-Parameter, Blacklist, Allocator
 *Low-hanging-fruits, msg 389–398, 7 Nuggets, 3 offene Fragen*
@@ -142,4 +142,34 @@
 - **Q** `Q-43-01` — Welche Hosts sollen überhaupt berichten — nur der Realtox-VPS, ganz q958, oder die gesamte Infrastruktur?
 - **Q** `Q-43-02` — Wie kommt ein ausgehender Strom in die zentrale Instanz, die heute nur auf 127.0.0.1:9428 lauscht?
 - **Q** `Q-43-03` — Gehört das LLM-Gate in dasselbe Projekt oder in ein eigenes?
+
+## 44-siem-konzept-rollen — SIEM-Konzept maschinenunabhängig: fünf Rollen, sechs Invarianten
+*eigener Entwurf, keine msg-IDs, 10 Nuggets, 3 offene Fragen*
+
+- **D** `D-44-01` (decided) — Das Konzept wird in fünf Rollen geschnitten: Quelle, Sender, Sammler, Auswerter, Melder. Die Schnittstelle zwischen je zwei Rollen ist ein Vertrag, keine Hostgrenze.
+- **D** `D-44-02` (decided) — Invariante I1: kein stiller Verlust. Jeder Sender hat einen begrenzten Puffer, einen Rückstandszähler und einen Alarm, wenn die Übertragung ausbleibt.
+- **D** `D-44-03` (decided) — Invariante I2: der Sammler eines Streams ist nie der Produzent dieses Streams.
+- **D** `D-44-04` (decided) — Invariante I3: der Produzent öffnet keinen eingehenden Port für die Überwachung; die Verbindung geht immer von ihm aus.
+- **D** `D-44-05` (decided) — Invariante I4: der Quell-Zeitstempel bleibt unverändert, und alle beteiligten Hosts müssen zeitsynchron sein (NTP), sonst ist Korrelation wertlos.
+- **D** `D-44-06` (decided) — Invariante I5: Ereignisse werden strukturiert erzeugt (SYSLOG_IDENTIFIER, PRIORITY, UNIT, UID), nicht als Freitext, den der Auswerter parst.
+- **D** `D-44-07` (decided) — Invariante I6: keine Secrets, Tokens oder Schlüssel im Log; der Sender maskiert, was maskierbar ist, und die Quelle protokolliert keine Kommandozeilen mit Credentials.
+- **R** — *verworfen:* Die Rollen an Maschinen binden (z. B. 'q958 sammelt, Unraid speichert'), weil das heute die vorhandenen Hosts sind.
+- **C** — korrigiert: Die zentrale Schicht ist eine Rolle. Wo sie liegt, ist eine Platzierungsentscheidung; q958 kann sie für fremde Streams übernehmen, aber nie für den eigenen.
+- **C** — korrigiert: VictoriaLogs nimmt systemd-journal-upload direkt an. Beleg: docs.victoriametrics.com/victorialogs/data-ingestion/journald/ — '[Upload] URL=http://localhost:9428/insert/jo…
+- **Q** `Q-44-01` — Welches Transportprotokoll gilt für S→Sammler?
+- **Q** `Q-44-02` — Wo liegt der Sammler für den q958-Stream — und gibt es überhaupt einen zweiten Host, der die Rolle tragen kann?
+- **Q** `Q-44-03` — Welche Felder machen ein Ereignis auswertbar — und werden sie an der Quelle gesetzt oder im Sammler angereichert?
+
+## 45-q958-standalone-siem — q958 Standalone-SIEM: alle Rollen auf einem Host, bewusste Abweichung von I2
+*eigener Entwurf, keine msg-IDs, 6 Nuggets, 3 offene Fragen*
+
+- **D** `D-45-01` (decided) — q958 betreibt ein Standalone-SIEM: alle fünf Rollen lokal, ohne Datenabfluss an einen anderen Host.
+- **D** `D-45-02` (decided) — Speicher bleibt systemd-journald. Keine zweite Log-Datenbank auf q958 (kein VictoriaLogs, kein Loki, kein Graylog).
+- **D** `D-45-03` (decided) — Erkennung erfolgt mit Kernel- und systemd-Mitteln plus CrowdSec; Alarmierung über den vorhandenen ntfy-Pfad.
+- **R** — *verworfen:* VictoriaLogs auch auf q958 betreiben, um 'dasselbe wie auf Unraid' zu haben.
+- **R** — *verworfen:* Vector als Sender einsetzen, weil das der übliche Weg zu VictoriaLogs sei.
+- **C** — korrigiert: Falsch. VictoriaLogs implementiert den Empfang des journald-Exportformats; systemd-journal-upload sendet direkt dorthin. Die Aussage betraf außerdem das VPS-Projekt, nich…
+- **Q** `Q-45-01` — Welche Ereignisse lösen einen Alarm aus — und welche bleiben still im Journal?
+- **Q** `Q-45-02` — Wie wird die I2-Verletzung abgefedert — reicht ein periodischer Export von Journal-Digests an einen anderen Host?
+- **Q** `Q-45-03` — Reicht journald-Retention (500 MB / 2 Wochen) für eine SIEM-Auswertung, oder braucht es mehr Tiefe?
 
