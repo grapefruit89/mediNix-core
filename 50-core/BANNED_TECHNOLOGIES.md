@@ -54,6 +54,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **LLM Vector-DBs / RAG Plugins** | `AGENTS.md` & `grep` | Banned: `qmd`, `ChromaDB`, `FAISS`, heavy Python ML dependencies. Our codebase maps are deterministically generated (`medinix-meta.py generate-docs`). LLMs must use native `grep`/`fd` and read the `AGENTS.md` indexes instead of relying on fuzzy, bloated vector search. |
 | **Feishin** | **keine** (kein Ersatz) | Banned: Statische SPA ohne echten Mehrwert, pflegt sich nicht, verursacht Zahnschmerzen. |
 | **Nicht-RFC-Formatter (`alejandra` / `nixpkgs-fmt` / `nixfmt-classic`)** | `nixfmt` / `nixfmt-rfc-style` | Banned: Wir nutzen ausschließlich den offiziellen Upstream-Standard `nixfmt` (RFC 166). Sämtliche alternativen Formatter sind strikt verboten, um Formatierungskriege, unnötige Git-Diffs und Ablenkung dauerhaft auszuschließen. |
+| **SIEM-Plattformen** — `wazuh`, `graylog`, `elasticsearch`/`opensearch`, `kibana`, `logstash`, `splunk` | Kernel-Audit + `journald` + `CrowdSec` (58-observability) | Banned: Ressourcen und Betrieb stehen in keinem Verhältnis zu einem einzelnen Host. Wazuh nennt selbst 2 GB für den Manager und je 4 GB für Indexer und Dashboard; ein ELK-Stack wäre der größte Einzelverbraucher im Homelab — für Logs, die in `journald` bereits liegen. Ein Host-SIEM ist eine Ereigniskette, keine Plattform. |
 
 ## 2. Identity Provider (IdP)
 

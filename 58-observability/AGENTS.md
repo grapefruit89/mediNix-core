@@ -47,6 +47,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `585-exporters` | [`585-exporters.nix`](585-exporters.nix) | active | 2/5 | - |
 | `586-vpn-selftest` | [`586-vpn-selftest.nix`](586-vpn-selftest.nix) | active | 2/5 | - |
 | `587-disk-health` | [`587-disk-health.nix`](587-disk-health.nix) | active | 2/5 | - |
+| `588-audit-policy` | [`588-audit-policy.nix`](588-audit-policy.nix) | active | 2/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -73,6 +74,7 @@ graph TD
   586_vpn_selftest["586-vpn-selftest"] --> hardening_profiles["50-core/hardening-profiles"]
   587_disk_health["587-disk-health"] --> hardening_profiles["50-core/hardening-profiles"]
   587_disk_health["587-disk-health"] --> registry["50-core/registry"]
+  588_audit_policy["588-audit-policy"] --> hardening_profiles["50-core/hardening-profiles"]
 ```
 
 

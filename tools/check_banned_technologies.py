@@ -149,6 +149,16 @@ BANS = [
         ),
         "nixfmt / nixfmt-rfc-style (offizieller Nixpkgs RFC-166 Standard)",
     ),
+    (
+        "SIEM-Plattformen (Wazuh/Graylog/ELK/Splunk) — Ressourcen",
+        re.compile(
+            r"\bservices\.(?:wazuh|graylog|elasticsearch|opensearch|kibana|logstash|splunk)"
+            + ACTIVATE
+            + r"|pkgs\.(?:wazuh|graylog|elasticsearch|opensearch|kibana|logstash|splunk)\b"
+            + r"|\bwazuh[-_](?:agent|manager|indexer)\b|\bgraylog[-_]server\b"
+        ),
+        "Kernel-Audit + journald + CrowdSec (58-observability, Block 45/46)",
+    ),
 ]
 
 
