@@ -1,0 +1,88 @@
+{
+  "block_id": "48-crowdsec-vs-fail2ban",
+  "title": "CrowdSec oder fail2ban: die Frage ist nicht Ressourcen, sondern ob der Bouncer etwas tut",
+  "topics": [
+    "ingress",
+    "crowdsec",
+    "fail2ban",
+    "adr-516"
+  ],
+  "source_chat": "auftrag/2026-12-01",
+  "source_file": "Kritik am CrowdSec-Einsatz (Nutzer, 2026-12-01)",
+  "message_ids": [],
+  "summary": "Der Einwand: durch Defense-in-Depth (nftables-Zonen, Rate-Limits, Key-only-SSH) sei CrowdSec arbeitslos, und fail2ban brauche ein Zehntel der Ressourcen. Beides ist plausibel, aber die Entscheidung ADR-516 wurde aus einem anderen Grund getroffen: EIN Edge-Bouncer pro Rand, um doppelten Ban-Zustand zu vermeiden — nicht wegen des Fußabdrucks. Sie ist in 519 als Assertion verankert. Die berechtigte offene Frage ist eine Messung: produziert CrowdSec auf q958 überhaupt Entscheidungen? Erst danach ist die Alternative benennbar — und die ist nicht fail2ban, sondern gegebenenfalls gar kein Bouncer.",
+  "decisions": [
+    {
+      "id": "D-48-01",
+      "statement": "Vor jeder Ablösung wird gemessen, ob CrowdSec auf q958 Entscheidungen erzeugt und was der Dienst an Speicher hält.",
+      "status": "decided",
+      "rationale": "Die Behauptung 'arbeitslos' und die Behauptung '1/10 Ressourcen' sind beide unbelegt. Drei Befehle entscheiden: cscli decisions list (gibt es Bans?), cscli metrics (welche Szenarien feuern?), systemctl show -p MemoryCurrent crowdsec. Ohne diese Zahlen ist ein Wechsel ein Bauchgefühl gegen ein ADR.",
+      "evidence": "Keine Messung möglich: AGENTS.md §1 verbietet Remote-Zugriff auf q958; die Werte müssen am Host erhoben werden."
+    },
+    {
+      "id": "D-48-02",
+      "statement": "Es bleibt bei genau einem Ban-Engine. Ein Parallelbetrieb CrowdSec + fail2ban ist ausgeschlossen, unabhängig von der Wahl.",
+      "status": "decided",
+      "rationale": "Zwei Engines bedeuten zwei Entscheidungsquellen, zwei Zustände und zwei Stellen, an denen ein Ban hängt oder nicht zurückgenommen wird. Die Invariante stammt aus ADR-516 und ist in 519 als Assertion durchgesetzt — sie gilt weiter, auch wenn die Engine wechselt.",
+      "evidence": "51-ingress/519-ingress-guardrails.nix:62-65 (fail2ban legacy, instead CrowdSec); 516-crowdsec.nix:208 ('Genau EIN Edge-Bouncer; fail2ban ist damit Legacy')."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "fail2ban allein wegen des geringeren Speicherbedarfs wieder einführen.",
+      "reason": "Der Speicherbedarf ist der schwächste Grund: Bei einem Host mit 32 GB RAM entscheidet nicht die Differenz zwischen ~50 MB (Python) und ~150 MB (Go mit Szenarien), sondern ob der Dienst etwas erkennt. Zudem fiele der fertige Caddy-JSON-Parser weg — fail2ban bräuchte einen eigenen Filter für das JSON-Log. Die Zahlen sind Schätzungen aus der Natur der Daemons, hier nicht gemessen.",
+      "source_message_ids": [],
+      "verified": "CrowdSec liest in mediNix Caddy-Access-Logs aus dem journald (516-crowdsec.nix:30-62). fail2ban ist nicht konfiguriert (0 Treffer in *.nix außer der Legacy-Assertion)."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "CrowdSec ist gesetzt, weil es schon da ist.",
+      "to": "CrowdSec ist gesetzt, weil ADR-516 genau einen Edge-Bouncer verlangt und die Engine die Caddy-Logs ohne Zusatzparser liest. Das ist eine Entscheidung mit Begründung — sie ist überprüfbar und darf widerlegt werden, aber nicht durch 'ist schon da'.",
+      "source_message_ids": []
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-48-01",
+      "question": "Wie viele Entscheidungen hat CrowdSec auf q958 in den letzten 30 Tagen erzeugt, und welcher Anteil kam von Caddy-Logs?",
+      "why_open": "Das ist die eigentliche Frage. Null Entscheidungen heißt: der Rand ist durch Zonen und Rate-Limits bereits geschützt, und der Bouncer ist Zeremonie.",
+      "blocking": true
+    },
+    {
+      "id": "Q-48-02",
+      "question": "Braucht es überhaupt einen Edge-Bouncer, wenn nftables-Zonen plus Caddy-Rate-Limit (20/min Login) bereits greifen?",
+      "why_open": "Drei Optionen statt zwei: CrowdSec, fail2ban oder keiner. Die dritte wurde nie geprüft, weil ADR-516 nur die ersten beiden kannte.",
+      "blocking": false
+    },
+    {
+      "id": "Q-48-03",
+      "question": "Ist die Community-Blocklist (CTI) gewollt? Sie wäre der einzige Grund, der fail2ban strukturell nicht leisten kann — kostet aber eine externe Anbindung.",
+      "why_open": "Das mediNix-Modul enrollt nicht (kein enroll/CAPI im Code). Ohne CTI schrumpft der Vorsprung von CrowdSec auf bessere Parser.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-48-01",
+      "action": "Am Host messen: cscli decisions list --limit 50 | wc -l; cscli metrics; systemctl show -p MemoryCurrent crowdsec; journalctl -u crowdsec --since '30 days ago' | grep -c 'ban'.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-48-02",
+      "action": "Erst nach N-48-01 entscheiden. Bei null Entscheidungen: Q-48-02 beantworten (kein Bouncer) statt Engine tauschen.",
+      "priority": "medium",
+      "depends_on": [
+        "N-48-01"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg in 516-crowdsec.nix und 519-ingress-guardrails.nix (ADR-516, Legacy-Assertion, Logquelle); keine Laufzeitmessung möglich",
+    "generated_by": "bewertung",
+    "extraction_status": "Kritik bewertet; Entscheidung offen bis zur Messung am Host"
+  }
+}

@@ -1,10 +1,9 @@
 # NUGGETS — was aus den Chats geborgen wurde
 
 > **Generiert** aus `blocks/*.json` (2026-12-01). Nicht von Hand ändern.
-> `D` Entscheidung · `R` Verwurf · `C` Korrektur · `Q` offene Frage
 
 ## 28-kernel-haertung — Kernel-Härtung: Modul-Sperre, Boot-Parameter, Blacklist, Allocator
-*Low-hanging, 7 Nuggets, 3 offene Fragen*
+*7 Nuggets, 3 offene Fragen*
 
 - **D** `D-28-01` (proposed) — Die Kernel-Modullandschaft wird nach abgeschlossener Initialisierung eingefroren: security.lockKernelModules = true.
 - **D** `D-28-02` (proposed) — boot.kernelParams erhält die vier Härtungsparameter slab_nomerge, init_on_alloc=1, randomize_kstack_offset=on und vsyscall=none.
@@ -18,7 +17,7 @@
 - **Q** `Q-28-03` — Bringt environment.memoryAllocator.provider = "graphene-hardened" auf q958 messbaren Nutzen, oder kostet er nur Leistung (Jellyfin-Transcoding, Nix-Builds)?
 
 ## 30-systemd-syscallfilter — SystemCallFilter: die empfohlene Erweiterung um ~@mount ist wirkungslos
-*Low-hanging, 4 Nuggets, 1 offene Fragen*
+*4 Nuggets, 1 offene Fragen*
 
 - **D** `D-30-01` (decided) — Der bestehende Filter bleibt bei SystemCallFilter = [ "@system-service" ]; die im Chat empfohlene Erweiterung um ~@mount, ~@swap und ~@cpu-emulation wird nicht übernommen.
 - **R** — *verworfen:* SystemCallFilter zusätzlich um ~@privileged verschärfen, weil @privileged gefährlich sei.
@@ -27,7 +26,7 @@
 - **Q** `Q-30-01` — Welche der 62 Aufrufe aus @system-service braucht ein typischer mediNix-Dienst tatsächlich — lohnt eine eigene, kürzere Allowlist je Rolle?
 
 ## 31-unix-socket-richtlinie — Unix Sockets First — als Richtlinie mit einer belegten Ausnahme
-*Low-hanging, 4 Nuggets, 2 offene Fragen*
+*4 Nuggets, 2 offene Fragen*
 
 - **D** `D-31-01` (proposed) — Für jede Dienstschnittstelle gilt: Unix-Socket, wenn der Dienst ihn unterstützt; Loopback-TCP nur mit ausdrücklicher Begründung im Modul.
 - **R** — *verworfen:* Die *arr-Apps (Sonarr, Radarr, Lidarr, Prowlarr, Readarr) ebenfalls auf Unix-Sockets migrieren, um die Richtlinie ohne Ausnahme durchzuziehe…
@@ -37,7 +36,7 @@
 - **Q** `Q-31-02` — Welche Dienste in mediNix könnten heute einen Socket statt eines Ports nutzen — und wie viele Ports im Loopback-Bereich würden dadurch frei?
 
 ## 32-outbound-filter — UID-basierter Ausgeh-Filter: im Vorgänger vorhanden, in mediNix nicht
-*Low-hanging, 2 Nuggets, 2 offene Fragen*
+*2 Nuggets, 2 offene Fragen*
 
 - **D** `D-32-01` (proposed) — Ein allgemeiner Ausgeh-Filter wird vorerst NICHT eingeführt; zuerst wird der tatsächliche Ausgeh-Verkehr je Dienst gemessen.
 - **R** — *verworfen:* Den Filter aus dem Vorgängerrepo übernehmen, weil er dort funktioniert hat.
@@ -45,7 +44,7 @@
 - **Q** `Q-32-02` — Ist ein Ausgeh-Filter für dieses Bedrohungsmodell überhaupt sinnvoll, oder schützt er nur gegen einen Angreifer, der bereits Code als Dienst-UID ausführt?
 
 ## 33-nix-werkzeugkette — Nix-Werkzeugkette: nixos-init als Langzeit-Option, CVE-Mitigation obsolet
-*Low-hanging, 3 Nuggets, 1 offene Fragen*
+*3 Nuggets, 1 offene Fragen*
 
 - **D** `D-33-01` (decided) — nixos-init wird als Langzeit-Option notiert, nicht umgesetzt. Keine Änderung an der Init-Kette.
 - **D** `D-33-02` (rejected) — Eine Binary-Only-Policy (nix.settings.max-jobs = 0) wird NICHT eingeführt.
@@ -53,7 +52,7 @@
 - **Q** `Q-33-01` — Wo gehört eine Langzeit-Option in diesem Repo hin, nachdem todo/tasks.json abgeschafft ist?
 
 ## 34-fremde-flake-bausteine — flake-parts, hercules-ci, den, dendrix, dendritic — abgelehnt, aber nirgends verboten
-*Low-hanging, 4 Nuggets, 1 offene Fragen*
+*4 Nuggets, 1 offene Fragen*
 
 - **D** `D-34-01` (decided) — flake-parts, hercules-ci-Bausteine, den, dendrix und dendritic werden nicht als Abhängigkeiten verwendet.
 - **R** — *verworfen:* flake-parts als Strukturhilfe übernehmen, weil es die Flake-Definition aufteilt.
@@ -62,7 +61,7 @@
 - **Q** `Q-34-01` — Gehören abgelehnte Fremdwerkzeuge überhaupt in eine Technologie-Verbotsliste, oder braucht es eine zweite Liste 'abgelehnte Abhängigkeiten'?
 
 ## 35-login-haertung-ohne-passwort — Login-Härtung ohne Passwörter: nur Core-Dumps bleiben relevant
-*NixHome, 4 Nuggets, 2 offene Fragen*
+*4 Nuggets, 2 offene Fragen*
 
 - **D** `D-35-01` (proposed) — Core-Dumps werden systemweit abgeschaltet (PAM-Limit core=0 für login und sshd, kein Coredump-Schreiben).
 - **D** `D-35-02` (decided) — MaxAuthTries, LoginGraceTime, failDelay und PAM-Limits werden NICHT übernommen.
@@ -72,7 +71,7 @@
 - **Q** `Q-35-02` — Schreibt systemd-coredump heute Cores auf die Platte — und landen sie im persistenten Journal?
 
 ## 36-arbeitskarte-und-vorfilter — Erst die Karte, dann der Vorfilter: wie man 14.000 Zeilen Chatverlauf auswertet
-*NixHome, 3 Nuggets, 1 offene Fragen*
+*3 Nuggets, 1 offene Fragen*
 
 - **D** `D-36-01` (decided) — Jedes Projekt hat eine Arbeitskarte, die der Agent zu Beginn liest — hier map.md im Root und je Domäne.
 - **D** `D-36-02` (decided) — Große Chat-Exporte werden vorgefiltert (mechanisch) und nur der Rest einer KI vorgelegt — nicht Zeile für Zeile geprüft.
@@ -80,7 +79,7 @@
 - **Q** `Q-36-01` — Welche Marker taugen als Vorfilter wirklich — und welche sind so häufig, dass sie nichts filtern?
 
 ## 37-abbruch-politik-und-secureboot — Wann das System die Arbeit verweigert: Secure Boot und die Abbruch-Politik
-*Security-Audit, 4 Nuggets, 1 offene Fragen*
+*4 Nuggets, 1 offene Fragen*
 
 - **D** `D-37-01` (decided) — Secure Boot (und damit lanzaboote) wird nicht implementiert.
 - **D** `D-37-02` (proposed) — Heute bricht ein Verstoß gegen die Verbotsliste den Build ab. Der Chat hielt das Gegenteil fest — ob die Umkehr bewusst war, ist nicht belegt.
@@ -89,14 +88,14 @@
 - **Q** `Q-37-01` — Soll es zwei Stufen geben — harte Verbote (Abbruch) und Empfehlungen (Warnung) — und wo verläuft die Grenze?
 
 ## 38-store-gc-fehlt — Der Nix-Store wächst unbegrenzt: keine automatische Garbage Collection
-*Meinung, 2 Nuggets, 1 offene Fragen*
+*2 Nuggets, 1 offene Fragen*
 
 - **D** `D-38-01` (proposed) — Automatische Store-GC wird eingerichtet: nix.gc.automatic = true mit einer expliziten Retention, plus nix.optimise.automatic.
 - **R** — *verworfen:* Generationen unbegrenzt behalten, weil jede Generation ein Rückweg ist.
 - **Q** `Q-38-01` — Welche Retention passt zu diesem Host — 30 Tage, 10 Generationen oder beides?
 
 ## 39-notfallzugang-initrd — SSH vor dem Boot: NixOS kann es, aber nicht mit Dropbear
-*Meinung, 8 Nuggets, 2 offene Fragen*
+*8 Nuggets, 2 offene Fragen*
 
 - **D** `D-39-01` (decided) — Der Notfallzugang wird über die eingebaute Option gebaut (boot.initrd.network.enable + boot.initrd.network.ssh.enable mit authorizedKeys), nicht über einen eigenen Dropbear.
 - **D** `D-39-02` (rejected) — Ein eigener Dropbear im initrd wird nicht gebaut.
@@ -110,13 +109,13 @@
 - **Q** `Q-39-02` — Welche Netzwerkkarte braucht boot.initrd.availableKernelModules, und klappt DHCP im initrd auf dieser Hardware?
 
 ## 40-zfs-abgelehnt — ZFS ist abgelehnt — steht aber in keiner Verbotsliste
-*Meinung, 2 Nuggets, 0 offene Fragen*
+*2 Nuggets, 0 offene Fragen*
 
 - **D** `D-40-01` (proposed) — ZFS wird nicht verwendet; die Ablehnung wird in der Verbotsliste festgehalten.
 - **R** — *verworfen:* hostId bzw. ZFS-Kennungen in die Host-Konfiguration aufnehmen, weil ein Audit sie als fehlend gemeldet hat.
 
 ## 41-policy-mode-warn-strict — Der Nutzer hat einen Warn-/Strict-Schalter gebaut — heute fehlt er
-*Config-Critical, 3 Nuggets, 1 offene Fragen*
+*3 Nuggets, 1 offene Fragen*
 
 - **D** `D-41-01` (proposed) — Ein zweistufiger Prüfmodus (warn | strict) als Option ist zu prüfen; heute gilt ausnahmslos fail-closed.
 - **R** — *verworfen:* Alle Assertions ersatzlos auf Warnungen umstellen, damit nichts mehr blockiert.
@@ -124,7 +123,7 @@
 - **Q** `Q-41-01` — Wo genau verläuft die Grenze zwischen 'beim Bauen warnen' und 'beim Deployen abbrechen' — und wie wird der Modus umgeschaltet (Option, Umgebungsvariable, Host-P…
 
 ## 42-modul-whitelist-und-lockdown — Modul-Whitelist per modprobe-Regel und Kernel-Lockdown — beides fehlt
-*Conceptual, 3 Nuggets, 2 offene Fragen*
+*3 Nuggets, 2 offene Fragen*
 
 - **D** `D-42-01` (proposed) — Modul-Laden wird als Whitelist gedacht: eine modprobe-Regel, die standardmäßig blockt, plus eine explizite Liste der benötigten Module.
 - **D** `D-42-02` (proposed) — Kernel-Lockdown wird geprüft (lockdown=integrity), aber nur mit vorherigem Test — er kann Treiber und Debug-Schnittstellen abschneiden.
@@ -133,7 +132,7 @@
 - **Q** `Q-42-02` — Verträgt sich lockdown=integrity mit Nix-Builds und dem Laden eigener Kernelmodule?
 
 ## 43-siem-schichtung — SIEM: drei Schichten, drei Orte — nur eine gehört ins Flake
-*externer Export, 4 Nuggets, 3 offene Fragen*
+*4 Nuggets, 3 offene Fragen*
 
 - **D** `D-43-01` (proposed) — Die lokale Erfassungs- und Erkennungsschicht auf einem mediNix-Host ist Flake-Thema (58-observability). Zentrale Sammlung und Auswertung sind es nicht.
 - **D** `D-43-02` (decided) — Die zentrale Schicht bleibt auf Unraid (VictoriaLogs + vmalert); der überwachte Host sendet nur ausgehend.
@@ -144,7 +143,7 @@
 - **Q** `Q-43-03` — Gehört das LLM-Gate in dasselbe Projekt oder in ein eigenes?
 
 ## 44-siem-konzept-rollen — SIEM-Konzept maschinenunabhängig: fünf Rollen, sechs Invarianten
-*eigener Entwurf, 10 Nuggets, 3 offene Fragen*
+*10 Nuggets, 3 offene Fragen*
 
 - **D** `D-44-01` (decided) — Das Konzept wird in fünf Rollen geschnitten: Quelle, Sender, Sammler, Auswerter, Melder. Die Schnittstelle zwischen je zwei Rollen ist ein Vertrag, keine Hostgrenze.
 - **D** `D-44-02` (decided) — Invariante I1: kein stiller Verlust. Jeder Sender hat einen begrenzten Puffer, einen Rückstandszähler und einen Alarm, wenn die Übertragung ausbleibt.
@@ -161,7 +160,7 @@
 - **Q** `Q-44-03` — Welche Felder machen ein Ereignis auswertbar — und werden sie an der Quelle gesetzt oder im Sammler angereichert?
 
 ## 45-q958-standalone-siem — q958 Standalone-SIEM: alle Rollen auf einem Host, bewusste Abweichung von I2
-*eigener Entwurf, 6 Nuggets, 3 offene Fragen*
+*6 Nuggets, 3 offene Fragen*
 
 - **D** `D-45-01` (decided) — q958 betreibt ein Standalone-SIEM: alle fünf Rollen lokal, ohne Datenabfluss an einen anderen Host.
 - **D** `D-45-02` (decided) — Speicher bleibt systemd-journald. Keine zweite Log-Datenbank auf q958 (kein VictoriaLogs, kein Loki, kein Graylog).
@@ -174,7 +173,7 @@
 - **Q** `Q-45-03` — Reicht journald-Retention (500 MB / 2 Wochen) für eine SIEM-Auswertung, oder braucht es mehr Tiefe?
 
 ## 46-siem-q958-design — SIEM-q958: Entwurf — Kernel liefert, systemd speichert, ein Timer korreliert
-*eigener Entwurf, 10 Nuggets, 3 offene Fragen*
+*10 Nuggets, 3 offene Fragen*
 
 - **D** `D-46-00` (decided) — Zielsystem ist verbindlich q958 (Fujitsu, NixOS). Nobara-PC ist NICHT Ziel. Betrieb vollständig standalone, Konfiguration deklarativ über die bestehende Flake, keine externe Abhängigkeit.
 - **D** `D-46-01` (decided) — Datenbasis sind drei Quellen, die schon existieren: Linux-Audit (Kernel), nftables-log (Kernel), journald (systemd). Kein zweiter Speicher.
@@ -191,7 +190,7 @@
 - **Q** `Q-46-04` — Wie lange werden Vorfälle aufbewahrt — und wo, wenn journald nur 2 Wochen hält?
 
 ## 47-siem-standalone-oder-hybrid — A/B/C: Standalone, Hybrid, zentral — und warum die Frage zwei Ziele vermischt
-*eigener Entwurf, 5 Nuggets, 3 offene Fragen*
+*5 Nuggets, 3 offene Fragen*
 
 - **D** `D-47-01` (decided) — Zwei Ziele werden getrennt behandelt: T1 Erkennung nachträglicher Manipulation (billig), T2 Bewahrung des Log-Inhalts (teuer). T1 kommt zuerst.
 - **D** `D-47-02` (decided) — FSS deckt nur rückwirkende Änderung ab, nicht Fälschung nach Übernahme: der Seal-Key liegt auf q958. Das wird als Grenze dokumentiert, nicht als Allheilmittel verkauft.
@@ -201,4 +200,15 @@
 - **Q** `Q-47-01` — Bleibt es bei Scope A (standalone) oder wird auf B (hybrid) erweitert?
 - **Q** `Q-47-02` — Wenn B: welcher Host trägt die Zeugenrolle — und ist er wirklich härter als q958?
 - **Q** `Q-47-03` — Wie viel Beweis braucht es: nur 'es gab X Ereignisse' (Digest) oder den Inhalt der Ereignisse?
+
+## 48-crowdsec-vs-fail2ban — CrowdSec oder fail2ban: die Frage ist nicht Ressourcen, sondern ob der Bouncer etwas tut
+*4 Nuggets, 3 offene Fragen*
+
+- **D** `D-48-01` (decided) — Vor jeder Ablösung wird gemessen, ob CrowdSec auf q958 Entscheidungen erzeugt und was der Dienst an Speicher hält.
+- **D** `D-48-02` (decided) — Es bleibt bei genau einem Ban-Engine. Ein Parallelbetrieb CrowdSec + fail2ban ist ausgeschlossen, unabhängig von der Wahl.
+- **R** — *verworfen:* fail2ban allein wegen des geringeren Speicherbedarfs wieder einführen.
+- **C** — korrigiert: CrowdSec ist gesetzt, weil ADR-516 genau einen Edge-Bouncer verlangt und die Engine die Caddy-Logs ohne Zusatzparser liest. Das ist eine Entscheidung mit Begrün…
+- **Q** `Q-48-01` — Wie viele Entscheidungen hat CrowdSec auf q958 in den letzten 30 Tagen erzeugt, und welcher Anteil kam von Caddy-Logs?
+- **Q** `Q-48-02` — Braucht es überhaupt einen Edge-Bouncer, wenn nftables-Zonen plus Caddy-Rate-Limit (20/min Login) bereits greifen?
+- **Q** `Q-48-03` — Ist die Community-Blocklist (CTI) gewollt? Sie wäre der einzige Grund, der fail2ban strukturell nicht leisten kann — kostet aber eine externe Anbindung.
 
