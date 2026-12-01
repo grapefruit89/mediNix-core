@@ -1,0 +1,92 @@
+{
+  "block_id": "47-siem-standalone-oder-hybrid",
+  "title": "A/B/C: Standalone, Hybrid, zentral — und warum die Frage zwei Ziele vermischt",
+  "topics": [
+    "siem",
+    "architektur",
+    "entscheidung",
+    "beweissicherung"
+  ],
+  "source_chat": "auftrag/2026-12-01",
+  "source_file": "Vorschlag Hybrid-SIEM (externer Text, 2026-12-01)",
+  "message_ids": [],
+  "summary": "Der Vorschlag empfiehlt B (hybrid): q958 erkennt lokal, ein externer Host sichert Belege und überwacht die Funkstille. Die Bedrohungsanalyse ist sachlich richtig. Drei Dinge stimmen aber nicht: (1) B widerspricht dem zwei Turns vorher verbindlich festgelegten Scope A. (2) Der Vorschlag vermischt zwei verschiedene Ziele — Erkennung nachträglicher Manipulation und Bewahrung des Inhalts. Das erste ist fast kostenlos (FSS-Verifikationsschlüssel außer Haus), das zweite braucht echte Übertragung. (3) Der gewählte Zeuge (Realtox, 1 vCPU/1 GB, öffentlich erreichbar) ist der schwächste Host im Verbund — ein Zeuge muss härter sein als der Überwachte, nicht schwächer.",
+  "decisions": [
+    {
+      "id": "D-47-01",
+      "statement": "Zwei Ziele werden getrennt behandelt: T1 Erkennung nachträglicher Manipulation (billig), T2 Bewahrung des Log-Inhalts (teuer). T1 kommt zuerst.",
+      "status": "decided",
+      "rationale": "Wer beides in einen Topf wirft, baut sofort eine Übertragungsstrecke, obwohl der größere Teil des Nutzens ohne sie zu haben ist. T1 braucht nur einen Schlüssel außer Haus und einen Heartbeat; T2 braucht Transport, Speicher, Retention und einen zweiten Host, der gepflegt werden muss.",
+      "evidence": "journald.conf(5), systemd 259: 'Seal= … if enabled and a sealing key is available (as created by journalctl --setup-keys), Forward Secure Sealing (FSS) for all persistent journal files is enabled.' journalctl bietet --verify-key, --verify."
+    },
+    {
+      "id": "D-47-02",
+      "statement": "FSS deckt nur rückwirkende Änderung ab, nicht Fälschung nach Übernahme: der Seal-Key liegt auf q958. Das wird als Grenze dokumentiert, nicht als Allheilmittel verkauft.",
+      "status": "decided",
+      "rationale": "Forward Secure Sealing macht alte Einträge unveränderbar, weil die Schlüssel fortschreiten. Wer den Host übernimmt, kann ab diesem Zeitpunkt gültige neue Einträge erzeugen und alte löschen — Löschen fällt bei der Prüfung auf, Fälschung ab Übernahme nicht. Genau diese Grenze entscheidet, ob T2 nötig ist.",
+      "evidence": "FSS-Konstruktion (Seekable Sequential Key Generators) laut journald.conf(5); die praktische Grenze folgt aus der Schlüssellage auf dem überwachten Host."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Sofort auf B umstellen, weil ein externer SIEM-Server 'einen erheblichen Sicherheitsgewinn' bringt.",
+      "reason": "Der Gewinn ist real, aber an Bedingungen gebunden: der Zeuge muss härter sein als der Überwachte und darf keine Verbindung zurück haben. Realtox ist mit 1 vCPU/1 GB und öffentlicher Erreichbarkeit der schwächste Host im Verbund; als einziger Zeuge wäre er der Punkt, an dem die Beweiskette zuerst reißt. Zudem widerspricht B dem am 2026-12-01 verbindlich festgelegten Scope A — das ist eine Scope-Änderung und braucht eine eigene Entscheidung, keine stille Übernahme.",
+      "source_message_ids": [],
+      "verified": "Ressourcen laut Export (1 vCPU, 1 GB); Scope-Festlegung 2026-12-01 ('keine SIEM-Abhängigkeit: weder Realtox noch Unraid')."
+    },
+    {
+      "idea": "Unraid als externen Zeugen nehmen, weil dort schon VictoriaLogs läuft.",
+      "reason": "Unraid liegt im selben LAN. Ein Angreifer auf q958 kann von dort aus den Zeugen erreichen — die Unabhängigkeit ist dann nur logisch, nicht räumlich. Für T1 (nur ein Schlüssel und ein Heartbeat) ist Unraid trotzdem brauchbar, für T2 (Beweise gegen vollständige Kompromittierung) nicht die erste Wahl.",
+      "source_message_ids": [],
+      "verified": "Topologie laut AGENTS.md: Tower 192.168.2.250, q958 im selben Netz."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Ein externer SIEM-Server reduziert die Schwachstelle 'lokale Logs manipulierbar'.",
+      "to": "Er reduziert sie nur, wenn er (a) härter ist als der überwachte Host, (b) keine Rückverbindung hat und (c) Inhalte tatsächlich bewahrt. Für die reine Manipulationserkennung genügt ein Verifikationsschlüssel außer Haus — ohne Logübertragung.",
+      "source_message_ids": []
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-47-01",
+      "question": "Bleibt es bei Scope A (standalone) oder wird auf B (hybrid) erweitert?",
+      "why_open": "Beides ist vertretbar, aber es ist eine Scope-Entscheidung mit Folgekosten (zweiter Host, Transport, Retention). Sie darf nicht als Nebensatz passieren.",
+      "blocking": true
+    },
+    {
+      "id": "Q-47-02",
+      "question": "Wenn B: welcher Host trägt die Zeugenrolle — und ist er wirklich härter als q958?",
+      "why_open": "Ein Zeuge auf dem schwächsten Host ist kein Zeuge. Kandidaten: Realtox (extern, schwach), Unraid (stark, aber im selben LAN), ein eigener Mini-Host nur für Digests.",
+      "blocking": false
+    },
+    {
+      "id": "Q-47-03",
+      "question": "Wie viel Beweis braucht es: nur 'es gab X Ereignisse' (Digest) oder den Inhalt der Ereignisse?",
+      "why_open": "Der Digest ist billig und erkennt Löschen; der Inhalt erlaubt Forensik nach vollständiger Kompromittierung. Die Antwort bestimmt, ob T2 überhaupt nötig ist.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-47-01",
+      "action": "T1 bauen (unabhängig von der Scope-Frage): FSS-Schlüssel erzeugen, Verifikationsschlüssel außer Haus legen, täglich 'journalctl --verify --verify-key' plus Heartbeat-Digest versenden. Abnahme: eine absichtlich veränderte Journal-Datei erzeugt einen Alarm.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-47-02",
+      "action": "Q-47-01 entscheiden. Bei A bleibt es bei T1; bei B kommt T2 (gefilterte Ereignisse übertragen) als eigenes Modul.",
+      "priority": "high",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "journald.conf(5) für FSS, Topologie aus AGENTS.md, Scope-Festlegung aus Block 46",
+    "generated_by": "bewertung",
+    "extraction_status": "Bewertung eines externen Vorschlags; keine Umsetzung"
+  }
+}
