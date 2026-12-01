@@ -1,0 +1,78 @@
+{
+  "block_id": "42-modul-whitelist-und-lockdown",
+  "title": "Modul-Whitelist per modprobe-Regel und Kernel-Lockdown — beides fehlt",
+  "topics": [
+    "kernel-hardening",
+    "module-whitelist",
+    "lockdown"
+  ],
+  "source_chat": "6d472036-44f7-4d6e-981f-80b0904fc820",
+  "source_file": "DeepSeek_NixOS-Homelab-Conceptual-Audit_20261025-2334.json",
+  "message_ids": [229, 245],
+  "summary": "Der Chat beschreibt zwei Härtungsmittel, die über eine Blacklist hinausgehen: eine Whitelist über modprobe (Modul-Laden standardmäßig auf /bin/false umbiegen und nur Erlaubtes freigeben) und Kernel-Lockdown. mediNix hat keins von beiden: boot.extraModprobeConfig 0 Treffer, lockdown 0 Treffer, boot.blacklistedKernelModules 0 Treffer. Die Blacklist aus Block 28 ist die schwächere Variante desselben Ziels — sie nennt Verbotenes, statt Erlaubtes zu benennen.",
+  "decisions": [
+    {
+      "id": "D-42-01",
+      "statement": "Modul-Laden wird als Whitelist gedacht: eine modprobe-Regel, die standardmäßig blockt, plus eine explizite Liste der benötigten Module.",
+      "status": "proposed",
+      "rationale": "Eine Blacklist ist immer unvollständig — jedes neue Modul im Kernel ist per Default erlaubt, bis jemand es einträgt. Die Whitelist dreht die Beweislast um: erlaubt ist, was gebraucht wird (Quelle: msg 245, 'Declarative Whitelisting: Use boot.extraModprobeConfig … install /bin/false'). Der Preis ist real: jedes fehlende Modul ist ein Ausfall, deshalb gehört die Liste aus dem Ist-Zustand erzeugt, nicht geraten.",
+      "evidence": "Repo 2026-12-01: boot.extraModprobeConfig 0 Treffer, /bin/false 0 Treffer, boot.blacklistedKernelModules 0 Treffer."
+    },
+    {
+      "id": "D-42-02",
+      "statement": "Kernel-Lockdown wird geprüft (lockdown=integrity), aber nur mit vorherigem Test — er kann Treiber und Debug-Schnittstellen abschneiden.",
+      "status": "proposed",
+      "rationale": "Lockdown sperrt unter anderem /dev/mem, kexec und das Laden unsignierter Module. Auf einem Host, der Nix-Builds und eigene Derivationen nutzt, ist das ein Eingriff mit Ausfallpotenzial — deshalb im Chat zuerst 'permissive' zum Mitschnitt, dann scharf (msg 229: 'lockdownMode = \"permissive\"; # Safety first: Log violations, don't kill yet').",
+      "evidence": "Repo 2026-12-01: lockdown 0 Treffer; boot.kernelParams 0 Treffer (also auch kein lockdown=…)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Sich auf die Modul-Blacklist verlassen und die Whitelist für später aufheben.",
+      "reason": "Die Blacklist schützt nur gegen Module, die jemand schon kennt. Genau das war der Stand im Chat, bevor die Whitelist gebaut wurde. Beide Mechanismen zusammen sind sinnvoll, aber die Whitelist ist der, der auch gegen unbekannte Module wirkt.",
+      "source_message_ids": [245],
+      "verified": "Repo 2026-12-01: weder Blacklist noch Whitelist vorhanden — die Frage ist also nicht 'entweder/oder', sondern 'beides fehlt'."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-42-01",
+      "question": "Welche Module braucht q958 tatsächlich beim Boot — und wie erzeugt man die Liste reproduzierbar aus dem Ist-Zustand statt aus dem Gedächtnis?",
+      "why_open": "Eine geratene Whitelist ist ein Boot-Ausfall. Der Chat schlägt die Erzeugung aus dem laufenden System vor (msg 260 in derselben Sitzung: 'Automatische Whitelist aus dem Ist-Zustand'). Das Verfahren ist nicht gebaut.",
+      "blocking": false
+    },
+    {
+      "id": "Q-42-02",
+      "question": "Verträgt sich lockdown=integrity mit Nix-Builds und dem Laden eigener Kernelmodule?",
+      "why_open": "Nicht gemessen. Der Chat empfiehlt den permissiven Modus zuerst, um zu sehen, was geblockt würde.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-42-01",
+      "action": "Q-42-01 beantworten: lsmod + /proc/modules auf einem laufenden q958 erfassen, daraus die Whitelist ableiten, dann boot.extraModprobeConfig mit 'install * /bin/false' plus Ausnahmen setzen und einmal kalt booten.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-42-02",
+      "action": "N-28-03 (Blacklist) und diese Whitelist zusammen entscheiden — sonst entstehen zwei halbe Mechanismen.",
+      "priority": "low",
+      "depends_on": [
+        "N-42-01"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (lockdown, /bin/false, extraModprobeConfig) — reine Repo-Messung",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Kopf gelesen (msg 229, 245 von 546); Chat im Kopf-Durchgang gesichtet",
+    "source_chunk_files": [
+      "chunk-09.json"
+    ]
+  }
+}

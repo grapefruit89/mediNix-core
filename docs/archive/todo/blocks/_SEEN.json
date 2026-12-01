@@ -565,8 +565,8 @@
       "abdeckung": {
         "gesichtet": 45,
         "von": 168,
-        "anker_gesamt": 28,
-        "anker_gesichtet": 28,
+        "anker_gesamt": 34,
+        "anker_gesichtet": 34,
         "anker_offen": []
       },
       "eintraege": [
@@ -915,7 +915,7 @@
       "chat_file": "_input/_chunks_v3/DeepSeek_NixOS-Configuration-Critical-Analysis_20261025-2329/",
       "total_messages": 440,
       "abdeckung": {
-        "gesichtet": 130,
+        "gesichtet": 132,
         "von": 440,
         "anker_gesamt": 130,
         "anker_gesichtet": 130,
@@ -1071,6 +1071,111 @@
           "inhalt": "Logging-Strategie (journald persistent, Rotation, S3-Frage, 10 GB verworfen), Storage-Tiering/Mover, nftables-Legacy, Gatus-Healthchecks, mkArr/mkStreamer-Factory, HDD-Spin-up-Regeln, Nixflix/nixarr-Adaption",
           "ziel": [],
           "bemerkung": "überholt/Prozess — journald 500M, Mover, Gatus und Factory sind im Repo; Kernbefund dieses Chats ist Block 41"
+        }
+      ]
+    },
+    "6d472036": {
+      "chat_group_id": "6d472036-44f7-4d6e-981f-80b0904fc820",
+      "chat_file": "_input/_chunks_v3/DeepSeek_NixOS-Homelab-Conceptual-Audit_20261025-2334/",
+      "total_messages": 546,
+      "abdeckung": {
+        "gesichtet": 73,
+        "von": 546,
+        "anker_gesamt": 73,
+        "anker_gesichtet": 73,
+        "anker_offen": [],
+        "tiefe": "Kopf gelesen (175 Zeichen je Anker); Volltext bei den Block-Quellen (msg 229, 245)"
+      },
+      "eintraege": [
+        {
+          "msgs": [
+            229,
+            245
+          ],
+          "status": "volltext",
+          "inhalt": "Kernel-Härtung: Modul-Whitelist per install /bin/false, lockdownMode permissive→scharf",
+          "ziel": [
+            "blocks/42-modul-whitelist-und-lockdown.json"
+          ]
+        },
+        {
+          "msgs": [
+            2,
+            4,
+            12,
+            14,
+            18,
+            26,
+            50,
+            51,
+            52,
+            55,
+            72,
+            74,
+            98,
+            109,
+            113,
+            116,
+            120,
+            125,
+            126,
+            133,
+            138,
+            144,
+            156,
+            158,
+            160,
+            164,
+            166,
+            172,
+            174,
+            176,
+            178,
+            196,
+            222,
+            225,
+            230,
+            232,
+            233,
+            234,
+            235,
+            238,
+            242,
+            244,
+            248,
+            254,
+            256,
+            273,
+            274,
+            312,
+            316,
+            321,
+            323,
+            330,
+            331,
+            348,
+            360,
+            364,
+            371,
+            393,
+            398,
+            401,
+            402,
+            407,
+            413,
+            432,
+            442,
+            444,
+            448,
+            450,
+            452,
+            462,
+            516
+          ],
+          "status": "auszug",
+          "inhalt": "Kernel-Hardening-Prompts, SOPS-Deadlock/Recovery, zentrales Register (NIXMETA), Flake-Check-Integration, mkForce-Risiken, Storage-Policy/Mover v6.1, Matrix- und Home-Assistant-Abwägung, Tor-Blocking",
+          "ziel": [],
+          "bemerkung": "überholt/Kandidaten — Registry und NIXMETA sind gebaut (50-core/registry.nix, tools/nixmeta_check.py), mkForce ist in der Verbotsliste; Matrix/Home Assistant fehlen im Repo (kein Bedarf belegt)"
         }
       ]
     }

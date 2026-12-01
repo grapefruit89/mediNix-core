@@ -62,7 +62,7 @@
 - **Q** `Q-34-01` — Gehören abgelehnte Fremdwerkzeuge überhaupt in eine Technologie-Verbotsliste, oder braucht es eine zweite Liste 'abgelehnte Abhängigkeiten'?
 
 ## 35-login-haertung-ohne-passwort — Login-Härtung ohne Passwörter: nur Core-Dumps bleiben relevant
-*NixHome-Audit, msg 118–126, 4 Nuggets, 2 offene Fragen*
+*NixHome, msg 118–126, 4 Nuggets, 2 offene Fragen*
 
 - **D** `D-35-01` (proposed) — Core-Dumps werden systemweit abgeschaltet (PAM-Limit core=0 für login und sshd, kein Coredump-Schreiben).
 - **D** `D-35-02` (decided) — MaxAuthTries, LoginGraceTime, failDelay und PAM-Limits werden NICHT übernommen.
@@ -72,7 +72,7 @@
 - **Q** `Q-35-02` — Schreibt systemd-coredump heute Cores auf die Platte — und landen sie im persistenten Journal?
 
 ## 36-arbeitskarte-und-vorfilter — Erst die Karte, dann der Vorfilter: wie man 14.000 Zeilen Chatverlauf auswertet
-*NixHome-Audit, msg 165–190, 3 Nuggets, 1 offene Fragen*
+*NixHome, msg 165–190, 3 Nuggets, 1 offene Fragen*
 
 - **D** `D-36-01` (decided) — Jedes Projekt hat eine Arbeitskarte, die der Agent zu Beginn liest — hier map.md im Root und je Domäne.
 - **D** `D-36-02` (decided) — Große Chat-Exporte werden vorgefiltert (mechanisch) und nur der Rest einer KI vorgelegt — nicht Zeile für Zeile geprüft.
@@ -89,14 +89,14 @@
 - **Q** `Q-37-01` — Soll es zwei Stufen geben — harte Verbote (Abbruch) und Empfehlungen (Warnung) — und wo verläuft die Grenze?
 
 ## 38-store-gc-fehlt — Der Nix-Store wächst unbegrenzt: keine automatische Garbage Collection
-*Meinung-Implementierungsplan, msg 288–425, 2 Nuggets, 1 offene Fragen*
+*Meinung, msg 288–425, 2 Nuggets, 1 offene Fragen*
 
 - **D** `D-38-01` (proposed) — Automatische Store-GC wird eingerichtet: nix.gc.automatic = true mit einer expliziten Retention, plus nix.optimise.automatic.
 - **R** — *verworfen:* Generationen unbegrenzt behalten, weil jede Generation ein Rückweg ist.
 - **Q** `Q-38-01` — Welche Retention passt zu diesem Host — 30 Tage, 10 Generationen oder beides?
 
 ## 39-notfallzugang-initrd — SSH vor dem Boot: NixOS kann es, aber nicht mit Dropbear
-*Meinung-Implementierungsplan, msg 264–282, 8 Nuggets, 2 offene Fragen*
+*Meinung, msg 264–282, 8 Nuggets, 2 offene Fragen*
 
 - **D** `D-39-01` (decided) — Der Notfallzugang wird über die eingebaute Option gebaut (boot.initrd.network.enable + boot.initrd.network.ssh.enable mit authorizedKeys), nicht über einen eigenen Dropbear.
 - **D** `D-39-02` (rejected) — Ein eigener Dropbear im initrd wird nicht gebaut.
@@ -110,7 +110,7 @@
 - **Q** `Q-39-02` — Welche Netzwerkkarte braucht boot.initrd.availableKernelModules, und klappt DHCP im initrd auf dieser Hardware?
 
 ## 40-zfs-abgelehnt — ZFS ist abgelehnt — steht aber in keiner Verbotsliste
-*Meinung-Implementierungsplan, msg 321–328, 2 Nuggets, 0 offene Fragen*
+*Meinung, msg 321–328, 2 Nuggets, 0 offene Fragen*
 
 - **D** `D-40-01` (proposed) — ZFS wird nicht verwendet; die Ablehnung wird in der Verbotsliste festgehalten.
 - **R** — *verworfen:* hostId bzw. ZFS-Kennungen in die Host-Konfiguration aufnehmen, weil ein Audit sie als fehlend gemeldet hat.
@@ -122,4 +122,13 @@
 - **R** — *verworfen:* Alle Assertions ersatzlos auf Warnungen umstellen, damit nichts mehr blockiert.
 - **C** — korrigiert: Sie sind dokumentiert (README §7), aber zwei Chats zeigen den entgegengesetzten Wunsch des Nutzers. Der Widerspruch ist ungelöst, nicht entschieden.
 - **Q** `Q-41-01` — Wo genau verläuft die Grenze zwischen 'beim Bauen warnen' und 'beim Deployen abbrechen' — und wie wird der Modus umgeschaltet (Option, Umgebungsvariable, Host-Profil)?
+
+## 42-modul-whitelist-und-lockdown — Modul-Whitelist per modprobe-Regel und Kernel-Lockdown — beides fehlt
+*Conceptual-Audit, msg 229–245, 3 Nuggets, 2 offene Fragen*
+
+- **D** `D-42-01` (proposed) — Modul-Laden wird als Whitelist gedacht: eine modprobe-Regel, die standardmäßig blockt, plus eine explizite Liste der benötigten Module.
+- **D** `D-42-02` (proposed) — Kernel-Lockdown wird geprüft (lockdown=integrity), aber nur mit vorherigem Test — er kann Treiber und Debug-Schnittstellen abschneiden.
+- **R** — *verworfen:* Sich auf die Modul-Blacklist verlassen und die Whitelist für später aufheben.
+- **Q** `Q-42-01` — Welche Module braucht q958 tatsächlich beim Boot — und wie erzeugt man die Liste reproduzierbar aus dem Ist-Zustand statt aus dem Gedächtnis?
+- **Q** `Q-42-02` — Verträgt sich lockdown=integrity mit Nix-Builds und dem Laden eigener Kernelmodule?
 
