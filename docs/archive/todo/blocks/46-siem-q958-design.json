@@ -1,0 +1,142 @@
+{
+  "block_id": "46-siem-q958-design",
+  "title": "SIEM-q958: Entwurf — Kernel liefert, systemd speichert, ein Timer korreliert",
+  "topics": [
+    "siem",
+    "q958",
+    "design",
+    "standalone"
+  ],
+  "source_chat": "auftrag/2026-12-01",
+  "source_file": "Scope SIEM-q958 (Nutzer, 2026-12-01)",
+  "message_ids": [],
+  "summary": "Entwurf zum Scope-Dokument. Die Kette hat vier Glieder und kein Glied ist ein Dauerprozess: Kernel (audit + netfilter-log) erzeugt, journald speichert, ein systemd-Timer korreliert mit Zustandsdatei, ntfy alarmiert; das LLM-Gate sitzt hinter der Korrelation und ist optional. Tamper-Evidence kommt von journald selbst (Forward Secure Sealing), Selbstüberwachung von einem Heartbeat im selben Timer. Kein zweiter Store, kein Agent. Offen und blockierend: das Scope-Dokument nennt als Ziel 'q958 (Nobara-PC)' — q958 ist der NixOS-Host, Nobara der Desktop; davon hängt ab, ob NixOS-Mittel überhaupt greifen.",
+  "decisions": [
+    {
+      "id": "D-46-01",
+      "statement": "Datenbasis sind drei Quellen, die schon existieren: Linux-Audit (Kernel), nftables-log (Kernel), journald (systemd). Kein zweiter Speicher.",
+      "status": "decided",
+      "rationale": "Alle drei liefern strukturierte Felder in dasselbe Journal; damit ist der Speicher schon da und die Auswertung kann mit journalctl beginnen. Ein zusätzlicher Store (VictoriaLogs, Elastic, Loki) würde dieselben 500 MB ein zweites Mal halten — doppelte Retention, doppelte Ausfallfläche, kein neuer Erkenntnisgewinn bei dieser Menge.",
+      "evidence": "journald persistent: 50-core/500-host-baseline.nix:130 (500M, 2 Wochen). security.audit.rules existiert als NixOS-Option (Liste von Zeilen, geprüft 2026-12-01). nftables-Logging fehlt heute (0 Treffer in 52-security)."
+    },
+    {
+      "id": "D-46-02",
+      "statement": "Erkennung und Korrelation laufen als systemd-Timer mit einem Skript und einer Zustandsdatei — kein dauerhaft laufender Dienst.",
+      "status": "decided",
+      "rationale": "Ein SIEM für einen Host braucht keine Streaming-Pipeline. Ein Timer alle 1–5 Minuten liest die neuen Journal-Einträge seit dem letzten Lauf, wertet Regeln aus, schreibt Zustand (Zähler, offene Vorfälle) und beendet sich. Das ist wartbar, ressourcenschonend und hat keine Idle-Kosten. Der Zustand entscheidet über Korrelation: dasselbe Muster in zwei Läufen ist ein Vorfall, nicht zwei Meldungen.",
+      "evidence": "Muster im Repo vorhanden: 58-observability/583-runtime-guard.nix läuft bereits als stündlicher Timer mit Zustandsprüfung."
+    },
+    {
+      "id": "D-46-03",
+      "statement": "Alarmierung geht über den vorhandenen ntfy-Pfad; jeder Alarm enthält die Belegstellen (Unit, Zeit, Anzahl, Journal-Abfrage).",
+      "status": "decided",
+      "rationale": "Der Melder existiert (581-ntfy), es braucht keinen neuen Kanal. Wichtiger als der Kanal ist der Inhalt: ein Alarm ohne Beleg ist eine Behauptung. Deshalb trägt jede Meldung die konkreten Journal-Felder und den Befehl, mit dem man sie nachprüfen kann.",
+      "evidence": "58-observability/581-ntfy.nix vorhanden (113 ntfy-Treffer im Repo)."
+    },
+    {
+      "id": "D-46-04",
+      "statement": "Das LLM-Gate sitzt hinter der Korrelation und ist optional: fällt es aus, wird der regelbasierte Bericht trotzdem zugestellt.",
+      "status": "decided",
+      "rationale": "Die LLM ist Analyst, nicht Sicherheitsinstanz (Scope §4). Ein Alarm, der auf ein Modell wartet, ist kein Alarm. Der Regelpfad muss deshalb immer funktionieren; die LLM ergänzt Zeitlinie, Ursachen und Empfehlungen, wenn sie erreichbar ist. Secrets und Log-Inhalte werden vor dem Versand maskiert.",
+      "evidence": "Scope §4 und §5 ('Überwachung muss auch bei nicht erreichbarer LLM weiterarbeiten')."
+    },
+    {
+      "id": "D-46-05",
+      "statement": "Tamper-Evidence kommt von journald selbst: Forward Secure Sealing aktivieren (Seal=yes), Schlüssel per journalctl --setup-keys, Verifikation im Timer.",
+      "status": "proposed",
+      "rationale": "Standalone heißt: der Überwachte ist sein eigener Sammler — die Schwäche aus Block 45 (I2). FSS löst sie nicht vollständig, aber sie macht nachträgliche Änderungen an Journal-Dateien erkennbar, ohne einen zweiten Host. Damit wird aus 'man kann Spuren löschen' wenigstens 'man kann sie nicht unbemerkt ändern'.",
+      "evidence": "Lokale Manpage systemd 259, journald.conf(5): 'Seal= Takes a boolean value. If enabled (the default), and a sealing key is available (as created by journalctl --setup-keys), Forward Secure Sealing (FSS) for all persistent journal files is enabled.' journalctl bietet --setup-keys, --verify, --verify-key."
+    },
+    {
+      "id": "D-46-06",
+      "statement": "Die Überwachung überwacht sich selbst: Heartbeat-Datei, Alarm wenn der Timer ausbleibt oder ein Lauf null Ereignisse sieht.",
+      "status": "decided",
+      "rationale": "Der Scope nennt 'Ausfall oder Manipulation der Überwachung selbst' ausdrücklich. Ein ausgefallener Timer ist der stillste aller Ausfälle. Der Heartbeat ist die einzige Gegenmaßnahme, die ohne zweiten Host funktioniert.",
+      "evidence": "Muster vorhanden: 584-post-boot-watchdog.nix und 583-runtime-guard.nix."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Eine LLM dauerhaft über alle Logs laufen lassen und Auffälligkeiten 'erkennen' lassen.",
+      "reason": "Teuer, nicht reproduzierbar und nicht belegbar: ein Modell liefert Einschätzungen, keine Zählungen. Die Erkennung muss regelbasiert sein, damit sie nachprüfbar ist; die LLM bekommt nur den bereits erkannten Vorfall.",
+      "source_message_ids": [],
+      "verified": "Scope §3 (Regeln anhand tatsächlicher Ereignisse) und §4 (kein permanentes Analysieren)."
+    },
+    {
+      "idea": "Einen eigenen Dauerprozess oder Agenten (Vector, Fluent Bit) als Collector aufsetzen.",
+      "reason": "Es gibt nichts zu sammeln: die Quellen schreiben bereits in journald, und es gibt kein entferntes Ziel. Ein Agent wäre ein zusätzlicher Prozess mit eigener Ausfallfläche ohne Aufgabe.",
+      "source_message_ids": [],
+      "verified": "Repo: vector/fluent-bit 0 Treffer; Standalone-Ziel laut Scope."
+    },
+    {
+      "idea": "Ein Dashboard (Grafana/Perses) als Teil des SIEM aufbauen.",
+      "reason": "Ein Dashboard ist Auswertung für Menschen, kein Erkennungsmittel. Es kann später dazukommen, wenn die Abfragen stehen — aber es ist kein Bestandteil der Kette und darf sie nicht blockieren.",
+      "source_message_ids": [],
+      "verified": "Scope §7: nicht möglichst viele Komponenten, sondern ein überschaubares System."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-46-01",
+      "question": "Ist das Zielsystem q958 (NixOS) oder Nobara-PC (Fedora)? Das Scope-Dokument nennt 'q958 (Nobara-PC)' — beides zugleich geht nicht.",
+      "why_open": "Davon hängt die gesamte Umsetzung ab: auf NixOS greifen Module (security.audit.rules, services.journald), auf Nobara nur systemd-Einheiten und dnf. Ein Konzept für das falsche Ziel ist wertlos.",
+      "blocking": true
+    },
+    {
+      "id": "Q-46-02",
+      "question": "Welche Ereignisse lösen einen Alarm aus (Ereignisliste mit Schweregrad)?",
+      "why_open": "Ohne Liste sind Schwellen geraten. Kandidaten aus dem Scope: fehlgeschlagene SSH-Logins in Serie, sudo auf neue Befehle, Modul-Ladeversuche, Änderungen an /etc (sshd, nftables, sudoers), nftables-Drops in Serie, Dienst-Neustarts außerhalb eines Wartungsfensters.",
+      "blocking": true
+    },
+    {
+      "id": "Q-46-03",
+      "question": "Welche LLM, mit welchem Kosten- und Datenrahmen — und was wird vor dem Versand maskiert?",
+      "why_open": "Logs enthalten Pfade, Benutzernamen und potenziell Secrets. Der Versand ist eine Datenfreigabe und braucht eine Entscheidung, keine Voreinstellung.",
+      "blocking": false
+    },
+    {
+      "id": "Q-46-04",
+      "question": "Wie lange werden Vorfälle aufbewahrt — und wo, wenn journald nur 2 Wochen hält?",
+      "why_open": "Ein Vorfallbericht ist kompakt (KB), das Journal ist groß. Die Berichte können länger liegen als die Rohdaten — das ist eine eigene Retention.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-46-01",
+      "action": "Q-46-01 klären. Danach P0: Bestandsaufnahme (auditd-Status, Journalgröße, vorhandene CrowdSec-Regeln) — read-only.",
+      "priority": "high",
+      "depends_on": []
+    },
+    {
+      "id": "N-46-02",
+      "action": "P1 Kernel: security.audit.rules mit kleiner Menge + nftables-log an den Drop-Pfaden. Unabhängig von Q-46-02 in der Technik, abhängig in der Auswahl der Regeln.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-46-03",
+      "action": "P2 Korrelator: Timer + Skript + Zustandsdatei, drei Regeln, Incident-Dateien. Abnahme: simulierte Ereignisse erzeugen genau einen Alarm.",
+      "priority": "medium",
+      "depends_on": [
+        "N-46-02"
+      ]
+    },
+    {
+      "id": "N-46-04",
+      "action": "P3 Selbstschutz: FSS-Schlüssel erzeugen, Seal=yes setzen, Heartbeat + Verifikation in den Timer.",
+      "priority": "medium",
+      "depends_on": [
+        "N-46-03"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "NixOS-Optionssuche (security.audit.rules), lokale journald.conf(5)-Manpage (Seal=), rg im Repo (journald.conf, ntfy, auditd, nftables-log)",
+    "generated_by": "design-entwurf",
+    "extraction_status": "Entwurf zum Scope-Dokument; keine Umsetzung, keine Änderung am Zielsystem"
+  }
+}

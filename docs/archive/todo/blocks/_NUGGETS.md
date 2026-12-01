@@ -144,7 +144,7 @@
 - **Q** `Q-43-03` — Gehört das LLM-Gate in dasselbe Projekt oder in ein eigenes?
 
 ## 44-siem-konzept-rollen — SIEM-Konzept maschinenunabhängig: fünf Rollen, sechs Invarianten
-*eigener Entwurf, keine msg-IDs, 10 Nuggets, 3 offene Fragen*
+*eigener Entwurf/Auftrag, keine msg-IDs, 10 Nuggets, 3 offene Fragen*
 
 - **D** `D-44-01` (decided) — Das Konzept wird in fünf Rollen geschnitten: Quelle, Sender, Sammler, Auswerter, Melder. Die Schnittstelle zwischen je zwei Rollen ist ein Vertrag, keine Hostgrenze.
 - **D** `D-44-02` (decided) — Invariante I1: kein stiller Verlust. Jeder Sender hat einen begrenzten Puffer, einen Rückstandszähler und einen Alarm, wenn die Übertragung ausbleibt.
@@ -161,7 +161,7 @@
 - **Q** `Q-44-03` — Welche Felder machen ein Ereignis auswertbar — und werden sie an der Quelle gesetzt oder im Sammler angereichert?
 
 ## 45-q958-standalone-siem — q958 Standalone-SIEM: alle Rollen auf einem Host, bewusste Abweichung von I2
-*eigener Entwurf, keine msg-IDs, 6 Nuggets, 3 offene Fragen*
+*eigener Entwurf/Auftrag, keine msg-IDs, 6 Nuggets, 3 offene Fragen*
 
 - **D** `D-45-01` (decided) — q958 betreibt ein Standalone-SIEM: alle fünf Rollen lokal, ohne Datenabfluss an einen anderen Host.
 - **D** `D-45-02` (decided) — Speicher bleibt systemd-journald. Keine zweite Log-Datenbank auf q958 (kein VictoriaLogs, kein Loki, kein Graylog).
@@ -172,4 +172,21 @@
 - **Q** `Q-45-01` — Welche Ereignisse lösen einen Alarm aus — und welche bleiben still im Journal?
 - **Q** `Q-45-02` — Wie wird die I2-Verletzung abgefedert — reicht ein periodischer Export von Journal-Digests an einen anderen Host?
 - **Q** `Q-45-03` — Reicht journald-Retention (500 MB / 2 Wochen) für eine SIEM-Auswertung, oder braucht es mehr Tiefe?
+
+## 46-siem-q958-design — SIEM-q958: Entwurf — Kernel liefert, systemd speichert, ein Timer korreliert
+*eigener Entwurf/Auftrag, keine msg-IDs, 9 Nuggets, 4 offene Fragen*
+
+- **D** `D-46-01` (decided) — Datenbasis sind drei Quellen, die schon existieren: Linux-Audit (Kernel), nftables-log (Kernel), journald (systemd). Kein zweiter Speicher.
+- **D** `D-46-02` (decided) — Erkennung und Korrelation laufen als systemd-Timer mit einem Skript und einer Zustandsdatei — kein dauerhaft laufender Dienst.
+- **D** `D-46-03` (decided) — Alarmierung geht über den vorhandenen ntfy-Pfad; jeder Alarm enthält die Belegstellen (Unit, Zeit, Anzahl, Journal-Abfrage).
+- **D** `D-46-04` (decided) — Das LLM-Gate sitzt hinter der Korrelation und ist optional: fällt es aus, wird der regelbasierte Bericht trotzdem zugestellt.
+- **D** `D-46-05` (proposed) — Tamper-Evidence kommt von journald selbst: Forward Secure Sealing aktivieren (Seal=yes), Schlüssel per journalctl --setup-keys, Verifikation im Timer.
+- **D** `D-46-06` (decided) — Die Überwachung überwacht sich selbst: Heartbeat-Datei, Alarm wenn der Timer ausbleibt oder ein Lauf null Ereignisse sieht.
+- **R** — *verworfen:* Eine LLM dauerhaft über alle Logs laufen lassen und Auffälligkeiten 'erkennen' lassen.
+- **R** — *verworfen:* Einen eigenen Dauerprozess oder Agenten (Vector, Fluent Bit) als Collector aufsetzen.
+- **R** — *verworfen:* Ein Dashboard (Grafana/Perses) als Teil des SIEM aufbauen.
+- **Q** `Q-46-01` — Ist das Zielsystem q958 (NixOS) oder Nobara-PC (Fedora)? Das Scope-Dokument nennt 'q958 (Nobara-PC)' — beides zugleich geht nicht.
+- **Q** `Q-46-02` — Welche Ereignisse lösen einen Alarm aus (Ereignisliste mit Schweregrad)?
+- **Q** `Q-46-03` — Welche LLM, mit welchem Kosten- und Datenrahmen — und was wird vor dem Versand maskiert?
+- **Q** `Q-46-04` — Wie lange werden Vorfälle aufbewahrt — und wo, wenn journald nur 2 Wochen hält?
 
