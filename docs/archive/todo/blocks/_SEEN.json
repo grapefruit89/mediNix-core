@@ -1,0 +1,1079 @@
+{
+  "updated": "2026-12-01",
+  "zweck": "Nachrichten-genaue Sichtung: welche Nachricht wurde wie tief gelesen, und wohin ist das Wissen gewandert. Ergänzt _CLUSTERS.md (Cluster-Ebene) um die Nachrichten-Ebene. Rohchats bleiben unverändert.",
+  "legende": {
+    "volltext": "ganze Nachricht gelesen",
+    "auszug": "ca. 330-700 Zeichen gelesen (Kopf/Inhaltsangabe), nicht vollständig",
+    "anker": "nur Nix-Optionspfade extrahiert, Text nicht gelesen",
+    "ziel": "Datei, in der das Wissen gelandet ist (relativ zu docs/archive/todo/), oder der Grund, warum nichts daraus wurde"
+  },
+  "chats": {
+    "21528096": {
+      "chat_group_id": "21528096-43ee-42ab-b220-e597c3843990",
+      "chat_file": "_input/_chunks_v3/DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332/",
+      "total_messages": 404,
+      "abdeckung": {
+        "gesichtet": 171,
+        "von": 404,
+        "hinweis": "Die übrigen 316 Nachrichten enthalten keinen Nix-Optionspfad und wurden nicht gelesen. Sie brauchen einen anderen Anker (Behauptungssätze statt Optionsnamen).",
+        "anker_gesamt": 86,
+        "anker_gesichtet": 86,
+        "anker_offen": []
+      },
+      "anmerkung": "Anker (Nachrichten mit Nix-Option) = 86; davon gesichtet 61+25 Kontext",
+      "eintraege": [
+        {
+          "msgs": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ],
+          "status": "auszug",
+          "inhalt": "Einstieg: mynixos-v5, flake-parts und andere hercules-ci-Repos abgelehnt, den/dendrix/dendritic abgelehnt, 'Flakes sind für mich Anti-Pattern', Kritik an unverständlichen Erklärungen ('Ein Flake ist ein Repository mit flake.nix' = Bullshit), 'Seriosität einer Firma ist kein Kriterium'",
+          "ziel": [
+            "blocks/34-fremde-flake-bausteine.json"
+          ],
+          "bemerkung": "per Index (erste 150 Zeichen je Nachricht) gelesen; msg 13 und 15 zusätzlich vollständig. Die Prinzipien aus msg 9-12 (Erklärstil, keine Autoritätsargumente) sind noch KEINEM Block zugeordnet — Kandidat für den zweiten Anker."
+        },
+        {
+          "msgs": [
+            386
+          ],
+          "status": "auszug",
+          "inhalt": "Jellyfin-Transcode: Segment-Deletion, tmpfs-Mount für /run/jellyfin-transcode",
+          "ziel": [
+            "blocks/28-kernel-haertung.json"
+          ],
+          "bemerkung": "als Kontext für die Härtungs-Cluster gelesen; der Jellyfin-Teil selbst ist nicht geborgen"
+        },
+        {
+          "msgs": [
+            389,
+            390,
+            391,
+            392,
+            397,
+            398
+          ],
+          "status": "volltext",
+          "inhalt": "Kernel-Härtung (Modul-Sperre, Boot-Parameter, Blacklist, Allocator), systemd-Syscallfilter, dry-run-Grenzen",
+          "ziel": [
+            "blocks/28-kernel-haertung.json",
+            "blocks/30-systemd-syscallfilter.json"
+          ]
+        },
+        {
+          "msgs": [
+            396
+          ],
+          "status": "auszug",
+          "inhalt": "Jellyfin: Segment-Deletion im Dashboard, FFMPEG_TRANSCODING_TEMP_DIR als Workaround",
+          "ziel": [],
+          "bemerkung": "kein Block — betrifft den Docker-Container auf Unraid, nicht die NixOS-Welt"
+        },
+        {
+          "msgs": [
+            30,
+            32,
+            34,
+            36,
+            38,
+            42,
+            48,
+            52,
+            56,
+            58
+          ],
+          "status": "auszug",
+          "inhalt": "kernelParams/kernelPackages, mkService-Factory, UMask für Media-Services, ReadOnlyPaths, nix-book als Referenz",
+          "ziel": [],
+          "bemerkung": "überholt — UMask 18x und ReadOnlyPaths 6x im Repo; die Factory-Idee ist 50-core/hardening-profiles.nix"
+        },
+        {
+          "msgs": [
+            120,
+            122
+          ],
+          "status": "auszug",
+          "inhalt": "Bewertung fremder Agenten-Batches, Streit über profiles/-Struktur",
+          "ziel": [],
+          "bemerkung": "Prozess, kein Nugget"
+        },
+        {
+          "msgs": [
+            126,
+            132
+          ],
+          "status": "auszug",
+          "inhalt": "firewall.nix mit Zonen + geoip.nix als nftables-Allowlist; Grenzen von nixos-rebuild dry-run",
+          "ziel": [],
+          "bemerkung": "Kandidaten ohne Block: GeoIP (Repo 0 Treffer) und dry-run-Testwissen (prüft keine Service-Starts, Sandbox-Konflikte, Hardware)"
+        },
+        {
+          "msgs": [
+            133,
+            135
+          ],
+          "status": "auszug",
+          "inhalt": "Nutzer-Wunschliste: networking.nftables.tables.outbound_filter, nix.optimise.automatic, security.hideProcessInformation, services.resolved.dnssec, clamav, valkey-Unixsocket",
+          "ziel": [
+            "blocks/32-outbound-filter.json"
+          ]
+        },
+        {
+          "msgs": [
+            136,
+            137,
+            138
+          ],
+          "status": "auszug",
+          "inhalt": "security.hideProcessInformation als 'moderner Weg', pcscd nicht abschalten, git diff vor Commit",
+          "ziel": [
+            "blocks/28-kernel-haertung.json"
+          ],
+          "bemerkung": "als rejected/correction geborgen — die Option ist heute nicht mehr auffindbar"
+        },
+        {
+          "msgs": [
+            162,
+            166,
+            170,
+            172,
+            174,
+            186,
+            190
+          ],
+          "status": "auszug",
+          "inhalt": "mkArr-Factory, Unix Sockets First, AMP ohne Docker, *arr können keine Unix-Sockets",
+          "ziel": [
+            "blocks/31-unix-socket-richtlinie.json"
+          ],
+          "bemerkung": "mkArr ist überholt (53-acquisition/arr-module.nix); die Socket-Ausnahme ist geborgen"
+        },
+        {
+          "msgs": [
+            221,
+            222,
+            224,
+            225,
+            226
+          ],
+          "status": "auszug",
+          "inhalt": "nixos-init (Rust), nixos-rebuild-ng, Nix-CVE 2.21-2.34.4, Nutzerentscheid Langzeit-ToDo",
+          "ziel": [
+            "blocks/33-nix-werkzeugkette.json"
+          ]
+        },
+        {
+          "msgs": [
+            260,
+            268,
+            278,
+            280,
+            282,
+            285,
+            288,
+            290,
+            291,
+            292
+          ],
+          "status": "auszug",
+          "inhalt": "Karakeep/Seerr-Analysen, Harness-Workflow, statische UIDs (T-07), PrivateIPC (T-08), GeoIP-Plan",
+          "ziel": [],
+          "bemerkung": "überholt — Registry und UIDs existieren (50-core/registry.nix); Statusdateien sind Prozess"
+        },
+        {
+          "msgs": [
+            360,
+            368,
+            371,
+            374,
+            376,
+            381,
+            383
+          ],
+          "status": "auszug",
+          "inhalt": "Audit-Prompts für users/, hardware/, tests/, profiles/, secrets/, modules/; blocky- und caddy-Einzelprüfung",
+          "ziel": [],
+          "bemerkung": "Prozess + überholt (UID-Registry korrekt zugewiesen)"
+        },
+        {
+          "msgs": [
+            400,
+            402,
+            406,
+            408,
+            414,
+            416,
+            426
+          ],
+          "status": "auszug",
+          "inhalt": "Abschlussbewertungen, nixflix/mkApiService, nixarr-Lücken, Jellyseerr per API, rsync/rclone-Tiering",
+          "ziel": [],
+          "bemerkung": "überholt (mkApiService = packages/arr-provision); Kandidaten ohne Block: jellyseerr und rsyncd fehlen im Repo"
+        },
+        {
+          "msgs": [
+            26,
+            27,
+            28,
+            33,
+            35,
+            37
+          ],
+          "status": "auszug",
+          "inhalt": "nix.dev-Referenz, Platzhalter-Diskussion; Prinzip 'Placebo-Liste ist gefährlicher als kein Schutz'",
+          "ziel": [],
+          "bemerkung": "Prinzip deckungsgleich mit Block 30 (Konfiguration, die nichts tut)"
+        },
+        {
+          "msgs": [
+            64,
+            65,
+            66,
+            67,
+            68,
+            72,
+            73,
+            74,
+            75,
+            76
+          ],
+          "status": "auszug",
+          "inhalt": "mergerfs/rsync/rclone-Tiering, .md-Aufräumen, SOURCES.md für Rückverfolgbarkeit",
+          "ziel": [],
+          "bemerkung": "überholt — mergerfs 8x, mover 40x, docs/UPSTREAM-SOURCES.md + tools/check_sources.py vorhanden"
+        },
+        {
+          "msgs": [
+            88,
+            89,
+            90,
+            91,
+            92,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            121
+          ],
+          "status": "auszug",
+          "inhalt": "Batch-Bewertungen, NixOS-Container vs VM, mkService-Sandbox-Erweiterung, Grok-Kritik",
+          "ziel": [],
+          "bemerkung": "überholt — Sandbox-Flags in 50-core/hardening-profiles.nix; Container/VM = Wissen ohne Handlung"
+        },
+        {
+          "msgs": [
+            123,
+            124,
+            125,
+            127,
+            128,
+            129,
+            130,
+            131
+          ],
+          "status": "auszug",
+          "inhalt": "Firewall-GeoIP, Platzhalter services.xxx",
+          "ziel": [],
+          "bemerkung": "GeoIP bleibt Kandidat ohne Block (Repo 0 Treffer)"
+        },
+        {
+          "msgs": [
+            134,
+            139,
+            140,
+            141,
+            142,
+            147,
+            148,
+            149
+          ],
+          "status": "auszug",
+          "inhalt": "ClamAV-Decommission, Vektordatenbanken (pgvector), Build-Verifikation",
+          "ziel": [],
+          "bemerkung": "kein Nugget — ClamAV existiert nicht, Vektorbedarf nicht erkennbar"
+        },
+        {
+          "msgs": [
+            218,
+            219,
+            220,
+            223
+          ],
+          "status": "auszug",
+          "inhalt": "Gemini-Prompt: stateVersion-Duplikat, SSH-Platzhalter, tests/basic.nix; nixos-init",
+          "ziel": [
+            "blocks/33-nix-werkzeugkette.json"
+          ],
+          "bemerkung": "nixos-init-Teil in Block 33; der Rest ist Prozess"
+        },
+        {
+          "msgs": [
+            234,
+            235,
+            236,
+            237,
+            238,
+            239,
+            240,
+            241,
+            242,
+            243,
+            287,
+            289
+          ],
+          "status": "auszug",
+          "inhalt": "AMP nativ (buildFHSEnv, UID 2106+), Dateibaum-MD, Statusdateien, Onboarding-Modul",
+          "ziel": [],
+          "bemerkung": "Prozess; UID-Registry im Repo vorhanden"
+        },
+        {
+          "msgs": [
+            380,
+            382,
+            384,
+            385,
+            387,
+            388
+          ],
+          "status": "auszug",
+          "inhalt": "Claude-Audit-Bewertungen, blocky/caddy/n8n-Einzelprüfungen, finale ToDo-Liste",
+          "ziel": [],
+          "bemerkung": "Prozess + überholt (UID-Registry korrekt)"
+        },
+        {
+          "msgs": [
+            164
+          ],
+          "status": "auszug",
+          "inhalt": "Behauptung: alle *arr-Apps unterstützen Unix-Sockets (Caddy: reverse_proxy unix//run/...)",
+          "ziel": [
+            "blocks/31-unix-socket-richtlinie.json"
+          ],
+          "bemerkung": "war schon gelesen, aber unter dem Parallel-Chat NixHome (dort ebenfalls msg 164) markiert — hier nachgetragen"
+        }
+      ]
+    },
+    "85c7dde1": {
+      "chat_group_id": "85c7dde1-6eb4-416d-b4f3-3fc46138fa65",
+      "chat_file": "_input/_chunks_v3/DeepSeek_NixHome-Architektur-Audit-kritische-Fehler_20261025-2329/",
+      "total_messages": 191,
+      "abdeckung": {
+        "gesichtet": 47,
+        "von": 191,
+        "anker_gesamt": 26,
+        "anker_gesichtet": 26,
+        "anker_offen": []
+      },
+      "eintraege": [
+        {
+          "msgs": [
+            2,
+            4
+          ],
+          "status": "auszug",
+          "inhalt": "QuickSync/iGPU, hardware.graphics fehle in v5",
+          "ziel": [],
+          "bemerkung": "überholt — hardware.graphics 2x, Gruppen render/video vorhanden, 55-playback/551-jellyfin.nix accelResolved/renderDevice"
+        },
+        {
+          "msgs": [
+            28,
+            34
+          ],
+          "status": "auszug",
+          "inhalt": "Extraktionsvorschläge aus den Altrepos (4K-Transcoding, Q958-Hardwaremodul)",
+          "ziel": [],
+          "bemerkung": "überholt — Hardware-Transcoding ist in 551-jellyfin.nix gelöst"
+        },
+        {
+          "msgs": [
+            48
+          ],
+          "status": "auszug",
+          "inhalt": "Jellyfin TranscodingTempPath auf /dev/shm, tmpfiles",
+          "ziel": [],
+          "bemerkung": "überholt — TranscodingTempPath 1x im Repo (551-jellyfin-tuning-and-spindown.md/Modul)"
+        },
+        {
+          "msgs": [
+            58,
+            62
+          ],
+          "status": "auszug",
+          "inhalt": "Audit-Vergleich Claude/Grok; als CRITICAL genannt: public_registration = true in Pocket-ID, SSO-Bypass homepage, Shell-Injection OliveTin",
+          "ziel": [],
+          "bemerkung": "Kandidat ohne Block: 51-ingress/512-pocket-id.nix setzt nur UNIX_SOCKET und TRUST_PROXY; public_registration 0 Treffer, Default ungeprüft. homepage/olivetin existieren nicht mehr (verboten)"
+        },
+        {
+          "msgs": [
+            66,
+            68
+          ],
+          "status": "auszug",
+          "inhalt": "Onboarding-System (nur Domain + Token abfragen, Rest ableiten); storage-mover Tier B nach C unter 20 GB",
+          "ziel": [],
+          "bemerkung": "mover 40 Treffer im Repo (gelöst); Onboarding-Idee im Repo nicht vorhanden — Kandidat, nicht bewertet"
+        },
+        {
+          "msgs": [
+            116,
+            118,
+            119,
+            120,
+            122,
+            124,
+            126
+          ],
+          "status": "auszug",
+          "inhalt": "nix-mineral als Referenz statt Import; Login-Härtung bei Passkey-Auth wirkungslos; Core-Dumps abschalten; userns_clone als gelb",
+          "ziel": [
+            "blocks/35-login-haertung-ohne-passwort.json"
+          ]
+        },
+        {
+          "msgs": [
+            140
+          ],
+          "status": "auszug",
+          "inhalt": "Vektordatenbanken (pgvector/Qdrant/Weaviate) für KI-Kontext",
+          "ziel": [],
+          "bemerkung": "nicht bewertet — im Repo kein Vektorbedarf erkennbar, kein Block"
+        },
+        {
+          "msgs": [
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            162,
+            163,
+            165,
+            167,
+            168,
+            174,
+            175,
+            177,
+            179,
+            180,
+            184,
+            185,
+            187,
+            189,
+            191,
+            192
+          ],
+          "status": "auszug",
+          "inhalt": "Rahmen der Anker: Transcoding im RAM statt SSD (kein 4K, 32 GB), Rollen von ROADMAP/TODO/GEMINI.md, 14.000-Zeilen-Datei",
+          "ziel": [],
+          "bemerkung": "überholt/Prozess — TranscodingTempPath im Repo, Rollenverteilung in AGENTS.md/map.md"
+        },
+        {
+          "msgs": [
+            164
+          ],
+          "status": "auszug",
+          "inhalt": "Behauptung: alle *arr-Apps unterstützen Unix-Sockets (Caddy: reverse_proxy unix//run/...)",
+          "ziel": [
+            "blocks/31-unix-socket-richtlinie.json"
+          ],
+          "bemerkung": "Widerspruch zum Parallel-Chat Low-hanging msg 190 — dort als correction vermerkt"
+        },
+        {
+          "msgs": [
+            166
+          ],
+          "status": "auszug",
+          "inhalt": "WORKSPACE_MAP.md: Index, den der Agent zu Beginn liest",
+          "ziel": [
+            "blocks/36-arbeitskarte-und-vorfilter.json"
+          ],
+          "bemerkung": "umgesetzt als map.md (Root + Domänen), AGENTS.md:3"
+        },
+        {
+          "msgs": [
+            176,
+            178
+          ],
+          "status": "auszug",
+          "inhalt": "Transcoding ausschliesslich im RAM; Roadmap-Bereinigung, Workspace-Map",
+          "ziel": [],
+          "bemerkung": "überholt — TranscodingTempPath im Repo"
+        },
+        {
+          "msgs": [
+            186,
+            188,
+            190
+          ],
+          "status": "auszug",
+          "inhalt": "Vorfilter statt Zeile-für-Zeile: Keyword-Skript, dann KI; warum die Restliste kurz ist",
+          "ziel": [
+            "blocks/36-arbeitskarte-und-vorfilter.json"
+          ]
+        }
+      ]
+    },
+    "48429a07": {
+      "chat_group_id": "48429a07-0d26-47d1-bc8b-872426f82b67",
+      "chat_file": "_input/_chunks_v3/DeepSeek_NixOS-Security-Audit-Report_20261025-2330/",
+      "total_messages": 168,
+      "abdeckung": {
+        "gesichtet": 45,
+        "von": 168,
+        "anker_gesamt": 28,
+        "anker_gesichtet": 28,
+        "anker_offen": []
+      },
+      "eintraege": [
+        {
+          "msgs": [
+            2,
+            4
+          ],
+          "status": "auszug",
+          "inhalt": "Audit-Report v6.0, Thesen zu mTLS/BasicAuth im LAN, Selbstbewertung",
+          "ziel": [],
+          "bemerkung": "überholt — mTLS-Admin ist verboten, LAN-Zugriff läuft heute über Zonen/Fortress-Gate"
+        },
+        {
+          "msgs": [
+            10
+          ],
+          "status": "auszug",
+          "inhalt": "Docker raus, Pocket-ID nativ als NixOS-Service",
+          "ziel": [],
+          "bemerkung": "überholt — Zero-Docker, 51-ingress/512-pocket-id.nix vorhanden"
+        },
+        {
+          "msgs": [
+            14,
+            16,
+            18,
+            22,
+            24
+          ],
+          "status": "auszug",
+          "inhalt": "TPM-gebundener SSH-Key, KISS-Ideen, usb_storage nicht pauschal sperren, Secure Boot abgelehnt (23)",
+          "ziel": [
+            "blocks/37-abbruch-politik-und-secureboot.json"
+          ],
+          "bemerkung": "Hardware-Key-Entscheid liegt in S-74/S-76 (Hardware-Key nur als Notfallschlüssel)"
+        },
+        {
+          "msgs": [
+            26,
+            28
+          ],
+          "status": "auszug",
+          "inhalt": "Automatischer Rollback gewünscht, aber kein blockierender Pre-Check",
+          "ziel": [
+            "blocks/37-abbruch-politik-und-secureboot.json"
+          ],
+          "bemerkung": "Rollback ist im Repo nicht in *.nix implementiert (0 Treffer) — als offener Punkt vermerkt"
+        },
+        {
+          "msgs": [
+            74,
+            76,
+            78,
+            80
+          ],
+          "status": "auszug",
+          "inhalt": "forbidden-tech.nix nur mit Warnungen; GeoIP-Listen (~1.200 CIDR aus ipdeny.com); Rebase-Konflikte, nftables-Include",
+          "ziel": [
+            "blocks/37-abbruch-politik-und-secureboot.json"
+          ],
+          "bemerkung": "GeoIP-Material (DE/AT/LT) bleibt Kandidat ohne Block"
+        },
+        {
+          "msgs": [
+            88,
+            104,
+            108
+          ],
+          "status": "auszug",
+          "inhalt": "Hermetic/TPM-Modul, Audit-Marathon, firewall.extraInputRules",
+          "ziel": [],
+          "bemerkung": "überholt — nftables-Zonen existieren (52-security/526-zonen.nix)"
+        },
+        {
+          "msgs": [
+            154,
+            156,
+            160,
+            168,
+            172
+          ],
+          "status": "auszug",
+          "inhalt": "Layer-für-Layer-Prüf-Prompts, Nix-MCP/Context7 als Pflichtwerkzeuge",
+          "ziel": [],
+          "bemerkung": "Prozess — Prüfmethodik, kein Nugget"
+        },
+        {
+          "msgs": [
+            43,
+            44,
+            45,
+            46
+          ],
+          "status": "auszug",
+          "inhalt": "Zwei Zugangswege (Domain + SSH im LAN); residenter ed25519-sk im TPM auch für GitHub",
+          "ziel": [],
+          "bemerkung": "überholt — Hardware-Key-Entscheid in S-76 (Notfallschlüssel), Flake/Keys in 52-security"
+        },
+        {
+          "msgs": [
+            54,
+            55,
+            56,
+            62,
+            64
+          ],
+          "status": "auszug",
+          "inhalt": "Log-Pfad: RAM-Puffer, dann Chunk auf SSD alle 1-3 Tage (128 MB sequentiell, >50 Jahre SSD-Lebensdauer); HDD bleibt still",
+          "ziel": [],
+          "bemerkung": "Kandidat ohne Block — mediNix nutzt persistente journald (500M); die Zahlen sind eine belastbare Grundlage für eine spätere Entscheidung"
+        },
+        {
+          "msgs": [
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72
+          ],
+          "status": "auszug",
+          "inhalt": "Widersprüche zwischen sechs Dokumenten; Caddy entlasten (Rate-Limit + GeoIP in nftables); DON'Ts als maschinenlesbare Policy",
+          "ziel": [
+            "blocks/37-abbruch-politik-und-secureboot.json"
+          ],
+          "bemerkung": "Rate-Limit im Kernel ist umgesetzt (medinix_ratelimit), GeoIP nicht (0 Treffer) — bleibt Kandidat"
+        },
+        {
+          "msgs": [
+            73
+          ],
+          "status": "auszug",
+          "inhalt": "'KEIN BUILD ABBRUCH' — harte Bremse gegen build-brechende Verbotsprüfung",
+          "ziel": [
+            "blocks/37-abbruch-politik-und-secureboot.json"
+          ]
+        },
+        {
+          "msgs": [
+            59,
+            91,
+            95,
+            103,
+            125
+          ],
+          "status": "auszug",
+          "inhalt": "Eingefügte Agenten-Ausgaben: HDD-Logging/Spindown-Frage (59), SOPS-Nix Secret-Schema mit secrets-schema.nix (91), S3-Log-Sync (95), Validierungsauftrag (103), storage-mover-Nachbesserung (125)",
+          "ziel": [],
+          "bemerkung": "msg 91 ist Provenienz für das offene Credential-Namensschema (S-75): im Altrepo existierte secrets-schema.nix, in mediNix 0 Treffer"
+        }
+      ]
+    },
+    "6badf565": {
+      "chat_group_id": "6badf565-abf1-48d6-bfbf-27be3e10a757",
+      "chat_file": "_input/_chunks_v3/DeepSeek_Meinung-zu-NixOS-Implementierungsplan_20261025-2334/",
+      "total_messages": 377,
+      "abdeckung": {
+        "gesichtet": 106,
+        "von": 377,
+        "anker_gesamt": 106,
+        "anker_gesichtet": 106,
+        "anker_offen": [],
+        "tiefe": "Kopf gelesen — 39 Anker bei 250 Zeichen, 67 Anker bei 130 Zeichen. Volltext nur bei den Block-Quellen."
+      },
+      "eintraege": [
+        {
+          "msgs": [
+            2,
+            6,
+            8,
+            10,
+            14,
+            18,
+            24,
+            25,
+            30,
+            42,
+            46,
+            50,
+            51,
+            58,
+            60,
+            62,
+            63,
+            66,
+            67,
+            68,
+            73,
+            76,
+            80,
+            90,
+            91,
+            95,
+            102,
+            105,
+            111,
+            125,
+            126,
+            128,
+            130,
+            131,
+            132,
+            133,
+            134,
+            144,
+            145
+          ],
+          "status": "auszug",
+          "inhalt": "Storage-Tiering (automount, mergerfs, Gatus-Healthchecks), disko-Frage, DPlaneOS/Thymis/Datenbank-SSoT, nftables- und Logging-Modul, Konsolidierung auf 88 Dateien",
+          "ziel": [],
+          "bemerkung": "überholt/Prozess — mergerfs+mover, Gatus und nftables sind im Repo; der Rest sind Prompts an andere KIs"
+        },
+        {
+          "msgs": [
+            154,
+            155,
+            156,
+            158,
+            162,
+            164,
+            166,
+            170,
+            171,
+            172,
+            174,
+            176,
+            220,
+            222,
+            236,
+            238,
+            250,
+            296,
+            310,
+            312,
+            320,
+            326,
+            332,
+            334,
+            336,
+            338,
+            344,
+            356,
+            357,
+            362,
+            364,
+            366,
+            373,
+            375,
+            379,
+            385,
+            387,
+            395,
+            397,
+            399,
+            401,
+            403,
+            417,
+            420,
+            421,
+            423,
+            424,
+            429,
+            430,
+            433,
+            435
+          ],
+          "status": "auszug",
+          "inhalt": "LLM-first-Repo-Struktur, Generalplan-Kriterien, SSoT-Datenbank, Unix-Socket-Prinzip (msg 381), Autonomie-Regeln, Architektur-Review-Runden",
+          "ziel": [],
+          "bemerkung": "Prinzipien bereits im Repo (map.md, CONVENTIONS); msg 381 stützt Block 31"
+        },
+        {
+          "msgs": [
+            264,
+            274,
+            282
+          ],
+          "status": "auszug",
+          "inhalt": "Dropbear im initrd als Notfallzugang, YubiKey statt klassischer Keys",
+          "ziel": [
+            "blocks/39-notfallzugang-initrd.json"
+          ]
+        },
+        {
+          "msgs": [
+            286,
+            288,
+            290,
+            425
+          ],
+          "status": "auszug",
+          "inhalt": "Generationen-Limit, journald 500 MB, nix.gc mit --delete-older-than",
+          "ziel": [
+            "blocks/38-store-gc-fehlt.json"
+          ]
+        },
+        {
+          "msgs": [
+            321,
+            327,
+            328
+          ],
+          "status": "auszug",
+          "inhalt": "hostId/ZFS-Fix abgelehnt — ZFS nie verwendet, als Anti-Pattern betrachtet",
+          "ziel": [
+            "blocks/40-zfs-abgelehnt.json"
+          ]
+        },
+        {
+          "msgs": [
+            268,
+            272
+          ],
+          "status": "auszug",
+          "inhalt": "PuTTY als Museumstück, Termius-Limit (5 Hosts)",
+          "ziel": [],
+          "bemerkung": "Werkzeugmeinung, kein Nugget"
+        },
+        {
+          "msgs": [
+            396,
+            402
+          ],
+          "status": "auszug",
+          "inhalt": "Journald-Persistenz und Geo-IP-Sets als Prüfpunkte der Must-Inspect-Liste",
+          "ziel": [],
+          "bemerkung": "GeoIP bleibt Kandidat ohne Block"
+        },
+        {
+          "msgs": [
+            381,
+            427
+          ],
+          "status": "auszug",
+          "inhalt": "Anker ohne eigenen Eintrag (Kopf gelesen)",
+          "ziel": [],
+          "bemerkung": "nachgetragen bei der Vollständigkeitsprüfung"
+        }
+      ]
+    },
+    "8ce5c23a": {
+      "chat_group_id": "8ce5c23a-e8d1-4685-ae3e-866ab3f605ef",
+      "chat_file": "_input/_chunks_v3/DeepSeek_NixOS-Configuration-Critical-Analysis_20261025-2329/",
+      "total_messages": 440,
+      "abdeckung": {
+        "gesichtet": 130,
+        "von": 440,
+        "anker_gesamt": 130,
+        "anker_gesichtet": 130,
+        "anker_offen": [],
+        "tiefe": "Kopf gelesen (120 Zeichen je Anker); Volltext nur msg 433, 434, 437, 438"
+      },
+      "eintraege": [
+        {
+          "msgs": [
+            433,
+            434,
+            437,
+            438
+          ],
+          "status": "volltext",
+          "inhalt": "Security Assertions von hart auf Warnung zurückgestellt; Option my.security.policy.mode = warn | strict eingeführt",
+          "ziel": [
+            "blocks/41-policy-mode-warn-strict.json"
+          ]
+        },
+        {
+          "msgs": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            17,
+            18,
+            19,
+            20,
+            22,
+            26,
+            28,
+            30,
+            34,
+            36,
+            38,
+            44,
+            46,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            56,
+            58,
+            60,
+            62,
+            64,
+            66,
+            68,
+            72,
+            74,
+            80,
+            82,
+            84,
+            86,
+            90,
+            92,
+            94,
+            98,
+            99,
+            100,
+            102,
+            106,
+            108,
+            116,
+            118,
+            122,
+            124,
+            126,
+            128,
+            130,
+            131,
+            132,
+            136,
+            146,
+            148,
+            150,
+            152,
+            168,
+            170,
+            175,
+            176,
+            180,
+            182,
+            186,
+            194,
+            198,
+            202,
+            214,
+            216,
+            218,
+            228,
+            230,
+            232,
+            234,
+            236,
+            238,
+            242,
+            244,
+            246,
+            248,
+            254,
+            256,
+            258,
+            260,
+            262,
+            264,
+            266,
+            311,
+            312,
+            313,
+            314,
+            326,
+            328,
+            330,
+            332,
+            334,
+            336,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            354,
+            356,
+            358,
+            360,
+            367,
+            369,
+            381,
+            385,
+            404,
+            410,
+            414,
+            418,
+            420,
+            422,
+            426,
+            428,
+            430,
+            440
+          ],
+          "status": "auszug",
+          "inhalt": "Logging-Strategie (journald persistent, Rotation, S3-Frage, 10 GB verworfen), Storage-Tiering/Mover, nftables-Legacy, Gatus-Healthchecks, mkArr/mkStreamer-Factory, HDD-Spin-up-Regeln, Nixflix/nixarr-Adaption",
+          "ziel": [],
+          "bemerkung": "überholt/Prozess — journald 500M, Mover, Gatus und Factory sind im Repo; Kernbefund dieses Chats ist Block 41"
+        }
+      ]
+    }
+  },
+  "prozess": "Anker-Messung immer mit demselben Filter und über alle Rollen. Am 2026-12-01 differierten zwei Läufe (nur assistant vs. alle Rollen) um 6 Nachrichten; zwei Chats wurden dadurch zu früh als 'fertig' gemeldet. Regel: 'fertig' nur nach Schnittmenge Anker ∩ markiert, frisch gerechnet — nie aus dem Gedächtnis."
+}

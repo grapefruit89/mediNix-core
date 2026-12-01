@@ -1,0 +1,70 @@
+{
+  "block_id": "34-fremde-flake-bausteine",
+  "title": "flake-parts, hercules-ci, den, dendrix, dendritic — abgelehnt, aber nirgends verboten",
+  "topics": [
+    "flake",
+    "fremdabhaengigkeit",
+    "banned-technologies",
+    "zero-trust"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+  "summary": "In diesem Abschnitt lehnt der Nutzer fünf fremde Bausteine ab: flake-parts (nutzlos ohne Flakes), die übrigen hercules-ci-Repos, den, dendrix und dendritic — jeweils mit der Begründung, dass es externe Abhängigkeiten ohne eigene Kontrolle sind. Keiner der fünf Namen steht heute in 50-core/BANNED_TECHNOLOGIES.md. Dazu kommt ein Widerspruch: der Nutzer sagt im Chat, Flakes selbst seien für ihn Anti-Pattern; mediNix hat heute eine flake.nix. Der Block hält beides fest — die Ablehnung der Bausteine als Entscheidung, die Flake-Frage als Veraltung.",
+  "decisions": [
+    {
+      "id": "D-34-01",
+      "statement": "flake-parts, hercules-ci-Bausteine, den, dendrix und dendritic werden nicht als Abhängigkeiten verwendet.",
+      "status": "decided",
+      "rationale": "Alle fünf sind Fremdcode, der die eigene Struktur mitbestimmt, ohne dass er geprüft werden kann. Bei flake-parts kommt die engere Begründung hinzu: es wirkt nur zusammen mit Flakes und löst dort ein Problem, das die eigene Modulstruktur nicht hat (Quelle: msg 13-22).",
+      "evidence": "Verbotsliste 2026-12-01: rg -ci 'flake-parts|hercules|dendrix|dendritic' 50-core/BANNED_TECHNOLOGIES.md -> 0 Treffer je Name. 'den' trifft 8x, aber nur als deutscher Artikel ('den Dienst')."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "flake-parts als Strukturhilfe übernehmen, weil es die Flake-Definition aufteilt.",
+      "reason": "Es ist ausschließlich für Flakes gebaut. Wer es nutzt, bindet die Projektstruktur an ein Werkzeug, das nur einen Teil des Problems löst — und macht die Ablösung später teurer als das Problem war (Quelle: msg 15, 16).",
+      "source_message_ids": [15, 16],
+      "verified": "Repo 2026-12-01: rg -c 'flake-parts' --glob '*.nix' -> 0. Vorkommen nur in docs/NIXOS-RESOURCES.json (Linkliste) und in den archivierten Chats."
+    },
+    {
+      "idea": "Flakes selbst als Anti-Pattern behandeln und aus dem Repo heraushalten.",
+      "reason": "Das war die Aussage im Chat (msg 13: 'ich möchte nicht das jemals ein flake in mein repo kommt'). Sie gilt heute nicht mehr: mediNix hat eine flake.nix mit ADR-0000. Der Satz wird deshalb nicht als Regel übernommen, sondern als Provenienz notiert — sonst würde ein späterer Leser eine Regel befolgen, die längst überholt ist.",
+      "source_message_ids": [13, 15],
+      "verified": "Repo 2026-12-01: flake.nix und flake.lock vorhanden; Kopf von flake.nix verweist auf ADR-0000."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Flakes sind für den Nutzer grundsätzlich ausgeschlossen.",
+      "to": "Flakes sind im Einsatz. Ausgeschlossen sind einzelne Bausteine darum herum (flake-parts, dendritic-Werkzeuge). Das ist eine Entscheidung über Abhängigkeiten, nicht über das Flake-Format.",
+      "source_message_ids": [13, 23]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-34-01",
+      "question": "Gehören abgelehnte Fremdwerkzeuge überhaupt in eine Technologie-Verbotsliste, oder braucht es eine zweite Liste 'abgelehnte Abhängigkeiten'?",
+      "why_open": "BANNED_TECHNOLOGIES.md enthält Technologien (Docker, cron, SOPS). flake-parts ist keine Technologie, sondern ein Paket. Die Liste hat für diesen Fall noch keine Kategorie.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-34-01",
+      "action": "Entweder die fünf Namen in 50-core/BANNED_TECHNOLOGIES.md aufnehmen (mit Begründung 'externe Abhängigkeit') oder Q-34-01 entscheiden und eine zweite Kategorie anlegen.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg gegen 50-core/BANNED_TECHNOLOGIES.md (je Name 0 Treffer), rg über *.nix (flake-parts 0), Existenz von flake.nix/flake.lock",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Index von chunk-00 (erste 150 Zeichen je Nachricht); msg 13 und 15 sind kurz genug, um sie ganz zu erfassen, die langen Antworten (14, 16, 17-24) nur im Kopf. Nicht der ganze Chat.",
+    "source_chunk_files": [
+      "chunk-00.json"
+    ]
+  }
+}

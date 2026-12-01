@@ -1,0 +1,65 @@
+{
+  "block_id": "33-nix-werkzeugkette",
+  "title": "Nix-Werkzeugkette: nixos-init als Langzeit-Option, CVE-Mitigation obsolet",
+  "topics": [
+    "nix",
+    "toolchain",
+    "langzeit-option",
+    "cve"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [221, 222, 224, 225, 226],
+  "summary": "Zwei Nix-Themen aus dem Chat, beide ohne Heimat im Repo. Erstens: nixos-init (Rust) und nixos-rebuild-ng (Python) als mögliche Zukunftskomponenten — der Nutzer hat ausdrücklich entschieden, nixos-init auf die Langzeit-ToDo zu schreiben; eine solche Liste existiert nicht mehr. Zweitens: eine Nix-CVE in 2.21–2.34.4 mit der Empfehlung einer Binary-Only-Policy (max-jobs = 0) als Mitigation; mediNix hat keine solche Policy, braucht sie aber auch nicht mehr, weil die Laufzeit-Version über der Fix-Version liegt. Der Nutzerentscheid ist der einzige echte Verlust — eine Absicht ohne Ort.",
+  "decisions": [
+    {
+      "id": "D-33-01",
+      "statement": "nixos-init wird als Langzeit-Option notiert, nicht umgesetzt. Keine Änderung an der Init-Kette.",
+      "status": "decided",
+      "rationale": "Wörtlicher Nutzerentscheid (msg 225): 'nein das hier möchte ich auf die long term todo liste schreiben'. Dazu passt der Ist-Zustand: nixos-init steht in nixpkgs auf 0.1.0 — eine Version, die man nicht als Init eines laufenden Systems einsetzt. Der Chat begründet den Reiz mit dem bash-losen Aufbau; das ist ein Argument für später, nicht für jetzt.",
+      "evidence": "nixpkgs unstable 2026-12-01 über NixHub: nixos-init 0.1.0 (MIT), nixos-rebuild-ng 27.05. Repo: rg 'nixos-init|nixos-rebuild-ng' --glob '*.nix' -> 0 Treffer."
+    },
+    {
+      "id": "D-33-02",
+      "statement": "Eine Binary-Only-Policy (nix.settings.max-jobs = 0) wird NICHT eingeführt.",
+      "status": "rejected",
+      "rationale": "Sie war die Mitigation für eine CVE in Nix 2.21–2.34.4 (Fix 2.34.5), ausnutzbar über den Daemon von jedem Nutzer, der Builds einreichen darf. Die Laufzeit-Version liegt bereits darüber; die Policy würde heute nur die Fähigkeit nehmen, lokal zu bauen, ohne etwas zu gewinnen.",
+      "evidence": "Repo 2026-12-01: rg 'max-jobs' --glob '*.nix' -> 0 Treffer (die Policy existiert nicht). Nix-Version auf q958 laut Messung 2026-11-30: 2.36.0 — über der Fix-Version 2.34.5. Nicht erneut gemessen."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Die Aussage aus dem Chat übernehmen, NixOS 25.11 bringe ein Rust-Initialisierungssystem als Systembestandteil.",
+      "reason": "Die Quelle war eine KI-Zusammenfassung von Suchergebnissen (msg 221 zeigt die Snippet-Liste), keine Primärquelle. Belegt ist nur, dass ein Paket nixos-init in Version 0.1.0 existiert — ein Paket ist kein Init-System. Wer daraus 'NixOS startet mit Rust' macht, verwechselt Verfügbarkeit mit Standard.",
+      "source_message_ids": [221, 222],
+      "verified": "NixHub 2026-12-01: nixos-init 0.1.0. Keine Aussage über eine Rolle als Default-Init geprüft."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-33-01",
+      "question": "Wo gehört eine Langzeit-Option in diesem Repo hin, nachdem todo/tasks.json abgeschafft ist?",
+      "why_open": "Der Entscheid von msg 225 ist richtig, aber es gibt heute keine Liste für 'später, nicht jetzt'. Scratchboard §1 ist für Befunde, nicht für Absichten.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-33-01",
+      "action": "Langzeit-Absichten an einem festen Ort sammeln (Vorschlag: ein Abschnitt in docs/meta/ROADMAP.md), und diesen Entscheid dort eintragen — mit Wortlaut und Datum.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (Paketnamen, max-jobs) + NixHub-Paketabfrage (Versionen). Die CVE-Aussage stammt aus dem Chat und wurde nicht gegen den Nix-Advisory erneut geprüft.",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 221-226 gelesen (Auszug); der Chat ist nicht vollständig ausgewertet",
+    "source_chunk_files": [
+      "chunk-08.json"
+    ]
+  }
+}

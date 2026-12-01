@@ -58,6 +58,19 @@ Store: `/var/lib/medinix/secrets/`.
 
 `media-admin` is SSH-key only. sudo is `systemctl restart <registry unit>` and `systemctl status * --no-pager`. No shell, no `nixos-rebuild`.
 
+### 4.1 Initrd SSH — second break-glass path (decided 2026-12-01, **not yet built**)
+
+`boot.initrd.network.ssh` starts an SSH server **before** the system boots, so a failing boot can be repaired and the LUKS passphrase entered without physical access.
+
+- **Reachable without a firewall.** No nftables rule exists inside the initrd. While stage-1 runs, port 22 is open to the whole LAN; only key authentication protects it. Accepted risk, decided by the operator on 2026-12-01 ("jeder im LAN ist okay").
+- **Key-only.** `boot.initrd.network.ssh.authorizedKeys` holds an emergency key — not the everyday key.
+- **Self-limiting.** The service is killed when stage-1 boot is finished; it does not persist.
+- **Not Dropbear.** NixOS uses OpenSSH here and inherits the configuration from `services.openssh`. `systemd-sshd` does not exist (checked against systemd 259); `systemd-ssh-generator` only binds an already running sshd to AF_VSOCK/AF_UNIX and is useless on bare metal.
+
+To build: `boot.initrd.network.enable = true`, the NIC drivers in `boot.initrd.availableKernelModules`, and `boot.initrd.network.ssh.enable`. Open points, both unmeasured: the NIC module name / DHCP inside the initrd, and whether a stable host key is needed (`boot.initrd.network.ssh.hostKeys`) so clients do not warn on every boot. Per `AGENTS.md` §1 no remote access is allowed, so both can only be answered on the host itself.
+
+Provenance: `docs/archive/todo/blocks/39-notfallzugang-initrd.json`.
+
 ## 5. Declarative vs. imperative
 
 **Declarative** (Nix values, reproducible):

@@ -1,0 +1,122 @@
+{
+  "block_id": "28-kernel-haertung",
+  "title": "Kernel-Härtung: Modul-Sperre, Boot-Parameter, Blacklist, Allocator",
+  "topics": [
+    "kernel-hardening",
+    "boot-parameters",
+    "kernel-modules",
+    "memory-allocator"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [389, 390, 391, 392, 397, 398],
+  "summary": "Der Chat nennt vier Kernel-Härtungsmaßnahmen, die über die Standard-Profile hinausgehen: Modul-Sperre nach dem Boot (security.lockKernelModules), gehärtete Boot-Parameter (slab_nomerge, init_on_alloc, randomize_kstack_offset, vsyscall), eine erweiterte Modul-Blacklist (Firewire, Thunderbolt, InfiniBand, NFC, CAN, I2C-/SPI-Slaves) und einen gehärteten Speicher-Allocator. mediNix setzt heute keine dieser vier um: alle vier Optionspfade haben im Repo 0 Treffer. Die vier Optionen existieren in nixpkgs (live geprüft); nur der im Chat zusätzlich empfohlene Weg über security.hideProcessInformation ist nicht mehr auffindbar.",
+  "decisions": [
+    {
+      "id": "D-28-01",
+      "statement": "Die Kernel-Modullandschaft wird nach abgeschlossener Initialisierung eingefroren: security.lockKernelModules = true.",
+      "status": "proposed",
+      "rationale": "Ohne Sperre kann ein nachträglich angestecktes Gerät (z. B. ein manipulierter USB-Stick) noch ein Treibermodul nachladen. Die Sperre schließt genau diese Lücke, die eine reine Blacklist offenlässt, weil sie nur bekannte Modulnamen abdeckt (Quelle: msg 390, Punkt 1).",
+      "evidence": "Repo 2026-12-01: rg -c 'lockKernelModules' --glob '*.nix' -> 0 Treffer. Option existiert: search.nixos.org 'security.lockKernelModules' (bool, 'Disable kernel module loading once the system is fully initialised')."
+    },
+    {
+      "id": "D-28-02",
+      "statement": "boot.kernelParams erhält die vier Härtungsparameter slab_nomerge, init_on_alloc=1, randomize_kstack_offset=on und vsyscall=none.",
+      "status": "proposed",
+      "rationale": "Vier Maßnahmen mit direkter Wirkung auf Angriffsklassen: slab_nomerge verhindert das Zusammenlegen von Slab-Caches (Heap-Spraying), init_on_alloc=1 nullt allozierten Speicher (Informationslecks), randomize_kstack_offset=on randomisiert den Kernel-Stack, vsyscall=none entfernt die feste vsyscall-Seite als ROP-Ziel (Quelle: msg 390 Punkt 4, msg 397 Punkt 4).",
+      "evidence": "Repo 2026-12-01: rg -c 'slab_nomerge|init_on_alloc|randomize_kstack|vsyscall' --glob '*.nix' -> je 0 Treffer; boot.kernelParams -> 0 Treffer. Option existiert: 'boot.kernelParams' (list of string)."
+    },
+    {
+      "id": "D-28-03",
+      "statement": "boot.blacklistedKernelModules blockt mindestens Firewire/IEEE1394, Thunderbolt, InfiniBand, NFC, CAN-Bus sowie I2C- und SPI-Slave-Treiber.",
+      "status": "proposed",
+      "rationale": "Diese Klassen sind weder für den Betrieb nötig noch von den NixOS-Standardprofilen vollständig abgedeckt; sie sind aber über physischen Zugriff (Thunderbolt-DMA, Firewire-DMA) direkt angreifbar (Quelle: msg 392 Abschnitt 1, msg 398 'Blacklist-Weltmeister').",
+      "evidence": "Repo 2026-12-01: rg -c 'blacklistedKernelModules' --glob '*.nix' -> 0 Treffer. Option existiert: 'boot.blacklistedKernelModules' (list of string or attrset of boolean)."
+    },
+    {
+      "id": "D-28-04",
+      "statement": "Der systemweite Speicher-Allocator wird auf einen gehärteten Provider gestellt (Vorschlag: environment.memoryAllocator.provider = \"graphene-hardened\").",
+      "status": "proposed",
+      "rationale": "Der Chat empfahl hardened_malloc; in heutigem nixpkgs heißt der Schalter environment.memoryAllocator.provider und kennt unter anderem graphene-hardened (GrapheneOS, aggressiv auf Kosten von Leistung und Speicher) und graphene-hardened-light (Quelle: msg 390 Punkt 4).",
+      "evidence": "Repo 2026-12-01: rg -c 'memoryAllocator' --glob '*.nix' -> 0 Treffer. Option existiert: 'environment.memoryAllocator.provider', Werte libc | graphene-hardened | graphene-hardened-light | jemalloc | mimalloc | scudo."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Die Prozesssichtbarkeit über security.hideProcessInformation = true lösen, weil das der 'moderne, saubere Weg' ohne manuellen /proc-Mount sei.",
+      "reason": "Der Ratschlag stammt aus dem Chat (msg 136, als Korrektur zu einem älteren Plan, der noch einen fileSystems.\"/proc\"-Block nutzte). Er trägt heute nicht mehr: die Optionssuche findet security.hideProcessInformation nicht mehr, und auch 'hidepid' liefert keine Option. Die Empfehlung ist damit nicht falsch gewesen, sondern veraltet — die Option hat sich aus der Suche verabschiedet. hidepid=2 bleibt als Ziel offen (siehe Q-28-01).",
+      "source_message_ids": [136],
+      "verified": "search.nixos.org 2026-12-01: 'hideProcessInformation' -> 'No options found matching hideProcessInformation'; 'hidepid' -> 'No options found matching hidepid'."
+    },
+    {
+      "idea": "pcscd abschalten (systemd.services.pcscd.enable = lib.mkDefault false), um einen doppelten /proc-Mount zu vermeiden.",
+      "reason": "Gefährlich, sobald ein YubiKey für SSH oder FIDO2 genutzt wird: ohne pcscd fehlt die Kartenkommunikation. Der Chat korrigiert sich selbst (msg 136): Zeile ganz löschen, weil NixOS pcscd bei Bedarf aktiviert — oder im SSH-Modul explizit erzwingen. lib.mkDefault false ist die falsche Richtung, weil es den Dienst abschaltet statt ihn bedarfsgesteuert zu lassen.",
+      "source_message_ids": [132, 135, 136],
+      "verified": "Chat- interne Korrektur, kein Code-Beleg nötig; mediNix nutzt kein pcscd (rg 'pcscd' -> 0)."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "security.hideProcessInformation = true ist der saubere Ersatz für einen manuellen fileSystems.\"/proc\"-Block.",
+      "to": "Der Ersatz existiert nicht mehr auffindbar. Wenn hidepid=2 gewollt ist, braucht es wieder einen expliziten Weg (Mount-Option oder systemd-Unit) — die Entscheidung ist offen, nicht erledigt.",
+      "source_message_ids": [136]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-28-01",
+      "question": "Wie wird hidepid=2 in der heutigen NixOS-Version umgesetzt, nachdem security.hideProcessInformation aus der Optionssuche verschwunden ist?",
+      "why_open": "Der Chat nennt die Option als den aktuellen Weg; die Optionssuche kennt sie nicht mehr. Ohne Messung am Zielsystem ist unklar, ob sie nur umbenannt, nur nicht indexiert oder entfernt wurde.",
+      "blocking": false
+    },
+    {
+      "id": "Q-28-02",
+      "question": "Ist vsyscall=none auf dem Zielkernel (6.18) noch wirksam, oder hat der Kernel den Schalter inzwischen anders benannt?",
+      "why_open": "Der Parameter stammt aus dem Chat von 2026-05; die Kernel-Doku wurde für diesen Block nicht geprüft.",
+      "blocking": false
+    },
+    {
+      "id": "Q-28-03",
+      "question": "Bringt environment.memoryAllocator.provider = \"graphene-hardened\" auf q958 messbaren Nutzen, oder kostet er nur Leistung (Jellyfin-Transcoding, Nix-Builds)?",
+      "why_open": "Der Chat nennt hardened_malloc ohne Messung; die Abwägung Sicherheit/Leistung ist offen.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-28-01",
+      "action": "security.lockKernelModules = true in 52-security/520-core-security.nix setzen und prüfen, dass alle benötigten Module über boot.kernelModules geladen werden (Doku-Hinweis der Option: nachträgliches Nachladen schlägt fehl).",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-28-02",
+      "action": "boot.kernelParams um die vier Parameter ergänzen und mit nixos-rebuild build gegen q958 prüfen.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-28-03",
+      "action": "boot.blacklistedKernelModules mit den sechs Geräteklassen befüllen; Abnahme: nixos-rebuild build grün, /proc/modules enthält keine der Klassen.",
+      "priority": "low",
+      "depends_on": []
+    },
+    {
+      "id": "N-28-04",
+      "action": "Q-28-01 messen (nixos-option / Optionssuche auf der Zielversion), bevor hidepid erneut angefasst wird.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg -c --glob '*.nix' --glob '!docs/archive/**' im Repo (alle genannten Optionspfade 0 Treffer) + search.nixos.org über den nixos-MCP (Optionsexistenz und Wertebereiche)",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "partiell — Anker-Nachrichten msg 386-398 vollständig gelesen, Vorgängernachrichten nur im Index; der Chat ist nicht vollständig ausgewertet",
+    "source_chunk_files": [
+      "chunk-14.json",
+      "chunk-15.json"
+    ]
+  }
+}

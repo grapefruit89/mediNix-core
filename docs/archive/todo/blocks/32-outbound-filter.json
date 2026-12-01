@@ -1,0 +1,73 @@
+{
+  "block_id": "32-outbound-filter",
+  "title": "UID-basierter Ausgeh-Filter: im Vorgänger vorhanden, in mediNix nicht",
+  "topics": [
+    "firewall",
+    "nftables",
+    "egress",
+    "zero-trust"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [133, 135, 398],
+  "summary": "Der Chat beschreibt den UID-basierten Ausgeh-Filter als Bestandteil der gehärteten Vorgängerkonfiguration ('Firewall mit IPv6-Parität und UID-basiertem Outbound-Filter') und führt networking.nftables.tables.outbound_filter in der Wunschliste. mediNix hat vier nftables-Tabellen (ratelimit, vpn_filter, vpn_mark, zonen) — keine davon filtert ausgehenden Verkehr. Ausgehend gilt policy accept; die einzige Ausnahme ist der VPN-Killswitch, der per skuid genau eine UID auf den Tunnel zwingt. Ob der Filter überhaupt gewollt ist, ist offen: er bricht ohne Allowlist Nix-Fetches, ACME, DNS und NTP.",
+  "decisions": [
+    {
+      "id": "D-32-01",
+      "statement": "Ein allgemeiner Ausgeh-Filter wird vorerst NICHT eingeführt; zuerst wird der tatsächliche Ausgeh-Verkehr je Dienst gemessen.",
+      "status": "proposed",
+      "rationale": "Ein Default-Deny auf output trifft zuerst die Werkzeuge, die das System am Leben halten: Nix-Fetches, ACME-Validierung, DNS, NTP, Updates. Ohne eine gemessene Allowlist je Rolle ist die Regel entweder wirkungslos (zu weit) oder ein Ausfall (zu eng). Die Reihenfolge Messung → Regel ist billiger als Regel → Debugging (Quelle: msg 133, 135).",
+      "evidence": "Repo 2026-12-01: vier Tabellen (medinix_ratelimit, medinix_vpn_filter, medinix_vpn_mark, medinix_zonen). 52-security/525-vpn.nix:258 'type filter hook output priority 0; policy accept' — Ausgeh-Policy ist accept; skuid kommt nur im Killswitch vor (4 Treffer, alle in 525-vpn.nix)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Den Filter aus dem Vorgängerrepo übernehmen, weil er dort funktioniert hat.",
+      "reason": "Der Vorgänger hatte andere Dienste (Docker-Container, Cron, Tailscale). mediNix ist Zero-Docker mit anderen UIDs und anderen Ausgeh-Zielen. Eine übernommene Allowlist wäre eine Liste von Annahmen über ein System, das es nicht mehr gibt.",
+      "source_message_ids": [398],
+      "verified": "Repo 2026-12-01: keine Docker-/Cron-/Tailscale-Dienste (0 Treffer in *.nix); UID-Registry in 50-core/registry.nix."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-32-01",
+      "question": "Welcher Dienst spricht heute mit welchem Ziel — und wie viele Ziele sind es insgesamt?",
+      "why_open": "Ohne Zählung ist unklar, ob eine Allowlist 20 oder 200 Einträge hätte. Messbar über nftables-Counter auf einer accept-Regel oder über conntrack über 24 h.",
+      "blocking": false
+    },
+    {
+      "id": "Q-32-02",
+      "question": "Ist ein Ausgeh-Filter für dieses Bedrohungsmodell überhaupt sinnvoll, oder schützt er nur gegen einen Angreifer, der bereits Code als Dienst-UID ausführt?",
+      "why_open": "Der Nutzen liegt genau in diesem Fall (Exfiltration nach einem Dienst-Compromise). Ob das im Prioritätenprofil steht, ist eine Entscheidung, keine Messung.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-32-01",
+      "action": "Messung: je Dienst-UID die Ausgeh-Ziele über einen Tag sammeln (nftables-Zähler oder conntrack), Ergebnis als Tabelle ablegen.",
+      "priority": "low",
+      "depends_on": []
+    },
+    {
+      "id": "N-32-02",
+      "action": "Erst nach N-32-01 entscheiden, ob eine Tabelle medinix_egress mit Default-Deny gebaut wird — inklusive Ausnahmen für Nix, ACME, DNS, NTP.",
+      "priority": "low",
+      "depends_on": [
+        "N-32-01"
+      ]
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (Tabellennamen, hook output, policy, skuid) — reine Repo-Messung, kein Host-Eingriff",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 133-135 und 398 gelesen (Auszug); der Chat ist nicht vollständig ausgewertet",
+    "source_chunk_files": [
+      "chunk-05.json",
+      "chunk-15.json"
+    ]
+  }
+}

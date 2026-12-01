@@ -1,0 +1,69 @@
+{
+  "block_id": "38-store-gc-fehlt",
+  "title": "Der Nix-Store wächst unbegrenzt: keine automatische Garbage Collection",
+  "topics": [
+    "nix",
+    "speicher",
+    "wartung",
+    "generationen"
+  ],
+  "source_chat": "6badf565-abf1-48d6-bfbf-27be3e10a757",
+  "source_file": "DeepSeek_Meinung-zu-NixOS-Implementierungsplan_20261025-2334.json",
+  "message_ids": [
+    288,
+    290,
+    425
+  ],
+  "summary": "Der Chat behandelt zwei Limits: journald auf 500 MB und die Nix-Generationen. Beim Journal ist das Limit umgesetzt (SystemMaxUse=500M), beim Store nicht: mediNix hat keine automatische Garbage Collection. Jede Generation bleibt liegen, jeder Build legt neue Store-Pfade an. Auf einem Host mit 32 GB RAM und einer Systemplatte ist das eine Frage von Monaten, nicht Jahren.",
+  "decisions": [
+    {
+      "id": "D-38-01",
+      "statement": "Automatische Store-GC wird eingerichtet: nix.gc.automatic = true mit einer expliziten Retention, plus nix.optimise.automatic.",
+      "status": "proposed",
+      "rationale": "Ohne GC wächst /nix/store monoton; die Generationen sind der Rettungsanker bei einem kaputten Update, aber sie müssen gezählt werden, sonst frisst der Rettungsanker die Platte. Der Chat nennt zusätzlich den Deduplizierungs-Effekt von nix.optimise (harte Links statt Kopien) (msg 288, 290, 425).",
+      "evidence": "Repo 2026-12-01: nix.gc 0 Treffer, nix.optimise 0 Treffer. Vergleich: das Journal-Limit ist gesetzt (50-core/500-host-baseline.nix:133 SystemMaxUse=500M)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Generationen unbegrenzt behalten, weil jede Generation ein Rückweg ist.",
+      "reason": "Der Chat verhandelt genau das (msg 288: 'Du willst nicht die Anzahl der Generationen begrenzen, sondern …') und landet bei einer Zeitregel statt einer Anzahl: ältere Generationen regelmäßig löschen, die letzten behalten. Unbegrenztes Behalten ist keine Sicherheit, sondern eine volle Platte — und eine volle Platte ist der Ausfall, gegen den die Generationen schützen sollten.",
+      "source_message_ids": [
+        288
+      ],
+      "verified": "Nicht im Repo entschieden — es gibt keine GC-Konfiguration, also auch keine Retention."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-38-01",
+      "question": "Welche Retention passt zu diesem Host — 30 Tage, 10 Generationen oder beides?",
+      "why_open": "Hängt an der Update-Frequenz und daran, wie oft ein Rollback nötig war. Ohne Messung ist jede Zahl geraten.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-38-01",
+      "action": "nix.gc = { automatic = true; dates = \"weekly\"; options = \"--delete-older-than 30d\"; }; nix.optimise.automatic = true; setzen. Abnahme: systemctl list-timers zeigt nix-gc.timer, nix-store --gc --print-dead läuft.",
+      "priority": "medium",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (nix.gc, nix.optimise) + Vergleich mit dem vorhandenen journald-Limit",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Kopf gelesen (msg 288, 290, 425), nicht der Volltext",
+    "source_chunk_files": [
+      "chunk-10.json",
+      "chunk-14.json"
+    ]
+  },
+  "source_chunk_files": [
+    "chunk-10.json",
+    "chunk-14.json"
+  ]
+}

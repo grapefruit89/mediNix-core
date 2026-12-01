@@ -1,0 +1,50 @@
+{
+  "block_id": "40-zfs-abgelehnt",
+  "title": "ZFS ist abgelehnt — steht aber in keiner Verbotsliste",
+  "topics": [
+    "dateisystem",
+    "banned-technologies",
+    "zfs"
+  ],
+  "source_chat": "6badf565-abf1-48d6-bfbf-27be3e10a757",
+  "source_file": "DeepSeek_Meinung-zu-NixOS-Implementierungsplan_20261025-2334.json",
+  "message_ids": [321, 327, 328],
+  "summary": "Ein externer Fix-Vorschlag wollte eine ZFS-Kennung (hostId) in die Host-Konfiguration schreiben. Der Nutzer widerspricht: er habe ZFS nie erwähnt und halte es für ein Anti-Pattern. Der Assistent bestätigt: ohne ZFS ist der Fix gegenstandslos. mediNix nutzt kein ZFS (0 Treffer) — aber die Verbotsliste nennt es auch nicht, also ist die Ablehnung nur im Chat festgehalten.",
+  "decisions": [
+    {
+      "id": "D-40-01",
+      "statement": "ZFS wird nicht verwendet; die Ablehnung wird in der Verbotsliste festgehalten.",
+      "status": "proposed",
+      "rationale": "ZFS bringt einen eigenen Speicher-Stack mit (ARC, eigene Caches, eigene Tools) und überschneidet sich mit dem, was hier bereits entschieden ist: einfache Dateisysteme, MergerFS-artige Bündelung, kontrollierte Datenbewegung. Zwei Speicher-Philosophien in einem Host sind ein Wartungsproblem, kein Feature (Quelle: msg 327, 328).",
+      "evidence": "Repo 2026-12-01: zfs 0 Treffer in *.nix, 0 Treffer in 50-core/BANNED_TECHNOLOGIES.md. Die Ablehnung existiert also nur in diesem Chat."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "hostId bzw. ZFS-Kennungen in die Host-Konfiguration aufnehmen, weil ein Audit sie als fehlend gemeldet hat.",
+      "reason": "Der Audit-Vorschlag setzte ZFS voraus, das hier nie verwendet wurde. Ein Fix für ein nicht vorhandenes Dateisystem ist kein Fix, sondern Rauschen — und er hätte eine Technologie in die Konfiguration geschmuggelt, die abgelehnt ist (msg 321, 327, 328).",
+      "source_message_ids": [321, 327, 328],
+      "verified": "Repo 2026-12-01: keine ZFS-Option, kein hostId-Feld."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [],
+  "next_steps": [
+    {
+      "id": "N-40-01",
+      "action": "ZFS in 50-core/BANNED_TECHNOLOGIES.md aufnehmen (eine Zeile, mit Begründung 'zweiter Speicher-Stack').",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (zfs, hostId) und in der Verbotsliste",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Kopf gelesen (msg 321, 327, 328), nicht der Volltext",
+    "source_chunk_files": [
+      "chunk-11.json"
+    ]
+  }
+}

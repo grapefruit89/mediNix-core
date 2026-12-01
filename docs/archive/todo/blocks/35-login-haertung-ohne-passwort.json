@@ -1,0 +1,95 @@
+{
+  "block_id": "35-login-haertung-ohne-passwort",
+  "title": "Login-Härtung ohne Passwörter: nur Core-Dumps bleiben relevant",
+  "topics": [
+    "ssh",
+    "pam",
+    "core-dumps",
+    "auth"
+  ],
+  "source_chat": "85c7dde1-6eb4-416d-b4f3-3fc46138fa65",
+  "source_file": "DeepSeek_NixHome-Architektur-Audit-kritische-Fehler_20261025-2329.json",
+  "message_ids": [
+    118,
+    119,
+    120,
+    122,
+    124,
+    126
+  ],
+  "summary": "Der Chat übernimmt Vorschläge aus dem externen Modul nix-mineral und sortiert sie nach Nutzen. Zwei Dinge bleiben übrig: Erstens sind die klassischen Login-Härtungen (MaxAuthTries, LoginGraceTime, failDelay, limits) bei reiner Key-/Passkey-Authentifizierung wirkungslos — sie greifen nur gegen Passwort-Rateversuche. Zweitens ist das Abschalten von Core-Dumps unabhängig davon sinnvoll, weil ein abstürzender Prozess mit Secrets sie auf die Platte schreibt. mediNix setzt weder das eine noch das andere: pam.services, coredump, MaxAuthTries und PasswordAuthentication haben im Repo je 0 Treffer.",
+  "decisions": [
+    {
+      "id": "D-35-01",
+      "statement": "Core-Dumps werden systemweit abgeschaltet (PAM-Limit core=0 für login und sshd, kein Coredump-Schreiben).",
+      "status": "proposed",
+      "rationale": "Ein Absturz eines Dienstes, der ein Secret im Speicher hält, schreibt den Speicherabbild auf die Platte — dort überlebt es jeden Neustart und jede Rechteprüfung. Das Abschalten kostet nichts, solange niemand Core-Dumps debuggt (Quelle: msg 119, 120).",
+      "evidence": "Repo 2026-12-01: rg -c 'pam.services|coredump|item = \"core\"' --glob '*.nix' -> je 0 Treffer. journald ist konfiguriert (50-core/500-host-baseline.nix:130), ein Coredump-Ziel nicht."
+    },
+    {
+      "id": "D-35-02",
+      "statement": "MaxAuthTries, LoginGraceTime, failDelay und PAM-Limits werden NICHT übernommen.",
+      "status": "decided",
+      "rationale": "Diese Einstellungen bremsen Passwort-Rateversuche. Wer sich ausschließlich per Key oder Passkey anmeldet, hat kein Passwort, das erraten werden könnte — die Parameter erhöhen die Konfigurationsfläche, ohne etwas zu schützen. Der Chat kommt zu demselben Schluss, nachdem der Nutzer auf Passkeys und Machine-Keys hinweist (Quelle: msg 119, 120).",
+      "evidence": "Repo 2026-12-01: MaxAuthTries 0, LoginGraceTime 0, pam.services 0 Treffer. Also nichts zu entfernen — die Entscheidung verhindert nur den späteren Einbau."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "nix-mineral als Modul importieren, um die Härtung in einem Schritt zu bekommen.",
+      "reason": "Der Chat rät selbst davon ab: nix-mineral ist als Alpha gekennzeichnet und überschreibt die eigene Architektur (Sysctl, Blacklists, AppArmor, USBGuard) als Blackbox. Als Inspirationsquelle brauchbar, als Import ein Fremdkörper in einem System, das gerade deshalb Zero-Docker und ohne Fremdmodule gebaut ist (Quelle: msg 116, 118).",
+      "source_message_ids": [
+        116,
+        118
+      ],
+      "verified": "Repo 2026-12-01: nix-mineral 0 Treffer; keine externen Module in den imports (nur eigene Pfade)."
+    },
+    {
+      "idea": "kernel.unprivileged_userns_clone = 0 setzen, um User-Namespaces zu verbieten.",
+      "reason": "Der Chat bewertet es als gelb: es blockiert unprivilegierte Container und kann die Build-Sandbox von nixos-rebuild treffen. Der Gewinn (weniger Kernel-Angriffsfläche) ist real, der Preis (Builds und Sandbox) trifft ein System, das auf Nix-Builds angewiesen ist (Quelle: msg 126).",
+      "source_message_ids": [
+        126
+      ],
+      "verified": "Repo 2026-12-01: unprivileged_userns_clone 0 Treffer in den 13 sysctls von 52-security/520-core-security.nix."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-35-01",
+      "question": "Ist Passwort-Anmeldung auf q958 tatsächlich aus, obwohl mediNix PasswordAuthentication nicht setzt?",
+      "why_open": "Im Repo steht weder true noch false. Der NixOS-Default wurde nicht gemessen. Der Test ist ein Befehl auf dem Zielsystem: sshd -T | grep -i passwordauthentication.",
+      "blocking": false
+    },
+    {
+      "id": "Q-35-02",
+      "question": "Schreibt systemd-coredump heute Cores auf die Platte — und landen sie im persistenten Journal?",
+      "why_open": "journald ist auf persistent gestellt (500 MB). Ob Cores dort oder in /var/lib/systemd/coredump landen, wurde nicht gemessen.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-35-01",
+      "action": "Q-35-01 auf q958 messen (sshd -T), Ergebnis in 52-security/README.md festhalten; bei 'yes' PasswordAuthentication = false setzen.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-35-02",
+      "action": "security.pam.services.login.limits und sshd.limits mit item=core, value=0 setzen; Abnahme: ulimit -c im Login ergibt 0.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (PAM, coredump, sshd-Settings, userns) + Blick in 51-ingress/512-pocket-id.nix und 500-host-baseline.nix",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 118-126 gelesen (Auszug 800 Zeichen), Vorgänger/Nachfolger im Kopf",
+    "source_chunk_files": [
+      "chunk-04.json"
+    ]
+  }
+}

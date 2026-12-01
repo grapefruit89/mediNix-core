@@ -1,0 +1,64 @@
+{
+  "block_id": "41-policy-mode-warn-strict",
+  "title": "Der Nutzer hat einen Warn-/Strict-Schalter gebaut — heute fehlt er",
+  "topics": [
+    "guardrails",
+    "assertions",
+    "politik",
+    "fail-closed"
+  ],
+  "source_chat": "8ce5c23a-e8d1-4685-ae3e-866ab3f605ef",
+  "source_file": "DeepSeek_NixOS-Configuration-Critical-Analysis_20261025-2329.json",
+  "message_ids": [433, 434, 437, 438],
+  "summary": "Im Altrepo wurden Sicherheitsprüfungen von harten Assertions auf Warnungen zurückgestellt, weil der Nutzer während der Lernphase nicht bei jedem Verstoß einen Build-Abbruch wollte. Die Umsetzung war eine Option mit zwei Stufen: my.security.policy.mode = \"warn\" | \"strict\". Heute hat mediNix 145 Assertions in 26 Dateien und keinen solchen Schalter — fail-closed ist die einzige Betriebsart. Die Begründung dafür steht in 52-security/README.md §7 ('Fail-closed: assertion matrix'), ist also eine bewusste Architekturentscheidung, die der damaligen Präferenz des Nutzers widerspricht.",
+  "decisions": [
+    {
+      "id": "D-41-01",
+      "statement": "Ein zweistufiger Prüfmodus (warn | strict) als Option ist zu prüfen; heute gilt ausnahmslos fail-closed.",
+      "status": "proposed",
+      "rationale": "Der Nutzer hat den Schalter im Altrepo ausdrücklich verlangt ('das möchte ich wieder lockern … warnungen sind erstmal fein', msg 433) und als Option bauen lassen (msg 438: 'Du kannst jederzeit wieder in den strengen Modus wechseln'). Beide Varianten haben einen echten Anwendungsfall: warn beim Bauen und Lernen, strict beim Deployen. Ohne Schalter ist die einzige Alternative zum Abbruch das komplette Entfernen der Prüfung — und genau das passiert in der Praxis (Block 37: die Warnungs-Variante wurde eingebaut, dann fiel sie weg).",
+      "evidence": "Repo 2026-12-01: policy.mode / \"warn\" 0 Treffer; 145 Assertions in 26 *.nix-Dateien. Gegenbeleg für die Absicht: 52-security/README.md §7 heißt 'Fail-closed: assertion matrix' — also dokumentiert, nicht versehentlich."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Alle Assertions ersatzlos auf Warnungen umstellen, damit nichts mehr blockiert.",
+      "reason": "Das war die Gefahr der damaligen Lösung und der Grund, warum der Nutzer selbst eine Option statt eines festen Modus wollte. Eine Warnung, die man ignorieren kann, ist keine Prüfung — aber ein Abbruch, der beim Lernen blockiert, wird abgeschaltet. Der Schalter löst beides; das Ersetzen löst nur eine Seite.",
+      "source_message_ids": [433, 438],
+      "verified": "Nicht im Repo — es gibt weder Warn- noch Zweistufenmodus."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Die harten Assertions sind eine bewusste, unumstrittene Entscheidung.",
+      "to": "Sie sind dokumentiert (README §7), aber zwei Chats zeigen den entgegengesetzten Wunsch des Nutzers. Der Widerspruch ist ungelöst, nicht entschieden.",
+      "source_message_ids": [433, 438]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-41-01",
+      "question": "Wo genau verläuft die Grenze zwischen 'beim Bauen warnen' und 'beim Deployen abbrechen' — und wie wird der Modus umgeschaltet (Option, Umgebungsvariable, Host-Profil)?",
+      "why_open": "Der Altrepo-Ansatz war eine Nix-Option. Ob das reicht, hängt daran, ob Deploy und Build denselben Evaluierungsweg nutzen — beim Flake-Build ist das derselbe Pfad.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-41-01",
+      "action": "Q-41-01 entscheiden; bei Ja: eine Option medinix.policy.mode mit Default 'strict' und einer Warn-Variante, die dieselben Prüfungen ausführt, aber nicht abbricht.",
+      "priority": "medium",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg (policy.mode, assertion-Zählung), Lesen von 52-security/README.md §7",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Diese vier Nachrichten vollständig gelesen; alle 130 Anker des Chats im Kopf gesichtet",
+    "source_chunk_files": [
+      "chunk-14.json"
+    ]
+  }
+}

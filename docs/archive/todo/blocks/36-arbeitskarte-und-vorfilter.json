@@ -1,0 +1,66 @@
+{
+  "block_id": "36-arbeitskarte-und-vorfilter",
+  "title": "Erst die Karte, dann der Vorfilter: wie man 14.000 Zeilen Chatverlauf auswertet",
+  "topics": [
+    "arbeitsweise",
+    "agent-hygiene",
+    "chat-extraktion",
+    "provenienz"
+  ],
+  "source_chat": "85c7dde1-6eb4-416d-b4f3-3fc46138fa65",
+  "source_file": "DeepSeek_NixHome-Architektur-Audit-kritische-Fehler_20261025-2329.json",
+  "message_ids": [165, 166, 185, 186, 188, 189, 190],
+  "summary": "Der Chat enthält zwei Aussagen über Arbeitsweise, die beide heute im Repo angekommen sind. Erstens: der Agent braucht eine Arbeitskarte, sonst tastet er sich mit grep und find durch das Projekt (msg 165/166). Zweitens: 14.000 Zeilen Chatverlauf prüft man nicht Zeile für Zeile mit einer KI, sondern mit einem mechanischen Vorfilter und einer KI nur für den Rest (msg 185-188). Die zweite Aussage ist zugleich die Begründung für die niedrige Ausbeute: der Großteil solcher Dateien ist Diskussion, nicht Aufgabe (msg 190).",
+  "decisions": [
+    {
+      "id": "D-36-01",
+      "statement": "Jedes Projekt hat eine Arbeitskarte, die der Agent zu Beginn liest — hier map.md im Root und je Domäne.",
+      "status": "decided",
+      "rationale": "Ohne Karte kostet jede Frage einen Suchlauf; mit Karte ist der Einstieg O(1). Der Chat formuliert es als Antwort auf genau dieses Problem: 'Die CLI hat keine mentale Landkarte deines Projekts. Sie tastet sich jedes Mal mit grep und find durch den Dschungel' (msg 165/166).",
+      "evidence": "Repo 2026-12-01: map.md im Root und in Domänen (z. B. 51-ingress/map.md); AGENTS.md:3 verweist darauf ('Navigation: Inventar, Matrix und O(1)-Einstieg in map.md'). Die Idee ist also umgesetzt — der Chat ist die fehlende Provenienz."
+    },
+    {
+      "id": "D-36-02",
+      "statement": "Große Chat-Exporte werden vorgefiltert (mechanisch) und nur der Rest einer KI vorgelegt — nicht Zeile für Zeile geprüft.",
+      "status": "decided",
+      "rationale": "Ein 14.000-Zeilen-Export besteht überwiegend aus Diskussion, Bewertung und Wiederholung. Zeilenweises Prüfen mit einer KI kostet Stunden und liefert dieselbe kurze Restliste wie ein Vorfilter in Minuten (msg 186-190). Derselbe Gedanke trägt die Anker-Methode dieser Auswertung: erst die Nachrichten mit Optionsnamen finden, dann nur die lesen.",
+      "evidence": "Messung dieser Auswertung 2026-12-01: 2.055 Nachrichten → 455 Anker (22 %); bei NixHome trugen 17 gelesene Anker genau einen neuen Block (6 % Ausbeute). Quelle für den Erfahrungswert: msg 189/190 ('kann mir kaum vorstellen, dass aus den 14000 zeilen nur das rauskommt' — und die Erklärung, warum es stimmt)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Die 14.000-Zeilen-Datei Zeile für Zeile von einer KI prüfen lassen und nur die nicht erledigten Zeilen umsetzen.",
+      "reason": "Der Chat verwirft es aus Kostengründen und wegen der Fehlerquote: die KI müsste 90 % Diskussion lesen, um 10 % Aufgaben zu finden, und verliert dabei den Faden. Ersetzt durch Vorfilter plus gezielte Analyse (msg 186).",
+      "source_message_ids": [185, 186],
+      "verified": "Nicht als Messung belegt — Erfahrungswert aus dem Chat. Die eigene Messung dieser Auswertung stützt die Größenordnung (Ausbeute ~6-10 %)."
+    }
+  ],
+  "corrections": [],
+  "open_questions": [
+    {
+      "id": "Q-36-01",
+      "question": "Welche Marker taugen als Vorfilter wirklich — und welche sind so häufig, dass sie nichts filtern?",
+      "why_open": "Eigene Messung 2026-12-01: 'Entscheidungs-Marker' (stattdessen, verboten, Nachteil …) treffen 29-41 % aller Assistant-Nachrichten, 'konkrete' Marker (Codeblock, URL, Kommando) 84-91 %. Beide sind zu breit. Die Anker-Methode (Nix-Optionspfade) ist der erste Filter mit messbarer Trennschärfe.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-36-01",
+      "action": "Die Anker-Methode als Werkzeug festhalten (Extraktor + _SEEN-Markierung), damit sie nicht in diesem Chatverlauf verloren geht.",
+      "priority": "medium",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "Existenz von map.md und AGENTS.md-Verweis im Repo; Ausbeute-Zahlen aus der eigenen Extraktion dieser Sitzung",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 165-190 gelesen (Auszug 750 Zeichen)",
+    "source_chunk_files": [
+      "chunk-06.json",
+      "chunk-07.json"
+    ]
+  }
+}

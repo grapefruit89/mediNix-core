@@ -1,0 +1,70 @@
+{
+  "block_id": "30-systemd-syscallfilter",
+  "title": "SystemCallFilter: die empfohlene Erweiterung um ~@mount ist wirkungslos",
+  "topics": [
+    "systemd-hardening",
+    "syscall-filter",
+    "sandboxing"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [390, 392, 397],
+  "summary": "Der Chat empfiehlt, den SystemCallFilter der Dienste um ~@mount, ~@swap und ~@cpu-emulation zu erweitern, weil '@system-service ~@privileged ~@resources' zu lax sei. Gegen den lokalen systemd gemessen ist das wirkungslos: @system-service enthält keinen einzigen Aufruf aus @mount, @swap oder @cpu-emulation. Nur @privileged überschneidet sich — mit genau vier Aufrufen. Die Empfehlung ist damit nicht falsch gedacht, aber in dieser Form ohne Wirkung; der einzige wirksame Teil (~@privileged) ist der riskante.",
+  "decisions": [
+    {
+      "id": "D-30-01",
+      "statement": "Der bestehende Filter bleibt bei SystemCallFilter = [ \"@system-service\" ]; die im Chat empfohlene Erweiterung um ~@mount, ~@swap und ~@cpu-emulation wird nicht übernommen.",
+      "status": "decided",
+      "rationale": "Eine Negation auf einen Allowlist-Eintrag wirkt nur, wenn der Aufruf in der Allowlist steht. @system-service (62 Aufrufe) und @mount (13), @swap (3), @cpu-emulation teilen sich null Aufrufe — die Erweiterung fügt also nichts hinzu und suggeriert nur Härtung. Konfiguration, die nichts tut, ist schlechter als keine: sie kostet Review-Zeit und verdeckt echte Lücken.",
+      "evidence": "Median 2026-12-01 lokal: comm -12 über 'systemd-analyze syscall-filter @system-service' und @mount/@swap/@cpu-emulation -> keine gemeinsamen Aufrufe (0 von 62). Repo: 50-core/hardening-profiles.nix:71 SystemCallFilter = [ \"@system-service\" ]."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "SystemCallFilter zusätzlich um ~@privileged verschärfen, weil @privileged gefährlich sei.",
+      "reason": "Das ist der einzige Teil der Empfehlung mit Wirkung — und der einzige mit Nebenwirkung: die vier gemeinsamen Aufrufe sind capset, @chown, setfsuid und setfsuid32. Dienste, die Dateien an eine andere UID übergeben (Medien-Import, Rechte-Fixups), brauchen genau diese. Ohne Messung am Dienst wäre die Verschärfung ein Ausfallrisiko.",
+      "source_message_ids": [392, 397],
+      "verified": "Lokal 2026-12-01: Schnittmenge @system-service ∩ @privileged = capset, @chown, setfsuid, setfsuid32."
+    },
+    {
+      "idea": "Die Härtung der Dienste über systemd-analyze security als Fortschrittsmaß nehmen.",
+      "reason": "Der Chat nennt systemd-analyze security als Prüfmittel. Der Score belohnt gesetzte Flags unabhängig davon, ob sie wirken (siehe ~@mount). Als Gate wäre er damit ein Maß für Konfigurationsvolumen, nicht für Schutz.",
+      "source_message_ids": [390],
+      "verified": "Folgerung aus der Messung oben; nicht separat gegen die systemd-Doku geprüft."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "'@system-service ~@privileged ~@resources' ist zu lax, ergänze ~@mount ~@swap ~@cpu-emulation.",
+      "to": "Die Ergänzung ist wirkungslos: null Überschneidung. Wer wirklich verschärfen will, muss @system-service durch eine eigene, kleinere Allowlist ersetzen (Aufrufe einzeln auflisten) — nicht Negationen anhängen.",
+      "source_message_ids": [392, 397]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-30-01",
+      "question": "Welche der 62 Aufrufe aus @system-service braucht ein typischer mediNix-Dienst tatsächlich — lohnt eine eigene, kürzere Allowlist je Rolle?",
+      "why_open": "Ohne Messung je Dienst (z. B. strace/audit über einen Betriebszyklus) ist eine kürzere Liste geraten, nicht belegt.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-30-01",
+      "action": "Nichts ändern an hardening-profiles.nix:71 — die empfohlene Erweiterung würde nur Volumen erzeugen. Bei Bedarf Q-30-01 je Rolle messen.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "systemd-analyze syscall-filter (lokale Schnittmengenmessung) + rg im Repo für den Ist-Stand des Filters",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 390-397 gelesen; der Chat ist nicht vollständig ausgewertet",
+    "source_chunk_files": [
+      "chunk-14.json",
+      "chunk-15.json"
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "block_id": "39-notfallzugang-initrd",
+  "title": "SSH vor dem Boot: NixOS kann es, aber nicht mit Dropbear",
+  "topics": [
+    "resilience",
+    "ssh",
+    "initrd",
+    "betrieb"
+  ],
+  "source_chat": "6badf565-abf1-48d6-bfbf-27be3e10a757",
+  "source_file": "DeepSeek_Meinung-zu-NixOS-Implementierungsplan_20261025-2334.json",
+  "message_ids": [
+    264,
+    274,
+    282
+  ],
+  "summary": "Der Chat schlägt Dropbear im initrd als 'permanenten Kellerzugang' vor. Der Name, den man dafür sucht, ist in NixOS aber nicht Dropbear: es gibt die Option boot.initrd.network.ssh.enable, und die nutzt OpenSSH (Konfiguration wird von services.openssh geerbt). Der Dienst wird laut Optionsbeschreibung beendet, sobald stage-1 fertig ist — der Vorwurf 'dauerhaft offene Tür' trifft die eingebaute Variante also nicht. Das echte Risiko liegt woanders: im initrd gibt es noch keine Firewall.",
+  "decisions": [
+    {
+      "id": "D-39-01",
+      "statement": "Der Notfallzugang wird über die eingebaute Option gebaut (boot.initrd.network.enable + boot.initrd.network.ssh.enable mit authorizedKeys), nicht über einen eigenen Dropbear.",
+      "status": "decided",
+      "rationale": "Eine Option, die NixOS mitbringt, ist wartbarer als ein selbstgebauter Dropbear im initrd — sie erbt die Host-Schlüssel und die SSH-Konfiguration. Der offene Port im LAN ist ausdrücklich akzeptiert (Nutzerentscheid 2026-12-01: 'jeder im lan ist okey'). Bedingung: Der Zugang ist nur mit Key möglich und muss dokumentiert sein, damit er kein vergessener Hintereingang wird.",
+      "evidence": "nixos-Optionssuche 2026-12-01: boot.initrd.network.ssh.enable — 'Start SSH service during initrd boot … Service is killed when stage-1 boot is finished. The sshd configuration is largely inherited from services.openssh.' Dazu boot.initrd.network.enable (DHCP oder ip= Kernelparameter). Repo: beides 0 Treffer."
+    },
+    {
+      "id": "D-39-02",
+      "statement": "Ein eigener Dropbear im initrd wird nicht gebaut.",
+      "status": "rejected",
+      "rationale": "Dropbear ist für speicherbeschränkte Systeme gebaut (Paket: 'Small memory footprint ssh server/client suitable for memory-constrained environments'). Der Nutzen gegenüber dem eingebauten OpenSSH-Pfad wäre gering, der Preis hoch: eigene initrd-Verdrahtung, eigene Schlüsselverwaltung, eigener Update-Pfad — für einen Dienst, der nur im Fehlerfall gebraucht wird.",
+      "evidence": "nixpkgs unstable 2026-12-01: dropbear 2026.94 (MIT). Keine NixOS-Option für Dropbear (Optionssuche 'dropbear' -> 0 Treffer), also Handarbeit."
+    },
+    {
+      "id": "D-39-03",
+      "statement": "Der initrd-SSH-Zugang wird im Break-glass-Abschnitt von 52-security/README.md dokumentiert — mit dem Hinweis, dass er im LAN offen und nur per Key erreichbar ist.",
+      "status": "decided",
+      "rationale": "Ein Zugangsweg, der nicht in der Zugangsdokumentation steht, ist ein Hintereingang — auch wenn er beabsichtigt ist. Die Doku ist Teil der Maßnahme, nicht ein Nachtrag.",
+      "evidence": "52-security/README.md §4 'Break-glass' beschreibt heute nur den media-admin-Weg (SSH-Key, eingeschränktes sudo). Ein initrd-Pfad fehlt dort."
+    },
+    {
+      "id": "D-39-04",
+      "statement": "Ein Wechsel auf einen kleineren SSH-Server (Dropbear, TinySSH) bringt für diesen Zweck keinen Gewinn und wird nicht verfolgt.",
+      "status": "decided",
+      "rationale": "Gespart würden wenige Megabyte im initrd; bezahlt würde mit einer kleineren Prüfgemeinde und eigener Verdrahtung. Der Client, mit dem repariert wird, ist ohnehin OpenSSH. Für einen Notfallpfad ist der falsche Ort zum Sparen.",
+      "evidence": "nixpkgs unstable 2026-12-01: dropbear 2026.94 ('Small memory footprint ssh server/client suitable for memory-constrained environments'); keine NixOS-Option dafür (Optionssuche 'dropbear' -> 0 Treffer)."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Den initrd-SSH als dauerhaft laufenden Dienst einrichten, damit man jederzeit hineinkommt.",
+      "reason": "Weder nötig noch gewollt: die eingebaute Option beendet den Dienst nach stage-1 von selbst. Wer ihn dauerhaft betreiben will, baut sich eine zweite, ungeprüfte SSH-Instanz vor der Firewall.",
+      "source_message_ids": [
+        264
+      ],
+      "verified": "Optionsbeschreibung s.o.; im Repo existiert kein initrd-SSH."
+    },
+    {
+      "idea": "Auf einen systemd-eigenen SSH-Server umsteigen, weil systemd 'leichter' sei als OpenSSH.",
+      "reason": "Einen systemd-SSH-Server gibt es nicht. Belegt auf systemd 259 (Fedora 44): es existieren nur systemd-ssh-generator (Manpage: 'Generator zum Anbinden von Socket-aktivierten SSH-Servern an lokale AF_VSOCK- und AF_UNIX-Sockets … nur wirksam, wenn sshd(8) …') und systemd-ssh-proxy. Kein Binary systemd-sshd, keine Manpage, kein Paket in nixpkgs. Der Generator bindet einen vorhandenen sshd an Sockets und hilft auf Blech ohne VSOCK nicht.",
+      "source_message_ids": [],
+      "verified": "systemctl --version -> systemd 259; ls /usr/lib/systemd/system* -> nur systemd-ssh-generator/-proxy/-issue; command -v systemd-sshd -> nicht vorhanden; nixpkgs 'systemd-ssh' -> no packages found."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Eine initrd-SSH sei eine dauerhaft offene Tür und deshalb abzulehnen.",
+      "to": "Die eingebaute NixOS-Variante ist selbstbegrenzend: sie stirbt mit dem Ende von stage-1. Das Argument trifft nur einen selbstgebauten Dauerläufer.",
+      "source_message_ids": [
+        264
+      ]
+    },
+    {
+      "from": "Für SSH im initrd braucht man Dropbear.",
+      "to": "NixOS nutzt dafür OpenSSH (boot.initrd.network.ssh, Konfiguration von services.openssh geerbt). Dropbear wäre eine Eigenbaulösung ohne Mehrwert auf diesem Host.",
+      "source_message_ids": [
+        264
+      ]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-39-01",
+      "question": "Hat q958 einen physischen Notfallweg (Monitor/Tastatur, seriell, KVM) — oder ist der initrd-SSH die einzige Option?",
+      "why_open": "Ohne diese Antwort ist die Priorität unklar. Messung am Gerät, nicht am Repo.",
+      "blocking": false
+    },
+    {
+      "id": "Q-39-02",
+      "question": "Welche Netzwerkkarte braucht boot.initrd.availableKernelModules, und klappt DHCP im initrd auf dieser Hardware?",
+      "why_open": "Die Optionsbeschreibung verlangt die richtigen Module; ohne sie startet der initrd-SSH ohne Netz. Muss auf q958 getestet werden.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-39-01",
+      "action": "boot.initrd.network.enable = true; boot.initrd.availableKernelModules um die NIC-Module ergänzen; boot.initrd.network.ssh = { enable = true; authorizedKeys = [<Notfallschlüssel>]; }; — dann einmal mit absichtlich fehlschlagendem Boot testen.",
+      "priority": "medium",
+      "depends_on": []
+    },
+    {
+      "id": "N-39-02",
+      "action": "52-security/README.md §4 Break-glass um einen Absatz ergänzen: initrd-SSH existiert, ist im LAN offen, nur Key-Auth, endet mit stage-1.",
+      "priority": "medium",
+      "depends_on": [
+        "N-39-01"
+      ],
+      "status": "done — Absatz in 52-security/README.md §4.1 geschrieben (2026-12-01)"
+    },
+    {
+      "id": "N-39-03",
+      "action": "Q-39-02 (NIC-Module, DHCP im initrd) auf q958 prüfen, bevor der Test läuft.",
+      "priority": "medium",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "nixos-Optionssuche (initrd.network.ssh.*, initrd.network.enable), nixpkgs-Paketabfrage dropbear, rg im Repo",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Kopf gelesen (msg 264, 274, 282); Block nach Upstream-Prüfung überarbeitet",
+    "revision": "v4 — Abschnitt 4.1 im Repo-README geschrieben; systemd-/Dropbear-Recherche als Verwurf gesichert"
+  }
+}

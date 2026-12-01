@@ -1,0 +1,79 @@
+{
+  "block_id": "37-abbruch-politik-und-secureboot",
+  "title": "Wann das System die Arbeit verweigert: Secure Boot und die Abbruch-Politik",
+  "topics": [
+    "guardrails",
+    "secure-boot",
+    "build-gate",
+    "politik"
+  ],
+  "source_chat": "48429a07-0d26-47d1-bc8b-872426f82b67",
+  "source_file": "DeepSeek_NixOS-Security-Audit-Report_20261025-2330.json",
+  "message_ids": [23, 24, 27, 28, 73, 74],
+  "summary": "Zwei Nutzerentscheidungen aus diesem Chat betreffen nicht Technik, sondern die Frage, wann das System Nein sagt. Erstens: Secure Boot wird niemals implementiert ('absolute red flag'). Zweitens: der Build darf nie abbrechen — Verbotsprüfungen sollten nur warnen. Beides steht heute anders da: Secure Boot fehlt in der Verbotsliste (0 Treffer), und die Verbotsprüfung bricht den Build ab (return 1, Gate in verify.sh). Der zweite Punkt ist eine bewusste Umkehr, die nirgends dokumentiert ist.",
+  "decisions": [
+    {
+      "id": "D-37-01",
+      "statement": "Secure Boot (und damit lanzaboote) wird nicht implementiert.",
+      "status": "decided",
+      "rationale": "Nutzerentscheid im Chat: 'Secure Boot ist absolute red flag 🚩 und wird niemals implementiert' (msg 23). Der Grund ist derselbe wie bei den anderen verbotenen Technologien: es verschiebt die Kontrolle über den Bootvorgang zu einem Hersteller-Schlüsselbund, den man nicht selbst verwaltet.",
+      "evidence": "Repo 2026-12-01: rg -ci 'secure ?boot|lanzaboote' 50-core/BANNED_TECHNOLOGIES.md -> 0 Treffer. Die Entscheidung ist also nicht dort verankert, wo alle anderen Verbote stehen."
+    },
+    {
+      "id": "D-37-02",
+      "statement": "Heute bricht ein Verstoß gegen die Verbotsliste den Build ab. Der Chat hielt das Gegenteil fest — ob die Umkehr bewusst war, ist nicht belegt.",
+      "status": "proposed",
+      "rationale": "Die Sequenz im Chat ist eindeutig: der Nutzer verlangt eine maschinenlesbare DON'T-Liste (msg 71: 'diese dürfen per design NIEMALS einzug ins system erhalten'), der Assistent baut daraufhin forbidden-tech.nix als 'maschinenlesbare, build-brechende Policy' (msg 72) — und der Nutzer bremst sofort hart ab ('KEIN BUILD ABBRUCH', msg 73). Die Datei wird auf reine Warnungen umgeschrieben (msg 74). Heute liefert das Prüfwerkzeug bei einem Treffer Exit 1 und hängt als Stufe in verify.sh. Entweder wurde das später bewusst entschieden, oder es ist beim Umbau mitgekommen — der Chat belegt nur, dass die Warnungs-Variante einmal ausdrücklich gewollt war.",
+      "evidence": "tools/check_banned_technologies.py: main() gibt bei Treffern return 1 zurück; tools/verify.sh:86 ruft es als Gate auf. Repo 2026-12-01. Kein Dokument nennt die Umkehr."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Verbotsverstöße nur als Warnung im Build-Log ausgeben, damit ein Build nie abbricht.",
+      "reason": "Das war die ursprüngliche Vorgabe. Sie scheitert an der Wirkung: ein Build, der durchläuft, wird nicht gelesen. Die Sperre muss dort sitzen, wo sie Arbeit stoppt — im Gate, nicht im Log. Der Preis ist bewusst: ein Fehlalarm kostet einen Build, ein durchgelassener Verstoß kostet die Architektur.",
+      "source_message_ids": [73, 74],
+      "verified": "Repo 2026-12-01: Gate ist blockierend (Exit 1)."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Forbidden-Technology-Prüfungen erzeugen nur Warnungen und brechen den Build nie ab.",
+      "to": "Der Chat endet bei Warnungen; heute bricht das Gate den Build ab. Der Unterschied ist belegt, die Absicht dahinter nicht — deshalb als offene Frage, nicht als bewusste Umkehr.",
+      "source_message_ids": [73, 74, 71, 72]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-37-01",
+      "question": "Soll es zwei Stufen geben — harte Verbote (Abbruch) und Empfehlungen (Warnung) — und wo verläuft die Grenze?",
+      "why_open": "Heute ist alles, was in BANNED_TECHNOLOGIES.md steht, ein Abbruch. Für Regeln wie Nixmap-Stilfragen wäre ein Abbruch unverhältnismäßig. TEILWEISE BEANTWORTET durch Block 41: der Nutzer hat im Altrepo genau diesen Schalter gebaut (my.security.policy.mode = warn | strict). Die Frage ist damit nicht offen, sondern nur hier nicht entschieden.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-37-01",
+      "action": "Secure Boot / lanzaboote in 50-core/BANNED_TECHNOLOGIES.md aufnehmen, mit der Begründung aus msg 23.",
+      "priority": "low",
+      "depends_on": []
+    },
+    {
+      "id": "N-37-02",
+      "action": "Die Umkehr der Abbruch-Politik in der Kopfzeile der Verbotsliste festhalten (ein Satz), damit sie nicht als Fehler gelesen wird.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg (Verbotsliste, rollback), Lesen von check_banned_technologies.py main() und verify.sh:86",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "22 von 28 Ankern dieses Chats gesichtet; offen: msg 44, 56, 64, 68, 70, 72",
+    "source_chunk_files": [
+      "chunk-00.json",
+      "chunk-01.json",
+      "chunk-02.json"
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "block_id": "31-unix-socket-richtlinie",
+  "title": "Unix Sockets First — als Richtlinie mit einer belegten Ausnahme",
+  "topics": [
+    "networking",
+    "unix-sockets",
+    "service-schnittstelle",
+    "acquisition"
+  ],
+  "source_chat": "21528096-43ee-42ab-b220-e597c3843990",
+  "source_file": "DeepSeek_Low-hanging-fruits-für-NixOS-Projekt_20261025-2332.json",
+  "message_ids": [166, 170, 174, 186, 190],
+  "summary": "Der Chat erhebt „Unix Sockets First\" zur Projektrichtlinie: Dienste sollen über Unix-Sockets sprechen statt über Loopback-TCP, weil dann kein anderer lokaler Prozess mithören oder sich einhängen kann. Gleichzeitig nennt derselbe Chat die Ausnahme: die *arr-Apps (Sonarr, Radarr, Lidarr, Prowlarr, Readarr) seien Kestrel/.NET-Anwendungen, deren offizielle Binaries keinen Unix-Socket anbieten. mediNix hat die Richtlinie nirgends festgehalten — Unix-Sockets kommen in genau einer Datei vor (512-pocket-id), alles andere läuft über Loopback-Ports. Die Ausnahme ist damit weder dokumentiert noch geprüft.",
+  "decisions": [
+    {
+      "id": "D-31-01",
+      "statement": "Für jede Dienstschnittstelle gilt: Unix-Socket, wenn der Dienst ihn unterstützt; Loopback-TCP nur mit ausdrücklicher Begründung im Modul.",
+      "status": "proposed",
+      "rationale": "Ein Unix-Socket ist über Dateirechte schützbar und für andere lokale Prozesse nicht adressierbar; ein Loopback-Port ist für jeden lokalen Prozess erreichbar, auch für einen, der nur lesen will. Damit ersetzt die Richtlinie eine Netzwerk-ACL durch eine Dateisystem-ACL — dieselbe Idee wie bei den Credentials (Block/Creds in 52-security) (Quelle: msg 166, 174).",
+      "evidence": "Repo 2026-12-01: rg -i 'unix_?socket' --glob '*.nix' -> 9 Treffer in genau 1 Datei (51-ingress/512-pocket-id.nix). Alle übrigen Dienste nutzen Loopback-Ports."
+    }
+  ],
+  "rejected": [
+    {
+      "idea": "Die *arr-Apps (Sonarr, Radarr, Lidarr, Prowlarr, Readarr) ebenfalls auf Unix-Sockets migrieren, um die Richtlinie ohne Ausnahme durchzuziehen.",
+      "reason": "Zwei Chats widersprechen sich hier, und dieser Widerspruch ist der eigentliche Fund: im Parallel-Chat `NixHome` (msg 164) korrigiert sich der Assistent und behauptet, die *arr-Apps würden sehr wohl auf einem Unix-Socket lauschen und Caddy könne über 'reverse_proxy unix//run/...' darauf zugreifen. Hier (msg 190) behauptet er das Gegenteil: Kestrel könne es theoretisch, die offiziellen Binaries aber nicht, es gebe kein Flag und keine Option; ein socat-Workaround sei ein Hack. Beide Aussagen stammen aus derselben Woche. Wer eine davon übernimmt, übernimmt eine 50-%-Chance — deshalb: nicht migrieren, bevor der Test gelaufen ist.",
+      "source_message_ids": [186, 190],
+      "verified": "NICHT gegen Upstream geprüft — und die Chats sind als Quelle für diese Frage unbrauchbar, weil sie sich widersprechen. Test: Sonarr mit '--urls unix:///run/sonarr.sock' starten oder in der Servarr-Doku nach einem Socket-Flag suchen. Repo-Beleg nur für den Ist-Stand: die *arr-Module nutzen Ports, nicht Sockets."
+    },
+    {
+      "idea": "Die Socket-Migration über eine Regel in einer Agenten-Konfiguration (GEMINI.md) erzwingen, damit der Agent nicht eigenmächtig wieder TCP einführt.",
+      "reason": "Der Chat schlägt genau das vor (msg 170, 174). Es ist ein Ersatz für eine Prüfung durch eine Bitte: nichts hindert den nächsten Lauf daran, es zu ignorieren. Wenn die Richtlinie gilt, gehört sie in eine Assertion oder einen Gate, nicht in eine Anweisung an ein Werkzeug.",
+      "source_message_ids": [170, 174],
+      "verified": "Repo 2026-12-01: keine Assertion und kein Gate prüft Dienst-Schnittstellen (rg 'unix_?socket' in tools/ -> 0 Treffer)."
+    }
+  ],
+  "corrections": [
+    {
+      "from": "Die *arr-Apps können keine Unix-Sockets (msg 190 dieses Chats) — Migration ausgeschlossen.",
+      "to": "Der Parallel-Chat `NixHome` behauptet an seiner msg 164 das Gegenteil: 'Alle *arr Apps unterstützen das Lauschen auf einem Unix Socket'. Die Frage ist damit offen, nicht entschieden, und braucht einen Test am echten Binary.",
+      "source_message_ids": [190]
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "Q-31-01",
+      "question": "Unterstützt mindestens eine *arr-Version inzwischen einen Unix-Socket, sodass die Ausnahme schrumpft?",
+      "why_open": "Der Befund ist ein Chat-Zitat von 2026-05 ohne Upstream-Beleg. Ein Test wäre billig: Start mit '--urls unix:///run/sonarr.sock' bzw. Blick in die Servarr-Doku zu BindAddress.",
+      "blocking": false
+    },
+    {
+      "id": "Q-31-02",
+      "question": "Welche Dienste in mediNix könnten heute einen Socket statt eines Ports nutzen — und wie viele Ports im Loopback-Bereich würden dadurch frei?",
+      "why_open": "Ohne Inventur der Dienst-Schnittstellen ist die Zahl geraten. Die Registry (50-core/registry.nix) kennt Ports, aber nicht die Fähigkeit eines Dienstes, darauf zu verzichten.",
+      "blocking": false
+    }
+  ],
+  "next_steps": [
+    {
+      "id": "N-31-01",
+      "action": "Richtlinie als Absatz in 52-security/README.md oder docs/CONVENTIONS.md festhalten, inklusive der *arr-Ausnahme mit Begründung.",
+      "priority": "low",
+      "depends_on": []
+    },
+    {
+      "id": "N-31-02",
+      "action": "Q-31-02 als Inventur: je Dienst eine Zeile 'Socket möglich ja/nein/ungeprüft' aus der jeweiligen Upstream-Doku.",
+      "priority": "low",
+      "depends_on": []
+    }
+  ],
+  "_meta": {
+    "verified_against_code": true,
+    "verification_date": "2026-12-01",
+    "verification_method": "rg über *.nix (Unix-Socket-Vorkommen, Port-Nutzung, Gate-Suche) — der Upstream-Teil der *arr-Aussage ist ausdrücklich ungeprüft",
+    "generated_by": "chat-extraktion",
+    "extraction_status": "Anker-Nachrichten msg 166-190 gelesen (Auszug); der Chat ist nicht vollständig ausgewertet",
+    "source_chunk_files": [
+      "chunk-06.json",
+      "chunk-07.json"
+    ]
+  }
+}
