@@ -13,6 +13,13 @@
   "summary": "Entwurf zum Scope-Dokument. Die Kette hat vier Glieder und kein Glied ist ein Dauerprozess: Kernel (audit + netfilter-log) erzeugt, journald speichert, ein systemd-Timer korreliert mit Zustandsdatei, ntfy alarmiert; das LLM-Gate sitzt hinter der Korrelation und ist optional. Tamper-Evidence kommt von journald selbst (Forward Secure Sealing), Selbstüberwachung von einem Heartbeat im selben Timer. Kein zweiter Store, kein Agent. Offen und blockierend: das Scope-Dokument nennt als Ziel 'q958 (Nobara-PC)' — q958 ist der NixOS-Host, Nobara der Desktop; davon hängt ab, ob NixOS-Mittel überhaupt greifen.",
   "decisions": [
     {
+      "id": "D-46-00",
+      "statement": "Zielsystem ist verbindlich q958 (Fujitsu, NixOS). Nobara-PC ist NICHT Ziel. Betrieb vollständig standalone, Konfiguration deklarativ über die bestehende Flake, keine externe Abhängigkeit.",
+      "status": "decided",
+      "rationale": "Nutzerentscheid 2026-12-01, wörtlich: 'q958 überwacht q958. q958 speichert und korreliert seine eigenen Sicherheitsereignisse. q958 erkennt Vorfälle und alarmiert selbst.' Damit ist die Unstimmigkeit aus dem Scope-Dokument ('q958 (Nobara-PC)') aufgelöst.",
+      "evidence": "Scope-Festlegung 2026-12-01; NixOS-Mittel greifen (security.audit.rules, services.journald)."
+    },
+    {
       "id": "D-46-01",
       "statement": "Datenbasis sind drei Quellen, die schon existieren: Linux-Audit (Kernel), nftables-log (Kernel), journald (systemd). Kein zweiter Speicher.",
       "status": "decided",
@@ -78,12 +85,6 @@
   "corrections": [],
   "open_questions": [
     {
-      "id": "Q-46-01",
-      "question": "Ist das Zielsystem q958 (NixOS) oder Nobara-PC (Fedora)? Das Scope-Dokument nennt 'q958 (Nobara-PC)' — beides zugleich geht nicht.",
-      "why_open": "Davon hängt die gesamte Umsetzung ab: auf NixOS greifen Module (security.audit.rules, services.journald), auf Nobara nur systemd-Einheiten und dnf. Ein Konzept für das falsche Ziel ist wertlos.",
-      "blocking": true
-    },
-    {
       "id": "Q-46-02",
       "question": "Welche Ereignisse lösen einen Alarm aus (Ereignisliste mit Schweregrad)?",
       "why_open": "Ohne Liste sind Schwellen geraten. Kandidaten aus dem Scope: fehlgeschlagene SSH-Logins in Serie, sudo auf neue Befehle, Modul-Ladeversuche, Änderungen an /etc (sshd, nftables, sudoers), nftables-Drops in Serie, Dienst-Neustarts außerhalb eines Wartungsfensters.",
@@ -137,6 +138,7 @@
     "verification_date": "2026-12-01",
     "verification_method": "NixOS-Optionssuche (security.audit.rules), lokale journald.conf(5)-Manpage (Seal=), rg im Repo (journald.conf, ntfy, auditd, nftables-log)",
     "generated_by": "design-entwurf",
-    "extraction_status": "Entwurf zum Scope-Dokument; keine Umsetzung, keine Änderung am Zielsystem"
+    "extraction_status": "Entwurf zum Scope-Dokument; keine Umsetzung, keine Änderung am Zielsystem",
+    "revision": "v2 — Zielsystem verbindlich q958; Q-46-01 geschlossen"
   }
 }

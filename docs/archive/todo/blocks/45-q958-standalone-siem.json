@@ -16,7 +16,7 @@
       "id": "D-45-01",
       "statement": "q958 betreibt ein Standalone-SIEM: alle fünf Rollen lokal, ohne Datenabfluss an einen anderen Host.",
       "status": "decided",
-      "rationale": "Nutzerentscheid 2026-12-01: 'q958 soll standalone SIEM haben'. Ein Standalone-Aufbau hat keinen Kopplungspunkt an ein zweites System — kein Sammler, der ausfällt, kein Netzpfad, der konfiguriert werden muss. Der Preis ist bekannt (I2) und wird als Einschränkung geführt.",
+      "rationale": "Nutzerentscheid 2026-12-01: 'q958 soll standalone SIEM haben'. Ein Standalone-Aufbau hat keinen Kopplungspunkt an ein zweites System — kein Sammler, der ausfällt, kein Netzpfad, der konfiguriert werden muss. Der Preis ist bekannt (I2) und wird als Einschränkung geführt. Am 2026-12-01 verbindlich bestätigt ('Daran ändere ich nichts mehr').",
       "evidence": "Kein Code-Beleg nötig; es ist eine Platzierungsentscheidung."
     },
     {
@@ -100,6 +100,7 @@
     "verification_date": "2026-12-01",
     "verification_method": "rg im Repo (journald.conf, crowdsec, ntfy, auditd, nftables-log) + Upstream-Doku VictoriaLogs Journald-Setup",
     "generated_by": "eigener-entwurf",
-    "extraction_status": "Profil aus Block 44 abgeleitet; Nutzerentscheid Standalone aufgenommen"
+    "extraction_status": "Profil aus Block 44 abgeleitet; Nutzerentscheid Standalone aufgenommen",
+    "revision": "v2 — Scope verbindlich bestätigt"
   }
 }
