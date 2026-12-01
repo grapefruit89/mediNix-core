@@ -12,7 +12,7 @@ links:
   adr: ""
   repo-harvest: ""
 ---
-# ADR-553: Navidrome — Music Streaming (55-playback, Dienst 553)
+# ADR-553: Navidrome — Music Streaming (55-core, Dienst 553)
 
 ## Status: active
 ## Date: 2026-08-11
@@ -20,7 +20,7 @@ links:
 ## Related: ADR-5510 (Jellyfin), ADR-5520 (Audiobookshelf)
 
 ## Decimalrahmen (ADR-0000 §4)
-- Dienstnummer: **553** (55-playback, _3 Mitte)
+- Dienstnummer: **553** (55-core, _3 Mitte)
 - Port: **5530** | UID: **5530** | GID: **5000**
 
 ## Context

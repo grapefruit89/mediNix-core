@@ -22,7 +22,7 @@ Dieses Skill kombiniert die Erstellung neuer Module und die Integration aus Refe
 - **Anchors:** `511` = Ingress/Caddy, `5x2` = Sicherheit, `5x9` = Guardrails/Timer.
 
 ## 3. Dateistruktur & Header
-- **Flat Structure:** Ein Service = Genau EINE Datei (z.B. `55-playback/551-jellyfin.nix`). Niemals Ordner verschachteln!
+- **Flat Structure:** Ein Service = Genau EINE Datei (z.B. `55-core/551-jellyfin.nix`). Niemals Ordner verschachteln!
 - **NIXMETA Header:** Jede Datei muss oben einen Kommentar-Block mit Metadaten haben (`# id: NNN-name`, `# domain:`, `# status:`, `# layer:`, `# purpose:`, `# tags:`, `# requires:`).
 - Verwende bei Integrationen immer das mediNix-Idiom (`config.medinix.*` statt fremden `my.*` Parametern).
 

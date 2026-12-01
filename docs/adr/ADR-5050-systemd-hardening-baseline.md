@@ -52,7 +52,7 @@ Es gibt **keinen** Zwang zur Factory. Beides ist konform:
   Standard-Dienste.
 - **Direkte Komposition** — 14 Module importieren `50-core/hardening-profiles.nix` selbst
   (u. a. `541-sabnzbd`, `543-mover`, `551-jellyfin`, `552-audiobookshelf`, `553-navidrome`,
-  `561-seerr`, `571-sqlite-wal`, `576-backup`, `583-runtime-guard`, `584-post-boot-watchdog`,
+  `554-seerr`, `571-sqlite-wal`, `576-backup`, `583-runtime-guard`, `584-post-boot-watchdog`,
   `585-exporters`, `588-update-notifier`). Beispiel `541`:
   `serviceConfig = lib.mkMerge [ profiles.python memoryPolicy.sabnzbd { … } ]`.
 

@@ -1,7 +1,7 @@
 {
   "purpose": "Machine index for docs/adr. Read this before opening every markdown file.",
   "lang": "en",
-  "updated": "2026-10-16",
+  "updated": "2026-12-01",
   "naming": "ADR-<service-or-topic>.md. Domain-only names (ADR-51-*) are legacy and should collapse into the service id (511, 512, …).",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
@@ -63,7 +63,6 @@
       "topic": "040-gerichtete-abhaengigkeiten",
       "status": "active"
     },
-
     {
       "id": "5043",
       "file": "ADR-5043-assertion-quality.md",
@@ -144,7 +143,7 @@
       "file": "ADR-551-jellyfin-media-playback.md",
       "topic": "jellyfin",
       "status": "active",
-      "module": "55-playback/551-jellyfin.nix"
+      "module": "55-core/551-jellyfin.nix"
     },
     {
       "id": "552",
@@ -159,10 +158,22 @@
       "status": "legacy-domain-name"
     },
     {
-      "id": "561",
-      "file": "ADR-561-seerr.md",
-      "topic": "561-seerr",
+      "id": "554",
+      "file": "ADR-554-seerr.md",
+      "topic": "554-seerr",
       "status": "legacy-domain-name"
+    },
+    {
+      "id": "555",
+      "file": "ADR-555-readmeabook.md",
+      "topic": "555-readmeabook",
+      "status": "active"
+    },
+    {
+      "id": "556",
+      "file": "ADR-556-droppedneedle.md",
+      "topic": "556-droppedneedle",
+      "status": "active"
     },
     {
       "id": "570",
@@ -194,14 +205,12 @@
       "topic": "Blocky split-DNS in ingress replaces mDNS/Avahi",
       "status": "active"
     },
-
     {
       "id": "578",
       "file": "ADR-578-orphan-cleanup.md",
       "topic": "drift detection and orphan cleanup in /var/lib/medinix",
       "status": "active"
     },
-
     {
       "id": "517",
       "file": "ADR-517-oauth2-proxy-forward-auth.md",

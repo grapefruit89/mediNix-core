@@ -1,7 +1,7 @@
 ---
-id: "ADR-561"
-title: "ADR 5610 seerr request management"
-domain: 56
+id: "ADR-554"
+title: "ADR 5540 seerr request management"
+domain: 55
 status: active
 complexity: 2
 last_reviewed: 2026-08-12
@@ -12,7 +12,7 @@ links:
   adr: ""
   repo-harvest: ""
 ---
-# ADR-561: Seerr — Request Management (56-exposition, Dienst 561)
+# ADR-554: Seerr — Request Management (55-core, Dienst 554)
 
 ## Status: active
 ## Date: 2026-08-11
@@ -20,21 +20,24 @@ links:
 ## Related: ADR-5320 (Sonarr), ADR-5510 (Jellyfin)
 
 ## Decimalrahmen (ADR-0000 §4)
-- Dienstnummer: **561** (56-exposition, _1 Exposition / Request-Management Domain)
-- Port: **5610** | UID: **5610** | GID: **5000**
+- Dienstnummer: **554** (55-core, _1 Exposition / Request-Management Domain)
+- Port: **5540** | UID: **5540** | GID: **5000**
 
 ## Context
 Seerr handles user requests for media, integrates with Sonarr/Radarr and
-notifies Jellyfin. Domain `56-exposition` is the canonical slot for requests and API gateways.
+notifies Jellyfin. Domain `55-core` is the canonical slot for requests and API gateways.
+Seit dem Umbau 2026-12-01 liegt Seerr als `554` im Kern (`55-core`, Paar zu Jellyfin 551);
+der Ordner `56-exposition` bleibt als leere Reserve bestehen und traegt keinen Dienst mehr.
+Die Optionspfade (`medinix.seerr.*`) bleiben unveraendert — sie sind Vertrag mit der Host-Config.
 
 ## Decision
-- Seerr native NixOS service, UID 5610, GID 5000
+- Seerr native NixOS service, UID 5540, GID 5000
 - OIDC via Caddy forward_auth (ADR-5110/5120)
 - API keys to Sonarr/Radarr via systemd-credentials (ADR-5000)
 - Hardening baseline (ADR-5050)
 
 ## Consequences
-- ✅ Isolated UID 5610, GID 5000 (shared media)
+- ✅ Isolated UID 5540, GID 5000 (shared media)
 - ✅ Request flow: Seerr → Sonarr/Radarr → Jellyfin
 - ✅ No plaintext API keys
 

@@ -26,7 +26,7 @@ rec {
     "2" = "security";
     "3" = "ingestion";
     "4" = "processing";
-    "5" = "core-app";
+    "5" = "core";
     "6" = "exposition";
     "7" = "maintenance";
     "8" = "observability";

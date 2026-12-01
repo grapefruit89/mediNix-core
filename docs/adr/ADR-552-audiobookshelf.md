@@ -12,7 +12,7 @@ links:
   adr: ""
   repo-harvest: ""
 ---
-# ADR-552: Audiobookshelf — Port Conflicts & Decimal Framework (55-playback)
+# ADR-552: Audiobookshelf — Port Conflicts & Decimal Framework (55-core)
 
 ## Status: active
 ## Date: 2026-08-11
@@ -23,14 +23,14 @@ Audiobookshelf had conflicting ports: Port 2001 in `apps/audiobookshelf.nix` vs 
 in `media/audiobookshelf.nix`. User flagged port-chaos as a recurring pain.
 
 ## Decision
-- Audiobookshelf port = **5520** (decimal framework: 55-playback × 10 + service offset)
-- Single source of truth in `55-playback/552-audiobookshelf.nix`
+- Audiobookshelf port = **5520** (decimal framework: 55-core × 10 + service offset)
+- Single source of truth in `55-core/552-audiobookshelf.nix`
 - No duplicate module definitions (apps/ vs media/ conflict resolved)
 
 ## Consequences
 - ✅ Port chaos eliminated (isomorphism ADR-5043)
 - ✅ One module per service
-- ✅ Fits 55-playback layer
+- ✅ Fits 55-core layer
 
 ## Gold-Standard (from CLAUDE.md + chat)
 > "Audiobookshelf hat Port 2001 in apps/ aber Port 8000 in media/ — welcher ist

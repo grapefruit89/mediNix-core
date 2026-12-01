@@ -31,7 +31,9 @@ Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und D
 | **551 Jellyfin** | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) | Systemd-natives Medien-Streaming, Transcoding, 5510 Dezimal-Port-Zuordnung. |
 | **552 Audiobookshelf** | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) | Hörbuch- und Podcast-Server mit geschütztem Setup-Flag und First-Run-Race-Absicherung (RT-2). |
 | **553 Navidrome** | [navidrome/navidrome](https://github.com/navidrome/navidrome) | Schlanker Subsonic-kompatibler Musikserver; Admin-Pre-Seeding via `ND_DEVAUTOCREATEADMINPASSWORD`. |
-| **561 Seerr** | [Fallenbagel/jellyseerr](https://github.com/Fallenbagel/jellyseerr) | Medien-Anfrageportal mit nativer Jellyfin-/Plex-Integration auf Port 5610. |
+| **554 Seerr** | [Fallenbagel/jellyseerr](https://github.com/Fallenbagel/jellyseerr) | Medien-Anfrageportal mit nativer Jellyfin-/Plex-Integration auf Port 5540. |
+| **555 ReadMeABook** | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) | Hörbuch-Anfrage-Portal (Next.js 16 + Prisma 6.19.3 + PostgreSQL, `output: 'standalone'`); nicht in nixpkgs, Derivation `packages/readmeabook`, Fonts lokal via `geist-font`. |
+| **556 DroppedNeedle** | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) | Musik-Anfrage- und Bibliotheks-Portal (Rust/Axum + SQLite, SvelteKit, FFmpeg); nicht in nixpkgs, Derivation `packages/droppedneedle`, Toolchain 1.100 via `rust-overlay`. |
 | **574 Servarr Provisioning** | [Sonarr/Sonarr](https://github.com/Sonarr/Sonarr), [Radarr/Radarr](https://github.com/Radarr/Radarr), [Prowlarr/Prowlarr](https://github.com/Prowlarr/Prowlarr) | Automatisches Setup von API-Keys, Root Folders, Download Clients und Qualitäts-Profilen. |
 | **581 ntfy** | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | HTTP-basiertes Push-Benachrichtigungssystem für Statusmeldungen und Alerting. |
 | **NixOS Tests / VM-Runner** | [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs) (`nixos/lib/testing/python.nix`) | Headless Python-basierte QEMU Test-Treiber für automatisierte Integrationstests (`testers.runNixOSTest`). |
@@ -49,7 +51,7 @@ Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und D
 Übernommen aus `docs/AGENT_SOURCES.md` (2026-10-15 zusammengelegt — **eine** Quellenliste).
 Zweck: deterministische Anker gegen Halluzination von NixOS-Optionen, systemd-Direktiven
 und API-Strukturen. Vollständige Liste: `50-core/registry.nix`, `50-core/service-contract.nix`,
-`50-core/hardening-profiles.nix`, `50-core/memory-policy.nix`, Vorbild-Modul `55-playback/551-jellyfin.nix`.
+`50-core/hardening-profiles.nix`, `50-core/memory-policy.nix`, Vorbild-Modul `55-core/551-jellyfin.nix`.
 
 Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzinationen von NixOS-Optionen, systemd-Direktiven und API-Strukturen zu verhindern.
 
@@ -118,6 +120,6 @@ Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzi
 
 * **Dezimalrahmen & Identität:** [`/home/moritz/repos/mediNix-core/50-core/registry.nix`](file:///home/moritz/repos/mediNix-core/50-core/registry.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
 * **Dienst-Vertrag & Manifest-Schema:** [`/home/moritz/repos/mediNix-core/50-core/service-contract.nix`](file:///home/moritz/repos/mediNix-core/50-core/service-contract.nix) (`ui`, `monitoring`, `ops`, `sources`)
-* **Service-Schablone (Dendritischer Goldstandard):** [`/home/moritz/repos/mediNix-core/55-playback/551-jellyfin.nix`](file:///home/moritz/repos/mediNix-core/55-playback/551-jellyfin.nix)
+* **Service-Schablone (Dendritischer Goldstandard):** [`/home/moritz/repos/mediNix-core/55-core/551-jellyfin.nix`](file:///home/moritz/repos/mediNix-core/55-core/551-jellyfin.nix)
 * **Zentrales Härtungsprofil:** [`/home/moritz/repos/mediNix-core/50-core/hardening-profiles.nix`](file:///home/moritz/repos/mediNix-core/50-core/hardening-profiles.nix)
 * **Zentrale Memory- & OOM-Policy:** [`/home/moritz/repos/mediNix-core/50-core/memory-policy.nix`](file:///home/moritz/repos/mediNix-core/50-core/memory-policy.nix)

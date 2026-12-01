@@ -22,7 +22,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Nicht verantwortlich für:**
 - Download selbst → `54-processing` (541 SABnzbd)
-- Playback/Medienserver → `55-playback`
+- Playback/Medienserver → `55-core`
 - WAN-Zugang und Auth → `51-ingress`; die Registry führt diese Dienste als `internal`
 
 **Source of truth:**

@@ -62,7 +62,9 @@ Aus [`50-core/registry.nix`](../50-core/registry.nix) (SSoT) — live abrufbar v
 | `jellyfin` | `–` | 551 | 5510 | 5510 | **5510** | `dotnet-gpu` | `stream` |
 | `audiobookshelf` | `–` | 552 | 5520 | 5520 | **5520** | `nodejs` | `stream` |
 | `navidrome` | `–` | 553 | 5530 | 5530 | **5530** | `nodejs` | `stream` |
-| `seerr` | `–` | 561 | 5610 | 5610 | **5610** | `nodejs` | `public` |
+| `seerr` | `–` | 554 | 5540 | 5540 | **5540** | `nodejs` | `public` |
+| `readmeabook` | `–` | 555 | 5550 | 5550 | **5550** | `nodejs` | `public` |
+| `droppedneedle` | `–` | 556 | 5560 | 5560 | **5560** | `network` | `public` |
 | `ntfy` | `–` | 581 | 5810 | 5810 | **5810** | `network` | `internal` |
 | `gatus` | `–` | 582 | 5820 | 5820 | **5820** | `base` | `internal` |
 
@@ -115,7 +117,9 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [Jellyfin media playback](adr/ADR-551-jellyfin-media-playback.md)
 - [Audiobookshelf port framework](adr/ADR-552-audiobookshelf.md)
 - [Navidrome music streaming](adr/ADR-553-navidrome.md)
-- [Seerr request management](adr/ADR-561-seerr.md)
+- [Seerr request management](adr/ADR-554-seerr.md)
+- [ReadMeABook audiobook requests](adr/ADR-555-readmeabook.md)
+- [DroppedNeedle music requests](adr/ADR-556-droppedneedle.md)
 - [Storage-Tiering: 3-Tier-Modell, XFS-JBOD & MergerFS-Vertrag](adr/ADR-570-storage-tiering-mergerfs.md)
 - [SQLite als Standard-Datenbank-Architektur, NVMe-WAL-Tuning & MCP-Schnittstelle](adr/ADR-571-sqlite.md)
 - [Backup — Datenklassifizierung (allgemein) und angewandte Strategie (mediNix)](adr/ADR-576-backup-classification.md)

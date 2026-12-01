@@ -2,7 +2,7 @@
 # id: "552-audiobookshelf"
 # title: "Audiobookshelf"
 # domain: 55
-# folder: 55-playback
+# folder: 55-core
 # status: active
 # complexity: 2
 # last_reviewed: 2026-10-02

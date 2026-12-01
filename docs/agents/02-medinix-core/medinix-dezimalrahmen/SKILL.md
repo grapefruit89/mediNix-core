@@ -50,7 +50,7 @@ CRITICAL COROLLARIES (all violated at least once — do NOT repeat):
 | Jellyfin       | 551    | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552    | 5520 | 5520 | 5000 | ADR-5520 |
 | Navidrome      | 553    | 5530 | 5530 | 5000 | ADR-5530 |
-| Seerr     | 561    | 5610 | 5610 | 5000 | ADR-5610 |
+| Seerr     |  554    |  5540 |  5540 | 5000 | ADR-5540 |
 
 **HARD:** `511` is Caddy (the `_1` Zugang reverse proxy). `512` is Pocket ID.
 Never swap them. A file that configures `services.caddy` belongs to `511`, not
@@ -63,7 +63,7 @@ collision, not a split of concerns.
 
 ## Flat structure (ADR-0000 §9)
 Every module is `XX-domain/NNN-service.nix`. **NO nested service folders**
-(e.g. `55-playback/55-wiedergabe/551-jellyfin.nix` is forbidden — breaks flat
+(e.g. `55-core/55-wiedergabe/551-jellyfin.nix` is forbidden — breaks flat
 auto-import). Flatten: copy contents up, delete nested dir. Each service gets its
 own ADR with the full UID/GID/Port/ADR-prefix row above.
 
@@ -85,7 +85,7 @@ own ADR with the full UID/GID/Port/ADR-prefix row above.
 `default.nix` auto-imports every `XX-domain/NNN-*.nix` via `builtins.readDir`
 + regex `^[0-9]{2}-.*` (dirs) and `^[0-9]{3}-.*\.nix$` (files). NO hardcoded
 import list — adding a module file is enough. Per-domain `default.nix` that only
-re-auto-imports (e.g. `55-playback/default.nix`) is REDUNDANT and was removed;
+re-auto-imports (e.g. `55-core/default.nix`) is REDUNDANT and was removed;
 only `53-acquisition/default.nix` (arr factory) and `57-maintenance/default.nix`
 (provisioning) keep logic. Do NOT add a new `default.nix` that just globs.
 

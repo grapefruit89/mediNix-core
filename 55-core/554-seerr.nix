@@ -1,15 +1,15 @@
 # ---
-# id: "561-seerr"
+# id: "554-seerr"
 # title: "Seerr — Request Management"
-# domain: 56
-# folder: 56-exposition
+# domain: 55
+# folder: 55-core
 # status: active
 # complexity: 2
 # last_reviewed: 2026-10-14
 # sprite: 50-core/icons.svg#seerr
 # provides: ["seerr"]
 # links:
-#   adr: ADR-561
+#   adr: ADR-554
 # anchors: ["backend-for-frontend",  "least-privilege",  "separation-of-concerns"]
 # ---
 {
@@ -55,7 +55,7 @@ in
     {
       medinix.manifest.seerr = {
         inherit (cfg) enable;
-        num = 561;
+        num = 554;
         accessGroup = "public";
         # ADR-517: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
         # Auth-Flows (kein forward_auth). Das ist die ausdrueckliche Ack, die die

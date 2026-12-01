@@ -16,6 +16,12 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    # 556 DroppedNeedle pinnt `channel = "1.100.0"` (rust-toolchain.toml); nixpkgs
+    # liefert 1.99.1. Der Overlay wird NUR fuer dieses eine Paket angewandt.
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -23,6 +29,7 @@
       self,
       nixpkgs,
       flake-utils,
+      rust-overlay,
       ...
     }:
     let
@@ -331,6 +338,17 @@
         # Declarative API provisioning for the media stack (from old repo)
         packages.arr-provision = pkgs.callPackage ./packages/arr-provision/default.nix { };
 
+        # 556 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
+        # Toolchain NUR hier: rust-overlay 1.100.0, der Rest des Flakes bleibt bei
+        # nixpkgs (Begruendung im Paket-Header).
+        packages.droppedneedle = pkgs.callPackage ./packages/droppedneedle {
+          rustToolchain = (pkgs.extend (import rust-overlay)).rust-bin.stable."1.100.0".default;
+          inherit (pkgs) makeRustPlatform;
+        };
+
+        # 555 ReadMeABook — Hoerbuch-Request-Portal (Next.js + Prisma + PostgreSQL).
+        packages.readmeabook = pkgs.callPackage ./packages/readmeabook { };
+
         # arr-provision Unittests (verifiziert API-Reactor und Provisioning-Logik)
         checks.arr-provision = (pkgs.callPackage ./packages/arr-provision/default.nix { }).passthru.tests;
 
@@ -604,11 +622,11 @@
               }
 
               # jellyfin: der Port steckt im Seed-Template (@JELLYFIN_PORT@).
-              grep -q '@JELLYFIN_PORT@' ${self}/55-playback/data/jellyfin-network.xml || {
+              grep -q '@JELLYFIN_PORT@' ${self}/55-core/data/jellyfin-network.xml || {
                 echo "FAIL: jellyfin: Platzhalter @JELLYFIN_PORT@ fehlt im Seed-Template";
                 exit 1;
               }
-              grep -q 'JELLYFIN_PORT' ${self}/55-playback/551-jellyfin.nix || {
+              grep -q 'JELLYFIN_PORT' ${self}/55-core/551-jellyfin.nix || {
                 echo "FAIL: jellyfin: 551-jellyfin.nix substituiert @JELLYFIN_PORT@ nicht mehr";
                 exit 1;
               }
@@ -874,7 +892,7 @@
                   medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:9999";
                   medinix.authProxyPresent = true;
                   medinix.seerr.enable = true; # public vhost → renders forward_auth
-                  # 561 sets allowUnauthenticated = true since ADR-517, which
+                  # 554 sets allowUnauthenticated = true since ADR-517, which
                   # makes 511 render NO forward_auth. This fixture tests the
                   # strip/forward_auth ORDER, not Seerr semantics — so the ack
                   # is forced off here to keep the render path under test.
@@ -1029,7 +1047,7 @@
 
         # ── Review 2026-10-17 (51-ingress): Fixes mit Fixture festgenagelt ──
         # F1: der Vhost-Override GEWINNT bei allowUnauthenticated. Hier widerruft
-        # der Host die Manifest-Ack von seerr (561 setzt sie auf true) — der
+        # der Host die Manifest-Ack von seerr (554 setzt sie auf true) — der
         # public-vhost ist damit ungeschuetzt und muss den Build brechen.
         # Vorher war es ein ODER: das `false` war ein No-op, der Build blieb gruen.
         # Kein forward-auth-Modus: die Assertion greift genau dann ueber

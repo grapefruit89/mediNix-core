@@ -305,6 +305,16 @@
       "date": "2026-11-26",
       "action": "refactor(cockpit): LLM-Ordnerstruktur Baustein B implementiert — AGENTS.md (53 Z. / 423 W. / 3421 B.), map.md (65 Z. / 614 W. / 5370 B.), CLAUDE.md/GEMINI.md als Zeiger, check_ai_cockpit.py als CI-Gate, historie/ fuer Ledger-Althistorie angelegt, AGENT-READINESS.md nach docs/ verschoben",
       "verified": true
+    },
+    {
+      "date": "2026-12-01",
+      "action": "refactor(core): Dekade 55 ist Kern — 55-playback -> 55-core (derive.nix decadeNames.5=core), Seerr 561 -> 554 (Optionspfad medinix.seerr.* unveraendert), 56-exposition leer/Reserve; 555 ReadMeABook + 556 DroppedNeedle als Paket-Spikes blockiert (rust 1.100 vs nixpkgs 1.99.1; next/font/google ohne Netz) und zurueckgenommen",
+      "verified": true
+    },
+    {
+      "date": "2026-12-01",
+      "action": "feat(core): 555 ReadMeABook + 556 DroppedNeedle gebaut — Module, Registry 555/556, ADR-555/ADR-556; rust-overlay (1.100.0) nur fuer 556, next/font/local + geist-font-Patch fuer 555; verworfene Alternativen in den Derivation-Headern dokumentiert",
+      "verified": true
     }
   ],
   "corridor": {

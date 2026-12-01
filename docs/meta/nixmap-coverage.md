@@ -22,15 +22,15 @@ Daraus folgen zwei Dinge, die ein Regel-Linter (`statix`) nicht liefert:
 
 | Konstrukt | Knoten | Tiefe | Dateien | Ordner |
 |---|---|---|---|---|
-| `lib.*` | `lib` | 9 | 54 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `let … in` | `let-in` | 6 | 53 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `inherit` | `inherit` | 8 | 50 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `mkIf` | `mkif` | 15 | 37 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails |
-| `rohes if … then … else` | `if-then-else` | 6 | 36 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, flake.nix, packages/ |
-| `systemd.services.X` | `nixos-services` | 11 | 31 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix |
-| `// (Attributset-Merge)` | `merging` | 12 | 22 | 50-core, 51-ingress, 53-acquisition, 54-processing, 55-playback, 57-maintenance, 58-observability, flake.nix, packages/ |
-| `mkOption` | `mkoption` | 14 | 21 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability |
-| `types.*` | `option-types` | 15 | 20 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-playback, 56-exposition, 57-maintenance, 58-observability |
+| `lib.*` | `lib` | 9 | 54 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `let … in` | `let-in` | 6 | 53 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `inherit` | `inherit` | 8 | 50 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `mkIf` | `mkif` | 15 | 37 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails |
+| `rohes if … then … else` | `if-then-else` | 6 | 36 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, flake.nix, packages/ |
+| `systemd.services.X` | `nixos-services` | 11 | 31 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix |
+| `// (Attributset-Merge)` | `merging` | 12 | 22 | 50-core, 51-ingress, 53-acquisition, 54-processing, 55-core, 57-maintenance, 58-observability, flake.nix, packages/ |
+| `mkOption` | `mkoption` | 14 | 21 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
+| `types.*` | `option-types` | 15 | 20 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
 | `{ lib, pkgs, … }: (Argument)` | `set-arguments` | 8 | 16 | 50-core, 51-ingress, 52-security, 53-acquisition, 59-guardrails, flake.nix |
 | `… (Ellipse)` | `ellipsis` | 9 | 9 | 50-core, 51-ingress, 52-security, 59-guardrails, packages/ |
 | `rec { … }` | `rec` | 8 | 7 | 50-core, 51-ingress, 52-security, 53-acquisition |
@@ -92,7 +92,7 @@ Sortiert nach „wie viel Fundamentfläche berührt der Ordner" (Anzahl Knoten m
 4. `53-acquisition` — 12 Knoten, davon 6 im Fundamentbereich
 5. `59-guardrails` — 8 Knoten, davon 5 im Fundamentbereich
 6. `54-processing` — 9 Knoten, davon 4 im Fundamentbereich
-7. `55-playback` — 9 Knoten, davon 4 im Fundamentbereich
+7. `55-core` — 9 Knoten, davon 4 im Fundamentbereich
 8. `56-exposition` — 8 Knoten, davon 4 im Fundamentbereich
 9. `57-maintenance` — 9 Knoten, davon 4 im Fundamentbereich
 10. `58-observability` — 9 Knoten, davon 4 im Fundamentbereich

@@ -30,8 +30,8 @@ A service describes itself. Ingress organs only consume that description.
 | `52-security` | Core security, Credentials, VPN | 520-core-security, 521-creds, 525-vpn-interface, 526-vpn-killswitch |
 | `53-acquisition` | *arr indexers | 532-sonarr, 533-radarr, 534-readarr, 535-lidarr, 536-prowlarr, 537-recyclarr, 538-provisioning |
 | `54-processing` | Usenet & Tiering | 541-sabnzbd, 543-mover |
-| `55-playback` | Playback & Streaming | 551-jellyfin, 552-audiobookshelf, 553-navidrome |
-| `56-exposition` | Request Management & API Gateway | 561-seerr |
+| `55-core` | Kern: Wiedergabe + Anfrage | 551-jellyfin, 552-audiobookshelf, 553-navidrome, 554-seerr, 555-readmeabook, 556-droppedneedle |
+| `56-exposition` | Reserve (leer, kein Dienst) | – |
 | `57-maintenance` | Storage, Optimize, sync, backup, provision | 570-storage, 571-sqlite-wal, 576-backup, 577-drift-detection, 578-orphan-cleanup, 579-backup-ssh |
 | `58-observability` | Notifications & Watchdogs | 581-ntfy, 583-runtime-guard, 584-post-boot-watchdog, 587-disk-health, 588-update-notifier |
 | `59-guardrails` | Assertions | 591-cross-domain |
@@ -54,7 +54,9 @@ How to attach a new program: [`51-ingress/510-ingress-SERVICE.md`](51-ingress/51
 | Jellyfin | 551 | 5510 | 5510 | 5000 | stream | 127.0.0.1 |
 | Audiobookshelf | 552 | 5520 | 5520 | 5000 | stream | 127.0.0.1 |
 | Navidrome | 553 | 5530 | 5530 | 5000 | stream | 127.0.0.1 |
-| Seerr | 561 | 5610 | 5610 | 5000 | public | 127.0.0.1 |
+| Seerr | 554 | 5540 | 5540 | 5000 | public | 127.0.0.1 |
+| ReadMeABook | 555 | 5550 | 5550 | 5000 | public | 127.0.0.1 |
+| DroppedNeedle | 556 | 5560 | 5560 | 5000 | public | 127.0.0.1 |
 | ntfy | 581 | 5810 | 5810 | 5000 | internal | 127.0.0.1 |
 **caddyClass / `accessGroup`:** `stream` (media, no auth), `internal` (LAN abort), `public` (forward-auth when on), `idp` (Pocket ID UI), `none` (no vhost). `.local` is always HTTP.
 

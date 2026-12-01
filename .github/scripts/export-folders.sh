@@ -62,10 +62,10 @@ get_purpose_block() {
       echo -e "> **Purpose:** Prowlarr und Indexer-Infrastruktur.\n> **Constraint:** Ausschließlich interne LAN-Erreichbarkeit (accessGroup = internal).\n> **Dependency:** Nutzt Dezimalrahmen." ;;
     "54-processing")
       echo -e "> **Purpose:** SABnzbd Usenet-Downloader, Confinement.\n> **Constraint:** Muss zwingend auf SSD/Cache laufen, Spindelwächter blockiert HDDs.\n> **Dependency:** Gekoppelt an VPN-Killswitch (526)." ;;
-    "55-playback")
+    "55-core")
       echo -e "> **Purpose:** Jellyfin Medienserver, Audiobookshelf, Transcoding.\n> **Constraint:** Transcoding MUSS im RAM liegen (/transcode); HDD Read-Only.\n> **Dependency:** Bindet Hardware-Beschleunigung (QSV) ein." ;;
     "56-exposition")
-      echo -e "> **Purpose:** Exposition & Request Management (Seerr / 561).\n> **Constraint:** Port/UID = 5610, public accessGroup via Caddy SSO.\n> **Dependency:** Bindet an *arr Stack und Jellyfin an." ;;
+      echo -e "> **Purpose:** Exposition & Request Management (Seerr / 554).\n> **Constraint:** Port/UID = 5540, public accessGroup via Caddy SSO.\n> **Dependency:** Bindet an *arr Stack und Jellyfin an." ;;
     "57-maintenance")
       echo -e "> **Purpose:** Backup-Skripte, Secret-Sealing Tools, Wartung.\n> **Constraint:** Backup-Preflight bricht bei Volllast/Limit-Überschreitung ab.\n> **Dependency:** Nutzt systemd-creds." ;;
     "58-observability")
@@ -182,7 +182,7 @@ echo "→ 1. Erstelle _index.md (Navigation Hub)..."
   echo "- \`52-security\` — Credentials, VPN-Killswitch"
   echo "- \`53-acquisition\` — Prowlarr Indexer"
   echo "- \`54-processing\` — SABnzbd Downloader, Spindel-Wächter"
-  echo "- \`55-playback\` — Jellyfin, Audiobookshelf, RAM-Transcode"
+  echo "- \`55-core\` — Jellyfin, Audiobookshelf, RAM-Transcode"
   echo "- \`56-exposition\` — Exposition & Request Management (Seerr)"
   echo "- \`57-maintenance\` — Backups, Secret Sealing"
   echo "- \`58-observability\` — Gatus Health Checks"

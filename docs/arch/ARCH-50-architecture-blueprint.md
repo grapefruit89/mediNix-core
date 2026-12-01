@@ -91,5 +91,5 @@ Auto-Import der Domänen über `builtins.readDir` (kein `import-tree`).
 
 ---
 *Quellen: Repo-Code (Stand 2026-10-17) — `flake.nix`, `50-core/`, `51-ingress/`,
-`52-security/`, `55-playback/551`, `58-observability/587`;
+`52-security/`, `55-core/551`, `58-observability/587`;
 ADR-0000, ADR-0002, ADR-0011, ADR-521, ADR-570.*

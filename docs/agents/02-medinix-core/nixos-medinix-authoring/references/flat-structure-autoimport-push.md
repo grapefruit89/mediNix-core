@@ -26,7 +26,7 @@ in { imports = allModules; ... }
   `512-three-way-ingress`, `541-mover` (all renamed) → broken build.
 - Per-domain `default.nix` only kept if it holds logic (53-acquisition = *arr factory,
   57-maintenance = provisioning). Pure auto-import `default.nix` (e.g. old
-  `55-playback/default.nix`) is REDUNDANT with the master → delete.
+  `55-core/default.nix`) is REDUNDANT with the master → delete.
 
 ## 3. Number collision scan (run after EVERY rename/struct change)
 `../../shared/../../shared/scripts/scan_duplicates.py` catches: same Dienstnummer claimed by >1 file (real bug:

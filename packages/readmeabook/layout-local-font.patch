@@ -1,0 +1,40 @@
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -4,20 +4,32 @@
+  */
+ 
+ import type { Metadata } from "next";
+-import { Geist, Geist_Mono } from "next/font/google";
++import localFont from "next/font/local";
+ import { AuthProvider } from "@/contexts/AuthContext";
+ import { PreferencesProvider } from "@/contexts/PreferencesContext";
+ import { THEME_INIT_SCRIPT } from "@/lib/utils/theme";
+ import "./globals.css";
+ 
+-const geistSans = Geist({
++// mediNix: next/font/google wurde auf next/font/local umgestellt, weil der
++// Build im Nix-Sandbox kein Netz hat (siehe packages/readmeabook, Header).
++// Die Dateien stammen aus nixpkgs' `geist-font` und liegen in ./fonts.
++const geistSans = localFont({
+   variable: "--font-geist-sans",
+-  subsets: ["latin"],
++  display: "swap",
++  src: [
++    { path: "./fonts/Geist-Regular.otf", weight: "400", style: "normal" },
++    { path: "./fonts/Geist-Medium.otf", weight: "500", style: "normal" },
++    { path: "./fonts/Geist-SemiBold.otf", weight: "600", style: "normal" },
++    { path: "./fonts/Geist-Bold.otf", weight: "700", style: "normal" },
++  ],
+ });
+ 
+-const geistMono = Geist_Mono({
++const geistMono = localFont({
+   variable: "--font-geist-mono",
+-  subsets: ["latin"],
++  display: "swap",
++  src: [
++    { path: "./fonts/GeistMono-Regular.otf", weight: "400", style: "normal" },
++  ],
+ });
+ 
+ export const metadata: Metadata = {

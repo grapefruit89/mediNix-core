@@ -87,7 +87,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 | **`.2`** | **Security** | Durchsetzung: Firewall, VPN, Credentials, Sandbox | `Defense in Depth` · `Least Privilege` · `STRIDE` | `52-security/` | **Tresor:** Hardening-Profil, `LoadCredentialEncrypted` |
 | **`.3`** | **Ingestion** | Zulauf: Quellen, Scanner, Indexer, Seed-Daten | `Hexagonal Architecture (Adapters)` · `EIP` | `53-acquisition/` | **Zulauf:** Seed-Dateien, Config-Templates, Defaults |
 | **`.4`** | **Processing** | Umformung: Build, Download, Mover, Pipelines | `Unix Philosophy` · `Twelve-Factor App` | `54-processing/` | **Vorbereitung:** `preStart`, Environment-Aufbereitung |
-| **`.5`** | **Application** | Nutzlast: Der eigentliche Dienstprozess | `Domain-Driven Design (DDD)` | `55-playback/` | **Lauf:** `ExecStart`, Service-Definition, Unit-Kern |
+| **`.5`** | **Application** | Nutzlast: Der eigentliche Dienstprozess | `Domain-Driven Design (DDD)` | `55-core/` | **Lauf:** `ExecStart`, Service-Definition, Unit-Kern |
 | **`.6`** | **Exposition** | Endpunkte: UDS-Sockets, IPC, Shared Sockets | `Hexagonal Architecture (Ports)` · `Postel's Law` | `56-exposition/` | **Schnittstelle:** UDS `/run/…`, Inter-Dienst-Pfade |
 | **`.7`** | **Lifecycle** | Verwahrung: Storage, Backup, Checkpoints, GC | `GoF-Memento Pattern` · `CAP Theorem` | `57-maintenance/` | **Speicher & Erhalt:** `StateDirectory`, Mounts, Backup |
 | **`.8`** | **Observability** | Rückmeldung: Logs, Metriken, Healthchecks, Alarme | `Site Reliability Engineering (SRE)` · `Andon` | `58-observability/` | **Puls:** Health-Path, Gatus, Monitoring-Manifest |
@@ -95,7 +95,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 
 > [!NOTE] 💡 DEEPSEEK-INTERPRETATION (Kanonische Umbenennung)
 > **Idee:** Um 100 % sprachliche Reinheit zu erreichen, sollten wir die 5 ungenauen Ordner umbenennen:
-> `50-core` $\rightarrow$ `50-foundation`, `51-ingress` $\rightarrow$ `51-access`, `53-acquisition` $\rightarrow$ `53-ingestion`, `55-playback` $\rightarrow$ `55-application`, `57-maintenance` $\rightarrow$ `57-lifecycle`.
+> `50-core` $\rightarrow$ `50-foundation`, `51-ingress` $\rightarrow$ `51-access`, `53-acquisition` $\rightarrow$ `53-ingestion`, `55-core` $\rightarrow$ `55-application`, `57-maintenance` $\rightarrow$ `57-lifecycle`.
 
 > [!CAUTION] 🚨 RED-TEAM FALSIFIKATION (Gatekeeper-Veto R7)
 > **STOPP! KAMIKAZE-ANGRIFF!**

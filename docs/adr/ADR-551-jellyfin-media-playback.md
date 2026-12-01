@@ -11,7 +11,7 @@ tags: [jellyfin, playback, 551]
 
 - **Status:** active
 - **Service:** 551 · port **5510** · UID **5510** · GID **5000**
-- **Module:** `55-playback/551-jellyfin.nix`
+- **Module:** `55-core/551-jellyfin.nix`
 - **Related:** ADR-5110 (Caddy templates), ADR-5120 (Pocket ID is host-wide), ADR-5050 (hardening profiles)
 
 ## Context

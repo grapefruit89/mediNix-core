@@ -5,8 +5,8 @@
 53-acquisition/534-readarr.nix
 53-acquisition/535-lidarr.nix
 53-acquisition/536-prowlarr.nix
-55-playback/552-audiobookshelf.nix
-55-playback/553-navidrome.nix
-56-exposition/561-seerr.nix
+55-core/552-audiobookshelf.nix
+55-core/553-navidrome.nix
+55-core/554-seerr.nix
 58-observability/581-ntfy.nix
 58-observability/582-gatus.nix

@@ -2,7 +2,7 @@
 # id: "551-jellyfin"
 # title: "Jellyfin — Media Playback"
 # domain: 55
-# folder: 55-playback
+# folder: 55-core
 # status: active
 # complexity: 3
 # last_reviewed: 2026-09-02
@@ -262,7 +262,7 @@ in
           assertion = lib.hasInfix "<EnableThrottling>true</EnableThrottling>" (
             builtins.readFile ./data/jellyfin-encoding.xml
           );
-          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Deklaratives Transcode-Throttling (<EnableThrottling>true</EnableThrottling>) muss in 55-playback/data/jellyfin-encoding.xml aktiv bleiben!";
+          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Deklaratives Transcode-Throttling (<EnableThrottling>true</EnableThrottling>) muss in 55-core/data/jellyfin-encoding.xml aktiv bleiben!";
         }
         {
           assertion =

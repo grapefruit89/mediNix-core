@@ -45,7 +45,7 @@ Jede Zahl aus der **dreistelligen Dienstnummer** abgeleitet:
 - **Anker:** `_0` Fundament · `_1` Zugang (511=Caddy!, 512=Pocket ID) ·
   `_2` Sicherheit · `_9` Leitplanken.
 - **ADR-Präfix = Port** (ADR-5510). KEINE Laufnummern (ADR-5001 INVALID).
-- **Flach:** `55-playback/551-jellyfin.nix` — KEIN Verschachteln.
+- **Flach:** `55-core/551-jellyfin.nix` — KEIN Verschachteln.
 - **Eine Datei pro Dienst** (dendritisch). Caddy = EINE Datei `511-caddy.nix`.
 
 ### Service-Map (UID/GID/ADR — immer alle 4 Felder)
@@ -58,7 +58,7 @@ Jede Zahl aus der **dreistelligen Dienstnummer** abgeleitet:
 | Jellyfin | 551 | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552 | 5520 | 5520 | 5000 | ADR-5520 |
 | Navidrome | 553 | 5530 | 5530 | 5000 | ADR-5530 |
-| Seerr | 561 | 5610 | 5610 | 5000 | ADR-5610 |
+| Seerr |  554 |  5540 |  5540 | 5000 | ADR-5540 |
 Isomorphie: Port=UID=ADR-Präfix, GID=5000. 511=Caddy (nie Pocket ID).
 
 ### Portabilität K.O. (hart)

@@ -75,12 +75,12 @@ testPkgs.testers.runNixOSTest {
         server.wait_for_unit("jellyfin.service", timeout=90)
         server.wait_for_unit("seerr.service", timeout=90)
 
-        # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5610)
+        # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540)
         server.wait_for_open_port(5510, timeout=30)
-        server.wait_for_open_port(5610, timeout=30)
+        server.wait_for_open_port(5540, timeout=30)
 
         # API & Identitaet verifizieren
-        server.succeed("curl -s -f http://127.0.0.1:5610/api/v1/status")
+        server.succeed("curl -s -f http://127.0.0.1:5540/api/v1/status")
         uid = server.succeed("id -u jellyfin").strip()
         assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 

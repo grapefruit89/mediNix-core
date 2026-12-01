@@ -23,8 +23,8 @@
 | `52-security/` | Security | 520 Baseline/nftables · 521 sealed Credentials · 525 WireGuard/Killswitch |
 | `53-acquisition/` | Ingestion | 532 Sonarr · 533 Radarr · 534 Readarr · 535 Lidarr · 536 Prowlarr · 537 Recyclarr · 538 Provisioning (arr-module Factory) |
 | `54-processing/` | Processing | 541 SABnzbd |
-| `55-playback/` | Core UI | 551 Jellyfin · 552 Audiobookshelf · 553 Navidrome (funktionaler Kern) |
-| `56-exposition/` | Exposition | 561 Seerr |
+| `55-core/` | Kern (Wiedergabe + Anfrage) | 551 Jellyfin · 552 Audiobookshelf · 553 Navidrome · 554 Seerr · 555 ReadMeABook · 556 DroppedNeedle |
+| `56-exposition/` | Reserve | leer (kein Dienst) |
 | `57-maintenance/` | Maintenance | 570 Storage/Tiering/Mover · 571 SQLite-WAL · 575 Update-Notifier · 576 Backup/SSH · 577 Hygiene |
 | `58-observability/` | Observability | 581 ntfy · 582 Gatus · 583 Runtime-Guard · 584 Boot-Watchdog · 585 Exporter · 586 VPN-Selftest · 587 Disk-Health |
 | `59-guardrails/` | Guardrails | 591 Cross-Domain-Assertions |
@@ -45,8 +45,8 @@
 | Firewall/Secrets | `52-security/520-core-security.nix`, `521-creds.nix` | `docs/adr/ADR-521-secret-management.md` |
 | *arr-Stack | `53-acquisition/532-…538-*.nix` | `50-core/arr-settings.nix`, `arr-key-sync.nix` |
 | Download/Mover | `54-processing/541-sabnzbd.nix`, `57-maintenance/570-storage.nix` | `docs/adr/ADR-570-storage-tiering-mergerfs.md` |
-| Playback (Kern) | `55-playback/551-553-*.nix` | `docs/modules/`-Seite des Dienstes |
-| Medien-Anfragen | `56-exposition/561-seerr.nix` | `docs/adr/ADR-561-seerr.md` |
+| Kern: Wiedergabe | `55-core/551-553-*.nix` | `docs/modules/`-Seite des Dienstes |
+| Kern: Anfragen | `55-core/554-556-*.nix` | `docs/adr/ADR-554-seerr.md`, `ADR-555`, `ADR-556` |
 | Backup/Restore | `57-maintenance/576-backup.nix` | `docs/adr/ADR-576-backup.md` |
 | Monitoring/Health | `58-observability/582-gatus.nix` | `581-ntfy.nix`, `583-runtime-guard.nix` |
 | Domain-übergreifend prüfen | `59-guardrails/591-cross-domain.nix` | `docs/adr/ADR-0003-architektur-manifest.md` |

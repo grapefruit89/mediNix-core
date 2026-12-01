@@ -30,7 +30,7 @@ TARGET_DIRS = (
     "52-security",
     "53-acquisition",
     "54-processing",
-    "55-playback",
+    "55-core",
     "56-exposition",
     "57-maintenance",
     "58-observability",
