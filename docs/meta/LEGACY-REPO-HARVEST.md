@@ -355,6 +355,27 @@ können.
 - `/var/lib/media-metadata` (MediaCover-Offload) und die Bind-Pfade der Fabrik kommen hinzu.
 - Eine pauschale Liste in `base` würde damit genau die Dienste brechen, die den Flake ausmachen.
 
+### Bestandsaufnahme FUSE-Nutzung je Profil (2026-12-10, gemessen)
+
+Methode: Modulverbund mit aktivierten Medien-Diensten ausgewertet (`nix eval`), für jede Unit
+`ReadWritePaths` / `ReadOnlyPaths` / `BindPaths` / `RestrictFileSystems` gegen
+`storage.mediaRoot` und `storage.metadataDir` geprüft.
+
+| Profil | Dienste (aktiv) | braucht `fuse` (`/mnt/media`) | braucht `metadataDir` | `RestrictFileSystems` heute |
+|---|---|---|---|---|
+| `dotnet` | sonarr, radarr, readarr, lidarr | **ja** | ja | — |
+| `dotnet-gpu` | jellyfin | **ja** | ja | — |
+| `nodejs` | audiobookshelf, navidrome | **ja** (navidrome nur media) | teilweise | — |
+| `python` | sabnzbd | **ja** | nein | — |
+| `network` | ntfy, caddy | nein | nein | **ja** (`@basic-api`, `@common-block`, `@temporary`, `@anonymous`) |
+| `base` | kein Dienst mit Medienpfad | nein | nein | — |
+| (kein Profil) | exportarr-* (585) | nein | nein | **ja** (gleiche Liste) |
+
+**Ergebnis der Bestandsaufnahme:** `RestrictFileSystems` ist heute genau dort gesetzt, wo kein FUSE
+gebraucht wird — das ist kein Zufall, sondern die Bedingung. Für die Medien-Profile müsste `fuse`
+in die Liste, sonst startet der Dienst und liest nichts. Damit wäre der Gewinn auf „alles außer FUSE"
+zusammengeschrumpft — bei realem Ausfallrisiko, wenn ein Pfad umzieht.
+
 **Verdikt:** `RestrictFileSystems` bleibt dort, wo es belegt funktioniert (`network`). Ein
 pro-Dienst-Pfad-Audit („welche Dateisystem-Typen braucht dieser Dienst wirklich?") ist Voraussetzung
 für jede Erweiterung — ohne dieses Audit wäre es Raten mit Ausfallrisiko.
@@ -416,9 +437,38 @@ stille Korruption (Bit-Rot, halb geschriebene Packs).
 | `mkForce 0`, `sed`-SSH, `efibootmgr -B`, Klartext-Keys, `allow_anonymous`, tote Schalter | `docs/meta/antipatterns.md` (`A-50`–`A-74`) |
 | Upstream-/Inspirations-Registry je Modul | bereits vorhanden: `docs/UPSTREAM-SOURCES.md`, `ADR-0001`, Feld `upstream_github`, Ratsche `tools/check_sources.py` |
 
-## Offen
+## Gemessen (2026-12-10)
 
-| Punkt | Prüfweg |
-|---|---|
-| Trägt cgroup-v2-`IPAddressDeny` auch für Dienste mit `PrivateNetwork`? | `systemd.resource-control(5)` + Testunit |
-| Ist `restartTriggers` in nixpkgs 25.11 auf allen Dienst-Typen verfügbar? | `nix eval nixpkgs#nixosModules` / Option prüfen |
+Beide zuvor offenen Punkte sind belegt — nicht per Annahme, sondern am erzeugten Artefakt.
+
+### M1 — `IPAddressDeny` + `PrivateNetwork` tragen gemeinsam
+
+- **Eval:** `mediNix-backup-check` (Profil `script`) liefert
+  `PrivateNetwork = true`, `IPAddressDeny = ["any"]`, `IPAddressAllow = ["127.0.0.1","::1"]` —
+  drei Direktiven, keine Kollision.
+- **Gerenderte Unit** (`systemd.units."mediNix-backup-check.service".text`) enthält alle drei:
+  `IPAddressAllow=` (2×), `IPAddressDeny=any`, `PrivateNetwork=true`.
+- **`systemd-analyze verify`** auf der gerenderten Unit: **Exit 0** (einziger Hinweis:
+  `StartLimitIntervalSec` in `[Service]` statt `[Unit]` — nixpkgs-Standard, nicht unser Feld).
+- **`systemd-analyze security --offline`:** `✓ PrivateNetwork=` und
+  `✗ IPAddressDeny=` (Allow-Liste nur localhost) werden beide erkannt, Gesamt-Exposure **0.8 SAFE**.
+
+**Semantik:** In einem private network namespace existiert nur `lo`. Die Allow-Liste ist genau
+`lo`-kompatibel — die Kombination ist also nicht widersprüchlich, sondern redundant-verstärkend:
+`PrivateNetwork` entfernt die Interfaces, `IPAddressDeny` verhindert zusätzlich jede Adresse außer
+Loopback, falls die Namespace-Konfiguration je aufgeweicht wird (Verteidigung in der Tiefe).
+
+### M2 — `restartTriggers` ist überall verfügbar (und trotzdem hier nutzlos)
+
+- **Pin:** nixpkgs `e713fda5ec9fad59317d86214b1ee646a11896ea` (aus `flake.lock`).
+- **Eval-Probe:** `systemd.services.probe.restartTriggers = [ "/etc/probe.conf" ]` sowie eine
+  Liste mit zwei Einträgen evaluieren fehlerfrei → die Option existiert auf **jedem**
+  `systemd.services.<name>` (gemeinsames Service-Submodul, keine Sonderfälle).
+- **Was nixpkgs daraus macht:** `X-Restart-Triggers=/nix/store/…-X-Restart-Triggers-probe` in
+  `[Unit]` — ein **generierter Store-Pfad**, dessen Inhalt sich nur ändert, wenn sich die
+  referenzierten Pfade (selbst Store-Pfade) ändern.
+
+**Damit ist G4 endgültig entschieden:** die Option gibt es, sie hilft hier aber nicht. Bei
+generierten Units ändert sich die Unit-Datei bei jeder relevanten Änderung ohnehin; ein
+`restartTriggers` auf denselben Store-Pfad ist ein No-Op. Der Eintrag bleibt deshalb weg —
+Begründung jetzt direkt im Code (`50-core/service-factory.nix:155-162`).

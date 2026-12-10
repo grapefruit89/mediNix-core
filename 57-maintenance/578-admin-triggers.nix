@@ -20,7 +20,7 @@
 # uds_socket: false
 # systemd_hardened: false
 # ---
-# Nachtrag G1 aus docs/archive/LEGACY-REPO-HARVEST.md.
+# Nachtrag G1 aus docs/meta/LEGACY-REPO-HARVEST.md.
 #
 # Problem: Ein Web-Panel (OliveTin) führt Shell-Kommandos aus und braucht dafür
 # `security.sudo.extraRules` mit NOPASSWD auf genau diese Kommandos — inklusive

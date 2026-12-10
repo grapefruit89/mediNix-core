@@ -385,7 +385,23 @@ in
           repository = lib.mkOption {
             type = lib.types.str;
             default = "";
-            description = "Zweites Restic-Repository (z.B. rclone:koofr:mediNix-backup, oder Pfad auf einer zweiten externen Platte). Host-Config.";
+            description = ''
+              Zweites Restic-Repository. Host-Config.
+
+              `restic` spricht alle Ziele nativ — es ist KEIN eigenes Modul und
+              kein Zusatz-Daemon noetig. Beispiele:
+
+              - `s3:https://garage.example.lan:3900/mediNix-backup` — selbstgehostetes
+                S3 (Garage, MinIO). Garage laeuft auf einem ZWEITEN Host; ein
+                S3-Server auf demselben Blech waere keine zweite Kopie.
+              - `rclone:koofr:mediNix-backup` — WebDAV/Koofr via rclone.
+              - `/mnt/external/restic` — zweite externe Platte.
+
+              Fuer `s3:` kommen die Zugangsdaten (AWS_ACCESS_KEY_ID /
+              AWS_SECRET_ACCESS_KEY) als eigenes Credential hinzu — niemals als
+              Datei neben dem Repository-Passwort ablegen, sondern ueber
+              `LoadCredentialEncrypted` (ADR-521/ADR-576).
+            '';
           };
           passwordFile = lib.mkOption {
             type = lib.types.str;

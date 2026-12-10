@@ -38,6 +38,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Wie baue ich ein Modul / eine Unit? | `../50-core/service-factory.nix` | Code |
 | Wie debugge ich einen Dienst? | [`RUNBOOK.md`](RUNBOOK.md) §5 + `medinix triage <symptom>` | generiert aus `runbook.json` |
 | Wie mache ich X mit Nix? (Fremdwissen) | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) (Denkrahmen + Vokabular) · nixpkgs-Optionen via `nixos`-MCP | Mensch |
+| **Warum ist Muster X nicht im Code?** (aus fremden Repos geerntet) | [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md) — `G1`–`G11` mit Status + Begründung; Fehlmuster in [`meta/antipatterns.md`](meta/antipatterns.md) | Mensch |
 
 **Nicht als Einstieg gedacht:** `docs/audit/`, `docs/anchors/`.
 
@@ -79,7 +80,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - **[Architecture Decision Records (`adr/`)](adr/)**: Historische und verbindliche Design-Entscheidungen.
 - **[Architecture (`arch/`)](arch/)**: Tiefe Architekturdokumentation des Systems.
 - **[Module (`modules/`)](modules/)**: Semantik und Verträge einzelner Dienste.
-- **[Patterns]**: Der frühere Fremdwissen-Ort `Nix OS resteküche/patterns/` existiert nicht mehr (geprüft 2026-12-10). Fremdmuster stehen jetzt in [`archive/LEGACY-REPO-HARVEST.md`](archive/LEGACY-REPO-HARVEST.md); repo-spezifische Muster in `adr/` und `arch/`.
+- **[Patterns]**: Der frühere Fremdwissen-Ort `Nix OS resteküche/patterns/` existiert nicht mehr (geprüft 2026-12-10). Fremdmuster stehen jetzt in [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md); repo-spezifische Muster in `adr/` und `arch/`.
 - **Alte Concepts/Guides**: Vollständig und verlustfrei archiviert in `Obsidian/Nix Drama/audit-archive/`.
 
 ## 📋 Vollständiger Index

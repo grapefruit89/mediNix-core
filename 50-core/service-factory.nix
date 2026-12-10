@@ -152,6 +152,14 @@ if hardeningOnly then
   }
 else
   {
+    # Bewusst KEIN `restartTriggers` (Abarbeitungsstand G4 in
+    # docs/meta/LEGACY-REPO-HARVEST.md): Die Unit wird hier vollstaendig
+    # GENERIERT. Aendert sich Paket, Kommando, Profil oder eine ReadWritePath,
+    # aendert sich die Unit-Datei selbst — und `nixos-rebuild switch` startet
+    # die Unit dann ohnehin neu. Ein `restartTriggers`-Eintrag auf denselben
+    # Store-Pfad waere ein No-Op; einer auf `/run/credentials/...` wuerde bei
+    # jedem Boot neu zuenden. Fuer Secret-Rotation ist der bewusste
+    # `systemctl restart` der richtige Hebel, nicht ein Timer.
     systemd.services."${name}" = {
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];

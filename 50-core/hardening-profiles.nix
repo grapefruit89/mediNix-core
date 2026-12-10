@@ -20,6 +20,16 @@
 { lib }:
 
 rec {
+  # Bewusst KEIN Log-Shipper (Abarbeitungsstand G5 in docs/meta/LEGACY-REPO-HARVEST.md).
+  # Alle Units schreiben per Fabrik nach `journald` (SyslogIdentifier = Unit-Name,
+  # StandardOutput/Error = "journal"). Ein zweiter Weg — Vector, Loki, Promtail —
+  # waere genau die Technologie, die BANNED §1 ausschliesst ("Third-Party Loggers
+  # -> journald"), und wuerde eine zweite Wahrheit ueber denselben Vorfall erzeugen.
+  # Die Aufbewahrung regelt `50-core/500-host-baseline.nix` (SystemMaxUse,
+  # SystemKeepFree, MaxRetentionSec, RateLimitBurst) — messbar, nicht behauptet.
+  # Folge fuer Redaktion: es gibt keinen Versandweg, also auch keine Stelle, an
+  # der ein Secret aus einem Log entfernt werden muesste. Kommt je ein Export
+  # dazu, ist die Redaktion Pflicht (Regelsammlung in LEGACY-REPO-HARVEST G5).
   networkPolicy.loopback = {
     IPAddressDeny = [ "any" ];
     IPAddressAllow = [
