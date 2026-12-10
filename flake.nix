@@ -434,7 +434,15 @@
         # host-agnostisch, aber die Vorlage kann nicht still veralten.
         # `local.nix` ist per .gitignore ausgeschlossen; fehlt sie, greifen die
         # mkDefault-Platzhalter aus hardware.nix.
-        checks."mediNix-example-q958" = mkExampleCheck ./examples/q958/default.nix;
+        # Synthetischer Pruef-Key: hardware.nix blockt CHANGE_ME/EXAMPLE,
+        # damit ein kopierter Host ohne local.nix fail-closed abbricht. Der
+        # Check injiziert deshalb einen echten (nie verwendeten) ed25519-Key.
+        checks."mediNix-example-q958" =
+          (mkExampleSystem ./examples/q958/default.nix {
+            medinix.security.loginKeys = [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
+            ];
+          }).config.system.build.toplevel;
 
         # GPU-Schalter-Matrix: erzwingt ALLE fuenf Vendor-Zweige und liest die
         # abgeleiteten Werte aus. Kein Build (writeText), aber volle

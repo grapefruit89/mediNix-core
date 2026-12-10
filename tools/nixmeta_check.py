@@ -31,6 +31,7 @@ Eintrag konform geworden, meldet der Check das als Hinweis. Neu erzeugen mit
 `python3 tools/nixmeta_check.py --write-baseline`.
 """
 import os
+import subprocess
 import re
 import sys
 
@@ -99,8 +100,26 @@ def classify(path):
     return "unklassifiziert"
 
 
+def ignored_files() -> set:
+    """Git-ignorierte Pfade (lokale Overrides wie examples/q958/local.nix).
+
+    Solche Dateien sind absichtlich nicht Teil des Repos: kein Header, keine
+    Historie. Sie werden von den Gates uebersprungen, nicht bewertet.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
+            capture_output=True,
+            check=False,
+        ).stdout
+    except OSError:
+        return set()
+    return {p.decode("utf-8", "replace") for p in out.split(b"\0") if p}
+
+
 def nix_files():
     out = []
+    ignored = ignored_files()
     for dirpath, dirnames, filenames in os.walk(os.getcwd()):
         dirnames[:] = [d for d in dirnames if d != ".git"]
         rel = os.path.relpath(dirpath, os.getcwd())
@@ -117,6 +136,7 @@ def nix_files():
             os.path.relpath(os.path.join(dirpath, fn), os.getcwd())
             for fn in filenames
             if fn.endswith(".nix")
+            and os.path.relpath(os.path.join(dirpath, fn), os.getcwd()) not in ignored
         ]
     return sorted(out)
 

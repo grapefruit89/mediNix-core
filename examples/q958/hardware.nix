@@ -35,6 +35,11 @@
 }:
 let
   sshUsers = lib.filterAttrs (_: u: (u.openssh.authorizedKeys.keys or [ ]) != [ ]) config.users.users;
+  # Alle autorisierten Keys fuer den Platzhalter-Guard (keyFiles liefern zur
+  # Eval-Zeit keinen Inhalt, deshalb zaehlt hier `keys`).
+  allKeys = lib.concatMap (u: (u.openssh.authorizedKeys.keys or [ ])) (
+    builtins.attrValues config.users.users
+  );
 in
 {
   options.q958Example.mergerfs.enable = lib.mkOption {
@@ -184,6 +189,10 @@ in
     # nicht dauerhaft ausbleiben.
     services.openssh = {
       enable = true;
+      # Port 22 ist die Host-Wahrheit des Q958 (gemessen 2026-12-10:
+      # LISTEN 0.0.0.0:22). Explizit statt Default, damit der Aussperrschutz
+      # in 500-host-baseline Port und Firewall gegeneinander pruefen kann.
+      ports = [ 22 ];
       settings = {
         PermitRootLogin = "prohibit-password";
         PasswordAuthentication = false;
@@ -192,6 +201,8 @@ in
     };
 
     systemd.services.sshd.serviceConfig.Restart = lib.mkDefault "always";
+
+    networking.firewall.allowedTCPPorts = [ 22 ];
 
     # Die Assertions sind der eigentliche Wert: sie brechen den Build, sobald
     # eine Migration einen Schatten-Account oder Passwort-Login einschleicht.
@@ -227,6 +238,19 @@ in
       {
         assertion = (config.systemd.services.sshd.serviceConfig.Restart or "") == "always";
         message = "[q958] sshd.service braucht Restart=always (sonst bleibt SSH nach einem Fehler aus).";
+      }
+      # Fail-closed gegen Platzhalter: wer die Vorlage kopiert und local.nix
+      # vergisst, soll am Build scheitern — nicht mit einem toten Key auf einem
+      # Host landen, den er dann nicht mehr erreicht.
+      {
+        assertion = !(lib.any (k: lib.hasInfix "CHANGE_ME" k || lib.hasInfix "EXAMPLE" k) allKeys);
+        message = ''
+          [q958] Platzhalter-Key erkannt (CHANGE_ME/EXAMPLE in authorizedKeys).
+          Ein Build mit Beispiel-Key sperrt den Host aus. Ersetze den Key in
+          examples/q958/local.nix (echter ssh-ed25519 aus ~/.ssh/*.pub) — oder
+          entferne ihn, dann greift die generische Assertion in
+          50-core/500-host-baseline.nix.
+        '';
       }
     ];
   };

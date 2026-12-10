@@ -15,6 +15,7 @@ Exit 1 = Verstoss.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +31,23 @@ PATTERNS = {
 # die enthalten echten Code (Shell-Skripte in '' '') - und ein zu grober Filter
 # hat zuvor genau die Treffer verschluckt (Ausnahmen wirkten "tot").
 COMMENT = re.compile(r"(?m)^\s*#.*$")
+
+
+def ignored_files() -> set[str]:
+    """Git-ignorierte lokale Overrides (z. B. examples/q958/local.nix).
+
+    Sie sind absichtlich nicht Teil des Repos; Korridor-Muster gelten fuer
+    die versionierten Module, nicht fuer Host-Kopien mit echten UIDs.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
+            capture_output=True,
+            check=False,
+        ).stdout
+    except OSError:
+        return set()
+    return {p.decode("utf-8", "replace") for p in out.split(b"\0") if p}
 
 
 def allowlist() -> set[tuple[str, str]]:
@@ -48,11 +66,14 @@ def allowlist() -> set[tuple[str, str]]:
 
 def main() -> int:
     allowed = allowlist()
+    ignored = ignored_files()
     errors, hints, used = [], [], set()
     for nix in sorted(ROOT.glob("**/*.nix")):
         if ".git" in nix.parts:
             continue
         rel = str(nix.relative_to(ROOT))
+        if rel in ignored:
+            continue
         code = COMMENT.sub("", nix.read_text(encoding="utf-8"))
         for name, pattern in PATTERNS.items():
             for match in pattern.finditer(code):

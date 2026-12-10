@@ -57,6 +57,64 @@ in
             bewusst ohne SSH betreiben, dann aber services.openssh.enable = false.
           '';
         }
+        # Aussperrschutz 1/2 (A-101-Klasse, portabel): sshd an, aber niemand
+        # kann sich anmelden. Ein Host mit offenem Port und ohne Key ist
+        # entweder unerreichbar oder — schlimmer — offen fuer Passwoerter.
+        # Geprueft wird nur die Existenz EINES Weges, nicht wer oder welcher
+        # Key: Ports, User und Keys sind Host-Wissen.
+        {
+          assertion =
+            let
+              prl = config.services.openssh.settings.PermitRootLogin or "no";
+              # PermitRootLogin kann bool sein ("no" vs. false) — beides ist
+              # "kein Root-Login".
+              rootAllowed = prl != "no" && prl != false;
+              loginCapable =
+                u:
+                ((u.isNormalUser or false) || ((u.uid or null) == 0 && rootAllowed))
+                && (
+                  let
+                    sh = u.shell or null;
+                  in
+                  sh == null || !(lib.hasSuffix "/nologin" (toString sh) || lib.hasSuffix "/false" (toString sh))
+                );
+              hasKeys =
+                u:
+                (u.openssh.authorizedKeys.keys or [ ]) != [ ] || (u.openssh.authorizedKeys.keyFiles or [ ]) != [ ];
+            in
+            !(config.services.openssh.enable or false)
+            || lib.any (u: loginCapable u && hasKeys u) (builtins.attrValues config.users.users);
+          message = ''
+            [mediNix/hostHygiene] sshd ist aktiv, aber KEIN login-faehiger User hat
+            autorisierte Keys (weder openssh.authorizedKeys.keys noch keyFiles).
+            Das ist ein Aussperrrisiko: der Host ist per SSH nicht erreichbar —
+            oder (bei Passwort-Login) ungeschuetzt. Fix: medinix.security.loginKeys
+            setzen oder einen Host-User mit keyFiles (authorized_keys.d) versorgen.
+          '';
+        }
+        # Aussperrschutz 2/2: der Port, auf dem sshd lauscht, muss in der
+        # Firewall offen sein — sonst lauscht er nur fuer localhost. Gilt nur,
+        # wenn die Host-Firewall ueberhaupt aktiv ist und nicht bereits eine
+        # eigene Zonen-Firewall (medinix.security.zones) die Freigabe macht.
+        {
+          assertion =
+            let
+              firewallClaims =
+                (config.networking.firewall.enable or false) && !(config.medinix.security.zones.enable or false);
+              ports = config.services.openssh.ports or [ ];
+              missing = builtins.filter (
+                p: !(builtins.elem p (config.networking.firewall.allowedTCPPorts or [ ]))
+              ) ports;
+            in
+            !(config.services.openssh.enable or false) || !firewallClaims || (ports != [ ] && missing == [ ]);
+          message = ''
+            [mediNix/hostHygiene] SSH-Ports sind nicht (alle) in der Firewall
+            freigegeben. services.openssh.ports lauscht, networking.firewall
+            verwirft. Fix: jeden SSH-Port in networking.firewall.allowedTCPPorts
+            eintragen (oder bewusst networking.firewall.enable = false bzw. die
+            Zonen-Firewall nutzen).
+          '';
+        }
         # Bewusst KEINE Pruefung auf `services.logrotate.enable`: nixpkgs setzt in
         # nixos/modules/system/boot/systemd.nix selbst Eintraege fuer
         # /var/log/wtmp und /var/log/btmp. Dadurch ist der Default von `enable`
