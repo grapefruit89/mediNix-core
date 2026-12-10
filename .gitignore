@@ -18,13 +18,6 @@ secrets/
 *.swp
 *~
 
-# Python (Host-Werkzeuge liegen NICHT mehr in diesem Repo, siehe
-# docs/meta/SCRATCHBOARD.md S-126 — sie wanderten nach
-# Obsidian/Nix Drama/tools-q958/). Der Ignore bleibt als Schutz gegen
-# versehentliche Wiederansiedlung.
-__pycache__/
-*.pyc
-
 # Local overrides (portable core must stay clean)
 compat-my.nix
 my-*.nix
@@ -33,6 +26,8 @@ my-*.nix
 opencode.json
 
 # Python venv / scripts / databases
+# (__pycache__/*.pyc waren schon ignoriert; Host-Werkzeug ist seit 2026-12-10
+#  nicht mehr im Repo — siehe docs/meta/SCRATCHBOARD.md S-126.)
 __pycache__/
 *.pyc
 *.pyo
