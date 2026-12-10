@@ -3037,6 +3037,76 @@
       "notes": "Variante A des Eigentuemers. Kein Docker, kein --impure, keine Commits. Rote Gates werden behoben oder der Schritt zurueckgenommen.",
       "depends_on": [],
       "links": []
+    },
+    {
+      "id": "Q958-01",
+      "title": "Q958-Control: Remote-Grenze der ZERO-SSH-Invariante entscheiden und Status live abnehmen",
+      "kind": "decision",
+      "status": "done",
+      "priority": "high",
+      "effort": "S",
+      "wave": 2,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-125",
+        "date": "2026-12-02",
+        "evidence": [
+          ".agent-state.json locked_invariants: 'Strict local evaluation: ZERO remote SSH/rsync connections'",
+          "tools/q958/core/remote.py:26 baut ssh-Aufrufe",
+          "tools/q958/core/deploy.py:190-218 uebertraegt Stage und baut remote"
+        ]
+      },
+      "why": "Das Werkzeug ist ohne Live-Lauf nicht abnehmbar; die Invariante ist heute nicht verletzt, weil in der Entwicklung kein Remote-Zugriff stattfand. Offen ist ausschliesslich die Laufzeitfreigabe. Q958 bleibt Deployment-Ziel und Verifikationsumgebung, keine Entwicklungsumgebung.",
+      "steps_open": [
+        "Entscheidung dokumentieren: Invariante gilt fuer Evaluation/Tests, nicht fuer den Laufzeitbetrieb des Werkzeugs - oder Werkzeug bleibt ohne Live-Freigabe.",
+        "Bei Freigabe genau einen read-only Lauf `tools/q958/q958ctl status` gegen q958 ausfuehren; Exitcode und Rohausgabe als Beleg ablegen.",
+        "Danach `tools/q958/q958ctl rebuild --dry-run` einmal ausfuehren; Nachweis: kein `/etc/nixos`-Zugriff, Remote-Stage entfernt."
+      ],
+      "depends_on": [],
+      "links": [],
+      "steps_done": [
+        {
+          "date": "2026-12-10",
+          "what": "Frage durch Auslagerung erledigt statt durch Freigabe: das Werkzeug (SSH/rsync) liegt nicht mehr im portablen Flake, sondern in 'Obsidian/Nix Drama/tools-q958/' (24 Dateien, byte-identisch, ohne __pycache__). Damit beruehrt keine Repo-Evaluation und kein Repo-Test je einen Remote-Host; die ZERO-Remote-Invariante bleibt fuer mediNix-core unangetastet. Ein Live-Lauf gegen q958 ist nicht mehr Teil dieses Repos."
+        }
+      ],
+      "notes": "Ausgelagert 2026-12-10 (Commit chore(tools)). Kein Live-Lauf aus mediNix-core mehr noetig; die Abnahme des Werkzeugs gehoert zum Host-Bestand."
+    },
+    {
+      "id": "Q958-02",
+      "title": "Q958-Control: Altlast q958-rebuild.sh gegen q958ctl abgleichen und Stilllegung entscheiden",
+      "kind": "refactor",
+      "status": "done",
+      "priority": "medium",
+      "effort": "M",
+      "wave": 3,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-126",
+        "date": "2026-12-02",
+        "evidence": [
+          "tools/q958-rebuild.sh:40 rsync --delete nach /etc/nixos",
+          "tools/q958-rebuild.sh:51 nixos-rebuild switch ohne Build-Preflight",
+          "tools/q958/core/deploy.py:205-218 build-only ohne /etc/nixos"
+        ]
+      },
+      "why": "Solange beide Wege existieren, ist nicht eindeutig, welcher Deployment-Pfad gilt; der alte ist per Desktop-Icon weiterhin der sichtbare Einstieg. Der neue Dry-Run ist bewusst build-only und ersetzt den Switch nicht.",
+      "steps_open": [
+        "Funktionsparitaet dokumentieren: switch, GC und flake update fehlen im Dry-Run bewusst.",
+        "Entscheiden: Altlast nach docs/archive/ verschieben oder als Wrapper auf q958ctl umstellen; nicht loeschen ohne ausdrueckliche Freigabe.",
+        "Erst nach Q958-01 und Live-Abnahme umsetzen."
+      ],
+      "depends_on": [
+        "Q958-01"
+      ],
+      "links": [],
+      "steps_done": [
+        {
+          "date": "2026-12-10",
+          "what": "Zwei parallele Deployment-Pfade aufgeloest, indem beide das Repo verlassen: q958-rebuild.sh (rsync/switch) und q958/core/deploy.py (build-only dry-run) liegen gemeinsam in 'Obsidian/Nix Drama/tools-q958/'. In mediNix-core verbleibt kein q958-Artefakt; tools/q958-secrets.sh per git rm entfernt. Die Entscheidung 'welcher Pfad gilt' ist damit vom Flake entkoppelt und beim Host zu treffen."
+        }
+      ],
+      "notes": "Ausgelagert 2026-12-10 (Commit chore(tools)). .gitignore schuetzt zusaetzlich vor __pycache__/*.pyc bei versehentlicher Wiederansiedlung."
     }
   ]
 }
