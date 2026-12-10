@@ -153,14 +153,27 @@
             touch $out
           '';
 
-        # Baut ein vollstaendiges Host-Beispiel aus docs/examples/ in einer
-        # NixOS-Eval. Ohne diesen Check verrottet ein Beispiel still: am
-        # 2026-11-07 scheiterte simple.nix an zwei Assertions, die erst nach
-        # dem letzten Beispiel-Update entstanden waren, und niemand merkte es.
+        # Baut ein vollstaendiges Host-Beispiel aus docs/examples/ (oder
+        # examples/) in einer NixOS-Eval. Ohne diesen Check verrottet ein
+        # Beispiel still: am 2026-11-07 scheiterte simple.nix an zwei
+        # Assertions, die erst nach dem letzten Beispiel-Update entstanden
+        # waren, und niemand merkte es.
         # mergerfs-tiering.nix und 5xx-service.example.nix sind bewusst nicht
         # dabei: das eine ist host-seitig, das andere eine Vorlage.
-        mkExampleCheck =
-          path:
+        # `extra` erlaubt es, einen einzelnen Options-Zweig zu erzwingen
+        # (z. B. eine andere GPU-Vendor) ohne eine zweite Beispieldatei.
+        exampleBase = {
+          boot.loader.grub.enable = false;
+          fileSystems."/" = {
+            device = "none";
+            fsType = "tmpfs";
+          };
+          system.stateVersion = "24.11";
+          nixpkgs.config.allowUnfree = true;
+        };
+
+        mkExampleSystem =
+          path: extra:
           (lib.nixosSystem {
             inherit system;
             specialArgs = {
@@ -170,18 +183,13 @@
             };
             modules = [
               path
-              {
-                boot.loader.grub.enable = false;
-                fileSystems."/" = {
-                  device = "none";
-                  fsType = "tmpfs";
-                };
-                system.stateVersion = "24.11";
-                nixpkgs.config.allowUnfree = true;
-              }
+              extra
+              exampleBase
               testHostAccess
             ];
-          }).config.system.build.toplevel;
+          });
+
+        mkExampleCheck = path: (mkExampleSystem path { }).config.system.build.toplevel;
 
         # Test-Credential fuer die Pruefkonfigurationen. Nutzt bewusst den
         # SUPPORTED Weg `medinix.security.loginKeys` (L-047) statt direkt
@@ -414,6 +422,52 @@
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
         checks."mediNix-example-simple" = mkExampleCheck ./docs/examples/simple.nix;
         checks."mediNix-example-vpn" = mkExampleCheck ./docs/examples/vpn-confinement.nix;
+
+        # Blanko-Host-Vorlage (examples/host-template/): der Copy-Paste-Einstieg
+        # fuer echte Hosts muss bauen. Gebaut wird der Default-Zustand
+        # (vendor = "none", Headless); die uebrigen GPU-Zweige deckt die
+        # Matrix unten ab, ohne fuenf vollstaendige Systeme zu bauen.
+        checks."mediNix-example-host-template" = mkExampleCheck ./examples/host-template/host.nix;
+
+        # GPU-Schalter-Matrix: erzwingt ALLE fuenf Vendor-Zweige und liest die
+        # abgeleiteten Werte aus. Kein Build (writeText), aber volle
+        # Evaluierung — ein Zweig, der nicht mehr typisiert, bricht hier statt
+        # erst auf dem Host. Somit kann auch "intel-legacy" (Legacy-NEO) und
+        # "nvidia" nicht still veralten, ohne dass jemand die GPU besitzt.
+        checks."mediNix-gpu-switch-matrix" =
+          let
+            variants = [
+              "none"
+              "intel-legacy"
+              "intel-modern"
+              "amd"
+              "nvidia"
+            ];
+            describe =
+              vendor:
+              let
+                c =
+                  (mkExampleSystem ./examples/host-template/host.nix {
+                    medinix.host.gpu.vendor = lib.mkForce vendor;
+                  }).config;
+              in
+              {
+                inherit vendor;
+                accel = c.medinix.hardware.accel;
+                graphicsEnable = c.hardware.graphics.enable;
+                extraPackages = map (p: p.name) (c.hardware.graphics.extraPackages or [ ]);
+                videoDrivers = c.services.xserver.videoDrivers or [ ];
+                # `hardware.nvidia.open` wird absichtlich NICHT gelesen: sein
+                # nixpkgs-Default wertet `hardware.nvidia.package.version` aus,
+                # und `package` ist ohne NVIDIA-Treiber null — der Default ist
+                # also nur im nvidia-Zweig überhaupt auswertbar. Dass die
+                # Option dort gesetzt wird, prueft der Modultyp beim Evaluieren
+                # von gpu.nix; hier genuegt der Treibername als Beweis.
+                nvidiaDriver = builtins.elem "nvidia" (c.services.xserver.videoDrivers or [ ]);
+                oclIcdVendors = c.systemd.services.jellyfin.environment.OCL_ICD_VENDORS or null;
+              };
+          in
+          pkgs.writeText "gpu-switch-matrix.json" (builtins.toJSON (map describe variants));
 
         # ── Voll-Stack-Ratsche: aktiviert jeden Dienst gleichzeitig und erzwingt
         # den toplevel. Deckt Faelle auf, die Einzel-Checks verpassen, weil sie

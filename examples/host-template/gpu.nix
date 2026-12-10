@@ -1,0 +1,127 @@
+# ---
+# id: "host-template-gpu"
+# title: "Host-GPU-Schalter (deklarativ, ohne /sys oder lspci)"
+# domain: 50
+# folder: "examples/host-template"
+# status: example
+# complexity: 2
+# last_reviewed: 2026-12-10
+# links:
+#   adr: ADR-0000
+# anchors: ["declarative", "single-source-of-truth", "least-privilege", "fail-closed"]
+# ---
+# examples/host-template/gpu.nix — Host-Helfer, NICHT Teil der Default-Module.
+#
+# Eine einzige Wahrheit fuer die GPU des Zielhosts. Der Wert kommt aus der
+# Hardware-Angabe des Hosts (lspci -nn -d ::0300, siehe README) und wird in
+# drei Dinge uebersetzt:
+#
+#   1. medinix.hardware.accel  — was mediNix-core (Jellyfin/551) daraus ableitet
+#   2. hardware.graphics       — VA-API-/OpenCL-Pakete
+#   3. services.xserver.videoDrivers / hardware.nvidia — nur NVIDIA
+#
+# Bewusst KEINE Laufzeit-Erkennung (/sys, lspci, dmidecode): ein Host, der
+# seine GPU nicht kennt, soll den Build brechen, statt still die falsche
+# Transcode-Pipeline zu fahren. Die Erkenntnis "Intel Gen 9 braucht
+# intel-compute-runtime-legacy1" ist Host-Wissen (siehe
+# Nix Drama/LEGACY-Q958-HARVEST.md §8.1) — nicht Flake-Wissen. Deshalb steht
+# die Paketwahl hier im Host-Template und nicht in 55-core/551-jellyfin.nix.
+{
+  lib,
+  pkgs,
+  config,
+  ...
+}:
+let
+  cfg = config.medinix.host.gpu;
+
+  isIntel = cfg.vendor == "intel-legacy" || cfg.vendor == "intel-modern";
+
+  # Gen 9…11 (Coffee Lake … Rocket Lake) brauchen das Legacy-NEO-Runtime;
+  # das moderne intel-compute-runtime deckt nur noch Gen 12+ (Xe) ab.
+  intelLegacyPackages = [
+    pkgs.intel-media-driver
+    pkgs.intel-compute-runtime-legacy1
+    pkgs.vpl-gpu-rt
+    pkgs.intel-vaapi-driver
+  ];
+  intelModernPackages = [
+    pkgs.intel-media-driver
+    pkgs.intel-compute-runtime
+    pkgs.vpl-gpu-rt
+    pkgs.intel-vaapi-driver
+  ];
+in
+{
+  options.medinix.host.gpu.vendor = lib.mkOption {
+    type = lib.types.enum [
+      "none"
+      "intel-legacy"
+      "intel-modern"
+      "amd"
+      "nvidia"
+    ];
+    default = "none";
+    description = ''
+      GPU-Familie des Zielhosts. Setzt medinix.hardware.accel und die
+      Treiberpakete; die Option ist die einzige Quelle — medinix.hardware.accel
+      wird hieraus abgeleitet und darf nicht zusaetzlich gesetzt werden.
+
+      - "none":          Headless, keine Beschleunigung (accel = "none")
+      - "intel-legacy":  Intel Gen 9…11, OpenCL via intel-compute-runtime-legacy1
+      - "intel-modern":  Intel Gen 12+ (Xe), OpenCL via intel-compute-runtime
+      - "amd":           ROCm-OpenCL (rocmPackages.clr.icd), VA-API via Mesa
+      - "nvidia":        proprietary/open NVIDIA-Treiber, NVENC
+    '';
+  };
+
+  config = lib.mkMerge [
+    # ── none: bewusst keine Treiberpakete ────────────────────────────────
+    # mkForce, damit ein zufaellig mitgeladenes Modul die Headless-Absicht
+    # nicht still aufhebt (z. B. ein generisches Desktop-Profil).
+    (lib.mkIf (cfg.vendor == "none") {
+      medinix.hardware.accel = "none";
+      hardware.graphics.enable = lib.mkForce false;
+    })
+
+    # ── Intel (alt + neu) ────────────────────────────────────────────────
+    (lib.mkIf isIntel {
+      medinix.hardware.accel = "intel";
+      hardware.graphics = {
+        enable = true;
+        # mkForce, weil 551-jellyfin.nix fuer accel = "intel" bereits eine
+        # Liste setzt und Listen sich sonst ADDIEREN: legacy1 + modern
+        # nebeneinander im ICD-Loader ist genau der Zustand, der auf Gen 9
+        # still den falschen Vendor waehlt.
+        extraPackages = lib.mkForce (
+          if cfg.vendor == "intel-legacy" then intelLegacyPackages else intelModernPackages
+        );
+      };
+    })
+
+    # Der ICD-Loader findet den Legacy-Vendor nur mit explizitem Pfad.
+    # Nur setzen, wenn der Dienst existiert — sonst entsteht eine Unit
+    # ohne ExecStart.
+    (lib.mkIf (cfg.vendor == "intel-legacy" && config.medinix.jellyfin.enable) {
+      systemd.services.jellyfin.environment.OCL_ICD_VENDORS =
+        "${pkgs.intel-compute-runtime-legacy1}/etc/OpenCL/vendors";
+    })
+
+    # ── AMD: VA-API kommt aus Mesa, OpenCL aus ROCm ──────────────────────
+    (lib.mkIf (cfg.vendor == "amd") {
+      medinix.hardware.accel = "amd";
+      hardware.graphics = {
+        enable = true;
+        extraPackages = [ pkgs.rocmPackages.clr.icd ];
+      };
+    })
+
+    # ── NVIDIA: Treiber + offenes Kernelmodul, NVENC uebernimmt Jellyfin ──
+    (lib.mkIf (cfg.vendor == "nvidia") {
+      medinix.hardware.accel = "nvidia";
+      hardware.graphics.enable = true;
+      services.xserver.videoDrivers = [ "nvidia" ];
+      hardware.nvidia.open = true;
+    })
+  ];
+}

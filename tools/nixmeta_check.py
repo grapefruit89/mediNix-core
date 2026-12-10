@@ -90,7 +90,9 @@ def classify(path):
         return "library"
     if PACKAGE_RE.match(p):
         return "package"
-    if p.startswith("docs/examples/"):
+    # examples/** (Repo-Wurzel): Vorlagen, die bewusst NICHT in den
+    # Default-Modulen haengen, aber von `nix flake check` gebaut werden.
+    if p.startswith("examples/") or p.startswith("docs/examples/"):
         return "zone:example"
     if p.startswith("docs/") and "/templates/" in p:
         return "zone:template"
@@ -193,12 +195,12 @@ def check(path):
         bad.append(f"`status: {status}` nicht in {sorted(STATUS)}")
 
     norm_path = path.replace("\\", "/")
-    if norm_path.startswith("docs/examples/"):
+    if norm_path.startswith("docs/examples/") or norm_path.startswith("examples/"):
         if status != "example":
-            bad.append(f"`status: {status}` != `example` (Zonenregel docs/examples/**)")
+            bad.append(f"`status: {status}` != `example` (Zonenregel examples/**)")
         if kind_str is not None:
             bad.append(
-                f"§14.2: `kind: {kind_str}` ist in der Zone docs/examples/** verboten "
+                f"§14.2: `kind: {kind_str}` ist in der Zone examples/** verboten "
                 "(die Zone ist die Aussage)"
             )
     elif norm_path.startswith("docs/") and "/templates/" in norm_path:
