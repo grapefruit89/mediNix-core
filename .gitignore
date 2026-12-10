@@ -18,6 +18,9 @@ secrets/
 *.swp
 *~
 
+# Living-Example: echte Host-Werte bleiben lokal (siehe examples/q958/README.md)
+examples/q958/local.nix
+
 # Local overrides (portable core must stay clean)
 compat-my.nix
 my-*.nix

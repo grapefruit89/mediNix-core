@@ -429,6 +429,13 @@
         # Matrix unten ab, ohne fuenf vollstaendige Systeme zu bauen.
         checks."mediNix-example-host-template" = mkExampleCheck ./examples/host-template/host.nix;
 
+        # Q958 Living Example: reale Host-Konfiguration aus dem Vault-Harvest.
+        # Bewusst als Check und NICHT als Default-Modul — das Flake bleibt
+        # host-agnostisch, aber die Vorlage kann nicht still veralten.
+        # `local.nix` ist per .gitignore ausgeschlossen; fehlt sie, greifen die
+        # mkDefault-Platzhalter aus hardware.nix.
+        checks."mediNix-example-q958" = mkExampleCheck ./examples/q958/default.nix;
+
         # GPU-Schalter-Matrix: erzwingt ALLE fuenf Vendor-Zweige und liest die
         # abgeleiteten Werte aus. Kein Build (writeText), aber volle
         # Evaluierung — ein Zweig, der nicht mehr typisiert, bricht hier statt

@@ -1,0 +1,42 @@
+# examples/q958/local.nix.example
+#
+# Kopiere diese Datei nach examples/q958/local.nix und ersetze die Werte.
+# `local.nix` ist per .gitignore ausgeschlossen und wird von default.nix nur
+# geladen, wenn sie existiert — ohne sie bleibt das Beispiel baubar.
+#
+# Sie enthaelt genau die Dinge, die im Vault NICHT belegt sind (siehe README,
+# Abschnitt „Was fehlt und nur du wissen kannst") und deshalb nie ins Repo
+# gehoeren: Disk-IDs, Domain, SSH-Keys, VPN-Endpunkt.
+#
+# Alle Zuweisungen mit mkForce, damit sie die Platzhalter aus hardware.nix
+# sicher ueberschreiben.
+{ lib, ... }:
+{
+  # ── Disks (echte Labels/IDs: lsblk -o NAME,TYPE,LABEL,UUID,MODEL) ─────
+  fileSystems."/mnt/cache".device = lib.mkForce "/dev/disk/by-uuid/00000000-1111-2222-3333-444444444444";
+  fileSystems."/mnt/disk1".device = lib.mkForce "/dev/disk/by-id/ata-DISK_STORAGE_1_REPLACE";
+  fileSystems."/mnt/disk2".device = lib.mkForce "/dev/disk/by-id/ata-DISK_STORAGE_2_REPLACE";
+
+  # ── Identitaet ────────────────────────────────────────────────────────
+  networking.hostName = lib.mkForce "q958";
+  medinix.domain = lib.mkForce "example.com"; # echte Domain, nicht .local
+
+  # ── SSH: der eine erlaubte Key (Ed25519, mehr erlaubt die Engine nicht) ─
+  medinix.security.loginKeys = [
+    "ssh-ed25519 AAAA…REPLACE…DEIN_KEY benutzer@host"
+  ];
+
+  # ── LAN ───────────────────────────────────────────────────────────────
+  medinix.ingress.trustedCidrs = lib.mkForce [ "192.0.2.0/24" ]; # eigenes LAN
+
+  # ── VPN (optional; ohne Konfiguration bleibt confinement aus) ──────────
+  # medinix.vpn = {
+  #   enable = true;
+  #   interface = "wg0";
+  #   endpoint = "vpn.example.net:51820";
+  #   privateKeyCredential = "/var/lib/credstore.encrypted/wg-private.cred";
+  # };
+
+  # ── Tier-C ohne Union (Einzelplatte statt mergerfs) ───────────────────
+  # q958Example.mergerfs.enable = lib.mkForce false;
+}

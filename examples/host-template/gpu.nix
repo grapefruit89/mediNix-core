@@ -44,6 +44,7 @@ let
     pkgs.intel-compute-runtime-legacy1
     pkgs.vpl-gpu-rt
     pkgs.intel-vaapi-driver
+    pkgs.libvdpau-va-gl # VDPAU-Bruecke (Harvest-Set fuer Coffee Lake)
   ];
   intelModernPackages = [
     pkgs.intel-media-driver
@@ -103,8 +104,10 @@ in
     # Nur setzen, wenn der Dienst existiert — sonst entsteht eine Unit
     # ohne ExecStart.
     (lib.mkIf (cfg.vendor == "intel-legacy" && config.medinix.jellyfin.enable) {
-      systemd.services.jellyfin.environment.OCL_ICD_VENDORS =
-        "${pkgs.intel-compute-runtime-legacy1}/etc/OpenCL/vendors";
+      systemd.services.jellyfin.environment = {
+        OCL_ICD_VENDORS = "${pkgs.intel-compute-runtime-legacy1}/etc/OpenCL/vendors";
+        LIBVA_DRIVERS_PATH = "${pkgs.intel-media-driver}/lib/dri";
+      };
     })
 
     # ── AMD: VA-API kommt aus Mesa, OpenCL aus ROCm ──────────────────────
