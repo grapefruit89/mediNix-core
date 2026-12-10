@@ -3,6 +3,12 @@
 > Aggregiert alle verworfenen Ideen und Anti-Patterns aus allen 27 Analyse-Blöcken.
 > Dient als verbindlicher Warnkatalog für Entwickler und Coding-Agenten, um bekannte Sackgassen zu vermeiden.
 
+> **Nachtrag 2026-12-10 — Legacy-Harvest (`A-50` … `A-62`):** Beim Abbau des Vorgänger-Repos
+> `mynixos` (Archiv: `github.com/grapefruit89/mynixos`) sind Fehlmuster aufgetaucht, die in diesem
+> Register noch fehlten. Sie sind **belegt im Originalcode** und hier nur als Warnung festgehalten —
+> der Quelltext selbst ist gelöscht. Reihenfolge chronologisch; `A-31` bleibt unbesetzt.
+> Quellenkürzel: `legacy/mynixos-v4/<pfad>`.
+
 | ID | Verworfenes Muster / Idee | Warum verworfen (Begründung) | Quelle (Block) |
 | :--- | :--- | :--- | :--- |
 | `A-01` | Arch Linux als Basis für mediNix-core nutzen | Rolling Release ohne systemimmanente Rollbacks und imperative Konfiguration verletzen das Clean-Slate- und Reproduzierbarkeits-Prinzip von mediNix. | `01-arch-vs-nixos` |
@@ -52,7 +58,46 @@
 | `A-46` | Installationsmethode als Doktrin vorschreiben ohne Verlust-Rechnung | „Native-First für HA" verschweigt den totalen Verlust des Add-on- und Supervisor-Ökosystems; Architektur erfordert vollständige Trade-off-Bilanzen. | `archive/home-assistant` |
 | `A-47` | Link-Sammlungen / Awesome-Lists als angebliche Architektur-Vorlagen ins Git-Archiv | Ungeprüfte URL-Listen verrotten in Monaten und bieten null Architekturentscheidung; verstopfen das Repo ohne Mehrwert. | `archive/home-assistant` |
 | `A-48` | Mehrere Lookup-Pfade / Aliase als Kompatibilitätsstrategie | Drei Namen für einen Dienst bedeuten drei Fehlerquellen; genau ein kanonischer Name im SSoT, Aliase nur generiert. | `archive/mdns-avahi` |
-| `A-49` | Leere Stub-Dateien mit `status: active` versehen | Statusfelder auf leeren Dateien oder TODO-Platzhaltern entwerten die maschinenlesbare Governance des gesamten Repos. | `archive/stubs` |
+| `A-49` | Leere Stub-Dateien mit `status: active` versehen | Statusfelder auf leeren Dateien oder TODO-Platzhaltern entwerten die maschinelle Governance des gesamten Repos. | `archive/stubs` |
+| `A-50` | SSH-Rettungsfenster imperativ per `sed` auf `/etc/ssh/sshd_config` freischalten (`PasswordAuthentication yes` + `sleep 300` + `systemctl reload`) | Die Datei ist in NixOS generiert: der `sed` greift in einen vom Modul erzeugten Store-Pfad, wird beim nächsten `switch` überschrieben und ist nicht deklarativ prüfbar. `sleep` in einer Unit ist kein Zeitfenster, sondern ein Blindflug; bei Abbruch bleibt Passwort-Auth aktiv — also **Fail-Open**. Richtig: ein eigener, per `nixos-rebuild` geschalteter Zustand oder physischer Zugang. | `legacy/mynixos-v4/00-core/ssh-rescue.nix` |
+| `A-51` | Locale/Zeitzone beim Boot per Geo-IP-Abfrage ermitteln (`http://ip-api.com/json`) | Netzabhängigkeit im Boot-Pfad, unverschlüsselte Fremdabfrage, nicht deterministisch. Ein reproduzierbarer Build darf sein Verhalten nicht von einem Drittanbieter-Endpunkt abhängig machen (Clean-Slate/Reproduzierbarkeit, A-01). | `legacy/mynixos-v4/00-core/auto-locale.nix` |
+| `A-52` | EFI-Booteinträge in einem `system.activationScript` aufräumen (`efibootmgr -B` über alle Einträge, die nicht der grep-Heuristik entsprechen) | Greift fremden NVRAM an (Windows, zweite Distribution, Recovery-Stick). Die Heuristik ist eine Textsuche über `efibootmgr`-Ausgaben, nicht idempotent und ohne Rollback. Erfolgsfall „Bootmenu aufgeräumt", Fehlerfall „Booteintrag weg" — asymmetrisch. Gehört in ein manuelles Runbook mit Bestätigung, nie in einen Switch. | `legacy/mynixos-v4/00-core/system-stability.nix` |
+| `A-53` | `journald` auf `Storage=volatile` stellen und `RateLimitIntervalSec=0` / `RateLimitBurst=0` setzen („für Debugging") | Ein Log-Sturm (Dienst in Fehlerschleife, SSH-Bruteforce) schreibt bis `SystemMaxUse` voll und verdrängt genau die Ereignisse, die man danach auswertet: die Aufbewahrungsdauer wird eine Funktion der Angriffsintensität. Ausführliche Begründung samt Messwerten in `50-core/500-host-baseline.nix:130-150`. | `legacy/mynixos-v4/00-core/logging.nix` |
+| `A-54` | „Binary-Only"-Politik per `nix.settings.max-jobs = lib.mkForce 0` **und** einer Assertion auf genau diesen Wert | Die Assertion prüft, was der `mkForce` zwei Zeilen vorher selbst gesetzt hat — sie kann nie fehlschlagen und ist damit **kein Gate** (tautologisch). Zusätzlich: `max-jobs = 0` verbietet lokale Builds eigener Module und macht das Repo von fremden Caches abhängig. `mkForce` ist ohnehin verboten. | `legacy/mynixos-v4/90-policy/binary-only.nix` |
+| `A-55` | Verbotene Dateisysteme per `boot.blacklistedKernelModules = [ "ext2" "ext3" "ntfs" ]` sperren | Die Modulnamen existieren so nicht: `ext2`/`ext3` werden vom `ext4`-Modul bedient, NTFS heißt `ntfs3` (bzw. `ntfs` im FUSE-Weg). Der Guard wirkt nur scheinbar und erzeugt ein falsches Sicherheitsgefühl. Richtig ist, den **tatsächlich geladenen** Modulnamen zu prüfen — Modulname ≠ Dateisystemname. | `legacy/mynixos-v4/90-policy/no-legacy.nix` |
+| `A-56` | MQTT-Broker mit `allow_anonymous = true` und `acl = [ "pattern readwrite #" ]` auf Loopback betreiben | Loopback ist keine Vertrauensgrenze: jeder lokale Prozess — auch ein kompromittierter Dienst — darf lesen und schreiben. Das Muster `#` erlaubt zusätzlich alle Topics inklusive `$SYS`. Anonymous + Voll-ACL ist keine Konfiguration, sondern ein offenes Tor mit falscher Adresse. | `legacy/mynixos-v4/20-infrastructure/service-app-zigbee-stack.nix` |
+| `A-57` | Verschlüsselungsschlüssel als Literal im Modul ablegen (`N8N_ENCRYPTION_KEY = "…"`) | Das Secret steht im Git, in jeder evaluierten Generation, in jedem Store-Pfad und in jedem Backup. Rotation erfordert einen Commit; die Historie ist unbereinigbar. Gleiche Klasse wie „Secrets in `argv`" — nur schlimmer, weil persistent. Richtig: `LoadCredentialEncrypted` (ADR-521). | `legacy/mynixos-v4/30-automation/service-app-n8n.nix` |
+| `A-58` | Sicherheitsentscheidungen als `warnings` statt als Assertion formulieren (z. B. `public_registration = true` → nur Warnung) | Eine Warnung im Build-Log wird bei 200 Zeilen Ausgabe übersehen und blockiert nichts. Ein Gate mit Aus-Schalter ist kein Gate (ADR-5043). Entweder der Zustand ist erlaubt, dann braucht er keine Warnung — oder er ist verboten, dann `throw`. | `legacy/mynixos-v4/10-gateway/pocket-id.nix` |
+| `A-59` | Denselben Sysctl in zwei Modulen mit `lib.mkForce` setzen (`vm.swappiness = 180` im zram-Modul, `= 10` im Kernel-Modul) | Bei `mkForce` gewinnt der letzte Import — die Reihenfolge steht nirgends und ist beim Lesen einer Datei nicht erkennbar. Zusätzlich widersprechen sich die Werte fachlich: 180 ist nur mit zram richtig, 10 nur ohne. Ein Wert, zwei Wahrheiten. | `legacy/mynixos-v4/00-core/zram-swap.nix` ∩ `kernel-slim.nix` |
+| `A-60` | Einen zweiten DNS-Resolver (AdGuard Home) parallel zu Blocky betreiben | Zwei Wahrheiten für dieselbe Zone: Split-DNS-Rewrites, Filterlisten und Cache-Statistiken werden doppelt gepflegt und driften. Blocky ist der SSoT (ADR-515); ein zweiter Resolver ist Redundanz ohne Redundanzgewinn, weil beide auf demselben Host liegen. | `legacy/mynixos-v4/10-gateway/adguardhome.nix` |
+| `A-61` | Deklarative Config durch ein Laufzeit-JSON-Overlay ergänzen (`jq -s '.[0] * .[1]'` → `/run/…/config.json`) | Zwei Konfigurationsquellen: die Wahrheit steht teils im Git, teils in `/var/lib/…/user-config.json`. Drift ist unsichtbar, `nixos-rebuild` kann sie nicht zurücksetzen, und der ausgelieferte Zustand ist nicht mehr aus dem Flake ableitbar. Widerspricht „deklariert ≠ wirkt" und dem Impermanence-Gedanken. | `legacy/mynixos-v4/00-core/config-merger.nix` |
+| `A-62` | Cloudflare Tunnel als zweiten Ingress-Weg neben Caddy betreiben | Zwei Eintrittstore für dieselbe Zone: Auth-Gate, Rate-Limits und Logging gelten pro Pfad unterschiedlich, und ein Bypass am Proxy vorbei ist eine Konfigurationsfrage statt einer Architekturentscheidung. mediNix hat **eine** WAN-Tür (511) plus ACME DNS-01 (514); ein Tunnel wäre eine zweite Datenplane. | `legacy/mynixos-v4/10-gateway/cloudflared-tunnel.nix` |
+| `A-63` | Eine Option benutzen, die nirgends deklariert ist (`my.impermanence.directories` statt `my.persistence.directories`) | NixOS meldet den Fehler erst, wenn das Modul **aktiviert** wird — also im schlechtesten Moment (Media-Profil, Neuinstallation). Bei vier Aufrufstellen und einer Deklaration unter anderem Namen ist das kein Tippfehler, sondern ein fehlender Vertrag zwischen Fabrik und Persistenz-Modul. | `legacy/mynixos-v5/modules/40-media/*` vs. `core/impermanence.nix:44` |
+| `A-64` | Zwei parallele Modulbäume für dieselben Dienste im selben Auto-Import (`modules/apps/` **und** `modules/40-media/`) | `recursiveImportDir` importiert beide; derselbe Dienst wird zweimal definiert, die Merge-Reihenfolge ist unsichtbar und niemand besitzt die Datei. Zusätzlich existierten Gatus doppelt und der Storage-Mover dreifach. Ein Auto-Import ohne Ausschlussliste importiert auch die Altlasten. | `legacy/mynixos-v5/modules/default.nix:22` |
+| `A-65` | `security.lockKernelModules = true` setzen, während `boot.kernelModules` Module nachlädt — und einen `lockdownMode`-Schalter anbieten, den niemand liest | Der Lockdown verhindert `modprobe` zur Laufzeit (u. a. `wireguard`, `nftables`-Module) und bricht damit Funktionen, die das Repo selbst deklariert. Der Schalter suggeriert Wahlfreiheit, wird aber von keinem Modul konsultiert — eine Option ohne Leser ist keine Option. | `legacy/mynixos-v5/modules/core/kernel-hardening.nix:162,186`; `security/hardened-core.nix:13-20` |
+| `A-66` | Fabrik-Defaults, die jede Dienst-Härtung überschreiben (`UMask = "0077"`, `MemoryMax = "1G"`, `PrivateUsers = true`, `RestrictNamespaces = true` für **alle** Dienste) | `UMask 0077` erzeugt 600er-Dateien, die die Mediengruppe nicht lesen kann — der Streamer scheitert mit „Permission denied", nicht mit einer Fehlermeldung über die Ursache. Ein globales `MemoryMax` killt .NET-Dienste mitten im Import (`memory-policy.nix` verbietet genau das). `PrivateUsers` bricht setuid-Helfer. Ein Default, der für den schwierigsten Fall passen muss, ist kein Default, sondern eine Falle. | `legacy/mynixos-v5/modules/core/lib-helpers.nix:73,110,129-130` |
+| `A-67` | Mitigationen pauschal per Boot-Parameter erzwingen (`mitigations=auto,nosmt`, `ibt=off`, `pti=on`) | `nosmt` ist auf einer CPU ohne SMT (i3-9100: 4C/4T) wirkungslos und macht die Config unübertragbar; `ibt=off` schaltet eine aktive Mitigation ab, im Code mit `# TODO` markiert; `pti=on` erzwingt Performance-Verlust ohne Bedrohungslage. Härtung ohne Messung ist Glaube. | `legacy/mynixos-v5/modules/core/kernel-hardening.nix:167,170`; `hardware/q958/hardware-profile.nix:48` |
+| `A-68` | `vm.mmap_rnd_bits = 32` als Härtung setzen | Der Default ist 28; 32 überschreitet den Bereich, den einzelne JIT-Compiler und Emulatoren erwarten, und erzeugt sporadische Abbrüche ohne erkennbare Ursache. Ein Härtungswert ohne Lasttest ist ein Lebenszeichen, kein Sicherheitsgewinn. | `legacy/mynixos-v5/modules/core/kernel-hardening.nix:153` |
+| `A-69` | `kernel.unprivileged_userns_clone = 0` setzen (Debian-Patch-Sysctl) | Im nixpkgs-Kernel existiert der Schlüssel nicht; `systemd-sysctl` meldet den Fehlschlag und macht weiter. Ergebnis: das Repo **glaubt**, User-Namespaces seien gesperrt, tatsächlich ist nichts passiert. Richtig ist `user.max_user_namespaces`. Ein Guard, dessen Nichtexistenz niemanden stört, ist kein Guard. | `legacy/mynixos-v5/modules/core/kernel-hardening.nix:138` |
+| `A-70` | Laptop-Powermanagement auf einem Headless-Server (`intel_pstate=passive`, `services.tlp`, `DISK_SPINDOWN_TIMEOUT_ON_AC`) | TLP ist für Akku-Geräte gebaut; `passive` nimmt dem Kernel die P-State-Kontrolle zugunsten eines Userspace-Daemons, der auf einem Server nichts zu regeln hat. Der Spindown-Timer gehört zur Storage-Doktrin (ADR-041), nicht ins CPU-Profil — sonst ändert ein Hardware-Austausch das Plattenverhalten. | `legacy/mynixos-v5/hardware/q958/hardware-profile.nix:50,79-93` |
+| `A-71` | `boot.kernelPackages` in zwei Modulen definieren (`mkDefault linuxPackages_latest` vs. `linuxPackages`) | Der nicht-`mkDefault`-Wert gewinnt still; das Modul, das „latest" verspricht, ist wirkungslos, und beim Lesen der Datei sieht man nur die Absicht, nicht das Ergebnis. Zwei Wahrheiten für ein Attribut (vgl. A-48). | `legacy/mynixos-v5/modules/core/kernel-hardening.nix:45` vs. `hardware/q958/hardware-profile.nix:52` |
+| `A-72` | Veraltete Paket-Aliase weiterverwenden (`vaapiIntel`) | Der Alias zeigt auf `intel-media-driver`; beide Namen nebeneinander erzeugen den Eindruck zweier Treiber und erschweren die Migration. Paketnamen sind Verträge mit dem Cache — ein Alias ist eine Schuld mit Fälligkeitsdatum. | `legacy/mynixos-v5/profiles/media-beast.nix:24` |
+| `A-73` | Tote Schalter und tote Verweise als Governance-Attrappe (`my.system.onboardingComplete = false` nie gelesen; README verlinkt `docs/ANTIPATTERN.md`, das nicht existiert) | Ein Schalter, den kein Modul liest, ist ein Placebo; ein Link auf ein fehlendes Dokument ist ein Versprechen ohne Deckung. Beides führt dazu, dass ein Agent annimmt, es gäbe eine Sperre oder eine Regel — genau die Annahme, die dieses Register verhindern soll. | `legacy/mynixos-v5/configuration.nix:73`, `README.md:9` |
+| `A-74` | Governance per Ausnahme-**Namensliste** statt per Option am Dienst (`tierCExemptions` als String-Array) | Wird eine Unit umbenannt, gilt sie stillschweigend als Verstoß (oder ein neuer Dienst erbt eine alte Ausnahme). Die Liste muss bei jeder Umbenennung mitgepflegt werden — ein Gate, das sich nicht selbst pflegt, verrottet. Richtig: die Ausnahme ist Teil des Dienst-Vertrags, nicht ein Eintrag in einer zentralen Liste. | `legacy/mynixos-v5/modules/core/storage-policy.nix:10-19` |
+| `A-75` | Sicherheit an einen globalen Modusschalter hängen, der per Default **offen** startet (`my.mode = "development"` → `PermitRootLogin yes`, `PasswordAuthentication true`, Port 22, Root-Keys kopiert) | Ein Host, der den Schalter vergisst, liefert Root-Login per Passwort — und der Default ist genau dieser Zustand. Das ist die Umkehrung von Fail-Closed: der gefährliche Zustand ist der bequeme. Ein Sicherheitsgate, dessen „aus"-Stellung der Default ist, existiert nicht (ADR-5043, BANNED „Fail-Open Defaults"). | `legacy/nix-hermes/Nix Files/modules/00-core.nix:49-53`, `20-security.nix:234-244` |
+| `A-76` | Ein neues ADR reaktiviert ein Muster, das ein bestehendes Antipattern-Dokument desselben Repos verbietet — ohne `supersedes`-Vermerk | `ADR-24` führt den Modusschalter ein, `Guides/ANTIPATTERN-bastelmodus.md` erklärt ihn als `CVE-NIXH-001` für verboten. Beide Dokumente bleiben stehen, keines verweist auf das andere; das neuere Datum gewinnt still. Dokumente, die sich widersprechen, sind schlimmer als eines, das fehlt — der Agent liest das, was er zuerst findet. | `legacy/nix-hermes/ADR/ADR-24-system-mode-switch.md` vs. `Guides/ANTIPATTERN-bastelmodus.md` |
+| `A-77` | Zwei Ban-Mechanismen gleichzeitig betreiben (`fail2ban` mit Caddy-Filter **und** `crowdsec-firewall-bouncer`) | Beide schreiben in dieselbe INPUT-Kette: doppelte Bans, doppelte Log-Auswertung, zwei Wahrheiten über „wer ist gesperrt". Wer einen Ban aufhebt, hebt ihn nur in einem der beiden auf. Genau **ein** Edge-Bouncer (ADR-516). | `legacy/nix-hermes/Nix Files/modules/20-security.nix:308-370` + `40-observability.nix:488-544` |
+| `A-78` | Dokumentation beschreibt eine verbotene Technologie als Normalzustand („Docker Appdata Share" in einem Docker-freien Repo) | Wer dem Guide folgt, baut Pfade und Rechte nach, die im Code nirgends existieren. Doku ist ein Vertrag: sie darf keine ausgeschlossene Technologie als gegeben darstellen, sonst ist sie eine Anleitung zum Rückfall. | `legacy/nix-hermes/Guides/GUIDE-appdata-cache-separation.md:14` |
+| `A-79` | Host-Identität im Default raten (`lanIP = "192.168.1.100"`, `ramGB = 32`, Zigbee-Socket auf die eigene LAN-IP) statt `null` + Assertion | Ein Default, der eine fremde Netznummer behauptet, erzeugt bei jeder Neuinstallation eine stille Fehlkonfiguration, die erst beim ersten Verbindungsversuch auffällt. Werte, die nur der Host kennt, gehören nicht in einen Default — sie gehören in eine Pflichtoption mit `throw`. | `legacy/nix-hermes/Nix Files/modules/00-core.nix:72-75` |
+| `A-80` | `nixos-unstable` als einzige Quelle bei `system.stateVersion = "24.11"` | Unstable ohne Pin-Nachweis plus zwei Jahre alte `stateVersion`: es gibt keinen reproduzierbaren Bezugspunkt. Upgrades werden zur Lotterie, `stateVersion`-Migrationen bleiben unerledigt. | `legacy/nix-hermes/Nix Files/flake.nix:5`, `hosts/q958/configuration.nix:156` |
+| `A-81` | Fremd-Flake als Root-NixOS-Modul importieren (`hermes-agent` direkt in `nixosConfigurations.modules`) | Ein externes Modul erhält volle Rechte: User anlegen, Services starten, Kernel-Optionen setzen. Es gibt keinen Audit-Pfad und keinen Pin-Kommentar. Lieferkette ist hier gleich Root. | `legacy/nix-hermes/Nix Files/flake.nix:17-20,41` |
+| `A-82` | GC-Optionen setzen, die den GC aufheben (`keep-outputs = true` + `keep-derivations = true` bei `--delete-older-than 7d`) | Die Generations verschwinden, die Store-Objekte bleiben für immer — der Store wächst monoton, während das Log „7 Tage" behauptet. Zwei Ziele, die sich gegenseitig aufheben. | `legacy/nix-hermes/Nix Files/modules/00-core.nix:175-177,205-210` |
+| `A-83` | `mkForce` auf globale Firmware-Schalter (`hardware.enableRedistributableFirmware = mkForce false` + `hardware.firmware = mkForce [linux-firmware]`) | Verhindert jede host-seitige Ergänzung (z. B. Firmware für eine nachgerüstete Karte) und macht die Absicht „nur i915" unsichtbar. Gleiche Klasse wie `A-59`, andere Baustelle. | `legacy/nix-hermes/Nix Files/modules/00-core.nix:151-154` |
+| `A-84` | Migrierte Dokumentation ohne Migrationsprüfung (drei parallele „Verfassungen" `GEMINI.md` / `Guides/Gemini.md` / `ADR/Gemini.md`, ein „Gap Analysis"-Report, der nur Dateinamen zählt) | Drei Verfassungen bedeuten keine: es ist unklar, welche gilt. Ein Report ohne Befund erzeugt den Anschein von Governance. Gleiche Klasse wie `A-49` und `A-73` — Papier, das wie ein Gate aussieht. | `legacy/nix-hermes/GEMINI.md`, `Guides/Gemini.md`, `ADR/Gemini.md`, `repo_gap_analysis.md` |
+| `A-85` | Beim Dokumentieren eines Leaks das Secret **erneut** veröffentlichen (der Befund zitiert den Schlüssel im Klartext) | Das Wissen über den Fehler wird zur zweiten Kopie des Fehlers: er wandert in Vault, Backup, Chat-Kontext und jede Volltextsuche. Ein Befund nennt die **Stelle** (`datei:zeile`) und die **Klasse**, nie den Wert. Rotieren ist Pflicht, Nacherzählen nicht. | `legacy/mynixos-knowledge-base/learnings/n8n-security-hardening.md` |
+| `A-86` | Eine Wissensbasis beschreibt eine Architektur, die nie gebaut wurde (ZFS mit `zfs_arc_max` und `zfs snapshot` vor dem Mover) | In keinem der vier Repos existiert ZFS (ext4/mergerfs/LVM). Wer die Doku liest, partitioniert für ein Dateisystem, das es dort nie gab. Doku braucht denselben `status`-Pflegezwang wie Code — sonst ist sie eine Zeitbombe mit Quellenangabe. | `legacy/mynixos-knowledge-base/adr/storage-tiering-strategy.md:4,66-73` |
+| `A-87` | Toter Pfadverweis als Wissensquelle (`mediNix/INDEX.md:40` → `Nix OS resteküche/patterns/`, Verzeichnis existiert nicht) | Der Verweis sagt „Fremdwissen liegt dort" — es liegt dort nicht. Ein Agent, der der Anweisung folgt, findet nichts und erfindet. Gleiche Klasse wie `A-73`, hier mit Archivfolgen. | `mediNix-core/docs/INDEX.md:40` |
+| `A-88` | Vier parallele Provenienz-Register (`FINDINGS-REGISTRY.md`, `MASTER-SOURCES.md`, `sources.md`, dazu `nixmitgrok-docs/SPEC_REGISTRY.md` neben `docs/SPEC_REGISTRY.md`) | Dieselbe Quelle steht mehrfach mit unterschiedlichem Datum, niemand kann sagen, welches gilt. Ein Register ist nur dann eine Quelle, wenn es genau eines ist. | `legacy/mynixos-knowledge-base/` |
 
 ## Detaillierte Begründungen
 
@@ -248,4 +293,160 @@
 - **Warum verworfen:** Statusfelder auf leeren Dateien oder TODO-Platzhaltern entwerten die maschinenlesbare Governance des gesamten Repos.
 - **Quelle:** `archive/stubs`
 
+## A-50: SSH-Rettungsfenster imperativ per `sed` auf `/etc/ssh/sshd_config`
+- **Warum verworfen:** Die Datei ist in NixOS generiert; der `sed` greift in einen vom Modul erzeugten Pfad, wird beim nächsten `switch` überschrieben und ist nicht deklarativ prüfbar. `sleep 300` in einer Unit ist kein Zeitfenster, sondern ein Blindflug — bricht der Lauf ab, bleibt Passwort-Auth aktiv (Fail-Open).
+- **Quelle:** `legacy/mynixos-v4/00-core/ssh-rescue.nix`
 
+## A-51: Locale/Zeitzone beim Boot per Geo-IP ermitteln
+- **Warum verworfen:** Netzabhängigkeit im Boot-Pfad, unverschlüsselte Fremdabfrage, nicht deterministisch. Ein reproduzierbarer Build darf sein Verhalten nicht von einem Drittanbieter-Endpunkt abhängig machen.
+- **Quelle:** `legacy/mynixos-v4/00-core/auto-locale.nix`
+
+## A-52: EFI-Booteinträge per `activationScript` löschen
+- **Warum verworfen:** Greift fremden NVRAM an (Windows, zweite Distribution, Recovery-Stick). Die Auswahl erfolgt per Textsuche über `efibootmgr`-Ausgaben, ist nicht idempotent und hat keinen Rollback. Asymmetrisch: Erfolg = „Menü aufgeräumt", Fehler = „Booteintrag weg".
+- **Quelle:** `legacy/mynixos-v4/00-core/system-stability.nix`
+
+## A-53: `journald` volatile + unbegrenztes Rate-Limit
+- **Warum verworfen:** Ein Log-Sturm schreibt bis `SystemMaxUse` voll und verdrängt die Vorfallspur; die Aufbewahrungsdauer wird eine Funktion der Angriffsintensität. Messwerte und Gegenargument in `50-core/500-host-baseline.nix:130-150`.
+- **Quelle:** `legacy/mynixos-v4/00-core/logging.nix`
+
+## A-54: „Binary-Only" per `mkForce 0` plus Assertion auf den erzwungenen Wert
+- **Warum verworfen:** Die Assertion prüft, was `mkForce` selbst gesetzt hat — tautologisch, kann nie fehlschlagen, ist kein Gate. Zusätzlich verbietet `max-jobs = 0` lokale Builds eigener Module.
+- **Quelle:** `legacy/mynixos-v4/90-policy/binary-only.nix`
+
+## A-55: Dateisysteme über nicht existierende Modulnamen blacklisten
+- **Warum verworfen:** `ext2`/`ext3` werden vom `ext4`-Modul bedient, NTFS heißt `ntfs3`. Der Guard wirkt nur scheinbar. Modulname ≠ Dateisystemname.
+- **Quelle:** `legacy/mynixos-v4/90-policy/no-legacy.nix`
+
+## A-56: MQTT mit `allow_anonymous = true` und Voll-ACL auf Loopback
+- **Warum verworfen:** Loopback ist keine Vertrauensgrenze; jeder lokale Prozess darf lesen und schreiben. `pattern readwrite #` erlaubt zusätzlich alle Topics inklusive `$SYS`.
+- **Quelle:** `legacy/mynixos-v4/20-infrastructure/service-app-zigbee-stack.nix`
+
+## A-57: Verschlüsselungsschlüssel als Literal im Modul
+- **Warum verworfen:** Das Secret steht im Git, in jeder Generation, in jedem Store-Pfad und in jedem Backup; Rotation erfordert einen Commit. Richtig: `LoadCredentialEncrypted` (ADR-521).
+- **Quelle:** `legacy/mynixos-v4/30-automation/service-app-n8n.nix`
+
+## A-58: Sicherheitsentscheidung als `warnings` statt Assertion
+- **Warum verworfen:** Eine Warnung im Build-Log blockiert nichts und wird übersehen. Ein Gate mit Aus-Schalter ist kein Gate (ADR-5043).
+- **Quelle:** `legacy/mynixos-v4/10-gateway/pocket-id.nix`
+
+## A-59: Derselbe Sysctl mit `mkForce` in zwei Modulen
+- **Warum verworfen:** Bei `mkForce` gewinnt der letzte Import — unsichtbare Reihenfolge. Zusätzlich widersprechen sich die Werte fachlich (swappiness 180 nur mit zram, 10 nur ohne).
+- **Quelle:** `legacy/mynixos-v4/00-core/zram-swap.nix` ∩ `kernel-slim.nix`
+
+## A-60: Zweiter DNS-Resolver parallel zu Blocky
+- **Warum verworfen:** Zwei Wahrheiten für dieselbe Zone; Split-DNS-Rewrites und Filterlisten driften. Redundanz ohne Redundanzgewinn, weil beide auf demselben Host liegen (ADR-515).
+- **Quelle:** `legacy/mynixos-v4/10-gateway/adguardhome.nix`
+
+## A-61: Laufzeit-JSON-Overlay über deklarativer Config
+- **Warum verworfen:** Zwei Konfigurationsquellen; die Wahrheit steht teils im Git, teils in `/var/lib/…/user-config.json`. Drift ist unsichtbar, `nixos-rebuild` kann sie nicht zurücksetzen.
+- **Quelle:** `legacy/mynixos-v4/00-core/config-merger.nix`
+
+## A-62: Cloudflare Tunnel als zweiter Ingress-Weg neben Caddy
+- **Warum verworfen:** Zwei Eintrittstore für dieselbe Zone: Auth-Gate, Rate-Limits und Logging gelten pro Pfad unterschiedlich. mediNix hat eine WAN-Tür (511) plus ACME DNS-01 (514).
+- **Quelle:** `legacy/mynixos-v4/10-gateway/cloudflared-tunnel.nix`
+
+## A-63: Option benutzt, aber nie deklariert
+- **Warum verworfen:** Der Fehler zeigt sich erst beim Aktivieren des Moduls — im schlechtesten Moment. Vier Aufrufstellen, eine Deklaration unter anderem Namen: fehlender Vertrag zwischen Fabrik und Persistenz-Modul.
+- **Quelle:** `legacy/mynixos-v5/modules/40-media/*` vs. `core/impermanence.nix:44`
+
+## A-64: Zwei parallele Modulbäume im selben Auto-Import
+- **Warum verworfen:** `recursiveImportDir` importiert `apps/` und `40-media/` gemeinsam; derselbe Dienst wird zweimal definiert, Merge-Reihenfolge unsichtbar, kein Eigentümer. Gatus doppelt, Storage-Mover dreifach.
+- **Quelle:** `legacy/mynixos-v5/modules/default.nix:22`
+
+## A-65: `lockKernelModules` + nachladbare Module, mit ungenutztem Schalter
+- **Warum verworfen:** Blockiert `modprobe` zur Laufzeit (u. a. `wireguard`) und bricht Funktionen, die das Repo selbst deklariert. `lockdownMode` wird von keinem Modul gelesen — Option ohne Leser.
+- **Quelle:** `legacy/mynixos-v5/modules/core/kernel-hardening.nix:162,186`
+
+## A-66: Fabrik-Defaults, die jede Dienst-Härtung überschreiben
+- **Warum verworfen:** `UMask 0077` erzeugt 600er-Dateien, die die Mediengruppe nicht lesen kann; globales `MemoryMax` killt .NET-Dienste mitten im Import (vgl. `memory-policy.nix`); `PrivateUsers` bricht setuid-Helfer.
+- **Quelle:** `legacy/mynixos-v5/modules/core/lib-helpers.nix:73,110,129-130`
+
+## A-67: Mitigationen pauschal per Boot-Parameter
+- **Warum verworfen:** `nosmt` ohne SMT-CPU wirkungslos; `ibt=off` schaltet eine Mitigation mit `# TODO` ab; `pti=on` erzwingt Performance-Verlust ohne Bedrohungslage.
+- **Quelle:** `legacy/mynixos-v5/modules/core/kernel-hardening.nix:167,170`
+
+## A-68: `vm.mmap_rnd_bits = 32`
+- **Warum verworfen:** Default 28; 32 erzeugt sporadische Abbrüche in JIT-Compilern und Emulatoren ohne erkennbare Ursache.
+- **Quelle:** `legacy/mynixos-v5/modules/core/kernel-hardening.nix:153`
+
+## A-69: `kernel.unprivileged_userns_clone = 0`
+- **Warum verworfen:** Debian-Patch-Sysctl; im nixpkgs-Kernel ohne Wirkung. Das Repo glaubt an eine Sperre, die nicht existiert. Richtig: `user.max_user_namespaces`.
+- **Quelle:** `legacy/mynixos-v5/modules/core/kernel-hardening.nix:138`
+
+## A-70: Laptop-Powermanagement auf Headless-Server
+- **Warum verworfen:** TLP ist für Akku-Geräte; `intel_pstate=passive` nimmt dem Kernel die Kontrolle. Der Spindown-Timer gehört zur Storage-Doktrin, nicht ins CPU-Profil.
+- **Quelle:** `legacy/mynixos-v5/hardware/q958/hardware-profile.nix:50,79-93`
+
+## A-71: `boot.kernelPackages` doppelt definiert
+- **Warum verworfen:** Der nicht-`mkDefault`-Wert gewinnt still; „latest" ist wirkungslos, sichtbar ist nur die Absicht.
+- **Quelle:** `legacy/mynixos-v5/modules/core/kernel-hardening.nix:45` vs. `hardware-profile.nix:52`
+
+## A-72: Veraltete Paket-Aliase weiterverwenden
+- **Warum verworfen:** `vaapiIntel` zeigt auf `intel-media-driver`; zwei Namen erzeugen den Eindruck zweier Treiber und erschweren die Migration.
+- **Quelle:** `legacy/mynixos-v5/profiles/media-beast.nix:24`
+
+## A-73: Tote Schalter und tote Verweise als Governance-Attrappe
+- **Warum verworfen:** `onboardingComplete` wird nie gelesen; die README verlinkt ein nicht existierendes `docs/ANTIPATTERN.md`. Beides erzeugt die Annahme, es gäbe eine Regel.
+- **Quelle:** `legacy/mynixos-v5/configuration.nix:73`, `README.md:9`
+
+## A-74: Governance per Ausnahme-Namensliste
+- **Warum verworfen:** Eine Umbenennung macht einen Dienst still zum Verstoß (oder erbt eine alte Ausnahme). Ein Gate, das sich nicht selbst pflegt, verrottet. Richtig: Ausnahme als Option am Dienst.
+- **Quelle:** `legacy/mynixos-v5/modules/core/storage-policy.nix:10-19`
+
+## A-75: Sicherheit an einen Modusschalter mit offenem Default hängen
+- **Warum verworfen:** Der gefährliche Zustand (`PermitRootLogin yes`, Passwort-Auth, Port 22) ist der Default; ein vergessener Schalter liefert Root-Login. Umkehrung von Fail-Closed (ADR-5043).
+- **Quelle:** `legacy/nix-hermes/Nix Files/modules/00-core.nix:49-53`, `20-security.nix:234-244`
+
+## A-76: Neues ADR reaktiviert ein verbotenes Muster ohne `supersedes`
+- **Warum verworfen:** `ADR-24` führt den Modusschalter ein, `Guides/ANTIPATTERN-bastelmodus.md` verbietet ihn als `CVE-NIXH-001`. Beide bleiben stehen, keines verweist auf das andere — der Agent liest, was er zuerst findet.
+- **Quelle:** `legacy/nix-hermes/ADR/ADR-24-system-mode-switch.md` vs. `Guides/ANTIPATTERN-bastelmodus.md`
+
+## A-77: Zwei Ban-Mechanismen gleichzeitig
+- **Warum verworfen:** fail2ban und crowdsec-firewall-bouncer schreiben in dieselbe INPUT-Kette: doppelte Bans, zwei Wahrheiten über „wer ist gesperrt", Aufhebung nur halb wirksam. Genau ein Edge-Bouncer (ADR-516).
+- **Quelle:** `legacy/nix-hermes/Nix Files/modules/20-security.nix:308-370` + `40-observability.nix:488-544`
+
+## A-78: Doku beschreibt eine verbotene Technologie als Normalzustand
+- **Warum verworfen:** „Docker Appdata Share" in einem Docker-freien Repo. Wer dem Guide folgt, baut Pfade nach, die im Code nicht existieren — eine Anleitung zum Rückfall.
+- **Quelle:** `legacy/nix-hermes/Guides/GUIDE-appdata-cache-separation.md:14`
+
+## A-79: Host-Identität im Default raten
+- **Warum verworfen:** `lanIP = "192.168.1.100"`, `ramGB = 32` als Default erzeugen bei jeder Neuinstallation eine stille Fehlkonfiguration. Host-Werte gehören in eine Pflichtoption mit `throw`, nicht in einen Default.
+- **Quelle:** `legacy/nix-hermes/Nix Files/modules/00-core.nix:72-75`
+
+## A-80: `nixos-unstable` ohne Pin bei `stateVersion` von vor zwei Jahren
+- **Warum verworfen:** Kein reproduzierbarer Bezugspunkt; Upgrades werden zur Lotterie, `stateVersion`-Migrationen bleiben liegen.
+- **Quelle:** `legacy/nix-hermes/Nix Files/flake.nix:5`, `hosts/q958/configuration.nix:156`
+
+## A-81: Fremd-Flake als Root-NixOS-Modul
+- **Warum verworfen:** Ein externes Modul erhält volle Rechte (User, Services, Kernel-Optionen) ohne Audit-Pfad und ohne Pin-Kommentar. Lieferkette = Root.
+- **Quelle:** `legacy/nix-hermes/Nix Files/flake.nix:17-20,41`
+
+## A-82: GC-Optionen, die den GC aufheben
+- **Warum verworfen:** `keep-outputs` + `keep-derivations` bei `--delete-older-than 7d`: Generations verschwinden, Store-Objekte bleiben für immer. Der Store wächst monoton, während das Log „7 Tage" behauptet.
+- **Quelle:** `legacy/nix-hermes/Nix Files/modules/00-core.nix:175-177,205-210`
+
+## A-83: `mkForce` auf globale Firmware-Schalter
+- **Warum verworfen:** Verhindert host-seitige Ergänzung (Firmware für nachgerüstete Karte) und macht die Absicht „nur i915" unsichtbar. Gleiche Klasse wie `A-59`.
+- **Quelle:** `legacy/nix-hermes/Nix Files/modules/00-core.nix:151-154`
+
+## A-84: Migrierte Dokumentation ohne Migrationsprüfung
+- **Warum verworfen:** Drei parallele „Verfassungen" (`GEMINI.md`, `Guides/Gemini.md`, `ADR/Gemini.md`) bedeuten keine; ein „Gap Analysis"-Report, der nur Dateinamen zählt, erzeugt den Anschein von Governance. Gleiche Klasse wie `A-49`/`A-73`.
+- **Quelle:** `legacy/nix-hermes/GEMINI.md`, `Guides/Gemini.md`, `ADR/Gemini.md`, `repo_gap_analysis.md`
+
+
+
+## A-85: Beim Dokumentieren eines Leaks das Secret erneut veröffentlichen
+- **Warum verworfen:** Der Befund zitiert den Schlüssel im Klartext und wird damit zur zweiten Kopie des Fehlers — in Vault, Backup, Chat-Kontext und jeder Volltextsuche. Nenne Stelle (`datei:zeile`) und Klasse, nie den Wert. Rotation ist Pflicht.
+- **Quelle:** `legacy/mynixos-knowledge-base/learnings/n8n-security-hardening.md`
+
+## A-86: Wissensbasis beschreibt eine Architektur, die nie gebaut wurde
+- **Warum verworfen:** ZFS (`zfs_arc_max`, `zfs snapshot` vor dem Mover) existiert in keinem der vier Repos; gebaut wurde ext4/mergerfs/LVM. Doku braucht denselben `status`-Pflegezwang wie Code.
+- **Quelle:** `legacy/mynixos-knowledge-base/adr/storage-tiering-strategy.md:4,66-73`
+
+## A-87: Toter Pfadverweis als Wissensquelle
+- **Warum verworfen:** `INDEX.md:40` verweist auf `Nix OS resteküche/patterns/`, das nicht existiert. Ein Agent folgt der Anweisung, findet nichts und erfindet. Gleiche Klasse wie `A-73`.
+- **Quelle:** `mediNix-core/docs/INDEX.md:40`
+
+## A-88: Vier parallele Provenienz-Register
+- **Warum verworfen:** Dieselbe Quelle steht mehrfach mit unterschiedlichem Datum; niemand kann sagen, welches gilt. Ein Register ist nur dann eine Quelle, wenn es genau eines ist.
+- **Quelle:** `legacy/mynixos-knowledge-base/`

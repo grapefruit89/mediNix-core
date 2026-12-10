@@ -47,6 +47,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `575-update-notifier` | [`575-update-notifier.nix`](575-update-notifier.nix) | active | 3/5 | - |
 | `576-backup` | [`576-backup.nix`](576-backup.nix) | active | 3/5 | - |
 | `577-hygiene` | [`577-hygiene.nix`](577-hygiene.nix) | active | 3/5 | - |
+| `578-admin-triggers` | [`578-admin-triggers.nix`](578-admin-triggers.nix) | active | 2/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -66,6 +67,7 @@ graph TD
   576_backup["576-backup"] --> hardening_profiles["50-core/hardening-profiles"]
   576_backup["576-backup"] --> registry["50-core/registry"]
   577_hygiene["577-hygiene"] --> hardening_profiles["50-core/hardening-profiles"]
+  578_admin_triggers["578-admin-triggers"]
 ```
 
 

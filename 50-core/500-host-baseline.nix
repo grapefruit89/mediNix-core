@@ -115,6 +115,24 @@ in
           ) (lib.attrValues (config.medinix.manifest or { }));
           message = "[mediNix/architecture] SQLite-Schutz-Invariante verletzt: StateDirectory darf niemals unter storage.mediaRoot liegen!";
         }
+        # G2 (Nachtrag aus LEGACY-REPO-HARVEST): State nie auf Tier-C.
+        # Die mediaRoot-Pruefung oben greift nur, wenn das Archiv AUCH mediaRoot
+        # ist. Im Tiered-Modus (570) kann `backends.cold` ein eigener Mount sein
+        # (/mnt/archive) — dort eine SQLite-DB abzulegen heisst: WAL-Commit und
+        # jeder Read gehen ueber eine rotierende Platte, die im Spindown haengt.
+        # Bewusst KEINE Namensliste erlaubter Dienste (das waere A-74: ein Gate,
+        # das sich nicht selbst pflegt); die Invariante gilt fuer alle.
+        {
+          assertion =
+            let
+              cold = (config.medinix.storage.backends or { }).cold or null;
+            in
+            cold == null
+            || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
+              lib.attrValues (config.medinix.manifest or { })
+            );
+          message = "[mediNix/storage] StateDirectory darf niemals auf dem Cold-Backend (Tier C, storage.backends.cold) liegen — Datenbanken und WAL gehoeren auf den Hot-Tier.";
+        }
         {
           assertion =
             !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (

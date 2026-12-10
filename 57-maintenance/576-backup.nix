@@ -102,6 +102,21 @@ let
     '';
   };
 
+  healthcheckCmd = pkgs.writeShellApplication {
+    name = "mediNix-backup-healthcheck";
+    runtimeInputs = [ pkgs.curl ];
+    text = ''
+      set -euo pipefail
+      # Fail-Closed: kein `|| true`. Ein stummer Ping ist derselbe Fehler wie
+      # ein fehlendes Backup.
+      echo "mediNix-backup: reporting successful run to the dead-man switch..."
+      curl --fail --silent --show-error --max-time 10 \
+        --retry 3 --retry-delay 5 --retry-all-errors \
+        -X POST ${lib.escapeShellArg (toString bkp.healthcheckUrl)} > /dev/null
+      echo "mediNix-backup: liveness reported."
+    '';
+  };
+
   checkCmd = pkgs.writeShellApplication {
     name = "mediNix-backup-check";
     runtimeInputs = [
@@ -110,11 +125,12 @@ let
     ];
     text = ''
       set -euo pipefail
-      echo "mediNix-backup: checking repository integrity..."
-      if ! restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" check; then
+      echo "mediNix-backup: checking repository integrity (data subset ${bkp.checkDataSubset})..."
+      if ! restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" \
+           check --read-data-subset=${lib.escapeShellArg bkp.checkDataSubset}; then
         ${lib.optionalString ntfyEnabled ''
           curl -s -H "Title: mediNix Backup Integrity FAILED" -H "Tags: skull,database" -H "Priority: 5" \
-            -d "Local restic repository check failed. Investigate immediately." \
+            -d "Local restic repository check failed (data subset). Investigate immediately." \
             "${ntfyUrl}" || true
         ''}
         exit 1
@@ -147,6 +163,12 @@ in
           assertion = !(bkp.offsite.enable && bkp.offsite.passwordCredentialPath == null);
           message = "mediNix: maintenance.backup.offsite.passwordCredentialPath must be set when offsite backup is enabled.";
         }
+        {
+          # G11: restic akzeptiert <n>%, <n>K|M|G|T oder <n>/<m>. Ein Tippfehler
+          # hier macht sonst erst der Timer-Lauf sichtbar — also beim Build brechen.
+          assertion = builtins.match "^[0-9]+(%|[KMGT]|[0-9]+/[0-9]+)$" bkp.checkDataSubset != null;
+          message = "mediNix: maintenance.backup.checkDataSubset muss '<n>%', '<n>K|M|G|T' oder '<n>/<m>' sein (restic --read-data-subset), gegeben: '${bkp.checkDataSubset}'.";
+        }
       ];
 
       services.restic.backups.mediNix = {
@@ -174,10 +196,6 @@ in
       systemd.services."restic-backups-mediNix".serviceConfig = {
         LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
       };
-
-      systemd.services."restic-backups-mediNix".unitConfig.OnSuccess = lib.mkIf bkp.offsite.enable [
-        "mediNix-backup-offsite-copy.service"
-      ];
 
       systemd.services."mediNix-backup-offsite-copy" = lib.mkIf bkp.offsite.enable {
         description = "mediNix offsite restic copy";
@@ -216,6 +234,30 @@ in
         timerConfig.OnCalendar = "weekly";
         timerConfig.Persistent = true;
       };
+
+      # ── G7: Dead-Man-Switch nach erfolgreichem Backup ───────────────────────
+      # restic meldet Fehlschläge (OnFailure -> alert-ntfy), aber nie Abwesenheit.
+      # Ein stillgelegter Timer, eine wochenlang abgeschaltete Maschine oder ein
+      # verschluckter Lauf bleiben unsichtbar. Der externe Wächter schlägt nur
+      # aus, wenn dieser Ping AUSBLEIBT — deshalb muss er bei Erfolg laufen und
+      # bei Netzfehler laut scheitern (kein `|| true`).
+      systemd.services."mediNix-backup-healthcheck" = lib.mkIf (bkp.healthcheckUrl != null) {
+        description = "mediNix backup liveness ping (dead-man-switch)";
+        serviceConfig = lib.mkMerge [
+          # `client`, NICHT `script`: das script-Profil setzt PrivateNetwork=true
+          # und RestrictAddressFamilies=[AF_UNIX] — der Ping käme nie raus.
+          profiles.client
+          {
+            Type = "oneshot";
+            ExecStart = lib.getExe healthcheckCmd;
+          }
+        ];
+      };
+
+      systemd.services."restic-backups-mediNix".unitConfig.OnSuccess = lib.mkMerge [
+        (lib.mkIf bkp.offsite.enable [ "mediNix-backup-offsite-copy.service" ])
+        (lib.mkIf (bkp.healthcheckUrl != null) [ "mediNix-backup-healthcheck.service" ])
+      ];
     })
 
     # ── Optionaler SSH-Pull Backup User (ehemals 579-backup-ssh) ─────────────

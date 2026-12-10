@@ -338,6 +338,43 @@ in
           default = "02:00";
           description = "systemd OnCalendar for backup timer.";
         };
+        checkDataSubset = lib.mkOption {
+          type = lib.types.str;
+          default = "5%";
+          example = "10%";
+          description = ''
+            Anteil echter Datenblöcke, den `restic check` zusätzlich liest
+            (Nachtrag G11, ADR-576-classification).
+
+            `restic check` ohne diesen Parameter prüft nur Metadaten und
+            Struktur. Ein Repository mit stimmigen Metadaten und unlesbaren
+            Daten meldet „OK" — der Fehler fällt erst bei der Wiederherstellung
+            auf. `--read-data-subset` liest echte Packs und erkennt stille
+            Korruption (Bit-Rot, halb geschriebene Packs).
+
+            Format (restic): `<n>%`, `<n>K|M|G|T` oder `<n>/<m>` (m-te Teilmenge
+            der Pack-Dateien). Default 5 % = billig genug für wöchentlich,
+            teuer genug, um Schäden in Wochen statt Jahren zu finden.
+          '';
+        };
+        healthcheckUrl = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "https://hc-ping.com/00000000-0000-0000-0000-000000000000";
+          description = ''
+            Dead-Man-Switch (Nachtrag G7, ADR-576-classification): URL, die nach
+            einem ERFOLGREICHEN lokalen Backup per POST/PUT gepingt wird.
+
+            Warum: `restic` meldet Fehlschläge, aber nie Abwesenheit. Ein
+            ausgefallener Timer (Unit disabled, Maschine tagelang aus, Timer
+            verschluckt) bleibt sonst wochenlang unbemerkt — der Host hat dann
+            kein Backup und meldet „alles grün".
+
+            null (Default) = kein Ping. Der Endpunkt ist Host-Sache; mediNix
+            schreibt keinen externen Dienst vor. Scheitert der Ping, bricht die
+            Unit ab (Fail-Closed: der Wächter soll anschlagen, nicht schweigen).
+          '';
+        };
         offsite = {
           enable = lib.mkEnableOption ''
             Zweite Restic-Kopie (3-2-1: physisch/logisch getrenntes Ziel, z.B.
@@ -399,6 +436,28 @@ in
           type = lib.types.int;
           default = 7;
           description = "Mindestalter (Tage) bevor incomplete/Fragmente gelöscht werden.";
+        };
+      };
+      adminTriggers = {
+        enable = lib.mkEnableOption "Admin-Trigger-Units (CLI-only: rebuild / GC) statt Web-Panel und NOPASSWD-sudo";
+        flakeDir = lib.mkOption {
+          type = lib.types.str;
+          default = "/etc/nixos";
+          description = "Verzeichnis des Flakes, auf dem rebuild laeuft. Host-Config.";
+        };
+        flakeAttr = lib.mkOption {
+          type = lib.types.str;
+          default = "mediNix";
+          description = "Flake-Attribut (nixosConfigurations.<attr>) fuer den rebuild.";
+        };
+        gcOlderThan = lib.mkOption {
+          type = lib.types.str;
+          default = "14d";
+          description = ''
+            Aufbewahrungsfenster fuer `nix-collect-garbage --delete-older-than`.
+            Bewusst KEIN blindes `-d`: das loescht alle Generationen ausser der
+            aktuellen und nimmt jedem Rollback die Grundlage (ADR-5043).
+          '';
         };
       };
     };
