@@ -55,6 +55,8 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **Feishin** | **keine** (kein Ersatz) | Banned: Statische SPA ohne echten Mehrwert, pflegt sich nicht, verursacht Zahnschmerzen. |
 | **Nicht-RFC-Formatter (`alejandra` / `nixpkgs-fmt` / `nixfmt-classic`)** | `nixfmt` / `nixfmt-rfc-style` | Banned: Wir nutzen ausschließlich den offiziellen Upstream-Standard `nixfmt` (RFC 166). Sämtliche alternativen Formatter sind strikt verboten, um Formatierungskriege, unnötige Git-Diffs und Ablenkung dauerhaft auszuschließen. |
 | **SIEM-Plattformen** — `wazuh`, `graylog`, `elasticsearch`/`opensearch`, `kibana`, `logstash`, `splunk` | Kernel-Audit + `journald` + `CrowdSec` (58-observability) | Banned: Ressourcen und Betrieb stehen in keinem Verhältnis zu einem einzelnen Host. Wazuh nennt selbst 2 GB für den Manager und je 4 GB für Indexer und Dashboard; ein ELK-Stack wäre der größte Einzelverbraucher im Homelab — für Logs, die in `journald` bereits liegen. Ein Host-SIEM ist eine Ereigniskette, keine Plattform. |
+| **`speedtest-tracker`** | `Gatus` (Go, bereits im Stack) | Banned (Anti-Pattern A-91): Ein PHP/Laravel-Stack samt eigener Datenbank für eine Aufgabe, die ein Go-Binary im laufenden Monitoring-Stack erledigt. Zusätzlicher Paketbaum, zusätzlicher Update-Strang, zusätzliche CVE-Fläche. Bandbreiten-Messung ist ein Gatus-Endpoint, kein eigener Dienst. |
+| **`agent-zero`** | native CLI-Werkzeuge / Agent im Terminal | Banned (Anti-Pattern A-91): Python-Weboberfläche als zweiter Agenten-Laufzeitstack. Der Host hat keine Oberfläche, die ein Browser-Agent bedienen müsste; Aufgaben laufen als Kommando. Gleiche Eject-Logik wie bei PHP-Monitoren. |
 
 ## 2. Identity Provider (IdP)
 

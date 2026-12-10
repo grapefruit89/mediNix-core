@@ -74,6 +74,27 @@ let
   primaryPasswordFile = "/run/credentials/restic-backups-mediNix.service/restic-password";
   offsitePasswordFile = "/run/credentials/mediNix-backup-offsite-copy.service/restic-password-offsite";
 
+  # ── WARNUNG: Credential-Deadlock (Anti-Pattern A-89) ───────────────────────
+  # Das Restic-Passwort kommt als LoadCredentialEncrypted aus einem
+  # systemd-creds-Blob. Dieser Blob ist mit dem Host-Schluessel
+  # /var/lib/systemd/credential.secret (plus TPM2) versiegelt — beides liegt
+  # auf DEMSELBEN Datentraeger, der gesichert wird.
+  #
+  # Stirbt die NVMe oder wird die TPM2-Hierarchie zurueckgesetzt (BIOS-Update,
+  # Clear-TPM, Mainboard-Tausch), ist der Blob nicht mehr entschluesselbar:
+  # der Host bootet, aber restic kann das Repository nicht oeffnen. Aus einem
+  # vollstaendigen Backup werden dann Zufallsbytes.
+  #
+  # Pflicht vor dem ersten Lauf (nicht optional, nicht "spaeter"):
+  #   1. Klartext-Passwort in Vaultwarden als eigene Notiz ablegen.
+  #   2. Zusaetzlich eine Offline-Kopie (Papier im Safe / verschluesselter
+  #      USB-Stick an einem anderen Ort).
+  #   3. Probe: `restic -r <repo> --password-file <kopie> snapshots` von einem
+  #      FREMDEN Rechner gegen das Offsite-Repo — erst damit ist bewiesen, dass
+  #      das Passwort ausserhalb des Hosts existiert und funktioniert.
+  # Das Passwort selbst gehoert nie in dieses Repo, nie in ein Ticket, nie in
+  # einen Chat: nur der Speicherort wird dokumentiert.
+
   ntfyPort = registry.services.ntfy.port;
   ntfyUrl = "http://127.0.0.1:${toString ntfyPort}/${
     cfg.observability.ntfy.topic or "mediNix-backup"

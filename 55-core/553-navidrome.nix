@@ -137,6 +137,30 @@ in
             the web setup, then set medinix.navidrome.setupCompleted = true.
           '';
         }
+        # A-93: Wiedergabe heisst LESEN. Das Musikverzeichnis haengt als
+        # BindReadOnlyPaths an der Unit; schreibbar ist nur stateDir (DB, Cover-
+        # Cache, Transcode). Ein ReadWritePaths-Eintrag unter storage.mediaRoot
+        # wuerde die Tier-C-Grenze (G2) unterlaufen.
+        {
+          assertion =
+            let
+              rw = lib.toList (config.systemd.services.navidrome.serviceConfig.ReadWritePaths or [ ]);
+              insideMediaRoot =
+                entry:
+                let
+                  p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
+                in
+                lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
+            in
+            !(lib.any insideMediaRoot rw);
+          message = ''
+            [mediNix/553-navidrome] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
+            (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit.
+            Navidrome ist ein Wiedergabe-Dienst und bekommt die Bibliothek nur
+            lesend (BindReadOnlyPaths); schreibbar ist nur stateDir
+            (Anti-Pattern A-93).
+          '';
+        }
       ];
 
       # users.users.navidrome besitzt die Engine (50-core/501-decimal-engine.nix, UPG).

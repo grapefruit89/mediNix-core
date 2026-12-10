@@ -39,6 +39,24 @@ in
             !((config.system.autoUpgrade.enable or false) && (config.system.autoUpgrade.allowReboot or false));
           message = "[mediNix/hostHygiene] 'system.autoUpgrade.allowReboot = true' ist verboten! Unkontrollierte Reboots gefährden laufende Datenbank- und Transcode-Jobs.";
         }
+        # sshd muss dauerhaft laufen (A-90, geerntet aus v5 ADR-012): Socket-
+        # Aktivierung startet pro Verbindung eine Instanz. Der Host ist dann
+        # ohne offenen SSH-Port unsichtbar UND ohne Lauscher - ein Netzwerk-
+        # oder firewalld-Fehler ist nicht mehr am offenen Port erkennbar, und
+        # jede Verbindung zahlt den Kaltstart. Ein Headless-Server braucht den
+        # laufenden Daemon als Messpunkt, nicht als Sparmassnahme.
+        {
+          assertion =
+            !((config.services.openssh.enable or false) && (config.services.openssh.startWhenNeeded or false));
+          message = ''
+            [mediNix/hostHygiene] 'services.openssh.startWhenNeeded = true' ist verboten!
+            sshd muss dauerhaft laufen (ADR-012 im Legacy-Repo, Anti-Pattern A-90).
+            Ein socket-aktivierter sshd hat keinen offenen Port, an dem man einen
+            Netzwerk-/Firewall-Fehler erkennt, und startet pro Verbindung neu.
+            Fix: services.openssh.startWhenNeeded = false (Default) — oder den Host
+            bewusst ohne SSH betreiben, dann aber services.openssh.enable = false.
+          '';
+        }
         # Bewusst KEINE Pruefung auf `services.logrotate.enable`: nixpkgs setzt in
         # nixos/modules/system/boot/systemd.nix selbst Eintraege fuer
         # /var/log/wtmp und /var/log/btmp. Dadurch ist der Default von `enable`

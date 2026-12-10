@@ -215,9 +215,16 @@ lib.mkIf cfg.enable {
   };
 
   systemd.services.recyclarr = {
-    serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
-      (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
-      (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
-    ];
+    serviceConfig = {
+      LoadCredentialEncrypted = lib.mkMerge [
+        (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
+        (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
+      ];
+      # Recyclarr ist ein kurzlebiger Sync-Job (YAML -> API), kein Dauerlaeufer.
+      # Er soll bei Speicherdruck zuerst sterben und nie mehr als 512 MB halten:
+      # laeuft er aus dem Ruder, ist der Schaden auf einen Timer-Lauf begrenzt.
+      MemoryMax = "512M";
+      OOMScoreAdjust = 1000;
+    };
   };
 }

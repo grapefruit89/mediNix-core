@@ -273,6 +273,30 @@ in
             );
           message = "[mediNix/551-jellyfin] accel ist 'nvidia', aber renderDevice zeigt auf /dev/dri. NVENC benötigt /dev/nvidia*!";
         }
+        # A-93: Wiedergabe heisst LESEN. Jellyfin oeffnet die Bibliothek nur ueber
+        # BindReadOnlyPaths; ein ReadWritePaths-Eintrag unter storage.mediaRoot
+        # waere ein stiller Schreibzugriff auf das Kaltarchiv (Transcode-Reste,
+        # Thumbnails, .nfo) und wuerde die Tier-C-Grenze (G2) unterlaufen.
+        {
+          assertion =
+            let
+              rw = lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ]);
+              insideMediaRoot =
+                entry:
+                let
+                  p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
+                in
+                lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
+            in
+            !(lib.any insideMediaRoot rw);
+          message = ''
+            [mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
+            (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit.
+            Jellyfin ist ein Wiedergabe-Dienst und bekommt die Bibliothek nur
+            lesend (BindReadOnlyPaths); schreibbare Pfade sind stateDir,
+            metadataDir und /var/cache/jellyfin-cache (Anti-Pattern A-93).
+          '';
+        }
       ];
 
       # users.users.jellyfin besitzt die Engine (50-core/501-decimal-engine.nix, UPG).
