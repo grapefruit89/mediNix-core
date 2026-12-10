@@ -78,9 +78,42 @@ in
         `services.blocky.enable` selbst, ein Test darauf waere eine Rekursion.
       '';
     };
+    allowlistFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/etc/blocky/allowlist-ads.txt";
+      description = ''
+        Optionaler Host-Pfad zu einer Allowlist, die Blocky zusaetzlich zu den
+        Denylists ausliefert (Gruppe "ads"). Bewusst `str` und nicht `path`:
+        ein `path` muesste schon zur Evaluierungszeit existieren und wuerde
+        `nix eval` auf einem fremden Rechner ohne die Datei brechen.
+
+        Die Datei bleibt Eigentum des Hosts und wird zur Laufzeit editierbar
+        gehalten - deshalb ist `/nix/store` als Ziel verboten (Assertion).
+        Der Dienst bekommt sie als ReadOnlyPaths; ohne Eintrag bleibt
+        ProtectHome des `network`-Profils unangetastet.
+      '';
+    };
   };
 
   config = lib.mkIf active {
+    # Die Allowlist ist Host-Eigentum und muss zur Laufzeit editierbar bleiben.
+    # Ein Pfad im Nix-Store waere nach dem naechsten Rebuild unsichtbar (neuer
+    # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
+    assertions = lib.optionals (cfg.blocky.allowlistFile != null) [
+      {
+        assertion =
+          lib.hasPrefix "/" cfg.blocky.allowlistFile
+          && !(lib.hasPrefix "/nix/store/" cfg.blocky.allowlistFile);
+        message = ''
+          [mediNix/515-blocky] medinix.blocky.allowlistFile muss ein absoluter
+          Host-Pfad sein und darf nicht im /nix/store liegen (dort ist die Datei
+          nach dem naechsten Rebuild unveraenderbar). Gegeben:
+          "${toString cfg.blocky.allowlistFile}".
+        '';
+      }
+    ];
+
     medinix.manifest.blocky = {
       enable = true;
       num = 515;
@@ -113,6 +146,10 @@ in
     services.blocky = lib.mkMerge [
       (lib.mkIf managed {
         enable = true;
+        # Blocky prueft die generierte Konfiguration beim Bauen (blocky
+        # `config test`) — ein Tippfehler in den Settings bricht den Rebuild,
+        # statt erst zur Laufzeit den Resolver zu toeten.
+        enableConfigCheck = true;
         settings = {
           ports = {
             dns = "0.0.0.0:53";
@@ -126,7 +163,14 @@ in
           };
           blocking = {
             denylists = { };
-            clientGroupsBlock = { };
+            # Allowlist als eigene Gruppe "ads"; die Zuordnung in
+            # clientGroupsBlock ist Pflicht, sonst liest Blocky sie nie.
+            allowlists = lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
+              ads = [ cfg.blocky.allowlistFile ];
+            };
+            clientGroupsBlock = lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
+              default = [ "ads" ];
+            };
           };
         };
       })
@@ -164,6 +208,12 @@ in
             Restart = lib.mkDefault "always";
             RestartSec = lib.mkDefault "5s";
             OOMScoreAdjust = lib.mkDefault (-900);
+          }
+          # ProtectHome = true steht im `network`-Profil. Eine Host-Allowlist
+          # unter /home (oder /etc) muss die Unit deshalb ausdruecklich wieder
+          # lesen duerfen — nur lesen, nie schreiben.
+          // lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
+            ReadOnlyPaths = [ cfg.blocky.allowlistFile ];
           };
         }
       ))

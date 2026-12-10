@@ -1042,6 +1042,22 @@ in
             default = null;
             description = "Custom shell command, only when provider = command. Must set WAN_IP.";
           };
+          verify = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = ''
+              Gegenprobe der vom Router/Adapter gemeldeten WAN-IP gegen einen
+              unabhaengigen Beobachter (ifconfig.me, api.ipify.org), bevor
+              Cloudflare beschrieben wird. Faengt stilles IP-Drift ab: ein
+              veralteter Router-Cache wuerde sonst einen falschen A-Record
+              schreiben, ohne dass irgendetwas fehlschlaegt.
+
+              Ist kein Beobachter erreichbar, wird nur gewarnt — ein
+              Netzproblem blockiert den Sync nicht. Bei Abweichung bricht der
+              Lauf ab (OnFailure -> ntfy); der naechste Intervall versucht es
+              erneut. Abschaltbar, wenn der Host bewusst ohne Egress laeuft.
+            '';
+          };
           speedportPasswordCredential = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;

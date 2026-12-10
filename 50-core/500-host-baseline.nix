@@ -197,6 +197,22 @@ in
     })
 
     (lib.mkIf cfg.enable {
+      # ── systemd-oomd: die Bruecke von Direktive zu Wirkung ───────────────
+      # 50-core/memory-policy.nix setzt pro Dienst
+      #   ManagedOOMMemoryPressure = "kill"
+      #   ManagedOOMMemoryPressureLimit = "80%"
+      # Diese Direktiven werden ausschliesslich vom Userspace-Daemon
+      # systemd-oomd ausgewertet. Ohne ihn sind sie Dekoration: der Kernel-
+      # OOM-Killer greift weiterhin, aber ohne PSI-Fruehwarnung, ohne
+      # Slice-Bewusstsein und ohne die 80%-Schwelle. Root- und System-Slice
+      # sind Pflicht, sonst gilt die Policy nur fuer User-Sessions.
+      systemd.oomd = {
+        enable = true;
+        enableRootSlice = true;
+        enableSystemSlice = true;
+        enableUserSlices = true;
+      };
+
       system.nixos.label = lib.mkIf (
         self != null
       ) "${config.system.nixos.version}-${self.shortRev or "dirty"}";

@@ -146,6 +146,34 @@ let
         exit 1
         ;;
     esac
+
+    # ── 2b. Gegenprobe: gemeldete IP vs. beobachtete oeffentliche IP ────────
+    # Ersetzt die Stale-History-Pruefung aus Nix-Grok (dort: ddclient's
+    # updates.json) ohne deren Cache: mediNix liest keinen Verlauf, sondern
+    # vergleicht den GEMELDETEN Wert mit einem unabhaengigen Beobachter. Drift
+    # wird dadurch laut (OnFailure -> ntfy), statt still einen falschen
+    # A-Record zu schreiben — der Fall, den ein Router-Cache erzeugt.
+    # Kein Beobachter erreichbar = nur Warnung: ein Netzproblem darf den Sync
+    # nicht blockieren. Abschaltbar ueber dns.ddns.wanIp.verify = false.
+    if [ "${if ddns.wanIp.verify then "1" else "0"}" = "1" ]; then
+      OBSERVED=""
+      for url in https://ifconfig.me/ip https://api.ipify.org; do
+        candidate=$(curl -s4 --fail-with-body --max-time 10 "$url" || true)
+        if printf '%s' "$candidate" | grep -Eq '^(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}$'; then
+          OBSERVED="$candidate"
+          break
+        fi
+      done
+      if [ -z "$OBSERVED" ]; then
+        echo "WARN: verify aktiv, aber kein Beobachter erreichbar — Gegenprobe uebersprungen" >&2
+      elif [ "$OBSERVED" != "$WAN_IP" ]; then
+        echo "FATAL: IP-Drift — Adapter meldet $WAN_IP, beobachtet $OBSERVED. Kein DNS-Schreibvorgang." >&2
+        exit 1
+      else
+        echo "Gegenprobe OK: $WAN_IP == beobachtet"
+      fi
+    fi
+
     echo "Adapter $ACTION delivered WAN_IP=$WAN_IP"
 
     # ── 3. Cloudflare-Update ────────────────────────────────────────────────
