@@ -111,24 +111,24 @@ fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
 CLI=(python3 -B tools/medinix-cli.py gate)
-run "nixmeta_check"             "${CLI[@]}" nixmeta
-run "check_dendritic"           "${CLI[@]}" dendritic
-run "check_skills"              "${CLI[@]}" skills
-run "check_tasks"               "${CLI[@]}" tasks
-run "check_adrs"                "${CLI[@]}" adrs
+run "nixmeta"             "${CLI[@]}" nixmeta
+run "dendritic"           "${CLI[@]}" dendritic
+run "skills"              "${CLI[@]}" skills
+run "tasks"               "${CLI[@]}" tasks
+run "adrs"                "${CLI[@]}" adrs
 run "meta check-docs"           "${CLI[@]}" docs
-run "check-nixmap"              "${CLI[@]}" nixmap
-run "check_manifest_edge"       "${CLI[@]}" manifest
-run "check_sources"             "${CLI[@]}" sources
-run "check_corridor"            "${CLI[@]}" corridor
-run "check_nixos_anchors"       "${CLI[@]}" anchors
-run "check_banned_technologies" "${CLI[@]}" banned
-run "check_no_polling"          "${CLI[@]}" polling
-run "check_systemd_security"    "${CLI[@]}" systemd
-run "nixos_idiom_audit --p0"    "${CLI[@]}" idioms
-run "check_ai_cockpit"          "${CLI[@]}" cockpit
-run "check_markdown_links"      "${CLI[@]}" links
-run "verify_no_secrets"         check_secrets
+run "nixmap"              "${CLI[@]}" nixmap
+run "manifest"       "${CLI[@]}" manifest
+run "sources"             "${CLI[@]}" sources
+run "corridor"            "${CLI[@]}" corridor
+run "anchors"       "${CLI[@]}" anchors
+run "banned" "${CLI[@]}" banned
+run "polling"          "${CLI[@]}" polling
+run "systemd"    "${CLI[@]}" systemd
+run "idioms --p0"    "${CLI[@]}" idioms
+run "cockpit"          "${CLI[@]}" cockpit
+run "links"      "${CLI[@]}" links
+run "secrets"         check_secrets
 
 echo
 if [ "$fail" -eq 0 ]; then

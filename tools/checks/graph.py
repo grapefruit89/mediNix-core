@@ -335,6 +335,16 @@ def run_docs(argv=None):
             if meta:
                 folders[str(folder)].append((file_path.name, meta))
 
+        decades = [name for name in folders if re.match(r"^[0-9]{2}-", Path(name).name)]
+        if not decades:
+            print(
+                "FEHLER: 0 Dekadenordner unter "
+                f"{repo_root}/{DECADES_DIR} gefunden - Pfadpruefung fehlgeschlagen, "
+                "nichts geschrieben.",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
+
         docs_created = 0
         errors = 0
 
