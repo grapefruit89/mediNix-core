@@ -31,6 +31,12 @@ jobs:
       # NixOS-Grundfunktionen (ADR-0002) + verbotene Technologien laufen zusammen in
       # check_banned_technologies.py (unten) - kein eigener Schritt mehr.
 
+      # Architektur-Gesetz ADR-0000 §16: ein Programm = eine Datei. Eine Moduldatei
+      # registriert hoechstens einen Dienst; Ausnahme ist nur das Arr-Kern-Trio in
+      # 53-acquisition/531-core-arrs.nix (Konstante im Skript, nicht konfigurierbar).
+      - name: "Dendritische Struktur ok? (tools/check_dendritic.py)"
+        run: python3 tools/check_dendritic.py
+
       # Kette: Registry -> Manifest -> Modul (jeder Dienst mit Port braucht einen
       # medinix.manifest-Eintrag; Ausnahmen in tools/manifest-edge-allowlist.txt).
       - name: "Kante Registry -> Manifest ok? (tools/check_manifest_edge.py)"

@@ -5,7 +5,23 @@ Systemd-native, flat, numbered by ADR-0000. No Docker, no hardcoded deployment I
 
 A service describes itself. Ingress organs only consume that description.
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+## Architektur-Gesetz (dendritische Struktur)
+
+> **Dendritisch > Konsolidierung > Splitterdateien.**
+> *(Fachliche Selbstständigkeit schlägt Dateigrößen-Optimierung; Atomarität schlägt Fragmentierung.)*
+
+Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.md#16-dendritische-struktur--ein-programm--eine-datei), mechanisch geprüft von `tools/check_dendritic.py`:
+
+1. **Artikel I — `1 Programm = 1 Datei`.** Jedes eigenständige Programm und jeder unabhängige
+   Daemon bildet exakt eine Moduldatei (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer
+   Dienste mit eigenem Lebenszyklus, eigenem State-Verzeichnis oder eigenem Security-Profil
+   in Sammeldateien ist **verboten** — auch wenn einzelne Dateien dadurch unter 10 KiB liegen.
+2. **Artikel II — keine Splitterdateien.** Ein Programm darf nicht ohne technischen Zwang in
+   `*-options.nix`, `*-systemd.nix` oder `*-firewall.nix` zerrissen werden; geteilte Mechanik
+   wandert in eine explizite `kind: library`-Datei (`arr-factory.nix`, `500-framework.nix`, `503-policies.nix`).
+3. **Artikel III — abschließende Ausnahme.** Gebündelt werden darf nur, was dieselbe
+   Modul-Factory erzeugt **und** fachlich ein untrennbares Pflicht-Trio ohne eigene
+   Einzel-Logik ist: `53-acquisition/531-core-arrs.nix` (Sonarr, Radarr, Prowlarr).
 
 ## Architektur-Highlights
 

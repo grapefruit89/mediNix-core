@@ -17,14 +17,20 @@
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
 ## 3. Lokale Verifikations-Leiter (vor jedem Commit)
-- `bash tools/verify.sh` — 19 Prüfungen inkl. `nix flake check` mit Builds.
+- `bash tools/verify.sh` — 20 Prüfungen inkl. `nix flake check` mit Builds.
   Muss grün sein vor jedem Commit (auch bei reiner Doku).
 - `--fast` überspringt Builds und ist nicht commit-fähig; `--no-build` ersetzt es nicht.
 - Rotes Gate = Ursache beheben, nie umgehen.
 - CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha` prüfen.
 
 ## 4. Architektur-Invarianten (ADR-0000/0002/0003 — nicht verhandelbar)
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+> **ARCHITEKTUR-GESETZ — ADR-0000 §16:** **Dendritisch > Konsolidierung > Splitterdateien.**
+> **I.** Ein Programm = eine Datei (`NNN-<programm>.nix`), keine Sammeldatei für Dienste
+> mit eigenem Lebenszyklus, StateDir oder Security-Profil.
+> **II.** Keine Splitter (`*-options.nix`, `*-systemd.nix`, `*-firewall.nix`); geteilte
+> Mechanik ist eine `kind: library`-Datei.
+> **III.** Ausnahme: das Arr-Kern-Trio in `53-acquisition/531-core-arrs.nix`.
+> Gate: `tools/check_dendritic.py`.
 - **Dezimalrahmen (UPG):** `Port = UID = Primär-GID = ServiceNum × 10`. Gruppe `media`
   (GID 5000) nur supplementär (`extraGroups`), nie Primärgruppe. Geteilte Ablagen:
   `2775 root:media` (SetGID). Flache Struktur: `XX-domain/NNN-dienst.nix`.

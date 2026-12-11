@@ -12,7 +12,7 @@ tags:
   - upg
 links:
   adr: ADR-5043
-sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-slots-0-1-2-9, 3-universal-functional-10-slot-taxonomy-0-to-9, 4-derivations-user-private-groups-upg, 5-the-structural-proofs, 6-system-root-alignment-host-boundary, 7-example-document-appliance-40-documents-h-4-shared-gid-4000, 8-why-this-constitution-bears-the-0000, 9-exclusion-log-rejected-alternatives, 10-consequences, 11-semantic-anchors, 13-documentation-triad-dokumentationstrias-lastenheft-pflichtenheft-adrs, 14-datei-klassifikation]
+sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-slots-0-1-2-9, 3-universal-functional-10-slot-taxonomy-0-to-9, 4-derivations-user-private-groups-upg, 5-the-structural-proofs, 6-system-root-alignment-host-boundary, 7-example-document-appliance-40-documents-h-4-shared-gid-4000, 8-why-this-constitution-bears-the-0000, 9-exclusion-log-rejected-alternatives, 10-consequences, 11-semantic-anchors, 13-documentation-triad-dokumentationstrias-lastenheft-pflichtenheft-adrs, 14-datei-klassifikation, 16-dendritische-struktur-ein-programm-eine-datei]
 ---
 
 > # ⚠ CONSTITUTION — this document must not be lost
@@ -24,6 +24,10 @@ sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-sl
 >
 > **Anchored in:** `AGENTS.md` (mediNix), `CLAUDE.md` + `README` (devNIX),
 > skill `/devnix-agent:struktur`.
+>
+> **Architektur-Gesetz (Dendritische Struktur): §16.** Leitsatz
+> **Dendritisch > Konsolidierung > Splitterdateien** — ein Programm, eine Datei;
+> geprüft von `tools/check_dendritic.py`.
 
 # ADR-0000: The Decimal Framework
 
@@ -269,29 +273,32 @@ erst der Konsumweg entscheidet, welche Pflichtfelder gelten.
 | Kategorie | Pfad-Muster | Beispiel | YAML `kind:` |
 |---|---|---|---|
 | **Modul** | `5X-*/NNN-*.nix` | `51-ingress/511-caddy.nix` | implizit (Pfad) |
-| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `50-core/registry.nix` | `library` |
+| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `50-core/500-framework.nix` | `library` |
 | **Engine** | `50-core/501-decimal-engine.nix`, `50-core/service-contract.nix` | — | `engine` |
 | **Package** | `packages/<name>/*.nix` | `packages/arr-provision/default.nix` | `package` |
-| **Test** | `50-core/*-test.nix` (explizite Liste in `TEST_FILES`) | `50-core/smoke-test.nix` | `test` |
+| **Test** | `50-core/*-tests.nix` (explizite Liste in `TEST_FILES`) | `50-core/506-smoke-tests.nix` | `test` |
 | **Root-Config** | `flake.nix`, `default.nix` (Repo-Wurzel) | — | `root-config` |
 | **Tooling-Einstieg** | `50-core/repl.nix` (einzige Ausnahme) | — | `tooling` |
 
-Ist-Stand 2026-11-04 (69 `.nix`-Dateien):
+Ist-Stand 2026-12-11 (72 `.nix`-Dateien):
 
-- **Modul (45):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-core/500`, `502`, `503`
-- **Library (9):** `50-core/derive.nix`, `50-core/hardening-profiles.nix`,
-  `50-core/manifest.nix`, `50-core/memory-policy.nix`, `50-core/registry.nix`,
-  `50-core/service-factory.nix`, `51-ingress/ingress-access.nix`,
-  `52-security/creds.nix`, `53-acquisition/arr-settings.nix`
+- **Modul (46):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-core/500`, `502`, `504`–`506`
+- **Library (7):** `50-core/500-framework.nix`, `50-core/503-policies.nix`,
+  `50-core/gpu.nix`, `50-core/service-factory.nix`,
+  `51-ingress/ingress-access.nix`, `52-security/creds.nix`,
+  `53-acquisition/arr-factory.nix`
 - **Engine (2):** `50-core/501-decimal-engine.nix`, `50-core/service-contract.nix`
-- **Package (3):** `packages/arr-provision/default.nix`, `packages/medinix-cli/default.nix`,
-  `packages/medinix-cli/cli.nix`
-- **Test (2):** `50-core/smoke-test.nix`, `50-core/vm-smoke-test.nix`
-- **Root-Config (2):** `flake.nix`, `default.nix`
+- **Package (5):** `packages/arr-provision/default.nix`,
+  `packages/droppedneedle/default.nix`, `packages/medinix-cli/default.nix`,
+  `packages/medinix-cli/cli.nix`, `packages/readmeabook/default.nix`
+- **Test (1):** `50-core/506-smoke-tests.nix`
+- **Root-Config (3):** `flake.nix`, `default.nix`, `5-medinix-core/default.nix`
 - **Tooling-Einstieg (1):** `50-core/repl.nix`
-- **Zonen (5, keine Kategorie — siehe §14.2):** 4 × `docs/examples/`, 1 × `docs/agents/**/templates/`
+- **Zonen (8, keine Kategorie — siehe §14.2):** 6 × `docs/examples/`,
+  2 × `docs/agents/**/templates/`
 
-Summe: 45 + 9 + 2 + 3 + 2 + 2 + 1 + 5 = 69.
+Summe: 46 + 7 + 2 + 5 + 1 + 3 + 1 = 65 Module, Packages, Engines, Tests und
+Einstiege; dazu 8 Zonen-Dateien.
 
 `packages/<name>/default.nix` ist der `callPackage`-Einstiegspunkt des Pakets
 (`pkgs.callPackage ./packages/<name> { … }` löst darauf auf). Die Implementierung
@@ -397,6 +404,53 @@ Die Tabelle ist ein **historischer Beleg** des Umzugs vom 2026-11-04. Die Verfas
 verwendet ausschließlich `50-core/…`; §1.3, §2 und §4 nennen den Altordner nicht mehr.
 
 ---
+
+
+---
+
+## 16. Dendritische Struktur — Ein Programm = eine Datei
+
+> **Leitsatz: Dendritisch > Konsolidierung > Splitterdateien.**
+> *(Fachliche Selbstständigkeit schlägt Dateigrößen-Optimierung; Atomarität schlägt
+> Fragmentierung.)*
+
+Diese drei Artikel sind Verfassungstext. Sie gelten für jede Moduldatei in
+`5-medinix-core/` und werden von `tools/check_dendritic.py` im Gate geprüft.
+
+### 16.1 Artikel I — Dendritische Identität (`1 Programm = 1 Datei`)
+
+Jedes eigenständige Programm und jeder unabhängige Daemon bildet exakt eine eigene
+Moduldatei (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer Dienste mit eigenem
+Lebenszyklus, eigenem State-Verzeichnis oder eigenem Security-Profil in Sammeldateien
+ist **verboten** — auch wenn einzelne Dateien dadurch unter 10 KiB liegen.
+
+### 16.2 Artikel II — Anti-Fragmentierung (keine Splitterdateien)
+
+Ein einzelnes Programm darf nicht ohne technischen Zwang in künstliche Teil-Schnipsel
+(`*-options.nix`, `*-systemd.nix`, `*-firewall.nix`) zerrissen werden. Alles, was
+exklusiv zu einem Programm gehört, bleibt in seiner Datei; geteilte Mechanik wandert
+in eine explizite `kind: library`-Datei (z. B. `arr-factory.nix`,
+`500-framework.nix`, `503-policies.nix`).
+
+### 16.3 Artikel III — Abschließende Ausnahme (untrennbare Factory-Kerne)
+
+Eine Bündelung mehrerer Dienste in einer Datei ist ausschließlich zulässig, wenn sie
+über dieselbe Modul-Factory erzeugt werden **und** fachlich als untrennbares
+Pflicht-Trio ohne eigenständige Einzel-Logik fungieren. Einziger zulässiger Fall im
+Bestand: `53-acquisition/531-core-arrs.nix` für Sonarr, Radarr und Prowlarr.
+
+### 16.4 Mechanik
+
+`tools/check_dendritic.py` zählt je Moduldatei die registrierten Dienste
+(`medinix.manifest.<name> = {` plus `name = "..."` im Arr-Factory-Aufruf) und bricht
+ab, sobald eine Datei außer `531-core-arrs.nix` mehr als einen Dienst trägt. Dieselbe
+Prüfung verbietet Splitter-Endungen (`-options`, `-systemd`, `-units`, `-firewall`,
+`-network`, `-config`, `-settings`, `-hardening`) und den Import eines `NNN-`Moduls
+aus einem anderen `NNN-`Modul — geteilte Mechanik ist `kind: library`.
+
+Die Ausnahme steht als Konstante im Prüfskript, nicht in einer Konfigurationsdatei:
+ein zweites Bündel ist damit automatisch rot. Die Datei-Klassifikation aus §14 bleibt
+die Grundlage — §16 sagt, **wie viele** Programme eine Moduldatei tragen darf.
 
 ## 15. Appendix & Architecture Decoupling
 

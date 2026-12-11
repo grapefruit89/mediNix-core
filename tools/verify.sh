@@ -77,6 +77,7 @@ fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
 run "nixmeta_check"            python3 tools/nixmeta_check.py
+run "check_dendritic"          python3 tools/check_dendritic.py
 run "check_skills"             python3 tools/check_skills.py
 run "check_tasks"              python3 tools/check_tasks.py
 run "check_adrs"               python3 tools/check_adrs.py
