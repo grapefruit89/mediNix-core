@@ -3398,6 +3398,59 @@
       "depends_on": [],
       "links": [],
       "notes": "Opt-in, Default aus. Der Erneuerungs-Termin ist bewusst abschaltbar; ohne ihn bleibt das letzte Set stehen."
+    },
+    {
+      "id": "N-34-02",
+      "title": "Overlook 589: Modul, Registry, Caddy-Route und Gatus-Monitoring",
+      "kind": "feature",
+      "status": "in_progress",
+      "priority": "low",
+      "effort": "M",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-138",
+        "date": "2026-12-11",
+        "evidence": [
+          "589-overlook.nix: manifest internal + monitoring http",
+          "Stack-Build: overlook.service, /etc/overlook/overlook.yaml, Caddy-vHost overlook.lan",
+          "Gatus-Endpunkt Overlook -> 127.0.0.1:5890"
+        ],
+        "original_ref": "docs/adr/ADR-58-observability.md#adr-589"
+      },
+      "why": "Der Flake soll das Dashboard selbst tragen, statt es auf dem Unraid-Host zu lassen. Rollentrennung: Gatus prueft und alarmiert, Overlook stellt dar.",
+      "steps_open": [
+        "Auf q958 aktivieren und den vHost ueber Caddy belegen.",
+        "Entscheiden, welche App-Quellen mit Keys dazukommen."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "Modul 589, Registry-Eintrag, Gatus-Default-Quelle, Manifest internal, Caddy-vHost, Gatus-Monitoring; Paket buildGoModule."
+        }
+      ],
+      "acceptance": [
+        "overlook.service laeuft als User overlook auf 127.0.0.1:5890",
+        "overlook.yaml enthaelt die Gatus-Quelle",
+        "Caddy-vHost internal vorhanden, Gatus prueft 5890",
+        "kein Alarmpfad in Overlook"
+      ],
+      "research": [
+        {
+          "type": "upstream",
+          "ref": "https://github.com/bnlqn/overlook",
+          "note": "Go-Binary, config overlook.yaml, -config/-listen"
+        },
+        {
+          "type": "internal",
+          "ref": "docs/adr/ADR-58-observability.md",
+          "note": "ADR-589: Darstellen != Pruefen"
+        }
+      ],
+      "depends_on": [],
+      "links": [],
+      "notes": "Opt-in per medinix.overlook.enable; Stack-Check deckt die Integration ab."
     }
   ]
 }

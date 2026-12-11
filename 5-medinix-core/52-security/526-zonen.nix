@@ -93,6 +93,40 @@ let
   vpnDesc = if cfg.vpnInterfaces == [ ] then "keine" else lib.concatStringsSep ", " cfg.vpnInterfaces;
 in
 {
+  options.medinix.security.internalCidrs = {
+    v4 = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "127.0.0.0/8"
+        "10.0.0.0/8"
+        "172.16.0.0/12"
+        "192.168.0.0/16"
+        "169.254.0.0/16"
+        "100.64.0.0/10"
+      ];
+      description = ''
+        Nicht-oeffentliche Quellnetze — die EINZIGE Quelle fuer „intern".
+        Genutzt von 516 (CrowdSec-Ausnahme), 527 (Port 22) und 528 (GeoIP).
+        Loopback, RFC 1918, Link-Local und CGNAT (Tailscale/Headscale,
+        Router-WireGuard). Ein leeres oder verkuerztes Set ist ein
+        Aussperr-Risiko; 527 prueft die Kernnetze als Build-Bedingung.
+      '';
+    };
+
+    v6 = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "::1/128"
+        "fc00::/7"
+        "fe80::/10"
+      ];
+      description = ''
+        IPv6-Pendant. `fc00::/7` umfasst ULA (`fd00::/8`) und damit auch
+        Tailscale (`fd7a:115c:a1e0::/48`); `fe80::/10` ist Link-Local.
+      '';
+    };
+  };
+
   options.medinix.security.zones = {
     enable = lib.mkEnableOption "interface-gebundene Zonen-Firewall (Default-Deny im INPUT-Pfad)";
 

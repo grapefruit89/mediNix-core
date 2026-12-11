@@ -149,6 +149,7 @@ let
         # PrivateDevices — ungeprueft). Die Registry war der SOLL-Wert, das Modul
         # der Ist-Zustand; jetzt steht beides gleich.
         gatus = mkService "gatus" 582 "base" "internal";
+        overlook = mkService "overlook" 589 "base" "internal";
 
         # caddyClass "internal" (RT-5/Doc-Konsistenz): 581 veröffentlicht den
         # ntfy-vHost als internal (Assertion verbietet public/stream) — die

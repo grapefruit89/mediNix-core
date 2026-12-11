@@ -50,6 +50,7 @@ let
   active = cfg.crowdsec.enable;
   managed = cfg.hostIntegration.nftables == "managed";
   ia = import ./ingress-access.nix { inherit lib; };
+  internal = cfg.security.internalCidrs;
 
   # Caddy schreibt den Access-Log (JSON, Header gestrippt) nach stdout →
   # journald. Die Acquisition liest genau diese Unit — kein zusaetzliches
@@ -265,14 +266,7 @@ in
           set medinix_internal_v4 {
             type ipv4_addr
             flags interval
-            elements = {
-              127.0.0.0/8,
-              10.0.0.0/8,
-              172.16.0.0/12,
-              192.168.0.0/16,
-              169.254.0.0/16,
-              100.64.0.0/10
-            }
+            elements = { ${lib.concatStringsSep ", " internal.v4} }
           }
 
           chain crowdsec-chain {
@@ -293,11 +287,7 @@ in
           set medinix_internal_v6 {
             type ipv6_addr
             flags interval
-            elements = {
-              ::1/128,
-              fc00::/7,
-              fe80::/10
-            }
+            elements = { ${lib.concatStringsSep ", " internal.v6} }
           }
 
           chain crowdsec6-chain {

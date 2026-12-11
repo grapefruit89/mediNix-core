@@ -38,6 +38,7 @@ let
   ssh = config.services.openssh;
   zones = config.medinix.security.zones;
   ntfy = config.medinix.observability.ntfy;
+  internal = config.medinix.security.internalCidrs;
 
   active = cfg.enable && ssh.enable;
   profilesActive = builtins.any (n: config.medinix.hostProfiles.${n}.enable or false) (
@@ -208,6 +209,19 @@ in
         # ohne nftables gibt es keine Kernel-Sperre fuer Port 22 — das muss
         # sichtbar sein, nicht still.
         {
+          # Wer das interne Set leert oder verkuerzt, nimmt sich den Zugang.
+          assertion = lib.all (c: builtins.elem c internal.v4) [
+            "127.0.0.0/8"
+            "10.0.0.0/8"
+            "192.168.0.0/16"
+          ];
+          message = ''
+            [mediNix/527] medinix.security.internalCidrs.v4 fehlt ein Kernnetz
+            (127/8, 10/8 oder 192.168/16). Port 22 waere dann nicht mehr
+            erreichbar — Aussperren.
+          '';
+        }
+        {
           assertion = missingFromFirewall == [ ];
           message = ''
             [mediNix/527] SSH-Port(s) ${toString missingFromFirewall} fehlen in
@@ -305,17 +319,10 @@ in
             type filter hook input priority -20; policy accept;
 
             tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } \
-              ip saddr {
-                127.0.0.0/8,
-                10.0.0.0/8,
-                172.16.0.0/12,
-                192.168.0.0/16,
-                169.254.0.0/16,
-                100.64.0.0/10
-              } counter accept
+              ip saddr { ${lib.concatStringsSep ", " internal.v4} } counter accept
 
             tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } \
-              ip6 saddr { ::1/128, fe80::/10, fc00::/7 } counter accept
+              ip6 saddr { ${lib.concatStringsSep ", " internal.v6} } counter accept
 
             tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } counter drop
           }

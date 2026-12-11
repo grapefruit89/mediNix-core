@@ -284,6 +284,7 @@
                   # fertig gebootstrappten Stack dar, also ist die Ack gesetzt.
                   medinix.pocketId.setupCompleted = true;
                   medinix.gatus.enable = true;
+                  medinix.overlook.enable = true;
                   medinix.observability.ntfy.enable = true;
                 };
               }).config;
@@ -305,6 +306,7 @@
           medinix.audiobookshelf.enable = true;
           medinix.navidrome.enable = true;
           medinix.gatus.enable = true;
+          medinix.overlook.enable = true;
           medinix.seerr.enable = true;
           medinix.observability.ntfy.enable = true;
           # 2026-10-15 ergaenzt: diese sechs Dienste fehlten in der Ratsche und
@@ -375,6 +377,9 @@
 
         # 555 ReadMeABook — Hoerbuch-Request-Portal (Next.js + Prisma + PostgreSQL).
         packages.readmeabook = pkgs.callPackage ./5-medinix-core/packages/readmeabook { };
+
+        # Overlook — Homelab-Dashboard (Go, ein Binary; Modul 589)
+        packages.overlook = pkgs.callPackage ./5-medinix-core/packages/overlook { };
 
         # arr-provision Unittests (verifiziert API-Reactor und Provisioning-Logik)
         checks.arr-provision =

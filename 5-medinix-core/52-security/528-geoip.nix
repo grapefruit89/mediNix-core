@@ -34,6 +34,7 @@
 let
   cfg = config.medinix.security.geoip;
   profiles = import ../50-core/503-policies.nix { inherit lib config; };
+  internal = config.medinix.security.internalCidrs;
 
   generator = pkgs.callPackage ../packages/geoip-allow { };
 in
@@ -119,14 +120,7 @@ in
           type filter hook input priority -10; policy accept;
 
           # 1) Eigene Netze: immer frei, auch bei leerem Set.
-          ip saddr {
-            127.0.0.0/8,
-            10.0.0.0/8,
-            172.16.0.0/12,
-            192.168.0.0/16,
-            169.254.0.0/16,
-            100.64.0.0/10
-          } counter accept
+          ip saddr { ${lib.concatStringsSep ", " internal.v4} } counter accept
 
           # 2) Erlaubte Laender (nur Privatpersonen).
           tcp dport ${toString cfg.port} ip saddr @allow4 counter accept

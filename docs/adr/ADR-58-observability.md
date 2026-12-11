@@ -20,6 +20,7 @@ supersedes: [ADR-580]
 ## Inhalt
 
 - [ADR-580 — Observability: Gatus, Exporter, Runtime-Guard](#adr-580)
+- [ADR-589 — Overlook: Darstellen ist nicht Pruefen](#adr-589)
 
 ---
 
@@ -60,3 +61,40 @@ Die Observability-Domäne (`58-observability`) stellt die Überwachung, Metriker
 - **Ganzheitliche Diagnose:** Alle 5 Teilbereiche der Systemüberwachung greifen nahtlos ineinander.
 - **Keine Spindown-Unterbrechung:** Weder Metriken noch SMART-Polling wecken ruhende Festplatten.
 - **Autonomie:** Volle Alarmierungsfähigkeit auch bei getrennter Internetverbindung.
+
+---
+
+<a id="adr-589"></a>
+## ADR-589 — Overlook: Darstellen ist nicht Pruefen
+
+**Status:** active · 2026-12-11
+
+### Kontext
+
+Der Flake hat mit Gatus eine **Pruef-Engine**: sie probt Endpunkte, bewertet
+Bedingungen und alarmiert ueber ntfy. Was fehlt, ist die Sicht darueber hinaus —
+offene Anfragen, App-Zustaende, fremde Quellen, die Gatus nicht kennt.
+
+### Entscheidung
+
+**Overlook (`589`) ist ein read-only Aggregator, kein zweites Monitoring.**
+
+- Es liest vorhandene Quellen per GET (Gatus, App-APIs) und stellt sie auf
+  einer Seite dar. Es fuehrt **keine** Pruefung aus, schreibt nichts, alarmiert
+  nie und hat keine Datenbank.
+- Es laeuft als `overlook` (UID/Port 5890), bindet nur `127.0.0.1` und ist im
+  Manifest `internal` — es haelt Admin-Keys fuer die Arr-APIs und darf nie
+  ins WAN.
+- Quellen-Keys kommen als Umgebungsvariablen (`environmentFile`), nie in die
+  Konfigurationsdatei und nie in den Browser.
+- Gatus **ueberwacht Overlook** (`monitoring.type = "http"`), nicht umgekehrt.
+  Damit bleibt der Alarmpfad eindeutig: Gatus entscheidet, Overlook zeigt.
+
+### Konsequenzen
+
+- Zwei Oberflaechen, zwei Rollen — keine konkurrierenden Alarmwege.
+- Ein kaputter Aggregator erzeugt einen roten Gatus-Check, aber keine
+  Doppel-Alarme.
+- Ohne Keys startet Overlook mit der Gatus-Quelle; weitere Quellen sind eine
+  bewusste Host-Entscheidung.
+

@@ -48,6 +48,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `586-vpn-selftest` | [`586-vpn-selftest.nix`](586-vpn-selftest.nix) | active | 2/5 | - |
 | `587-disk-health` | [`587-disk-health.nix`](587-disk-health.nix) | active | 2/5 | - |
 | `588-audit-policy` | [`588-audit-policy.nix`](588-audit-policy.nix) | active | 2/5 | - |
+| `589-overlook` | [`589-overlook.nix`](589-overlook.nix) | active | 2/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -55,7 +56,9 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/500-framework`](../50-core/500-framework.nix)
 - [`50-core/503-policies`](../50-core/503-policies.nix)
+- [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
+- [`58-observability/582-gatus`](../58-observability/582-gatus.nix)
 
 ## Dependency Graph
 
@@ -75,6 +78,9 @@ graph TD
   587_disk_health["587-disk-health"] --> 503_policies["50-core/503-policies"]
   587_disk_health["587-disk-health"] --> 500_framework["50-core/500-framework"]
   588_audit_policy["588-audit-policy"] --> 503_policies["50-core/503-policies"]
+  589_overlook["589-overlook"] --> 500_framework["50-core/500-framework"]
+  589_overlook["589-overlook"] --> service_factory["50-core/service-factory"]
+  589_overlook["589-overlook"] --> 582_gatus["58-observability/582-gatus"]
 ```
 
 
