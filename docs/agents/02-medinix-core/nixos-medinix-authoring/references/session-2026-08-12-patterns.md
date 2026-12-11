@@ -41,7 +41,7 @@ packets through the VPN table.
 > Das hier beschriebene Schema wurde mit `533126e` ("Comprehensive architecture and
 > audit fixes") selbst wieder verworfen: `590-registry.nix` ist gelöscht, an seine
 > Stelle trat `591-cross-domain.nix` mit **inline**-Assertions. Geltend sind
-> ADR-0003 §3 + ADR-5043. Der Abschnitt bleibt als Historie stehen.
+> ADR-0003 §3 + ADR-50. Der Abschnitt bleibt als Historie stehen.
 
 Old monolithic files (`591-assertions.nix`, `592-rollout.nix`, `596-security-assertions.nix`)
 DELETED. Replaced by:

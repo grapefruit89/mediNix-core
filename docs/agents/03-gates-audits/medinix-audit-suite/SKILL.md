@@ -35,7 +35,7 @@ python3 ../../shared/scripts/scan_inconsistencies.py
 - Namens-Duplikate über verschiedene Pfade: Echtes Problem, zwei Dateien heißen gleich.
 - *False Positives:* `default.nix` (Domain-Loader) darf mehrfach vorkommen.
 
-## 4. Assertion Quality (ADR-5043)
+## 4. Assertion Quality (ADR-50)
 Jede `assertions = [` oder `warnings = [` Meldung MUSS folgendes Format haben:
 1. **Tag Prefix:** `[<module-id>]` (z.B. `[595]`), um den Ursprung sofort zu finden.
 2. **What:** Was ist kaputt (beobachteter Zustand)?

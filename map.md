@@ -42,7 +42,7 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 |---|---|---|
 | Neuen Dienst aufnehmen | `docs/NAVIGATION.md` | `50-core/500-framework.nix`, `50-core/service-factory.nix` |
 | UID/Port/GID ableiten | `50-core/501-decimal-engine.nix`, `50-core/500-framework.nix` | `docs/adr/ADR-0000-…md` (UPG) |
-| Hardening ändern | `50-core/503-policies.nix` | `docs/adr/ADR-5050-…md`, `systemd-analyze security` |
+| Hardening ändern | `50-core/503-policies.nix` | `docs/adr/ADR-50-…md`, `systemd-analyze security` |
 | Ingress/Route/SSO | `51-ingress/511-caddy.nix` bzw. `517-oauth2-proxy.nix` | `docs/ingress-security-matrix.md`, 519-Guardrails |
 | Firewall/Secrets | `52-security/520-core-security.nix`, `521-creds.nix` | `docs/adr/ADR-52-security.md` |
 | *arr-Stack | `53-acquisition/531-core-arrs.nix`, `534-optional-arrs.nix` | `53-acquisition/arr-factory.nix` |

@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-12-11
 # links:
-#   adr: ADR-53, ADR-5050
+#   adr: ADR-53, ADR-50
 # anchors: ["twelve-factor-app", "least-privilege", "dry"]
 # provides: []
 # requires: ["53-acquisition/arr-factory"]

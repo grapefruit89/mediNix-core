@@ -6,7 +6,7 @@ status: active
 complexity: 3
 last_reviewed: 2026-12-11
 links:
-  adr: ADR-0000, ADR-0003, ADR-517, ADR-521, ADR-5050
+  adr: ADR-0000, ADR-0003, ADR-52, ADR-50
 supersedes: [ADR-511, ADR-512, ADR-513, ADR-515, ADR-516, ADR-517, ADR-518]
 ---
 

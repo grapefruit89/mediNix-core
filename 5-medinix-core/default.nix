@@ -487,7 +487,7 @@ in
           description = ''
             Aufbewahrungsfenster fuer `nix-collect-garbage --delete-older-than`.
             Bewusst KEIN blindes `-d`: das loescht alle Generationen ausser der
-            aktuellen und nimmt jedem Rollback die Grundlage (ADR-5043).
+            aktuellen und nimmt jedem Rollback die Grundlage (ADR-50).
           '';
         };
       };
@@ -908,7 +908,7 @@ in
       internal = true;
       description = ''
         Units actually created by 5-medinix-core/50-core/service-factory.nix, keyed by the real unit
-        name. The ADR-5050 guardrail (591) verifies these — not the registry
+        name. The ADR-50 guardrail (591) verifies these — not the registry
         names, which would wrongly assume unit name == registry key (the
         standalone reverse proxy is `caddy-media`, not `caddy`).
       '';
@@ -1094,7 +1094,7 @@ in
       lib.mkOption {
         type = lib.types.port;
         inherit default;
-        description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-5043).";
+        description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-50).";
       }
     ) (import ./50-core/500-framework.nix { inherit lib; }).ports;
 

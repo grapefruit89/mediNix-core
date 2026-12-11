@@ -86,7 +86,7 @@ let
   # Caddy-Config (dann erzwingt seine Assertion `services.caddy.enable`) oder
   # die standalone `caddy-media`-Unit. `k.on` konnte damit nie false sein —
   # eine Assertion, die nicht ausloesen kann, ist kein Guard, sondern Rauschen
-  # (ADR-5043: keine tautologischen Assertions).
+  # (ADR-50: keine tautologischen Assertions).
   keepOn = [
     {
       name = "firewall";

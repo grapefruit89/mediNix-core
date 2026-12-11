@@ -9,7 +9,7 @@
 # last_reviewed: 2026-08-11
 # anchors: ["gof-factory-method-pattern", "dry", "least-privilege"]
 # links:
-#   adr: ADR-0000, ADR-5050
+#   adr: ADR-0000, ADR-50
 # provides: ["mkService"]
 # requires: []
 # ports: []
@@ -176,7 +176,7 @@ else
           SystemCallErrorNumber = "EPERM";
         }
         socketBindConfig
-        # 1) Zentrales Hardening-Profil (ADR-5050) — nie per-Modul dupliziert
+        # 1) Zentrales Hardening-Profil (ADR-50) — nie per-Modul dupliziert
         (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
         # 1b) Zentrale Memory- & OOM-Policy (50-core/503-policies.nix)
         (memoryPolicy.${name} or memoryPolicy.default)

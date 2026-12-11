@@ -50,7 +50,7 @@ Geltende Praxis:
 - **Alles andere** → `assertions` **inline** in dem Modul, dessen Option geprüft wird.
 - Gating: `lib.mkIf cfg.enable` bzw. `cfg.<dienst>.enable` — `cfg.security.enable` als
   Gate für fremde Assertions ist ein Fehler.
-- Message-Format (ADR-5043): Was/Warum/Wie + Modul-Locator, z. B. `[mediNix/517] …`.
+- Message-Format (ADR-50): Was/Warum/Wie + Modul-Locator, z. B. `[mediNix/517] …`.
   `INV-01 … INV-SECRET` bleiben **Namen in Prosa**, keine Codes zum Nachschlagen.
 - Regressionen: `checks.mediNix-negative-*` in `flake.nix` (per `expectAssertion`).
 

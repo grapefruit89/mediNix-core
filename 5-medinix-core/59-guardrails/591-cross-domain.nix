@@ -8,7 +8,7 @@
 # last_reviewed: 2026-09-02
 # anchors: ["design-by-contract", "poka-yoke"]
 # links:
-#   adr: ADR-5043
+#   adr: ADR-50
 # provides: ["guardrails"]
 # requires: ["50-core/500-framework", "526-vpn-killswitch", "511-caddy"]
 # ---
@@ -79,7 +79,7 @@ let
     (lib.optional (lib.length regUids != lib.length (lib.unique regUids)) "doppelte UID im Registry")
   ];
 
-  # Factory output check (ADR-5050): every unit actually created by
+  # Factory output check (ADR-50): every unit actually created by
   # 50-core/service-factory.nix must yield User=<unit>, Group=<unit>, StateDirectory (nur
   # bei stateDir != null), and a system user with the factory uid. Keyed by the REAL unit name, so the
   # standalone reverse proxy (caddy-media) is verified as itself instead of the
@@ -253,7 +253,7 @@ lib.mkIf cfg.enable {
     {
       assertion = factoryViolations == [ ];
       message = ''
-        [mediNix] Service-Factory (ADR-5050) verletzt:
+        [mediNix] Service-Factory (ADR-50) verletzt:
         ${lib.concatStringsSep "\n        " factoryViolations}
       '';
     }

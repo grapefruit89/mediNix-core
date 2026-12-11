@@ -151,7 +151,7 @@ in
         "client-secret:${oa.clientSecretCredential}"
         "cookie-secret:${oa.cookieSecretCredential}"
       ];
-      # ADR-5050-Baseline. Bewusst OHNE `RestrictNetworkInterfaces`: der Proxy
+      # ADR-50-Baseline. Bewusst OHNE `RestrictNetworkInterfaces`: der Proxy
       # muss den Issuer erreichen koennen (Netz + DNS). Die Abschottung nach
       # aussen macht der Loopback-Listener plus 511 als einziges WAN-Gesicht.
       ProtectSystem = "strict";

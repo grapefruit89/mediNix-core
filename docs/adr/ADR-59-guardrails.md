@@ -6,7 +6,7 @@ status: active
 complexity: 3
 last_reviewed: 2026-12-11
 links:
-  adr: ADR-0000, ADR-0003, ADR-5043
+  adr: ADR-0000, ADR-0003, ADR-50
 supersedes: [—]
 ---
 

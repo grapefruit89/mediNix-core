@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-5043
+#   adr: ADR-50
 # provides: []
 # requires: ["50-core/503-policies"]
 # ports: []

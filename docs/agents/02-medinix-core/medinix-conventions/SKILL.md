@@ -24,11 +24,11 @@ This is the project's SSoT for decisions and is reviewable months later.
   - 54 = transfer / VPN (`ADR-5401` SABnzbd-VPN confinement)
   - 55 = playback (`ADR-55xx`)
   - 57 = maintenance (`ADR-5701` SQLite-WAL tuning)
-  - 59 = guardrails (`ADR-5043` assertion-quality)
-  NOTE: `ADR-5043` predates the strict split and uses 50xx for a guardrail — keep it,
+  - 59 = guardrails (`ADR-50` assertion-quality)
+  NOTE: `ADR-50` predates the strict split and uses 50xx for a guardrail — keep it,
   never renumber an existing ADR after the fact.
 - Keep a `docs/INDEX.md` listing all ADRs (ID / Title / Status columns).
-- Reference impl: `ADR-21-ssh-port-policy.md`, `ADR-5043-assertion-quality.md`,
+- Reference impl: `ADR-21-ssh-port-policy.md`, `ADR-50-core.md`,
   `ADR-5000-secret-management.md`, `ADR-5260-sabnzbd-vpn-confinement.md`,
   `ADR-5700-sqlite-wal-tuning.md`, `ADR-5520-audiobookshelf-port-framework.md`.
 
@@ -44,7 +44,7 @@ factory (e.g. `53-acquisition/default.nix` `mkArrService`).
 
 ## ⚠ ADR-0000 (Dezimalrahmen-Verfassung) is the AUTHORITATIVE source for ALL numbering
 Read `/opt/data/50-mediNix/docs/ADR-0000-dezimalrahmen-verfassung.md` before assigning
-any port/UID/GID or ADR prefix. ADR-5043 is real but ADR-0000 supersedes it as the
+any port/UID/GID or ADR prefix. ADR-50 is real but ADR-0000 supersedes it as the
 constitution. Rules that MUST be obeyed (violations cause hard rework):
 - **ONLY the 3-digit service number derives.** Port = Nummer × 10, UID = Nummer × 10,
   GID = Projekt × 1000. The last digit of a 3-digit number is the service ROLE
@@ -91,7 +91,7 @@ See `docs/ADR-21-ssh-port-policy.md` and the build assertion in
 
 ## Assertion messages must be human+LLM readable
 Every `assertions` entry needs tag/what/why/fix. See the dedicated
-`medinix-assertion-quality` skill and `docs/ADR-5043-assertion-quality.md`.
+`medinix-assertion-quality` skill and `docs/ADR-50-core.md`.
 
 ## Every .nix file needs a NIXMETA v3.0 header
 See `nix-metadata-header` skill. 39/39 files already carry it.

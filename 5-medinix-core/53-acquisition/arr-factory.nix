@@ -8,7 +8,7 @@
 # complexity: 3
 # last_reviewed: 2026-12-11
 # links:
-#   adr: ADR-53, ADR-5050
+#   adr: ADR-53, ADR-50
 # anchors: ["gof-factory-method-pattern", "dry", "twelve-factor-app", "least-privilege"]
 # provides: ["arr-factory", "53-acquisition/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
 # requires: ["50-core/500-framework", "50-core/service-factory", "50-core/503-policies", "51-ingress/ingress-access"]

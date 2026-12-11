@@ -59,7 +59,7 @@ This example shows the maximum format. It is used for libraries (like the regist
 # complexity: 4
 # last_reviewed: 2026-08-11
 # links:
-#   adr: ADR-5043
+#   adr: ADR-50
 # provides: ["ports", "uids", "services"]
 # requires: []
 # upstream_docs: ["https://nixos.wiki/wiki/Module_System"]

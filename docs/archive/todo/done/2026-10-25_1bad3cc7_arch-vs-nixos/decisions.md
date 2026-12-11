@@ -315,7 +315,7 @@
 - **Pro:** Granulare Isolation pro Dienst, Fehler in einem Dienst gefährden nicht den Host, Nativ in systemd ohne Performance-Verlust
 - **Con:** Aufwändige Pflege von Hardening-Profilen bei neuen Diensten
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-5050-systemd-hardening-baseline.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-50-core.md` (exists)
     - *Ist:* Erzwingt die 5 Säulen des systemd-Hardenings.
     - *Soll:* Keine Änderung.
   - `/home/moritz/repos/mediNix-core/lib/service-factory.nix` (exists)

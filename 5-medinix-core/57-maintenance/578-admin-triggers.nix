@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-12-10
 # links:
-#   adr: ADR-5043, ADR-5050
+#   adr: ADR-50, ADR-50
 # anchors: ["least-privilege", "fail-closed", "declarative"]
 # provides: ["systemd.services.mediNix-admin-rebuild", "systemd.services.mediNix-admin-gc"]
 # requires: []
@@ -55,7 +55,7 @@ let
   rebuildExec = "${pkgs.nixos-rebuild}/bin/nixos-rebuild switch --flake ${lib.escapeShellArg "${cfg.flakeDir}#${cfg.flakeAttr}"}";
 
   # Bewusst `--delete-older-than`, NICHT `-d`: `-d` löscht jede Generation
-  # außer der aktuellen und nimmt jedem Rollback die Grundlage (ADR-5043).
+  # außer der aktuellen und nimmt jedem Rollback die Grundlage (ADR-50).
   gcExec = "${pkgs.nix}/bin/nix-collect-garbage --delete-older-than ${lib.escapeShellArg cfg.gcOlderThan}";
 
   mkAdminUnit = description: exec: {

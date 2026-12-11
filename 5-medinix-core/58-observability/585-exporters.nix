@@ -96,7 +96,7 @@ in
       }) exportarrServices
     );
 
-    # Fabrik-Registrierung: der ADR-5050-Guardrail (591) prueft damit User/
+    # Fabrik-Registrierung: der ADR-50-Guardrail (591) prueft damit User/
     # Group/StateDirectory dieser Units (stateDir = null: stateless).
     medinix.factoryUnits = lib.listToAttrs (
       lib.mapAttrsToList (name: m: {

@@ -2,7 +2,7 @@
   "purpose": "Machine index for docs/adr. Read this before opening every markdown file.",
   "lang": "en",
   "updated": "2026-12-11",
-  "naming": "ADR-<id>-<slug>.md. Meta/Thema-ADRs sind 4-stellig (0000, 0010, 5043, 5050). Die Dekaden 51-59 haben je EINE Datei (ADR-51-ingress.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter.",
+  "naming": "ADR-<id>-<slug>.md. Die Dekaden 50-59 haben je EINE Datei (ADR-50-core.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (5043, 511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter. Meta/Verfassung: 0000, 0001, 0002, 0003, 0010, 0011, 0019, 0040.",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
     "ADR-51-ingress.md",
@@ -64,15 +64,9 @@
       "status": "active"
     },
     {
-      "id": "5043",
-      "file": "ADR-5043-assertion-quality.md",
-      "topic": "assertion voice",
-      "status": "active"
-    },
-    {
-      "id": "5050",
-      "file": "ADR-5050-systemd-hardening-baseline.md",
-      "topic": "5050-systemd-hardening-baseline",
+      "id": "50",
+      "file": "ADR-50-core.md",
+      "topic": "core: assertion quality, systemd hardening baseline",
       "status": "active"
     },
     {

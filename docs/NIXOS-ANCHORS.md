@@ -235,7 +235,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Missverstaendnisse:** fail-closed heisst nicht "sofort rot"; es heisst "die Regel greift, bevor Schaden entsteht".
 - **Kritik:** zu viele Assertions werden unlesbar; deshalb dezentral und mit Begruendung im Text.
 - **Status:** verbindlich (Manifest §3, ADR-0002 §4).
-- **Quelle:** ADR-5043 (Assertion-Qualitaet); ADR-0003 §3.
+- **Quelle:** ADR-50 (Assertion-Qualitaet); ADR-0003 §3.
 - **Durchsetzung:** AB-049 · `tools/checks/graph.py` · `tools/checks/security.py`
 
 ### 22. No Silent State
@@ -266,7 +266,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Mehr Schichten = mehr Fehlerquellen; jede muss begruendet sein.
 - **Status:** etabliert (Hardening-Baseline).
 - **Quelle:** NSA 1999 ("Defense in Depth"); vendorter Anker `docs/anchors/defense-in-depth.md`.
-- **Durchsetzung:** AB-009 · ADR-5050 · `50-core/hardening-profiles.nix`
+- **Durchsetzung:** AB-009 · ADR-50 · `50-core/hardening-profiles.nix`
 
 ### 25. Separation of Concerns
 - **Details:** Ein Modul tut **eine** Sache; Abhaengigkeiten zeigen in eine Richtung.

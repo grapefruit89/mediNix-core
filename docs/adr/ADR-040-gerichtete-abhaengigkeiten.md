@@ -10,7 +10,7 @@ tags:
   - modul-system
   - guardrails
 links:
-  adr: ADR-0000 (Verfassung, §4 Ableitung), ADR-5043 (Assertion-Qualität)
+  adr: ADR-0000 (Verfassung, §4 Ableitung), ADR-50 (Assertion-Qualität)
   skill: nixos-mental-model, nixos-idiom-audit
 ---
 

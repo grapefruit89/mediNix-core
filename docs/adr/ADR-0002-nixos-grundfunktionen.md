@@ -5,7 +5,7 @@ status: active
 complexity: 2
 last_reviewed: 2026-10-16
 links:
-  adr: ADR-0000 (Verfassung), ADR-040 (gerichtete Abhaengigkeiten), ADR-5000 (native services over docker), ADR-5050 (systemd hardening)
+  adr: ADR-0000 (Verfassung), ADR-040 (gerichtete Abhaengigkeiten), ADR-5000 (native services over docker), ADR-50 (systemd hardening)
 ---
 
 # ADR-0002: NixOS-Grundfunktionen (bindend)
@@ -55,5 +55,5 @@ Fuenf Eigenschaften sind Regeln, keine Empfehlungen:
 - Ein neuer Dienst wird als NixOS-Modul + systemd-Unit gebaut - nicht als Compose-Datei.
 - Wo eine native Loesung fehlt, wird zuerst geprueft, ob es sie doch gibt (Upstream/Packaging),
   und erst dann eine begruendete Ausnahme entschieden.
-- Nicht-Ziel: dieses ADR wiederholt nicht ADR-0000 (Nummern/Identitaeten) und nicht ADR-5050
+- Nicht-Ziel: dieses ADR wiederholt nicht ADR-0000 (Nummern/Identitaeten) und nicht ADR-50
   (Hardening) - es verweist darauf.

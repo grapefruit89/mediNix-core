@@ -8,7 +8,7 @@
 # complexity: 3
 # last_reviewed: 2026-12-11
 # links:
-#   adr: ADR-5050, ADR-0000
+#   adr: ADR-50, ADR-0000
 # anchors: ["single-source-of-truth", "least-privilege", "defense-in-depth", "bulkhead"]
 # provides: ["policies", "50-core/503-policies", "hardening-profiles", "memory-policy", "onDemandHttp"]
 # requires: []

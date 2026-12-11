@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-57, ADR-5043, ADR-5050
+#   adr: ADR-57, ADR-50, ADR-50
 # provides: ["systemd.timers.medinix-orphan-cleanup", "systemd.timers.mediNix-drift-detection"]
 # requires: ["50-core/503-policies"]
 # ports: []

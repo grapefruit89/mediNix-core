@@ -101,8 +101,6 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-0011 — UID-basiertes nftables-Routing vs. Network Namespaces (netns)](adr/ADR-0011-uid-routing-vs-netns.md)
 - [Community-Flakes Benchmark & Architektur-Abgrenzung](adr/ADR-019-community-flakes-benchmark.md)
 - [Gerichtete Abhängigkeiten: Quelle → Ableitung (Guardrails lesen nie das Abgeleitete)](adr/ADR-040-gerichtete-abhaengigkeiten.md)
-- [Assertion Quality Standard (fail-closed, readable what/why/fix)](adr/ADR-5043-assertion-quality.md)
-- [systemd service hardening baseline](adr/ADR-5050-systemd-hardening-baseline.md)
 - [ADR-51 — Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage](adr/ADR-51-ingress.md)
 - [ADR-52 — Security: Host-Baseline, Secrets und VPN-Killswitch](adr/ADR-52-security.md)
 - [ADR-53 — Acquisition: *arr-Stack und Provisioning](adr/ADR-53-acquisition.md)
@@ -112,6 +110,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-57 — Maintenance: Storage, SQLite, Backup, Aufräumen](adr/ADR-57-maintenance.md)
 - [ADR-58 — Observability: ntfy, Gatus, Watchdogs](adr/ADR-58-observability.md)
 - [ADR-59 — Guardrails: Eval-Zeit-Assertions](adr/ADR-59-guardrails.md)
+- [ADR-50 — Core: Assertion-Qualität und systemd-Hardening-Baseline](adr/ADR-50-core.md)
 - [Architecture decisions](adr/README.md)
 
 ### Architecture Blueprints

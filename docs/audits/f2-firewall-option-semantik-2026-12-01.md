@@ -742,7 +742,7 @@ aktiviert (§4.1). `hostIntegration.nftables` wird von genau einem Check berühr
 
 ### 10.3 Assertion-Qualität
 
-Nach **ADR-5043** (Assertion-Qualität) muss jede neue Assertion *Was / Warum / Wie* nennen
+Nach **ADR-50** (Assertion-Qualität) muss jede neue Assertion *Was / Warum / Wie* nennen
 und den Modul-Ort. Vorbild ist `516:128-141` (nennt beide Auswege). Gegenbeispiel ist der
 heutige Merge-Fehler bei `502:85` (plain `true` gegen Host-`false`): kein Klartext, kein
 Ort, keine Handlungsanweisung.
