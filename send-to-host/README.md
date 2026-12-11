@@ -39,6 +39,30 @@ python3 send-to-host/deploy.py switch --yes    # Bootloader schreiben
 `--yes` bricht es mit Exit 2 ab. `dry-activate` und `test` aendern den
 Bootloader nicht.
 
+## Dead-Man: der Switch kann dich nicht aussperren
+
+Vor dem Setzen des Profils scharf gestellt, nach bestandenem SSH-Selbsttest
+entschaerft:
+
+```
+[deadman] Zuendschnur 180s scharf: ohne Bestaetigung rollt der Host zurueck
+```
+
+Auf dem Host laeuft dann `nixos-autorevert.timer` (Ein-Schuss, **kein**
+Polling). Feuert er, macht er `nix-env --rollback` und aktiviert die vorherige
+Generation. Das ist die einzige Instanz, die noch eingreifen kann, wenn die
+Aktivierung das Netz gekappt hat — ein Client kommt dann nicht mehr durch.
+
+| Fall | Ergebnis |
+|---|---|
+| SSH antwortet nach der Aktivierung | Timer wird gestoppt, Generation bleibt |
+| SSH antwortet nicht | Timer bleibt scharf und rollt zurueck |
+| Health-Check rot | Timer bleibt scharf und rollt zurueck |
+| `--grace 0` | Dead-Man aus (nur mit Console-Zugang) |
+
+`python3 send-to-host/deploy.py rollback` macht dasselbe von Hand: eine
+Generation zurueck, Profil **und** Bootloader.
+
 **Exit-Codes:** `0` OK · `1` Fehler · `2` Sperre/Usage · `3` degraded.
 
 ## Sicherheitsvertrag

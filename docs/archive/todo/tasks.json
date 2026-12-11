@@ -3144,7 +3144,7 @@
       "id": "N-32-02",
       "title": "send-to-host/deploy.py: Dead-Man-Rollback beim switch fehlt",
       "kind": "security",
-      "status": "open",
+      "status": "in_progress",
       "priority": "high",
       "effort": "M",
       "wave": 3,
@@ -3162,11 +3162,14 @@
       },
       "why": "Ein switch ohne Zeitfenster-Ruecknahme kann einen Host in einem Zustand lassen, der ohne Konsole nicht mehr erreichbar ist. Der Audit hat genau dafuer den Selbstmord-Timer beschrieben; im heutigen Deploy-Werkzeug fehlt er.",
       "steps_open": [
-        "switch um systemd-run --on-active=<Grace> --unit=nixos-autorevert ... --rollback erweitern.",
-        "Timer nur bei gruenem Health-Check entschaerfen (systemctl stop), sonst feuern lassen.",
-        "Abnahme: systemctl list-timers im Fenster belegen und eine Rollback-Probe gegen eine Wegwerf-Generation fahren."
+        "Rollback einmal real feuern lassen (Wegwerf-Generation) und journalctl belegen."
       ],
-      "steps_done": [],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "deploy.py: arm_deadman (systemd-run --on-active, Ein-Schuss) vor set_profile, SSH-Selbsttest nach der Aktivierung, disarm nur bei gruenem Health; Subcommand rollback (nix-env --rollback + switch-to-configuration boot). Auf dem Host belegt: Timer scharf (9min) und wieder gestoppt, 0 timers, Generation 31 unveraendert."
+        }
+      ],
       "depends_on": [],
       "links": [],
       "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
@@ -3274,7 +3277,7 @@
     },
     {
       "id": "N-33-01",
-      "title": "SSH-Aussperrschutz: Assertions + Laufzeit-Timer (527-ssh-guard)",
+      "title": "SSH-Aussperrschutz: Assertions + ereignisgetriebene Laufzeitpruefung (527-ssh-guard)",
       "kind": "security",
       "status": "in_progress",
       "priority": "high",
@@ -3300,7 +3303,7 @@
       "steps_done": [
         {
           "date": "2026-12-11",
-          "what": "527-ssh-guard: Port/Firewall/Zonen-Klammer, Key-Pflicht, Platzhalter-Verbot, Passwort-Auth-Verbot, genau ein Login-Weg, AllowUsers-Konsistenz, sshd-Muss-an-Assertion; Timer prueft sshd -t, Ports, effektive Policy und Keys."
+          "what": "527-ssh-guard: 12 Build-Assertions (Port/Firewall/Zonen-Klammer, Key-Pflicht, Platzhalter-Verbot, Passwort-Auth-Verbot, genau ein Login-Weg, AllowUsers-Konsistenz, sshd-Muss-an); Laufzeitpruefung ereignisgetrieben (Boot-oneshot, systemd.path auf sshd_config/Keys, OnFailure von sshd) — kein Timer."
         }
       ],
       "depends_on": [
@@ -3312,7 +3315,8 @@
         "q958-Toplevel baut mit 527 (Assertions greifen nicht faelschlich)",
         "Negativtest: sshd.ports ohne Firewall-Eintrag bricht den Build",
         "Negativtest: openssh.enable = false mit aktivem Profil bricht den Build",
-        "Timer mediNix-ssh-guard laeuft auf dem Host gruen (journalctl-Beleg)"
+        "kein systemd.timer fuer ssh-guard im gebauten System",
+        "mediNix-ssh-guard.service laeuft auf dem Host gruen (journalctl-Beleg)"
       ],
       "research": [
         {
@@ -3331,6 +3335,64 @@
           "note": "AllowUsers, PermitRootLogin, PasswordAuthentication Semantik"
         }
       ]
+    },
+    {
+      "id": "N-34-01",
+      "title": "GeoIP-Allowlist: opt-in-Modul mit Kernel-Ausnahme fuer LAN/VPN",
+      "kind": "security",
+      "status": "in_progress",
+      "priority": "medium",
+      "effort": "M",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-136",
+        "date": "2026-12-11",
+        "evidence": [
+          "52-security/528-geoip.nix: Tabelle medinix_geoip, priority -10, internal accept vor drop",
+          "packages/geoip-allow: Generator-Paritaet 12291 CIDRs wie Unraid",
+          "unshare -rn: Tabelle + 12291 CIDRs angewendet, 10459 Elemente nach auto-merge"
+        ],
+        "original_ref": "docs/meta/SCRATCHBOARD.md#S-114"
+      },
+      "why": "Der oeffentliche Ingress soll standardmaessig nur Privatpersonen aus DE/AT/LT sehen; Rechenzentren und Bot-Netze sind der groesste Rauschanteil. Opt-in, weil ein falscher Geo-Filter der klassische Lockout ist.",
+      "steps_open": [
+        "Auf einem Host mit oeffentlichem 443 aktivieren und Log/Drops belegen.",
+        "Entscheiden, ob der Erneuerungs-Termin (refresh) taeglich bleibt oder null wird."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "528-geoip + packages/geoip-allow: nft-Tabelle, interner accept, Generator mit 39 DC-ASNs + bad-asn-list + Regex, sanity >= 5000, OnCalendar-Oneshot (abschaltbar)."
+        }
+      ],
+      "acceptance": [
+        "Generator liefert >= 5000 CIDRs (Paritaet zum Unraid-Lauf)",
+        "nft -f der Tabelle und des Sets laeuft fehlerfrei",
+        "leeres Set sperrt LAN/VPN nicht aus (interne accept-Regel)",
+        "Port 22 ist als Ziel verboten (Assertion)"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "docs/meta/SCRATCHBOARD.md",
+          "note": "Vorlage: Unraid-Server /boot/config/plugins/user.scripts/scripts/021_firewall_shieldsh/build_allow_sets.py (Filterlogik und ASN-Liste, abgelesen 2026-12-11)"
+        },
+        {
+          "type": "upstream",
+          "ref": "https://iptoasn.com/",
+          "note": "BGP-Praefix -> ASN/Land/Org, taeglich"
+        },
+        {
+          "type": "upstream",
+          "ref": "https://github.com/brianhama/bad-asn-list",
+          "note": "Abuse-ASN-Liste"
+        }
+      ],
+      "depends_on": [],
+      "links": [],
+      "notes": "Opt-in, Default aus. Der Erneuerungs-Termin ist bewusst abschaltbar; ohne ihn bleibt das letzte Set stehen."
     }
   ]
 }

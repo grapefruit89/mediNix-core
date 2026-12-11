@@ -179,11 +179,6 @@ in
       '';
     };
 
-    interval = lib.mkOption {
-      type = lib.types.str;
-      default = "15min";
-      description = "Intervall des Laufzeit-Checks (systemd OnUnitActiveSec).";
-    };
   };
 
   config = lib.mkMerge [
@@ -285,25 +280,38 @@ in
     })
 
     (lib.mkIf active {
+      # Ereignisgetrieben, kein Timer:
+      #   - einmal beim Boot (nach sshd)
+      #   - wenn sich sshd_config oder ein Key aendert (inotify, systemd.path)
+      #   - wenn sshd ausfaellt (OnFailure am sshd selbst)
       systemd.services.mediNix-ssh-guard = {
         description = "SSH-Aussperrschutz: laufender sshd, Ports, Policy, Keys";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "sshd.service" ];
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe guard;
-          # Kein Restart: der Timer startet neu. Ein Fehlschlag alarmiert.
           OnFailure = lib.optional ntfy.enable "alert-ntfy@%n.service";
         };
       };
 
-      systemd.timers.mediNix-ssh-guard = {
-        description = "Periodischer SSH-Aussperrschutz";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnBootSec = "2min";
-          OnUnitActiveSec = cfg.interval;
-          Persistent = false;
+      # systemd.path nutzt inotify: die Pruefung laeuft genau dann, wenn sich
+      # etwas geaendert hat — nicht alle n Minuten.
+      systemd.paths.mediNix-ssh-guard = {
+        description = "SSH-Konfiguration oder Key geaendert -> Aussperrschutz pruefen";
+        wantedBy = [ "paths.target" ];
+        pathConfig = {
+          PathChanged = [ "/etc/ssh/sshd_config" ];
+          PathModified = [
+            "/etc/ssh/authorized_keys.d"
+            "/root/.ssh/authorized_keys"
+          ];
+          Unit = "mediNix-ssh-guard.service";
         };
       };
+
+      # Faellt sshd aus, laeuft die Pruefung sofort und alarmiert.
+      systemd.services.sshd.unitConfig.OnFailure = [ "mediNix-ssh-guard.service" ];
     })
   ];
 }

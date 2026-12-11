@@ -48,6 +48,7 @@ SSH_TIMEOUT = 20.0
 BUILD_TIMEOUT = 3600.0
 TRANSFER_TIMEOUT = 1800.0
 ACTIVATE_TIMEOUT = 600.0
+DEADMAN_GRACE = 180
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -315,6 +316,66 @@ def activate(toplevel: str, mode: str, step: str, *, emit=print) -> Result:
     )
 
 
+# ── Dead-Man (Ein-Schuss, kein Polling) ─────────────────────────────────────
+# Warum ein Timer und kein Loop: wenn die Aktivierung das Netz kappt, kann
+# KEIN Client mehr eingreifen. Nur der Host selbst kann sich zurueckrollen.
+# Die Zuendschnur feuert genau einmal und wird bei Erfolg entschaerft; sie
+# pollt nichts und laeuft nicht periodisch.
+ROLLBACK_CMD = (
+    "nix-env -p /nix/var/nix/profiles/system --rollback && "
+    "/nix/var/nix/profiles/system/bin/switch-to-configuration boot"
+)
+
+
+def arm_deadman(grace: int, *, emit=print) -> Result:
+    emit(f"[deadman] Zuendschnur {grace}s scharf: ohne Bestaetigung rollt der Host zurueck")
+    return ssh(
+        [
+            "sudo",
+            "-n",
+            "systemd-run",
+            f"--on-active={grace}",
+            "--unit=nixos-autorevert",
+            "--collect",
+            "--property=Type=oneshot",
+            "/bin/sh",
+            "-c",
+            ROLLBACK_CMD,
+        ],
+        timeout=SSH_TIMEOUT,
+    )
+
+
+def disarm_deadman(*, emit=print) -> Result:
+    emit("[deadman] entschaerft (Aktivierung bestaetigt)")
+    return ssh(["sudo", "-n", "systemctl", "stop", "nixos-autorevert.timer"], timeout=SSH_TIMEOUT)
+
+
+def rollback(*, emit=print) -> int:
+    emit("[rollback] eine Generation zurueck")
+    res = ssh(
+        ["sudo", "-n", "nix-env", "-p", "/nix/var/nix/profiles/system", "--rollback"],
+        timeout=ACTIVATE_TIMEOUT,
+    )
+    if not res.ok:
+        print(f"Rollback (Profil) fehlgeschlagen: {res.describe()}", file=sys.stderr)
+        return EXIT_FAIL
+    res = ssh(
+        [
+            "sudo",
+            "-n",
+            "/nix/var/nix/profiles/system/bin/switch-to-configuration",
+            "boot",
+        ],
+        timeout=ACTIVATE_TIMEOUT,
+    )
+    if not res.ok:
+        print(f"Rollback (Aktivierung) fehlgeschlagen: {res.describe()}", file=sys.stderr)
+        return EXIT_FAIL
+    emit("[rollback] Bootloader zeigt wieder auf die vorherige Generation")
+    return EXIT_OK
+
+
 # ── Health ──────────────────────────────────────────────────────────────────
 def health(*, emit=print) -> bool:
     state = ssh(["systemctl", "is-system-running"])
@@ -462,7 +523,7 @@ def status(as_json: bool) -> int:
 
 
 # ── Ablauf ──────────────────────────────────────────────────────────────────
-def deploy(mode: str, *, yes: bool) -> int:
+def deploy(mode: str, *, yes: bool, grace: int = DEADMAN_GRACE) -> int:
     problems = preflight()
     if problems:
         print("Vorpruefung fehlgeschlagen:", file=sys.stderr)
@@ -491,10 +552,23 @@ def deploy(mode: str, *, yes: bool) -> int:
             toplevel = build(runtime)
             transfer(toplevel, runtime)
             total = 4 if mode == "switch" else 3
+            armed = False
             if mode == "switch":
+                if grace > 0:
+                    dm = arm_deadman(grace)
+                    if not dm.ok:
+                        print(
+                            f"Dead-Man nicht scharf zu bekommen: {dm.describe()}",
+                            file=sys.stderr,
+                        )
+                        print("Switch abgebrochen, nichts veraendert.", file=sys.stderr)
+                        return EXIT_FAIL
+                    armed = True
                 profile = set_profile(toplevel, f"3/{total}")
                 if not profile.ok:
                     print(f"Profil setzen fehlgeschlagen: {profile.describe()}", file=sys.stderr)
+                    if armed:
+                        print("Dead-Man rollt in wenigen Minuten zurueck.", file=sys.stderr)
                     return EXIT_FAIL
             result = activate(toplevel, mode, f"{total}/{total}")
             output = (result.stderr or result.stdout).strip()
@@ -507,8 +581,27 @@ def deploy(mode: str, *, yes: bool) -> int:
             if mode == "dry-activate":
                 print("Vorschau abgeschlossen, nichts aktiviert.")
                 return EXIT_OK
+
+            # SSH-Selbsttest VOR dem Entschaerfen: der einzige Beweis, dass
+            # der neue Zustand den Zugang nicht gekappt hat.
+            if mode == "switch":
+                probe = ssh(["true"], timeout=10)
+                if not probe.ok:
+                    print(
+                        "SSH antwortet nach der Aktivierung nicht. "
+                        f"Dead-Man bleibt scharf und rollt in <= {grace}s zurueck.",
+                        file=sys.stderr,
+                    )
+                    return EXIT_FAIL
+
             print("Aktivierung OK. Health-Check:")
             healthy = health()
+            if armed:
+                if healthy:
+                    if not disarm_deadman().ok:
+                        print("Warnung: Dead-Man liess sich nicht entschaerfen.", file=sys.stderr)
+                else:
+                    print("Health rot — Dead-Man bleibt scharf und rollt zurueck.", file=sys.stderr)
         return EXIT_OK if healthy else EXIT_DEGRADED
     except RuntimeError as exc:
         print(f"Fehler: {exc}", file=sys.stderr)
@@ -533,6 +626,13 @@ def main(argv=None) -> int:
     sub.add_parser("test", help="Im RAM aktivieren, Boot-Generation bleibt")
     p_switch = sub.add_parser("switch", help="Aktivieren und Bootloader-Eintrag schreiben")
     p_switch.add_argument("--yes", action="store_true", help="Bestaetigung ohne Rueckfrage")
+    p_switch.add_argument(
+        "--grace",
+        type=int,
+        default=DEADMAN_GRACE,
+        help=f"Dead-Man-Fenster in Sekunden (Default {DEADMAN_GRACE}, 0 = aus)",
+    )
+    sub.add_parser("rollback", help="Eine Generation zurueckrollen (Profil + Bootloader)")
 
     args = parser.parse_args(argv)
     if getattr(args, "host", None):
@@ -541,7 +641,13 @@ def main(argv=None) -> int:
     try:
         if args.command == "status":
             return status(args.json)
-        return deploy(args.command, yes=getattr(args, "yes", False))
+        if args.command == "rollback":
+            return rollback()
+        return deploy(
+            args.command,
+            yes=getattr(args, "yes", False),
+            grace=getattr(args, "grace", DEADMAN_GRACE),
+        )
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
         return EXIT_USAGE_OR_BUSY
