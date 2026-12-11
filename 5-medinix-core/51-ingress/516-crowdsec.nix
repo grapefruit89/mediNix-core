@@ -223,11 +223,88 @@ in
       # ── Firewall-Bouncer (nur mit Host-Verwaltung) ────────────────────
       services.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
         enable = true;
-        # Der Bouncer baut seine nftables-Kette selbst; 503/520 bleiben die
-        # Quelle der BASIS-Regeln, Bans kommen ausschliesslich von hier.
-        createRulesets = true;
+        # Die Tabelle definiert dieses Modul selbst (siehe unten): der Bouncer
+        # pflegt nur noch das Set. Grund: die Ban-Regel braucht eine
+        # Kernel-Ausnahme fuer interne Netze.
+        createRulesets = false;
         settings.mode = "nftables";
+        settings.nftables = {
+          ipv4 = {
+            table = "crowdsec";
+            chain = "crowdsec-chain";
+            set-only = true;
+          };
+          ipv6 = {
+            table = "crowdsec6";
+            chain = "crowdsec6-chain";
+            set-only = true;
+          };
+        };
         registerBouncer.bouncerName = "mediNix-firewall-bouncer";
+      };
+
+      # ── Kernel-nahe Ausnahme: interne Quellen werden nie verworfen ────
+      # Warum nicht im Zonen-Table (526): `accept` in einer Base-Chain ist
+      # nicht final — ein `drop` in einer anderen Base-Chain gewinnt immer.
+      # Und ein Set laesst sich in nftables nicht table-uebergreifend
+      # referenzieren. Deshalb steht die Ban-Regel in DERSELBEN Tabelle wie
+      # das Set, ergaenzt um `ip saddr != @medinix_internal`.
+      #
+      # Wirkung: selbst wenn CrowdSec eine Entscheidung fuer 192.168.2.33
+      # erzeugt (Parser-Luecke, manueller Ban, neues Szenario), verwirft der
+      # Kernel das Paket nicht. Die Engine-Whitelist (s02-enrich) bleibt die
+      # erste Schicht; das hier ist die letzte.
+      networking.nftables.tables.crowdsec = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+        family = "ip";
+        content = ''
+          set crowdsec-blacklists {
+            type ipv4_addr
+            flags timeout
+          }
+
+          set medinix_internal_v4 {
+            type ipv4_addr
+            flags interval
+            elements = {
+              127.0.0.0/8,
+              10.0.0.0/8,
+              172.16.0.0/12,
+              192.168.0.0/16,
+              169.254.0.0/16,
+              100.64.0.0/10
+            }
+          }
+
+          chain crowdsec-chain {
+            type filter hook input priority filter; policy accept;
+            ip saddr @crowdsec-blacklists ip saddr != @medinix_internal_v4 drop
+          }
+        '';
+      };
+
+      networking.nftables.tables.crowdsec6 = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+        family = "ip6";
+        content = ''
+          set crowdsec6-blacklists {
+            type ipv6_addr
+            flags timeout
+          }
+
+          set medinix_internal_v6 {
+            type ipv6_addr
+            flags interval
+            elements = {
+              ::1/128,
+              fc00::/7,
+              fe80::/10
+            }
+          }
+
+          chain crowdsec6-chain {
+            type filter hook input priority filter; policy accept;
+            ip6 saddr @crowdsec6-blacklists ip6 saddr != @medinix_internal_v6 drop
+          }
+        '';
       };
     })
   ];

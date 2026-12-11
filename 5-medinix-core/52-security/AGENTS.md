@@ -34,6 +34,7 @@
 | `521-creds` | [`521-creds.nix`](521-creds.nix) | active | 3/5 | - |
 | `525-vpn` | [`525-vpn.nix`](525-vpn.nix) | active | 5/5 | - |
 | `526-zonen` | [`526-zonen.nix`](526-zonen.nix) | draft | 3/5 | - |
+| `527-ssh-guard` | [`527-ssh-guard.nix`](527-ssh-guard.nix) | active | 3/5 | - |
 | `creds` | [`creds.nix`](creds.nix) | active | 1/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
@@ -41,7 +42,9 @@
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`52-security/520-core-security`](../52-security/520-core-security.nix)
 - [`52-security/525-vpn`](../52-security/525-vpn.nix)
+- [`52-security/526-zonen`](../52-security/526-zonen.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph
@@ -53,6 +56,8 @@ graph TD
   525_vpn["525-vpn"]
   526_zonen["526-zonen"] --> 500_framework["50-core/500-framework"]
   526_zonen["526-zonen"] --> 525_vpn["52-security/525-vpn"]
+  527_ssh_guard["527-ssh-guard"] --> 520_core_security["52-security/520-core-security"]
+  527_ssh_guard["527-ssh-guard"] --> 526_zonen["52-security/526-zonen"]
   creds["creds"]
 ```
 

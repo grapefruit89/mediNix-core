@@ -3108,169 +3108,229 @@
       ],
       "notes": "Ausgelagert 2026-12-10 (Commit chore(tools)). .gitignore schuetzt zusaetzlich vor __pycache__/*.pyc bei versehentlicher Wiederansiedlung."
     },
-  {
-    "id": "N-32-01",
-    "title": "Publish-Kanal recommended.nftables ist leer: managed liefert nftables ohne Regeln",
-    "kind": "bug",
-    "status": "open",
-    "priority": "medium",
-    "effort": "S",
-    "wave": 2,
-    "legacy": false,
-    "source": {
-      "type": "task",
-      "ref": "docs/meta/SCRATCHBOARD.md#S-127",
-      "date": "2026-12-11",
-      "evidence": [
-        "5-medinix-core/default.nix:163-167 deklariert medinix.recommended.nftables als internal mit Default {}",
-        "5-medinix-core/50-core/502-host.nix:86-88 giesst es in networking.nftables.tables, wenn nftables == managed",
-        "rg -n 'recommended\\.nftables' --glob '*.nix' . -> 2 Treffer (Deklaration + Leser), 0 Setzer",
-        "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md Abschnitt 1.4 (V2)"
-      ],
-      "original_ref": "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md"
-    },
-    "why": "hostIntegration.nftables = managed schaltet den Daemon ein, aber der Kanal, der die Regeln liefern soll, wird von keinem Modul gefuellt. Der Host bekommt damit eine leere nftables-Instanz und haelt sie fuer konfiguriert. Der Befund steht bisher nur im Audit-Bericht.",
-    "steps_open": [
-      "Messen, ob ein Host medinix.recommended.nftables ueberhaupt setzen kann (internal = true) oder ob die Auswertung bricht.",
-      "Entscheiden: Option entfernen (managed = nur Daemon, ehrlich dokumentiert) oder Kanal fuellen und mit Assertion gegen leeren Regelsatz absichern.",
-      "Assertion in 502-host.nix: managed mit leerem tables-Attrset bricht den Build."
-    ],
-    "steps_done": [],
-    "depends_on": [],
-    "links": [],
-    "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
-  },
-  {
-    "id": "N-32-02",
-    "title": "send-to-host/deploy.py: Dead-Man-Rollback beim switch fehlt",
-    "kind": "security",
-    "status": "open",
-    "priority": "high",
-    "effort": "M",
-    "wave": 3,
-    "legacy": false,
-    "source": {
-      "type": "task",
-      "ref": "docs/meta/SCRATCHBOARD.md#S-128",
-      "date": "2026-12-11",
-      "evidence": [
-        "send-to-host/deploy.py (551 Zeilen), rg 'rollback|autorevert|on-active|systemd-run' -> 0 Treffer",
-        "docs/meta/SCRATCHBOARD.md:547 Dead-Man-Mechanik mit No-Op verifiziert",
-        "docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md Abschnitt 1.4 (Pfad 3)"
-      ],
-      "original_ref": "docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md"
-    },
-    "why": "Ein switch ohne Zeitfenster-Ruecknahme kann einen Host in einem Zustand lassen, der ohne Konsole nicht mehr erreichbar ist. Der Audit hat genau dafuer den Selbstmord-Timer beschrieben; im heutigen Deploy-Werkzeug fehlt er.",
-    "steps_open": [
-      "switch um systemd-run --on-active=<Grace> --unit=nixos-autorevert ... --rollback erweitern.",
-      "Timer nur bei gruenem Health-Check entschaerfen (systemctl stop), sonst feuern lassen.",
-      "Abnahme: systemctl list-timers im Fenster belegen und eine Rollback-Probe gegen eine Wegwerf-Generation fahren."
-    ],
-    "steps_done": [],
-    "depends_on": [],
-    "links": [],
-    "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
-  },
-  {
-    "id": "N-32-03",
-    "title": "ntfy-Alarmweg: sieben Sender auf den Unix-Socket umgestellt (S-71)",
-    "kind": "bug",
-    "status": "in_progress",
-    "priority": "high",
-    "effort": "M",
-    "wave": 2,
-    "legacy": false,
-    "source": {
-      "type": "task",
-      "ref": "docs/meta/SCRATCHBOARD.md#S-129",
-      "date": "2026-12-11",
-      "evidence": [
-        "581-ntfy.nix:97 listen-http = \"-\" (ntfy hoert nur auf /run/ntfy/ntfy.sock)",
-        "575/576/577/583/584/586/587 posteten an http://127.0.0.1:5810 und schluckten den Fehler mit || true",
-        "rg -n '127.0.0.1.*5810|ntfyPort' --glob '*.nix' . -> 0 Treffer (nach dem Umbau)"
-      ],
-      "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
-    },
-    "why": "ntfy ist seit der UDS-Umstellung nur noch ueber den Unix-Socket erreichbar. Sieben Aufrufstellen schickten weiter HTTP an einen Port, der nie lauscht, und verschluckten den Fehler: jeder Alarm im Repo war stumm.",
-    "steps_open": [
-      "Live-Abnahme auf dem Host: einen Alarm ausloesen und im Journal belegen, dass curl ohne Fehler durchlaeuft.",
-      "S-71 im Scratchboard-Archiv als erledigt fuehren, sobald die Live-Abnahme vorliegt."
-    ],
-    "steps_done": [
-      {
+    {
+      "id": "N-32-01",
+      "title": "Publish-Kanal recommended.nftables ist leer: managed liefert nftables ohne Regeln",
+      "kind": "bug",
+      "status": "open",
+      "priority": "medium",
+      "effort": "S",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-127",
         "date": "2026-12-11",
-        "what": "uds_url in mkUdsService ergaenzt; 575, 576 (2x), 577 (5x), 583, 584 (2x), 586, 587 auf curl --unix-socket umgestellt; SupplementaryGroups fuer 575 (media) und 584 (profiles.script) ergaenzt, jeweils nur wenn ntfy laeuft."
-      }
-    ],
-    "depends_on": [],
-    "links": [],
-    "notes": "Code-Umbau belegt durch rg (0 HTTP-Treffer) und nix-instantiate --parse; die Laufzeitwirkung ist noch nicht auf einem Host gemessen."
-  },
-  {
-    "id": "N-32-04",
-    "title": "Gatus: alerting-Block + Loopback-Bruecke zum ntfy-Unix-Socket",
-    "kind": "bug",
-    "status": "in_progress",
-    "priority": "high",
-    "effort": "M",
-    "wave": 2,
-    "legacy": false,
-    "source": {
-      "type": "task",
-      "ref": "docs/meta/SCRATCHBOARD.md#S-130",
-      "date": "2026-12-11",
-      "evidence": [
-        "582-gatus.nix: lib.optional (svc.ntfy.enable or false) war immer false (medinix.ntfy existiert nicht)",
-        "generierte gatus/config.yaml enthaelt jetzt alerting.ntfy.url = http://127.0.0.1:5810"
+        "evidence": [
+          "5-medinix-core/default.nix:163-167 deklariert medinix.recommended.nftables als internal mit Default {}",
+          "5-medinix-core/50-core/502-host.nix:86-88 giesst es in networking.nftables.tables, wenn nftables == managed",
+          "rg -n 'recommended\\.nftables' --glob '*.nix' . -> 2 Treffer (Deklaration + Leser), 0 Setzer",
+          "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md Abschnitt 1.4 (V2)"
+        ],
+        "original_ref": "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md"
+      },
+      "why": "hostIntegration.nftables = managed schaltet den Daemon ein, aber der Kanal, der die Regeln liefern soll, wird von keinem Modul gefuellt. Der Host bekommt damit eine leere nftables-Instanz und haelt sie fuer konfiguriert. Der Befund steht bisher nur im Audit-Bericht.",
+      "steps_open": [
+        "Messen, ob ein Host medinix.recommended.nftables ueberhaupt setzen kann (internal = true) oder ob die Auswertung bricht.",
+        "Entscheiden: Option entfernen (managed = nur Daemon, ehrlich dokumentiert) oder Kanal fuellen und mit Assertion gegen leeren Regelsatz absichern.",
+        "Assertion in 502-host.nix: managed mit leerem tables-Attrset bricht den Build."
       ],
-      "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
+      "steps_done": [],
+      "depends_on": [],
+      "links": [],
+      "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
     },
-    "why": "Ohne Provider-Block verwirft Gatus Alarme des Typs ntfy still; zusaetzlich war die Bedingung fuer Endpunkt-Alarme nie wahr. Beides zusammen hiess: kein einziger Gatus-Alarm.",
-    "steps_open": [
-      "Live-Abnahme: Endpunkt ausfallen lassen und den Alarm in ntfy belegen."
-    ],
-    "steps_done": [
-      {
+    {
+      "id": "N-32-02",
+      "title": "send-to-host/deploy.py: Dead-Man-Rollback beim switch fehlt",
+      "kind": "security",
+      "status": "open",
+      "priority": "high",
+      "effort": "M",
+      "wave": 3,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-128",
         "date": "2026-12-11",
-        "what": "ntfyEnabled aus observability.ntfy; alerting.ntfy gesetzt; ntfy-http.socket/-service (socket-proxyd) als Loopback-Bruecke."
-      }
-    ],
-    "depends_on": [],
-    "links": [],
-    "notes": "Stack-Build belegt den YAML-Block; Laufzeitwirkung noch nicht auf dem Host gemessen."
-  },
-  {
-    "id": "N-32-05",
-    "title": "CrowdSec: Parser-Whitelist fuer LAN, VPN und Loopback",
-    "kind": "security",
-    "status": "in_progress",
-    "priority": "high",
-    "effort": "S",
-    "wave": 2,
-    "legacy": false,
-    "source": {
-      "type": "task",
-      "ref": "docs/meta/SCRATCHBOARD.md#S-131",
-      "date": "2026-12-11",
-      "evidence": [
-        "516-crowdsec.nix: settings.parsers.s02Enrich mit RFC1918, Link-Local, ULA, CGNAT + vpn.address",
-        "generierte 0-nixos-generated.yaml: name mediNix/whitelist-internal"
+        "evidence": [
+          "send-to-host/deploy.py (551 Zeilen), rg 'rollback|autorevert|on-active|systemd-run' -> 0 Treffer",
+          "docs/meta/SCRATCHBOARD.md:547 Dead-Man-Mechanik mit No-Op verifiziert",
+          "docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md Abschnitt 1.4 (Pfad 3)"
+        ],
+        "original_ref": "docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md"
+      },
+      "why": "Ein switch ohne Zeitfenster-Ruecknahme kann einen Host in einem Zustand lassen, der ohne Konsole nicht mehr erreichbar ist. Der Audit hat genau dafuer den Selbstmord-Timer beschrieben; im heutigen Deploy-Werkzeug fehlt er.",
+      "steps_open": [
+        "switch um systemd-run --on-active=<Grace> --unit=nixos-autorevert ... --rollback erweitern.",
+        "Timer nur bei gruenem Health-Check entschaerfen (systemctl stop), sonst feuern lassen.",
+        "Abnahme: systemctl list-timers im Fenster belegen und eine Rollback-Probe gegen eine Wegwerf-Generation fahren."
       ],
-      "original_ref": "docs/meta/SCRATCHBOARD.md#S-116"
+      "steps_done": [],
+      "depends_on": [],
+      "links": [],
+      "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
     },
-    "why": "Ohne Whitelist sperrt ein einzelner Fehlversuch aus dem eigenen LAN oder VPN den Betreiber 168 Stunden aus. Das Unraid-Setup loest dasselbe mit einem s02-enrich-Whitelist.",
-    "steps_open": [
-      "Live-Abnahme: LAN-Request provozieren, cscli decisions list muss leer bleiben."
-    ],
-    "steps_done": [
-      {
+    {
+      "id": "N-32-03",
+      "title": "ntfy-Alarmweg: sieben Sender auf den Unix-Socket umgestellt (S-71)",
+      "kind": "bug",
+      "status": "in_progress",
+      "priority": "high",
+      "effort": "M",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-129",
         "date": "2026-12-11",
-        "what": "Parser-Whitelist in s02-enrich ergaenzt (127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, fc00::/7, fe80::/10, ::1, vpn.address)."
-      }
-    ],
-    "depends_on": [],
-    "links": [],
-    "notes": "Whitelist verwirft Logzeilen vor den Szenarien; die Wirkung ist noch nicht live provoziert."
-  }
+        "evidence": [
+          "581-ntfy.nix:97 listen-http = \"-\" (ntfy hoert nur auf /run/ntfy/ntfy.sock)",
+          "575/576/577/583/584/586/587 posteten an http://127.0.0.1:5810 und schluckten den Fehler mit || true",
+          "rg -n '127.0.0.1.*5810|ntfyPort' --glob '*.nix' . -> 0 Treffer (nach dem Umbau)"
+        ],
+        "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
+      },
+      "why": "ntfy ist seit der UDS-Umstellung nur noch ueber den Unix-Socket erreichbar. Sieben Aufrufstellen schickten weiter HTTP an einen Port, der nie lauscht, und verschluckten den Fehler: jeder Alarm im Repo war stumm.",
+      "steps_open": [
+        "Live-Abnahme auf dem Host: einen Alarm ausloesen und im Journal belegen, dass curl ohne Fehler durchlaeuft.",
+        "S-71 im Scratchboard-Archiv als erledigt fuehren, sobald die Live-Abnahme vorliegt."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "uds_url in mkUdsService ergaenzt; 575, 576 (2x), 577 (5x), 583, 584 (2x), 586, 587 auf curl --unix-socket umgestellt; SupplementaryGroups fuer 575 (media) und 584 (profiles.script) ergaenzt, jeweils nur wenn ntfy laeuft."
+        }
+      ],
+      "depends_on": [],
+      "links": [],
+      "notes": "Code-Umbau belegt durch rg (0 HTTP-Treffer) und nix-instantiate --parse; die Laufzeitwirkung ist noch nicht auf einem Host gemessen."
+    },
+    {
+      "id": "N-32-04",
+      "title": "Gatus: alerting-Block + Loopback-Bruecke zum ntfy-Unix-Socket",
+      "kind": "bug",
+      "status": "in_progress",
+      "priority": "high",
+      "effort": "M",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-130",
+        "date": "2026-12-11",
+        "evidence": [
+          "582-gatus.nix: lib.optional (svc.ntfy.enable or false) war immer false (medinix.ntfy existiert nicht)",
+          "generierte gatus/config.yaml enthaelt jetzt alerting.ntfy.url = http://127.0.0.1:5810"
+        ],
+        "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
+      },
+      "why": "Ohne Provider-Block verwirft Gatus Alarme des Typs ntfy still; zusaetzlich war die Bedingung fuer Endpunkt-Alarme nie wahr. Beides zusammen hiess: kein einziger Gatus-Alarm.",
+      "steps_open": [
+        "Live-Abnahme: Endpunkt ausfallen lassen und den Alarm in ntfy belegen."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "ntfyEnabled aus observability.ntfy; alerting.ntfy gesetzt; ntfy-http.socket/-service (socket-proxyd) als Loopback-Bruecke."
+        }
+      ],
+      "depends_on": [],
+      "links": [],
+      "notes": "Stack-Build belegt den YAML-Block; Laufzeitwirkung noch nicht auf dem Host gemessen."
+    },
+    {
+      "id": "N-32-05",
+      "title": "CrowdSec: Parser-Whitelist fuer LAN, VPN und Loopback",
+      "kind": "security",
+      "status": "in_progress",
+      "priority": "high",
+      "effort": "S",
+      "wave": 2,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-131",
+        "date": "2026-12-11",
+        "evidence": [
+          "516-crowdsec.nix: settings.parsers.s02Enrich mit RFC1918, Link-Local, ULA, CGNAT + vpn.address",
+          "generierte 0-nixos-generated.yaml: name mediNix/whitelist-internal"
+        ],
+        "original_ref": "docs/meta/SCRATCHBOARD.md#S-116"
+      },
+      "why": "Ohne Whitelist sperrt ein einzelner Fehlversuch aus dem eigenen LAN oder VPN den Betreiber 168 Stunden aus. Das Unraid-Setup loest dasselbe mit einem s02-enrich-Whitelist.",
+      "steps_open": [
+        "Live-Abnahme: LAN-Request provozieren, cscli decisions list muss leer bleiben."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "Parser-Whitelist in s02-enrich ergaenzt (127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, fc00::/7, fe80::/10, ::1, vpn.address)."
+        }
+      ],
+      "depends_on": [],
+      "links": [],
+      "notes": "Whitelist verwirft Logzeilen vor den Szenarien; die Wirkung ist noch nicht live provoziert."
+    },
+    {
+      "id": "N-33-01",
+      "title": "SSH-Aussperrschutz: Assertions + Laufzeit-Timer (527-ssh-guard)",
+      "kind": "security",
+      "status": "in_progress",
+      "priority": "high",
+      "effort": "M",
+      "wave": 1,
+      "legacy": false,
+      "source": {
+        "type": "task",
+        "ref": "docs/meta/SCRATCHBOARD.md#S-133",
+        "date": "2026-12-11",
+        "evidence": [
+          "52-security/527-ssh-guard.nix: 11 Assertions + Timer",
+          "Negativtest ports=[2222] ohne Firewall-Eintrag -> Build bricht",
+          "Negativtest openssh.enable=false mit Profil -> Build bricht"
+        ],
+        "original_ref": "docs/meta/SCRATCHBOARD.md#S-133"
+      },
+      "why": "Ohne SSH kommt niemand mehr auf den Host, auch kein Rollback. Die drei Optionen (sshd.ports, allowedTCPPorts, zones.tcpPorts) sind getrennt; ein Vergessen sperrt aus, ohne Fehlermeldung.",
+      "steps_open": [
+        "Laufzeit-Timer auf dem Host einmal ausloesen und journalctl belegen.",
+        "Dead-Man-Rollback in send-to-host/deploy.py ergaenzen (N-32-02)."
+      ],
+      "steps_done": [
+        {
+          "date": "2026-12-11",
+          "what": "527-ssh-guard: Port/Firewall/Zonen-Klammer, Key-Pflicht, Platzhalter-Verbot, Passwort-Auth-Verbot, genau ein Login-Weg, AllowUsers-Konsistenz, sshd-Muss-an-Assertion; Timer prueft sshd -t, Ports, effektive Policy und Keys."
+        }
+      ],
+      "depends_on": [
+        "N-32-02"
+      ],
+      "links": [],
+      "notes": "Build-Seite bewiesen (q958 baut, zwei Negativtests brechen). Laufzeit-Seite noch nicht auf einem Host gemessen.",
+      "acceptance": [
+        "q958-Toplevel baut mit 527 (Assertions greifen nicht faelschlich)",
+        "Negativtest: sshd.ports ohne Firewall-Eintrag bricht den Build",
+        "Negativtest: openssh.enable = false mit aktivem Profil bricht den Build",
+        "Timer mediNix-ssh-guard laeuft auf dem Host gruen (journalctl-Beleg)"
+      ],
+      "research": [
+        {
+          "type": "internal",
+          "ref": "5-medinix-core/50-core/505-profile-q958.nix",
+          "note": "bestehende SSH-Assertions (PermitRootLogin, PasswordAuthentication, Platzhalter)"
+        },
+        {
+          "type": "internal",
+          "ref": "5-medinix-core/52-security/526-zonen.nix",
+          "note": "tcpPorts mit 22; policy drop"
+        },
+        {
+          "type": "upstream",
+          "ref": "https://man.openbsd.org/sshd_config",
+          "note": "AllowUsers, PermitRootLogin, PasswordAuthentication Semantik"
+        }
+      ]
+    }
   ]
 }

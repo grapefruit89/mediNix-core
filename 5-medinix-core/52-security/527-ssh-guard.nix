@@ -1,0 +1,309 @@
+# ---
+# id: "527-ssh-guard"
+# title: "SSH-Aussperrschutz: Assertions für Port, Key und Policy"
+# domain: 52
+# folder: 52-security
+# status: active
+# complexity: 3
+# last_reviewed: 2026-12-11
+# links:
+#   adr: ADR-52
+# requires: ["52-security/520-core-security", "52-security/526-zonen"]
+# anchors: ["fail-closed", "defense-in-depth", "poka-yoke"]
+# ---
+# Aussperren ist der einzige Fehler, der das Projekt toetet: ohne SSH kommt
+# niemand mehr auf den Host, auch kein Rollback. Dieses Modul macht daraus
+# eine Build-Bedingung.
+#
+# Zwei Schichten:
+#   1. Assertions (Build): ein Port, der nicht in der Firewall steht, ein
+#      leerer Key, ein Platzhalter, Passwort-Auth oder ein zweiter SSH-Weg
+#      brechen den Build — VOR dem Switch.
+#   2. Laufzeit-Timer (alle 15 min): sshd laeuft, lauscht auf jedem Port,
+#      die effektive Policy ist passwortlos, und fuer jeden Admin-User liegt
+#      ein Key. Ein Fehlschlag landet ueber OnFailure bei ntfy.
+#
+# Die Firewall-Klammer ist der eigentliche Punkt: `openssh.ports` und
+# `allowedTCPPorts`/`zones.tcpPorts` sind getrennte Optionen. Wer eine davon
+# aendert und die andere vergisst, sperrt sich aus — ohne Fehlermeldung.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.medinix.security.sshGuard;
+  ssh = config.services.openssh;
+  zones = config.medinix.security.zones;
+  ntfy = config.medinix.observability.ntfy;
+
+  active = cfg.enable && ssh.enable;
+  profilesActive = builtins.any (n: config.medinix.hostProfiles.${n}.enable or false) (
+    builtins.attrNames config.medinix.hostProfiles
+  );
+
+  # Login-faehige User mit Key. root zaehlt nur, wenn PermitRootLogin es
+  # erlaubt — sonst ist ein root-Key ein toter Weg, kein Rettungsanker.
+  keyUsersOf =
+    u:
+    (u.openssh.authorizedKeys.keys or [ ]) != [ ] || (u.openssh.authorizedKeys.keyFiles or [ ]) != [ ];
+
+  rootCounts = (ssh.settings.PermitRootLogin or "no") != "no";
+  adminKeyUsers = builtins.filter (
+    name: builtins.hasAttr name config.users.users && keyUsersOf config.users.users.${name}
+  ) cfg.adminUsers;
+  keyUserNames =
+    adminKeyUsers
+    ++ lib.optional (
+      rootCounts && builtins.hasAttr "root" config.users.users && keyUsersOf config.users.users.root
+    ) "root";
+
+  allKeys =
+    lib.concatMap (name: config.users.users.${name}.openssh.authorizedKeys.keys or [ ]) (
+      builtins.filter (name: builtins.hasAttr name config.users.users) (keyUserNames ++ cfg.adminUsers)
+    )
+    ++ (config.users.users.root.openssh.authorizedKeys.keys or [ ]);
+
+  sshPorts = ssh.ports;
+  firewallPorts = config.networking.firewall.allowedTCPPorts;
+  zonePorts = zones.tcpPorts;
+
+  missingFromFirewall = builtins.filter (p: !(builtins.elem p firewallPorts)) sshPorts;
+  missingFromZones = builtins.filter (p: !(builtins.elem p zonePorts)) sshPorts;
+
+  # Laufzeitprobe: dieselben Bedingungen, aber am laufenden System.
+  guard = pkgs.writeShellApplication {
+    name = "mediNix-ssh-guard";
+    runtimeInputs = [
+      pkgs.openssh
+      pkgs.getent
+      pkgs.iproute2
+      pkgs.systemd
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.coreutils
+    ];
+    text = ''
+      set -uo pipefail
+      fail=0
+
+      # 1) Konfiguration ist syntaktisch und semantisch ladbar.
+      if ! sshd -t; then
+        echo "FAIL: sshd -t lehnt die Konfiguration ab" >&2
+        fail=1
+      fi
+
+      # 2) Der Dienst laeuft.
+      if ! systemctl is-active --quiet sshd; then
+        echo "FAIL: sshd.service ist nicht aktiv" >&2
+        fail=1
+      fi
+
+      # 3) Jeder konfigurierte Port lauscht wirklich.
+      ports=( ${lib.concatMapStringsSep " " toString sshPorts} )
+      for p in "''${ports[@]}"; do
+        if ! ss -H -tln | grep -qE "[:.]''${p}[[:space:]]"; then
+          echo "FAIL: sshd lauscht nicht auf Port ''${p}" >&2
+          fail=1
+        fi
+      done
+
+      # 4) Die effektive Policy ist passwortlos.
+      effective="$(sshd -T 2>/dev/null || true)"
+      for want in "passwordauthentication no" "kbdinteractiveauthentication no"; do
+        if ! printf '%s\n' "$effective" | grep -qx "$want"; then
+          echo "FAIL: effektive sshd-Policy verletzt: $want" >&2
+          fail=1
+        fi
+      done
+      if printf '%s\n' "$effective" | grep -qx "permitrootlogin yes"; then
+        echo "FAIL: PermitRootLogin=yes ist verboten" >&2
+        fail=1
+      fi
+
+      # 5) Fuer jeden Admin-User liegt ein Key.
+      users=( ${lib.concatMapStringsSep " " (n: lib.escapeShellArg n) cfg.adminUsers} )
+      for u in "''${users[@]}"; do
+        home="$(getent passwd "$u" | cut -d: -f6 || true)"
+        if [ -z "$home" ]; then
+          echo "FAIL: Admin-User $u existiert nicht" >&2
+          fail=1
+          continue
+        fi
+        if [ ! -s "$home/.ssh/authorized_keys" ] && [ ! -s "/etc/ssh/authorized_keys.d/$u" ]; then
+          echo "FAIL: kein Key fuer $u" >&2
+          fail=1
+        fi
+      done
+
+      if [ "$fail" -ne 0 ]; then
+        echo "SSH-GUARD: Aussperrgefahr erkannt" >&2
+        exit 1
+      fi
+      echo "SSH-GUARD ok: ${
+        lib.concatMapStringsSep ", " toString sshPorts
+      } auf ${toString (builtins.length cfg.adminUsers)} Admin-User, passwortlos"
+    '';
+  };
+in
+{
+  options.medinix.security.sshGuard = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        SSH-Aussperrschutz: Build-Assertions fuer Port/Key/Policy und ein
+        Laufzeit-Timer, der den laufenden sshd prueft. Abschalten ist nur fuer
+        Hosts ohne SSH sinnvoll.
+      '';
+    };
+
+    adminUsers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "medinix" ];
+      description = ''
+        Login-faehige Admin-User. Fuer jeden muss ein Key existieren; keiner
+        davon darf ein Platzhalter sein.
+      '';
+    };
+
+    allowDisable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Erlaubt, sshd auf einem Host mit aktivem Profil abzuschalten. Default
+        false: ein Host, der per SSH verwaltet wird, darf sich den Zugang nicht
+        selbst nehmen. Nur fuer Kiosk-/Appliance-Hosts setzen.
+      '';
+    };
+
+    interval = lib.mkOption {
+      type = lib.types.str;
+      default = "15min";
+      description = "Intervall des Laufzeit-Checks (systemd OnUnitActiveSec).";
+    };
+  };
+
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          # Der klassische Lockout: sshd abschalten, waehrend man per SSH
+          # arbeitet. Ein Host mit aktivem Profil darf das nur ausdruecklich.
+          assertion = ssh.enable || cfg.allowDisable || !profilesActive;
+          message = ''
+            [mediNix/527] services.openssh.enable = false auf einem Host mit
+            aktivem Profil. Das nimmt dir den einzigen Zugang. Wenn der Host
+            wirklich ohne SSH laufen soll: medinix.security.sshGuard.allowDisable = true.
+          '';
+        }
+      ]
+      ++ lib.optionals ssh.enable [
+        {
+          assertion = sshPorts != [ ];
+          message = ''
+            [mediNix/527] services.openssh.ports ist leer — niemand kann sich
+            einloggen. Setze mindestens einen Port (Default: [ 22 ]).
+          '';
+        }
+        {
+          assertion = missingFromFirewall == [ ];
+          message = ''
+            [mediNix/527] SSH-Port(s) ${toString missingFromFirewall} fehlen in
+            networking.firewall.allowedTCPPorts (${toString firewallPorts}).
+            Der Dienst laeuft, die Firewall verwirft — Aussperren.
+          '';
+        }
+        {
+          assertion = !zones.enable || missingFromZones == [ ];
+          message = ''
+            [mediNix/527] SSH-Port(s) ${toString missingFromZones} fehlen in
+            medinix.security.zones.tcpPorts (${toString zonePorts}).
+            Die Zonen-Firewall hat policy drop — Aussperren.
+          '';
+        }
+        {
+          assertion = keyUserNames != [ ];
+          message = ''
+            [mediNix/527] Kein login-faehiger Admin-User mit Key.
+            Geprueft: ${lib.concatStringsSep ", " cfg.adminUsers}
+            ${lib.optionalString rootCounts "und root"}. Setze
+            users.users.<admin>.openssh.authorizedKeys.keys.
+          '';
+        }
+        {
+          assertion = builtins.length keyUserNames == 1;
+          message = ''
+            [mediNix/527] Genau EIN login-faehiger Weg ist erlaubt, gefunden:
+            ${lib.concatStringsSep ", " keyUserNames}. Zwei Wege sind zwei
+            Fehlerquellen; root zaehlt nur bei PermitRootLogin != "no".
+          '';
+        }
+        {
+          assertion = (ssh.settings.PermitRootLogin or "no") != "yes";
+          message = "[mediNix/527] PermitRootLogin=yes ist verboten (nur prohibit-password oder no).";
+        }
+        {
+          assertion = (ssh.settings.PasswordAuthentication or true) == false;
+          message = "[mediNix/527] PasswordAuthentication muss false sein.";
+        }
+        {
+          assertion = (ssh.settings.KbdInteractiveAuthentication or true) == false;
+          message = "[mediNix/527] KbdInteractiveAuthentication muss false sein.";
+        }
+        {
+          assertion = (config.systemd.services.sshd.serviceConfig.Restart or "") == "always";
+          message = "[mediNix/527] sshd.service braucht Restart=always — sonst bleibt SSH nach einem Fehler aus.";
+        }
+        {
+          # AllowUsers ist eine zweite Tuer mit eigenem Schloss: steht der
+          # Admin-User nicht darin, hilft der Key nichts.
+          assertion =
+            let
+              allow = ssh.settings.AllowUsers or null;
+            in
+            allow == null || allow == [ ] || lib.any (u: builtins.elem u allow) keyUserNames;
+          message = ''
+            [mediNix/527] services.openssh.settings.AllowUsers
+            (${toString (ssh.settings.AllowUsers or [ ])}) enthaelt keinen
+            login-faehigen Admin-User (${toString keyUserNames}).
+          '';
+        }
+        {
+          assertion =
+            !(lib.any (
+              k: lib.hasInfix "CHANGE_ME" k || lib.hasInfix "EXAMPLE" k || lib.hasInfix "REPLACE-ME" k
+            ) allKeys);
+          message = ''
+            [mediNix/527] Platzhalter-Key in authorizedKeys (CHANGE_ME/EXAMPLE/
+            REPLACE-ME). Ein Build damit sperrt den Host aus.
+          '';
+        }
+      ];
+    })
+
+    (lib.mkIf active {
+      systemd.services.mediNix-ssh-guard = {
+        description = "SSH-Aussperrschutz: laufender sshd, Ports, Policy, Keys";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe guard;
+          # Kein Restart: der Timer startet neu. Ein Fehlschlag alarmiert.
+          OnFailure = lib.optional ntfy.enable "alert-ntfy@%n.service";
+        };
+      };
+
+      systemd.timers.mediNix-ssh-guard = {
+        description = "Periodischer SSH-Aussperrschutz";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "2min";
+          OnUnitActiveSec = cfg.interval;
+          Persistent = false;
+        };
+      };
+    })
+  ];
+}
