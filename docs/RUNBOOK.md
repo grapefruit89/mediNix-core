@@ -6,7 +6,7 @@
 > ohne zu suchen, wer/was/wohin gehört.
 >
 > **Quelle der Wahrheit:** IDs/Ports/UIDs/stateDirs kommen aus `50-core/registry.nix`;
-> die Playbooks aus **`packages/medinix-cli/runbook.json`** (das CLI liest dieselbe Datei).
+> die Playbooks aus **`5-medinix-core/packages/medinix-cli/runbook.json`** (das CLI liest dieselbe Datei).
 > §5 wird daraus **generiert** (`tools/gen_runbook.py`), nicht von Hand gepflegt.
 
 ## 0. Die Knöpfe (alles über `medinix`)
@@ -80,7 +80,7 @@ Auf einer **frischen** Installation nicht nötig.
 
 ## 5. Symptom-Playbooks (maschinenlesbar)
 
-Die Symptom-Playbooks sind maschinenlesbar in [`packages/medinix-cli/runbook.json`](../packages/medinix-cli/runbook.json) definiert und werden direkt von `medinix triage` ausgewertet.
+Die Symptom-Playbooks sind maschinenlesbar in [`5-medinix-core/packages/medinix-cli/runbook.json`](../5-medinix-core/packages/medinix-cli/runbook.json) definiert und werden direkt von `medinix triage` ausgewertet.
 
 Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`).
 

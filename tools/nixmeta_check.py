@@ -82,6 +82,8 @@ KIND_OF = {
 def module_path(path):
     """Pfad relativ zur Dekaden-Wurzel (`5-medinix-core/`), sonst unveraendert."""
     p = path.replace("\\", "/")
+    if p == DECADES_DIR:
+        return "."
     prefix = DECADES_DIR + "/"
     return p[len(prefix) :] if p.startswith(prefix) else p
 
