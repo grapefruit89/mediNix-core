@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-580
+#   adr: ADR-58
 # requires: ["50-core/503-policies", "50-core/500-framework"]
 # anchors: ["predictive-maintenance",  "site-reliability-engineering",  "andon"]
 # ---

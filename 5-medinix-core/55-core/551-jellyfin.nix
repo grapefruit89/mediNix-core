@@ -9,7 +9,7 @@
 # anchors: ["least-privilege", "separation-of-concerns"]
 # sprite: 50-core/icons.svg#jellyfin
 # links:
-#   adr: ADR-551
+#   adr: ADR-55
 # provides: ["jellyfin"]
 # requires: ["50-core/500-framework", "50-core/service-factory", "50-core/503-policies", "52-security/creds", "50-core/gpu"]
 # ports: [5510]

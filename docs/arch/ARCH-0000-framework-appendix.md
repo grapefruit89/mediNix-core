@@ -44,7 +44,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 | **5. Building Block View** | `docs/arch/ARCH-51-ingress-architecture-model.md`, domains `50`–`59` | Hierarchical component decomposition (Level 1: 50-media, Level 2: 51x-59x) |
 | **6. Runtime View** | `50-core/service-factory.nix`, `packages/arr-provision/arr_provision/events.py` | Boot sequence, systemd dependency graphs, lifecycle interactions |
 | **7. Deployment View** | Service map in `docs/INDEX.md`, `50-core/registry.nix` | Infrastructure mapping, physical ports, file paths |
-| **8. Crosscutting Concepts** | `docs/adr/ADR-5050-systemd-hardening-baseline.md`, `docs/adr/ADR-570-storage-tiering-mergerfs.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
+| **8. Crosscutting Concepts** | `docs/adr/ADR-5050-systemd-hardening-baseline.md`, `docs/adr/ADR-57-maintenance.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
 | **9. Architecture Decisions** | `docs/adr/` (ADR-0000 … ADR-577) | Log of architectural decision records (MADR format) |
 | **10. Quality Requirements** | `tools/verify.sh`, `docs/CONVENTIONS.md` | Quality tree, scenarios, concrete verification metrics |
 | **11. Risks & Technical Debt** | `docs/arch/ARCH-57-impermanence-storage.md`, `ROADMAP.md` | Known technical debt, mitigations, migration roadmaps |
@@ -90,13 +90,13 @@ concrete threat classes under the **STRIDE** model.
 
 | System Element | STRIDE Category | Threat Description | Architectural Mitigation (Evidence) |
 |---|---|---|---|
-| **Caddy Ingress (511)** | **S**poofing | Forged host header or unauthorized routing bypass | Enforced forward-auth subrequest, ADR-511 |
-| **Pocket-ID (512)** | **S**poofing | OIDC token forgery or replay attack | Strict RS256/EdDSA signature check, ADR-512 |
+| **Caddy Ingress (511)** | **S**poofing | Forged host header or unauthorized routing bypass | Enforced forward-auth subrequest, ADR-51 |
+| **Pocket-ID (512)** | **S**poofing | OIDC token forgery or replay attack | Strict RS256/EdDSA signature check, ADR-51 |
 | **Pocket-ID (512)** | **I**nformation Disclosure | Identity metadata or claim leakage | LINDDUN privacy audit (minimal claim scoping) |
-| **Cloudflare DNS (513)** | **T**ampering | DNS response manipulation / cache poisoning | DNSSEC validation, ADR-513 |
-| **VPN Killswitch (526)** | **I**nformation Disclosure | Routing leak / raw IP exposure during VPN down | Fail-closed routing table & nftables killswitch, ADR-526 |
-| **systemd-creds (521)** | **I**nformation Disclosure | Secrets exposed in cleartext Nix store | Invariant check: rejection of `/nix/store/` prefixes, ADR-521 |
-| **Landing Page (518)** | **R**epudiation | Unlogged unauthorized access attempts | Structured audit logging to systemd journal, ADR-518 |
+| **Cloudflare DNS (513)** | **T**ampering | DNS response manipulation / cache poisoning | DNSSEC validation, ADR-51 |
+| **VPN Killswitch (526)** | **I**nformation Disclosure | Routing leak / raw IP exposure during VPN down | Fail-closed routing table & nftables killswitch, ADR-52 |
+| **systemd-creds (521)** | **I**nformation Disclosure | Secrets exposed in cleartext Nix store | Invariant check: rejection of `/nix/store/` prefixes, ADR-52 |
+| **Landing Page (518)** | **R**epudiation | Unlogged unauthorized access attempts | Structured audit logging to systemd journal, ADR-51 |
 | **Attack Surface** | **D**enial of Service | Host boots without network or unhandled crash loop | `584-post-boot-watchdog`, `583-runtime-guard` |
 | **All Services** | **E**levation of Privilege | Compromised daemon breaks into host root or peer state | User Private Groups (UPG) + systemd sandbox directives (ADR-52) |
 

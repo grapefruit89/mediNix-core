@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-10-25
 # links:
-#   adr: ADR-515
+#   adr: ADR-51
 # anchors: ["split-horizon", "least-privilege", "defense-in-depth", "fail-safe"]
 # provides: ["split-dns"]
 # requires: ["50-core/500-framework", "50-core/service-factory"]

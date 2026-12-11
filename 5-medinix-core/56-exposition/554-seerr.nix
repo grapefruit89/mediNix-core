@@ -11,7 +11,7 @@
 # requires: ["50-core/503-policies"]
 # ports: [5540]
 # links:
-#   adr: ADR-554
+#   adr: ADR-56
 # anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/554-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
@@ -63,7 +63,7 @@ in
         inherit (cfg) enable;
         num = 554;
         accessGroup = "public";
-        # ADR-517: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
+        # ADR-51: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
         # Auth-Flows (kein forward_auth). Das ist die ausdrueckliche Ack, die die
         # 511-Assertion fuer public-ohne-Auth verlangt.
         allowUnauthenticated = true;

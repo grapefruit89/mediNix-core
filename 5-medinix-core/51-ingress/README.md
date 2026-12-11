@@ -465,12 +465,12 @@ medinix.ingress.guardrails
 Planned slots:
 
 ```text
-517  oauth2-proxy (forward-auth) — ADR-517, port/UID 5170
+517  oauth2-proxy (forward-auth) — ADR-51, port/UID 5170
 ```
 
 516 (CrowdSec) is implemented; 517 remains planned until implemented and
 verified. 517 is **oauth2-proxy**, not an "edge firewall" — the earlier naming
-came from the pre-ADR-517 plan and contradicted `510-ingress-SERVICE.md`
+came from the pre-ADR-51 plan and contradicted `510-ingress-SERVICE.md`
 (corrected 2026-10-17).
 
 ---
@@ -669,7 +669,7 @@ Automated change pipeline
 
 ```text
 516  (implemented — see the slot table above)
-517  oauth2-proxy (forward-auth), ADR-517, port/UID 5170
+517  oauth2-proxy (forward-auth), ADR-51, port/UID 5170
 ```
 
 These are plans, not current capabilities.

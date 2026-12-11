@@ -9,7 +9,7 @@
 # provides: ["ddns"]
 # requires: ["50-core/service-factory", "51-ingress/ingress-access"]
 # links:
-#   adr: ADR-513
+#   adr: ADR-51
 # anchors: ["least-privilege", "defense-in-depth", "idempotent", "single-source-of-truth"]
 # ---
 # Orchestrator. Spricht NUR mit dem DNS-Provider (Cloudflare) und dem
@@ -322,7 +322,7 @@ in
         message = ''
           [mediNix/513] DDNS is on but no dedicated Cloudflare credential was set.
           Set dns.ddns.cloudflareTokenCredential (its OWN token, NOT the ACME one).
-          dns.ddns.tokenFile is not accepted. Ref: ADR-513.
+          dns.ddns.tokenFile is not accepted. Ref: ADR-51.
         '';
       }
       {
@@ -337,7 +337,7 @@ in
         assertion = zone != null;
         message = ''
           [mediNix/513] DDNS is enabled but neither dns.ddns.zone nor medinix.domain is set.
-          Ref: ADR-513
+          Ref: ADR-51
         '';
       }
       {

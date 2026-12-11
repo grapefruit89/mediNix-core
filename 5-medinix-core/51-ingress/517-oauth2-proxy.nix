@@ -1,13 +1,13 @@
 # ---
 # id: "517-oauth2-proxy"
-# title: "oauth2-proxy — forward-auth bridge to the IdP (ADR-517)"
+# title: "oauth2-proxy — forward-auth bridge to the IdP (ADR-51)"
 # domain: 51
 # folder: 51-ingress
 # status: active
 # complexity: 3
 # last_reviewed: 2026-10-17
 # links:
-#   adr: ADR-517
+#   adr: ADR-51
 # anchors: ["zero-trust", "least-privilege", "separation-of-concerns", "deep-modules"]
 # provides: ["forward-auth-proxy"]
 # requires: ["50-core/500-framework"]
@@ -20,9 +20,9 @@
 # uds_socket: true
 # systemd_hardened: true
 # links:
-#   adr: ADR-517
+#   adr: ADR-51
 # ---
-# 51-ingress/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-517)
+# 51-ingress/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-51)
 #
 # Rolle: Caddy (511) fragt diesen Proxy per `forward_auth`, der Proxy fragt das
 # IdP (Pocket ID, 512) per OIDC. Kein eigener vhost: 511 reicht `/oauth2/*`
@@ -33,7 +33,7 @@
 #     Default-Upstream `http://127.0.0.1:5170`.
 #   517 liefert NICHT: TLS, vhosts, DNS, Caddyfiles — das bleibt bei 511.
 #
-# Secrets sind versiegelt (ADR-521): der Klartext lebt nur im
+# Secrets sind versiegelt (ADR-52): der Klartext lebt nur im
 # Credential-Verzeichnis der Unit (`%d`); der Store sieht nur Pfade.
 {
   config,
@@ -56,7 +56,7 @@ in
         Forward-Auth-Proxy starten. Wer ihn einschaltet, verdrahtet 511
         mit: `authProxyPresent` wird wahr und
         `ingress.auth.forwardAuthUpstream` defaultet auf
-        `unix//run/oauth2-proxy/oauth2-proxy.sock` (ADR-517).
+        `unix//run/oauth2-proxy/oauth2-proxy.sock` (ADR-51).
       '';
     };
     oidcIssuerUrl = lib.mkOption {
@@ -80,7 +80,7 @@ in
       default = null;
       description = ''
         Pfad zum **versiegelten** Credential (systemd-Credential-Format,
-        ADR-521) mit dem OIDC-Client-Secret. Wird als `LoadCredentialEncrypted`
+        ADR-52) mit dem OIDC-Client-Secret. Wird als `LoadCredentialEncrypted`
         geladen und ueber `%d/client-secret` gelesen; nie als Klartext.
       '';
     };
@@ -88,7 +88,7 @@ in
       type = lib.types.nullOr lib.types.path;
       default = null;
       description = ''
-        Pfad zum **versiegelten** Credential (ADR-521) mit dem
+        Pfad zum **versiegelten** Credential (ADR-52) mit dem
         Cookie-Signing-Secret (32 Byte). Wird ueber `%d/cookie-secret` gelesen.
       '';
     };
@@ -112,7 +112,7 @@ in
           [mediNix/517] oauth2Proxy.enable = true, aber die versiegelten
           Credential-Pfade fehlen.
           Was: clientSecretCredential und cookieSecretCredential muessen gesetzt sein.
-          Warum: Secrets kommen nur versiegelt herein (ADR-521) - kein Klartext im
+          Warum: Secrets kommen nur versiegelt herein (ADR-52) - kein Klartext im
             Store und kein stiller Fallback auf ein leeres Secret.
           Wie: beide Optionen auf die vom Host erzeugten, versiegelten
             Credential-Dateien zeigen lassen.

@@ -35,8 +35,8 @@ Each service is strictly configured according to the mediNix Dezimalrahmen conve
 
 | ID  | Service | UID / Port | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **532** | [Sonarr](531-core-arrs.nix) <br> [ADR-532](../../docs/adr/ADR-532-arr-stack.md) | `5320` | Management and automation of **series** (TV Shows). |
-| **533** | [Radarr](531-core-arrs.nix) <br> [ADR-532](../../docs/adr/ADR-532-arr-stack.md) | `5330` | Management and automation of **movies**. |
+| **532** | [Sonarr](531-core-arrs.nix) <br> [ADR-53](../../docs/adr/ADR-53-acquisition.md) | `5320` | Management and automation of **series** (TV Shows). |
+| **533** | [Radarr](531-core-arrs.nix) <br> [ADR-53](../../docs/adr/ADR-53-acquisition.md) | `5330` | Management and automation of **movies**. |
 | **534** | [Readarr](534-readarr.nix) | `5340` | Management and automation of **books** and audiobooks. |
 | **535** | [Lidarr](535-lidarr.nix) | `5350` | Management and automation of **music**. |
 | **536** | [Prowlarr](531-core-arrs.nix) | `5360` | **Central Indexer Manager**. It proxies search engines (indexers) to the other *arr services. |

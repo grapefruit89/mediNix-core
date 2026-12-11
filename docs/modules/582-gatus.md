@@ -4,7 +4,7 @@ title: 582-gatus — Health-Dashboard (Manifest-Konsument)
 
 # 582-gatus — Gatus Health-Dashboard
 
-**Datei:** [`5-medinix-core/58-observability/582-gatus.nix`](../../5-medinix-core/58-observability/582-gatus.nix) · **Nummer:** 582 → Port/UID 5820 · **ADR:** [ADR-580](../adr/ADR-580-observability-stack.md)
+**Datei:** [`5-medinix-core/58-observability/582-gatus.nix`](../../5-medinix-core/58-observability/582-gatus.nix) · **Nummer:** 582 → Port/UID 5820 · **ADR:** [ADR-58](../adr/ADR-58-observability.md)
 
 ## 1. Zweck
 

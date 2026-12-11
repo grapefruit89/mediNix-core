@@ -1099,7 +1099,7 @@
                   medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:9999";
                   medinix.authProxyPresent = true;
                   medinix.seerr.enable = true; # public vhost → renders forward_auth
-                  # 554 sets allowUnauthenticated = true since ADR-517, which
+                  # 554 sets allowUnauthenticated = true since ADR-51, which
                   # makes 511 render NO forward_auth. This fixture tests the
                   # strip/forward_auth ORDER, not Seerr semantics — so the ack
                   # is forced off here to keep the render path under test.
@@ -1297,7 +1297,7 @@
               medinix.ingress.vhosts."seerr".accessGroup = "stream";
             };
 
-        # ADR-517: 517 einschalten ohne Issuer bzw. ohne versiegelte Secrets
+        # ADR-51: 517 einschalten ohne Issuer bzw. ohne versiegelte Secrets
         # waere ein Auth-Proxy, der still nicht einloggt -> Build-Fehler.
         checks.mediNix-negative-oauth2-issuer = expectAssertion "oauth2-issuer" "oidcIssuerUrl fehlt" {
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];

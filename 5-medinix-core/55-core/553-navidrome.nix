@@ -9,7 +9,7 @@
 # sprite: 50-core/icons.svg#navidrome
 # requires: ["52-security/creds", "50-core/500-framework", "50-core/503-policies"]
 # links:
-#   adr: ADR-553
+#   adr: ADR-55
 # anchors: ["least-privilege",  "separation-of-concerns",  "zero-trust"]
 # ---
 {

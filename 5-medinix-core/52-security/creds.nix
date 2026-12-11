@@ -10,7 +10,7 @@
 # provides: ["creds-helper", "52-security/creds"]
 # requires: []
 # links:
-#   adr: ADR-521
+#   adr: ADR-52
 # anchors: ["defense-in-depth",  "least-privilege",  "separation-of-concerns",  "single-source-of-truth"]
 # ---
 # LoadCredentialEncrypted only accepts a systemd-creds blob.

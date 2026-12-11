@@ -11,7 +11,7 @@
 # requires: ["50-core/500-framework", "50-core/503-policies", "52-security/creds"]
 # ports: [5560]
 # links:
-#   adr: ADR-556
+#   adr: ADR-56
 # anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/556-droppedneedle.nix — Anfrage-Portal fuer Musik, Paar zu
@@ -71,7 +71,7 @@ in
         inherit (cfg) enable;
         inherit (reg) num;
         # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB des forward_auth
-        # (ADR-517). Die Ack ist die Bedingung der 511-Assertion.
+        # (ADR-51). Die Ack ist die Bedingung der 511-Assertion.
         accessGroup = "public";
         allowUnauthenticated = true;
 

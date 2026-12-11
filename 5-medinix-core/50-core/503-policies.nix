@@ -68,7 +68,7 @@ let
 
     # Netzwerk-Achse OHNE IPAddress*-Filter. Die Grenze zieht der cgroup-BPF-
     # Socketfilter via RestrictNetworkInterfaces (541 unter usenet-confinement,
-    # ADR-526). Ein leeres IPAddressDeny laesst sich wegen der Listen-Konkatena-
+    # ADR-52). Ein leeres IPAddressDeny laesst sich wegen der Listen-Konkatena-
     # tion im serviceConfig-Merge sonst nur per lib.mkForce durchsetzen - und
     # mkForce ist laut BANNED §2 verboten.
     networkPolicy.confined = {
@@ -167,7 +167,7 @@ let
       }
       // networkPolicy.internet;
 
-    # SABnzbd unter Usenet-Confinement (ADR-526): wie `python`, aber ohne
+    # SABnzbd unter Usenet-Confinement (ADR-52): wie `python`, aber ohne
     # IPAddress*-Filter - die Netzwerkgrenze zieht RestrictNetworkInterfaces.
     # Siehe networkPolicy.confined.
     python-confined =

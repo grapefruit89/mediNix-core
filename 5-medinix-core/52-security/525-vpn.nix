@@ -18,12 +18,12 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-526
+#   adr: ADR-52
 # context7:
 #   - query: "networking.wg-quick.interfaces wireguard"
 #     library: /websites/nixos_manual_nixos_unstable
 # ---
-# Kanonisches VPN-Modul fuer mediNix (ADR-526):
+# Kanonisches VPN-Modul fuer mediNix (ADR-52):
 #   1. WireGuard Interface-Erstellung & TPM/systemd-creds Schluessel-Einbindung
 #   2. Dendritic Policy Routing & nftables Killswitch fuer geschuetzte Dienste (z. B. SABnzbd)
 {
@@ -110,7 +110,7 @@ in
             Reason: mediNix creates the WireGuard interface and needs a TPM-sealed Private Key credential.
             Without it, networking.wireguard.interfaces.${ifName}.privateKeyFile points to a non-existent path,
             causing cryptic systemd failures instead of clear guardrail messages.
-            Ref: ADR-526 (Flake-managed WireGuard Interface)
+            Ref: ADR-52 (Flake-managed WireGuard Interface)
             Fix: Set medinix.vpn.privateKeyCredentialPath to the path of the TPM-sealed .cred file
             (systemd-creds encrypt --with-key=tpm2+host), or set medinix.vpn.useExistingInterface = true.
           '';
@@ -126,7 +126,7 @@ in
           message = ''
             [mediNix] vpn.enable = true and useExistingInterface = false, but
             vpn.peer.publicKey is empty. A peerless WireGuard interface carries no
-            traffic. Ref: ADR-526.
+            traffic. Ref: ADR-52.
           '';
         }
       ];
@@ -202,7 +202,7 @@ in
             [vpnKillSwitch] Instance name "medinix-vpn-route" collides with the
             route-setup service defined in this module. The left side of the `//`
             merge would be silently replaced by the instance entry. Rename the
-            instance. Ref: ADR-526.
+            instance. Ref: ADR-52.
           '';
         }
         {
@@ -214,7 +214,7 @@ in
           message = ''
             [vpnKillSwitch] Active instances require networking.nftables.enable = true.
             Otherwise the killswitch tables are declared but never loaded and confined
-            UIDs escape via the default route. Ref: ADR-526.
+            UIDs escape via the default route. Ref: ADR-52.
           '';
         }
       ];

@@ -111,7 +111,7 @@ The sprite id resolves as **`ingress.vhosts."<name>".iconId` → `manifest.<name
 
 Pocket-ID is an **OIDC identity provider**, not the forward-auth endpoint.
 `forward_auth` needs an explicit auth gateway upstream (oauth2-proxy,
-ADR-517); Pocket-ID itself is **not** a valid `forwardAuthUpstream`.
+ADR-51); Pocket-ID itself is **not** a valid `forwardAuthUpstream`.
 
 ```nix
 medinix.pocketId.enable = true;
@@ -190,7 +190,7 @@ Do not write `services.caddy.virtualHosts` by hand. Register a vhost; 511 render
 `516` ist kein Caddy-Service: kein Port, kein vHost (`caddyClass = "none"`). Die
 Engine liest die Access-Logs von `caddy-media` aus dem Journal und erzeugt
 Ban-Entscheidungen; der Firewall-Bouncer setzt sie in nftables um — nur wenn
-`medinix.hostIntegration.nftables = "managed"` (ADR-516-crowdsec,
+`medinix.hostIntegration.nftables = "managed"` (ADR-51-crowdsec,
 `docs/ADMIN-HANDOFF.md`). `fail2ban` ist damit Legacy (519, RT-3 aufgelöst):
 genau **ein** Edge-Bouncer.
 

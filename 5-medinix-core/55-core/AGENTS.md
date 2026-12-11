@@ -29,7 +29,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
 
 **Nicht verantwortlich für:**
-- Zugangskontrolle → `51-ingress`; die App-Logins bleiben bei den Diensten (ADR-517, `ADR-554`).
+- Zugangskontrolle → `51-ingress`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
 - Transcoding-/GPU-Hardware → `50-core`
 - Beschaffung der Inhalte → `53-acquisition` (dort laufen Sonarr/Radarr/Prowlarr/SABnzbd)
 - Speicherpfade/Tiering → `57-maintenance`
@@ -44,7 +44,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 **Bekannte Klemmen:**
 - `stream` ist WAN-offen ohne Ingress-Auth. 511 lässt es nur zu, wenn der Manifest-Eintrag `stream` deklariert **oder** der Dienst in `medinix.ingress.streamAck` steht (Review 2026-10-17, Finding 20) — ein Vhost-Override auf `stream` ist kein Freibrief.
 - `idp` ist per Assertion dem IdP selbst vorbehalten.
-- **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur die eigene Benutzer-DB plus `ExtAuth` (Header). Damit heißt `stream` bei `553` **App-Passwort im WAN**, nicht Pocket-ID-SSO — `ADR-517` §1 behauptet das Gegenteil (`SCRATCHBOARD.md` `S-120`). Eine vorgeschaltete `forward_auth` ist keine Lösung: sie bricht die Subsonic-Clients unter `/rest/*`.
+- **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur die eigene Benutzer-DB plus `ExtAuth` (Header). Damit heißt `stream` bei `553` **App-Passwort im WAN**, nicht Pocket-ID-SSO — `ADR-51` §1 behauptet das Gegenteil (`SCRATCHBOARD.md` `S-120`). Eine vorgeschaltete `forward_auth` ist keine Lösung: sie bricht die Subsonic-Clients unter `/rest/*`.
 - **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
 - **`555`/`556` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur eine `databaseUrlFile` mit `DATABASE_URL`. DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
 - **Die Anfrage-Module liegen in `56-exposition`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt nur noch die Wiedergabe-Engines 551–553. `exposition` bleibt allein im Ordnernamen, nicht im Optionspfad.

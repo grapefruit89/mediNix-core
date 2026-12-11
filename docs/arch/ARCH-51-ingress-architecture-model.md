@@ -13,7 +13,7 @@ tags:
   - acme
   - oidc
 links:
-  adr: "ADR-511"
+  adr: "ADR-51"
   registry: "ARCH-51-invariant-registry"
 sections: [layered-model, 1-declarative-intent-model, 2-registry-is-the-identity-ssot, 3-service-factory, 4-ownership-boundary-51-door-52-house, 5-ingress-flow, 6-canonical-address-model-exactly-two-addresses, 7-dns-and-acme-are-separate-models, 8-auth-is-its-own-intent-model, 9-access-groups-are-exposure-semantics, 10-lan-is-discovery-not-a-security-boundary, 11-consumer-graph, 12-chameleon-caddy-ownership, 13-fail-closed-as-early-as-possible]
 ---
@@ -304,7 +304,7 @@ Der Pfad ist kein starres Pipeline-Objekt, sondern hängt vom `accessGroup` ab:
 WAN → Caddy (511) → optional forward_auth (512 / externes Auth-Gateway) → Dienst
 ```
 
-> **Pocket ID ist ein OIDC-IdP, nicht der forward_auth-Endpoint.** `forward_auth` braucht ein Upstream wie `oauth2-proxy` (ADR-517) — `authProxyPresent = true` + `ingress.auth.forwardAuthUpstream`.
+> **Pocket ID ist ein OIDC-IdP, nicht der forward_auth-Endpoint.** `forward_auth` braucht ein Upstream wie `oauth2-proxy` (ADR-51) — `authProxyPresent = true` + `ingress.auth.forwardAuthUpstream`.
 
 | Gruppe | HTTPS `{name}.{domain}` | Auth | `.lan` |
 |---|---|---|---|

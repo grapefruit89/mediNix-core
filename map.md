@@ -44,12 +44,12 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 | UID/Port/GID ableiten | `50-core/501-decimal-engine.nix`, `50-core/500-framework.nix` | `docs/adr/ADR-0000-…md` (UPG) |
 | Hardening ändern | `50-core/503-policies.nix` | `docs/adr/ADR-5050-…md`, `systemd-analyze security` |
 | Ingress/Route/SSO | `51-ingress/511-caddy.nix` bzw. `517-oauth2-proxy.nix` | `docs/ingress-security-matrix.md`, 519-Guardrails |
-| Firewall/Secrets | `52-security/520-core-security.nix`, `521-creds.nix` | `docs/adr/ADR-521-secret-management.md` |
+| Firewall/Secrets | `52-security/520-core-security.nix`, `521-creds.nix` | `docs/adr/ADR-52-security.md` |
 | *arr-Stack | `53-acquisition/531-core-arrs.nix`, `534-optional-arrs.nix` | `53-acquisition/arr-factory.nix` |
-| Download/Mover | `54-processing/541-sabnzbd.nix`, `57-maintenance/570-storage.nix` | `docs/adr/ADR-570-storage-tiering-mergerfs.md` |
+| Download/Mover | `54-processing/541-sabnzbd.nix`, `57-maintenance/570-storage.nix` | `docs/adr/ADR-57-maintenance.md` |
 | Kern: Wiedergabe | `55-core/551-553-*.nix` | `docs/modules/`-Seite des Dienstes |
-| Kern: Anfragen | `56-exposition/561-exposition-apps.nix` | `docs/adr/ADR-554-seerr.md`, `ADR-555`, `ADR-556` |
-| Backup/Restore | `57-maintenance/576-backup.nix` | `docs/adr/ADR-576-backup.md` |
+| Kern: Anfragen | `56-exposition/561-exposition-apps.nix` | `docs/adr/ADR-56-exposition.md`, `ADR-56`, `ADR-56` |
+| Backup/Restore | `57-maintenance/576-backup.nix` | `docs/adr/ADR-57-maintenance.md` |
 | Monitoring/Health | `58-observability/582-gatus.nix` | `581-ntfy.nix`, `583-runtime-guard.nix` |
 | Domain-übergreifend prüfen | `59-guardrails/591-cross-domain.nix` | `docs/adr/ADR-0003-architektur-manifest.md` |
 | Offene Arbeit / Befund | `docs/archive/todo/tasks.json` | `tools/check_tasks.py`, `medinix` |

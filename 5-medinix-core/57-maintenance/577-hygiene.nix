@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-578, ADR-5043, ADR-5050
+#   adr: ADR-57, ADR-5043, ADR-5050
 # provides: ["systemd.timers.medinix-orphan-cleanup", "systemd.timers.mediNix-drift-detection"]
 # requires: ["50-core/503-policies"]
 # ports: []
@@ -20,7 +20,7 @@
 # systemd_hardened: true
 # anchors: ["garbage-collection",  "defensive-programming",  "poka-yoke"]
 # ---
-# Kanonisches Hygiene-Modul fuer mediNix (ADR-578):
+# Kanonisches Hygiene-Modul fuer mediNix (ADR-57):
 #   1. Drift Detection (alle 30 Min): State-Dir Permissions (GID 5000), Tier-Mounts & Secrets
 #   2. Orphan Cleanup (nächtlich 03:00): Findet verwaiste Ordner unter /var/lib/medinix
 {

@@ -211,7 +211,7 @@ Option „Empfehlungen veröffentlichen" bedeuten *könnte* — der Kanal ist ab
 **Ist-Zustand (bekannt, bestätigt):** Auf q958 gilt `external` (Option nirgends gesetzt) →
 D-27-03 ist dort **inaktiv**. Der Guard prüft die **Eigentümerschaft**, nicht die
 **Option** — `rateLimitPort80 = true` ist dort eine Absichtserklärung ohne Wirkung.
-Dokumentiert in `docs/adr/ADR-520-host-security-baseline.md:56-60`.
+Dokumentiert in `docs/adr/ADR-52-security.md:56-60`.
 
 **Folge:** Dieselbe Anlage wie in §1.3: ein Default (`true`) plus ein zweiter Schalter, der
 ihn still entwertet. Der Benutzer sieht „an", der Kernel sieht nichts.
@@ -581,7 +581,7 @@ fordert, dass **etwas** existiert.
 | Bestehende Hosts | **E1:** q958 verliert nichts (setzt die Option nicht); `stackNixos` verliert `managed` → muss `networking.nftables.enable = true` selbst setzen (wie `vpn-confinement.nix:48`). **E2:** jeder Host, der die Option setzt, bricht — das sind nur die zwei Repo-Stellen. |
 | Prüfbarkeit | gewünscht: entfällt (keine Doppelaussage mehr); effektiv: **ja** — `zones.enable` ist der Eigentümer, `networking.nftables.tables` ist der Vollzug |
 | Aufwand | **hoch** — Semantic-Breaking-Change, ADR-0003/520/516 und `ADMIN-HANDOFF.md` müssen im selben Zug nachziehen |
-| Risiko | Ein Host, der `nftables` heute als reinen Daemon-Schalter benutzt (VPN ohne Zonen), verliert seinen Schalter und muss eine Zeile schreiben. `ADR-516` und `ADR-520` zitieren die Option wörtlich (`ADR-516:36-39`, `ADR-520:56-60`) → beide ADRs brauchen eine Textänderung. |
+| Risiko | Ein Host, der `nftables` heute als reinen Daemon-Schalter benutzt (VPN ohne Zonen), verliert seinen Schalter und muss eine Zeile schreiben. `ADR-51` und `ADR-52` zitieren die Option wörtlich (`ADR-51:36-39`, `ADR-52:56-60`) → beide ADRs brauchen eine Textänderung. |
 | ADR-0003 | **am stärksten konform**: „Never blindly override host components" wird trivial erfüllt, weil nur noch echte Eigentümer schreiben. „Publish-Don't-Apply" bleibt für `recommended.*` bestehen. |
 
 **Bewertung:** E ist die einzige Variante, die die **Ursache** adressiert — zwei Variablen
@@ -662,7 +662,7 @@ Laufzeitprüfung und keinen Alarm. Fällt die Zone-Tabelle aus (fehlerhaftes Reg
    damit „verwaltet, aber nichts filtert" unmöglich macht.
 
 **Reihenfolge, falls E gewählt wird:** erst B (sichtbar machen, risikofrei), dann E
-(Vertrag ändern), dann ADR-516/520/ADMIN-HANDOFF nachziehen. Nicht umgekehrt — sonst
+(Vertrag ändern), dann ADR-51/520/ADMIN-HANDOFF nachziehen. Nicht umgekehrt — sonst
 verschwindet die Information, bevor der Ersatz existiert.
 
 **Offen:** ob `nftables` als Daemon-Schalter überhaupt eine Option braucht. `525` verlangt
@@ -687,7 +687,7 @@ Negativtests). q958 setzt sie **nicht**. Kein out-of-tree-Host ist bekannt.
 | Negativtest (`flake.nix:409-415`) | Test entfällt oder wird auf die neue Bedingung umgeschrieben (Bouncer braucht `zones`/`nftables.enable`) | sonst prüft er nichts mehr |
 | `vpn-confinement.nix`, `vm-smoke-test.nix` | **keine** — setzen `nftables.enable` schon selbst | `vpn-confinement.nix:48`, `vm-smoke-test.nix:50` |
 | `docs/ADMIN-HANDOFF.md` | Tri-State-Abschnitt (19-27) und Punkt 1 (52) umschreiben | zitiert die Option wörtlich |
-| `ADR-516:36-39,53-54`, `ADR-520:56-60` | Textänderung im selben Commit | zitieren die Option wörtlich |
+| `ADR-51:36-39,53-54`, `ADR-52:56-60` | Textänderung im selben Commit | zitieren die Option wörtlich |
 
 ### 9.2 Bei E2 (Option abgeleitet)
 
@@ -777,7 +777,7 @@ Ort, keine Handlungsanweisung.
 7. **Dokument-/Code-Drift in derselben Familie.** `ADMIN-HANDOFF.md:22` („öffnet Web-Ports")
    gilt nur im Standalone-Modus (`511:573`). Wird F2 umgesetzt, ohne diese Datei
    mitzuziehen, entsteht eine dritte Beschreibung desselben Gegenstands.
-8. **ADR-520 und `526` widersprechen sich beim Eigentümer** (bekannt als `S-119`). F2
+8. **ADR-52 und `526` widersprechen sich beim Eigentümer** (bekannt als `S-119`). F2
    verschärft das: eine Variante, die `zones` zur alleinigen Quelle macht (E), muss `S-119`
    im selben Zug auflösen, sonst steht die ADR weiter gegen den Code.
 

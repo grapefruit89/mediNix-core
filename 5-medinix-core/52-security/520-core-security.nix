@@ -17,7 +17,7 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-520
+#   adr: ADR-52
 # anchors: ["defense-in-depth",  "least-privilege",  "fail-closed",  "site-reliability-engineering"]
 # ---
 # 520 is the host-baseline organ for domain 52.
@@ -108,7 +108,7 @@ in
             || config.networking.nftables.enable;
           message = ''
             [mediNix] hostIntegration.firewall = managed but no host firewall is
-            active (500 enables networking.firewall.enable). Ref: ADR-520.
+            active (500 enables networking.firewall.enable). Ref: ADR-52.
           '';
         }
         # One packet-filter owner only (firewall XOR nftables managed).
@@ -117,7 +117,7 @@ in
             !(cfg.hostIntegration.firewall == "managed" && cfg.hostIntegration.nftables == "managed");
           message = ''
             [mediNix] Set only one packet-filter owner: firewall = managed XOR
-            nftables = managed. Ref: ADR-520.
+            nftables = managed. Ref: ADR-52.
           '';
         }
       ];
@@ -222,7 +222,7 @@ in
           assertion = em.allowedServices != [ ];
           message = ''
             [mediNix] security.emergencyUser.enable with an empty allowedServices
-            is not allowed. List the units media-admin may restart. Ref: ADR-520.
+            is not allowed. List the units media-admin may restart. Ref: ADR-52.
           '';
         }
         # C4+C5: every allowlist entry must be a known registry service.
@@ -231,7 +231,7 @@ in
           message = ''
             [mediNix] security.emergencyUser.allowedServices has unknown service(s):
             ${lib.concatStringsSep ", " (lib.filter (n: !(registry.services ? ${n})) em.allowedServices)}
-            Ref: ADR-520.
+            Ref: ADR-52.
           '';
         }
       ];

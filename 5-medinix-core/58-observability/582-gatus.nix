@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-10-15
 # links:
-#   adr: ADR-580
+#   adr: ADR-58
 # anchors: ["heartbeat-pattern",  "observability",  "fail-loud"]
 # ---
 {
@@ -87,7 +87,7 @@ let
 
   allEndpoints = httpEndpoints ++ tcpEndpoints;
 
-  # ── mergerfs-Pool-Health (ADR-570) ──────────────────────────────────────
+  # ── mergerfs-Pool-Health (ADR-57) ──────────────────────────────────────
   # Ein Pool, der gemountet ist, aber einen Branch verloren hat, sieht fuer
   # den Mover wie eine fast volle Platte aus: er schreibt weiter, nur nicht
   # mehr dorthin, wo Platz waere. Alles hier wird aus der Config abgeleitet

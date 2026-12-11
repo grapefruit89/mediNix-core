@@ -65,7 +65,7 @@ Es gibt **keinen** Zwang zur Factory. Beides ist konform:
 RestrictNetworkInterfaces = [ "lo" vpnIf ];
 ```
 
-Das ist eine **Confined-Regel für einen Dienst** (VPN-Confinement, ADR-526), keine
+Das ist eine **Confined-Regel für einen Dienst** (VPN-Confinement, ADR-52), keine
 allgemeine Härtung. 541 nutzt dafür das Profil `profiles.python-confined` (ohne
 `IPAddress*`-Filter); die Grenze zieht der cgroup-BPF-Socketfilter im Kernel.
 

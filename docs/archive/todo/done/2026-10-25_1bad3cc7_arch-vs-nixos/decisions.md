@@ -109,7 +109,7 @@
   - `/home/moritz/repos/mediNix-core/52-security/521-creds.nix` (exists)
     - *Ist:* Erzwingt versiegelte systemd-creds (.encrypted/.cred) und verbietet Klartextdateien.
     - *Soll:* Keine Änderung – Status Quo ist verbindlich.
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-521-secret-management.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-52-security.md` (exists)
     - *Ist:* Verankert systemd-creds und verbietet sops-nix explizit.
     - *Soll:* Keine Änderung.
 
@@ -210,7 +210,7 @@
   - `/home/moritz/repos/mediNix-core/51-ingress/513-cloudflare-dns.nix` (exists)
     - *Ist:* publishLanRecord ist optional und standardmäßig inaktiv.
     - *Soll:* Keine Änderung.
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-513-cloudflare-dns.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-51-ingress.md` (exists)
     - *Ist:* Dokumentiert gray-cloud DNS-only Architektur.
     - *Soll:* Keine Änderung.
 
@@ -233,7 +233,7 @@
 - **Pro:** Keine HNDL-exponierten verschlüsselten Secrets in Git, Kein Vertrauen auf ungehärtete asymmetrische Verschlüsselung, Reduktion externer Tool-Abhängigkeiten
 - **Con:** Keine rein Git-basierte Secret-Synchronisation zwischen Nodes
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-521-secret-management.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-52-security.md` (exists)
     - *Ist:* Schließt sops/age/agenix aus und setzt auf systemd-creds.
     - *Soll:* Keine Änderung.
 
@@ -351,7 +351,7 @@
 - **Pro:** Hardware-beschleunigtes Transcoding in Jellyfin, Geringere CPU-Auslastung bei Medienwiedergabe, Erweiterte Energiesparmodi der GPU
 - **Con:** Erfordert redistributable Firmware im Kernel
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-551-jellyfin-media-playback.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-55-core.md` (exists)
     - *Ist:* Dokumentiert Jellyfin-Transcoding und Hardware-Beschleunigung.
     - *Soll:* GuC/HuC Kernel-Parameter i915.enable_guc=3 als Host-Voraussetzung vermerken.
 

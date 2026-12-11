@@ -140,7 +140,7 @@
 - **Begründung Status:** Reine Dokumentationsergänzung zur Leitlinie für Host-Repositories (q958).
 
 ## D-10-02: GPU-Transcoding: Intel GuC/HuC Kernel-Parameter in Jellyfin-ADR
-- **Datei:** /home/moritz/repos/mediNix-core/docs/adr/ADR-551-jellyfin-media-playback.md
+- **Datei:** /home/moritz/repos/mediNix-core/docs/adr/ADR-55-core.md
 - **Zeile/Bereich:** 1–130
 - **Ist-Zustand:** bestätigt: Dokumentiert Jellyfin-Transcoding; GuC/HuC-Parameter i915.enable_guc=3 fehlt.
 - **Soll-Zustand:** GuC/HuC Kernel-Parameter i915.enable_guc=3 als Host-Voraussetzung vermerken.

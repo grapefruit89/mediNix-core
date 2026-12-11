@@ -7,7 +7,7 @@
 # complexity: 4
 # last_reviewed: 2026-09-01
 # links:
-#   adr: ADR-512
+#   adr: ADR-51
 # anchors: ["least-privilege", "zero-trust", "defense-in-depth", "single-source-of-truth"]
 # provides: ["pocket-id", "oidc"]
 # requires: ["51-ingress/ingress-access", "50-core/500-framework", "50-core/service-factory"]
@@ -20,10 +20,10 @@
 # uds_socket: true
 # systemd_hardened: true
 # links:
-#   adr: ADR-512
+#   adr: ADR-51
 # ---
 # 51-ingress/512-pocket-id.nix — Pocket ID OIDC IdP
-# ADR-512: Pocket ID = OIDC Provider (512, Port 5120, UID 5120).
+# ADR-51: Pocket ID = OIDC Provider (512, Port 5120, UID 5120).
 #
 # Contract with 511 (ADR-5110 / master plan 2026-09-01):
 #   512 delivers: process + 127.0.0.1:port + optional ingress.vhosts entry.
@@ -180,7 +180,7 @@ in
             (port ${upstreamPort}) back at 127.0.0.1:${toString svc.port}. Pick one owner:
             local Pocket-ID (no local forward-auth proxy) or an external proxy
             (different upstream port). Scheme/trailing slash are tolerated here.
-            Ref: ADR-512 / 51-ingress contracts.authentication
+            Ref: ADR-51 / 51-ingress contracts.authentication
           '';
         }
         {
@@ -210,7 +210,7 @@ in
             admin + passkey at {name}.{domain}/setup, then set
             pocketId.setupCompleted = true and switch exposure back to "idp".
 
-            Ref: ADR-512 / RT-2 (same guard as 552/553).
+            Ref: ADR-51 / RT-2 (same guard as 552/553).
           '';
         }
       ];
@@ -249,7 +249,7 @@ in
   ];
 }
 
-# Gold-Standard (ADR-512):
+# Gold-Standard (ADR-51):
 # - Pocket ID is the OIDC IdP; 511 decides if/when a forward_auth upstream exists
 #   (Pocket-ID itself is never one)
 # - Port 5120 is loopback-only; no TLS/DNS/Caddyfile logic in this file

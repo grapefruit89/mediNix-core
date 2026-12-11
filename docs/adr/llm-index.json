@@ -1,12 +1,12 @@
 {
   "purpose": "Machine index for docs/adr. Read this before opening every markdown file.",
   "lang": "en",
-  "updated": "2026-12-01",
-  "naming": "ADR-<service-or-topic>.md. Domain-only names (ADR-51-*) are legacy and should collapse into the service id (511, 512, …).",
+  "updated": "2026-12-11",
+  "naming": "ADR-<id>-<slug>.md. Meta/Thema-ADRs sind 4-stellig (0000, 0010, 5043, 5050). Die Dekaden 51-59 haben je EINE Datei (ADR-51-ingress.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter.",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
-    "ADR-511-caddy.md",
-    "ADR-551-jellyfin-media-playback.md"
+    "ADR-51-ingress.md",
+    "ADR-57-maintenance.md"
   ],
   "canonical": [
     {
@@ -76,145 +76,57 @@
       "status": "active"
     },
     {
-      "id": "511",
-      "file": "ADR-511-caddy.md",
-      "topic": "caddy engine",
-      "status": "active",
-      "module": "51-ingress/511-caddy.nix"
-    },
-    {
-      "id": "512",
-      "file": "ADR-512-pocket-id.md",
-      "topic": "512-pocket-id",
+      "id": "51",
+      "file": "ADR-51-ingress.md",
+      "topic": "ingress: caddy, oidc, dns, crowdsec, landingpage",
       "status": "active"
     },
     {
-      "id": "513",
-      "file": "ADR-513-dns-acme.md",
-      "topic": "direct A-records, lego dns-01 and token separation",
+      "id": "52",
+      "file": "ADR-52-security.md",
+      "topic": "security: host baseline, secrets, vpn killswitch",
       "status": "active"
     },
     {
-      "id": "516",
-      "file": "ADR-516-crowdsec.md",
-      "topic": "516-crowdsec",
-      "status": "legacy-domain-name"
-    },
-    {
-      "id": "518",
-      "file": "ADR-518-landingpage-honeypot.md",
-      "topic": "landing page",
-      "status": "stale-title",
-      "module": "51-ingress/518-landingpage.nix"
-    },
-    {
-      "id": "520",
-      "file": "ADR-520-host-security-baseline.md",
-      "topic": "privesc audit, native nftables firewall and canonical ssh port policy",
+      "id": "53",
+      "file": "ADR-53-acquisition.md",
+      "topic": "acquisition: arr stack, provisioning",
       "status": "active"
     },
     {
-      "id": "521",
-      "file": "ADR-521-secret-management.md",
-      "topic": "521-secret-management",
+      "id": "54",
+      "file": "ADR-54-processing.md",
+      "topic": "processing: sabnzbd",
       "status": "active"
     },
     {
-      "id": "526",
-      "file": "ADR-526-vpn-killswitch.md",
-      "topic": "killswitch",
-      "status": "active",
-      "module": "52-security/526-vpn-killswitch.nix"
-    },
-    {
-      "id": "532",
-      "file": "ADR-532-arr-stack.md",
-      "topic": "acquisition stack: service isolation, declarative recyclarr & event provisioning",
+      "id": "55",
+      "file": "ADR-55-core.md",
+      "topic": "core: jellyfin, audiobookshelf, navidrome",
       "status": "active"
     },
     {
-      "id": "543",
-      "file": "ADR-543-cold-archive-tiering.md",
-      "topic": "on-demand mover instead of cron",
+      "id": "56",
+      "file": "ADR-56-exposition.md",
+      "topic": "exposition: seerr, readmeabook, droppedneedle",
       "status": "active"
     },
     {
-      "id": "551",
-      "file": "ADR-551-jellyfin-media-playback.md",
-      "topic": "jellyfin",
-      "status": "active",
-      "module": "55-core/551-jellyfin.nix"
-    },
-    {
-      "id": "552",
-      "file": "ADR-552-audiobookshelf.md",
-      "topic": "552-audiobookshelf",
-      "status": "legacy-domain-name"
-    },
-    {
-      "id": "553",
-      "file": "ADR-553-navidrome.md",
-      "topic": "553-navidrome",
-      "status": "legacy-domain-name"
-    },
-    {
-      "id": "554",
-      "file": "ADR-554-seerr.md",
-      "topic": "554-seerr",
-      "status": "legacy-domain-name"
-    },
-    {
-      "id": "555",
-      "file": "ADR-555-readmeabook.md",
-      "topic": "555-readmeabook",
+      "id": "57",
+      "file": "ADR-57-maintenance.md",
+      "topic": "maintenance: storage, sqlite, backup, cleanup",
       "status": "active"
     },
     {
-      "id": "556",
-      "file": "ADR-556-droppedneedle.md",
-      "topic": "556-droppedneedle",
+      "id": "58",
+      "file": "ADR-58-observability.md",
+      "topic": "observability: gatus, exporters, runtime guard",
       "status": "active"
     },
     {
-      "id": "570",
-      "file": "ADR-570-storage-tiering-mergerfs.md",
-      "topic": "storage tiering + mergerfs",
-      "status": "active"
-    },
-    {
-      "id": "571",
-      "file": "ADR-571-sqlite.md",
-      "topic": "sqlite embedded database architecture, nvme wal tuning & mcp interface",
-      "status": "active"
-    },
-    {
-      "id": "576",
-      "file": "ADR-576-backup-classification.md",
-      "topic": "backup data classification (A/B/C) and restic A2 implementation",
-      "status": "active"
-    },
-    {
-      "id": "580",
-      "file": "ADR-580-observability-stack.md",
-      "topic": "gatus health dashboard, prometheus exporters, runtime guard and standby smart",
-      "status": "active"
-    },
-    {
-      "id": "515",
-      "file": "ADR-515-blocky-split-dns.md",
-      "topic": "Blocky split-DNS in ingress replaces mDNS/Avahi",
-      "status": "active"
-    },
-    {
-      "id": "578",
-      "file": "ADR-578-orphan-cleanup.md",
-      "topic": "drift detection and orphan cleanup in /var/lib/medinix",
-      "status": "active"
-    },
-    {
-      "id": "517",
-      "file": "ADR-517-oauth2-proxy-forward-auth.md",
-      "topic": "auth flow: oidc where possible, forward-auth proxy for the rest, jellyfin/seerr exempt",
+      "id": "59",
+      "file": "ADR-59-guardrails.md",
+      "topic": "guardrails: eval-time assertions",
       "status": "active"
     }
   ],
@@ -226,57 +138,10 @@
     },
     {
       "keep": "ADR-5043-assertion-quality.md",
-      "drop": [
-        "ADR-58-assertion-quality.md"
-      ],
-      "why": "Same fail-closed assertion standard copied into domain 58."
-    },
-    {
-      "keep": "one ADR-512 (not written yet)",
-      "drop": [
-        "ADR-51-lightweight-identity-pocketid.md",
-        "ADR-51-oidc-auth-pocketid-authelia.md",
-        "ADR-51-pocket-id-oidc-module.md"
-      ],
-      "why": "Three Pocket-ID stubs. Authelia is rejected. Merge after reading 512-pocket-id.nix."
-    },
-    {
-      "keep": "ADR-50-dezimalrahmen-port-ableitung.md",
       "drop": [],
-      "why": "Port = num*10 already in constitution §4. Thin; fold into ADR-000 later."
-    },
-    {
-      "keep": "ADR-576-backup-classification.md",
-      "drop": [
-        "ADR-576-backup-strategy.md"
-      ],
-      "why": "Strategy is a stub; classification is the real ADR. Confirm before delete.",
-      "dropped": [
-        "ADR-576-backup-strategy.md (archiviert nach docs/archive/, 2026-10-16)",
-        "ADR-576-backup.md (konsolidiert in ADR-576-backup-classification.md, 2026-11-27)",
-        "ADR-571-sqlite-vs-postgres.md (konsolidiert in ADR-571-sqlite.md, 2026-11-27)",
-        "ADR-571-sqlite-wal.md (konsolidiert in ADR-571-sqlite.md, 2026-11-27)",
-        "ADR-571-sqlite-mcp.md (konsolidiert in ADR-571-sqlite.md, 2026-11-27)"
-      ]
+      "why": "Same fail-closed assertion standard copied into domain 58."
     }
   ],
-  "reviews": [
-    {
-      "file": "ADR-50-nixgrok-architecture-review.md",
-      "action": "archive or delete; not a decision"
-    },
-    {
-      "file": "ADR-50-knowledge-extraction-pipeline.md",
-      "action": "process note, not runtime"
-    },
-    {
-      "file": "ADR-50-flake-module-patterns.md",
-      "action": "thin; fold into README flake section"
-    },
-    {
-      "file": "ADR-50-native-services-over-docker.md",
-      "action": "one paragraph already in constitution"
-    }
-  ],
+  "reviews": [],
   "adrs": []
 }

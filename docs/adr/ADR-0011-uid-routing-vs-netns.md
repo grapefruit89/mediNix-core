@@ -12,7 +12,7 @@ tags:
   - nftables
   - networking
 links:
-  adr: ADR-526-vpn-killswitch
+  adr: ADR-52-vpn-killswitch
 ---
 
 # ADR-0011: UID-basiertes nftables-Routing vs. Network Namespaces (netns)

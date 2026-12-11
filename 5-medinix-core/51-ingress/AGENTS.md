@@ -54,7 +54,7 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
   (Review 2026-10-17, Finding 1).
 - **Pocket-ID (512) kann kein forward-auth.** Sie ist OIDC-IdP **ohne**
   forward-auth-Endpoint. `auth.mode = "forward-auth"` nutzt das Modul
-  [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) (Port 5170, ADR-517) als transparentes
+  [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) (Port 5170, ADR-51) als transparentes
   Forward-Auth-Gate vor Pocket-ID.
 - **`localBypass` existiert nicht mehr.** Er war nie verdrahtet (0 Leser).
   `.lan` ist **nur** CIDR-gegated (`lanAbort`); WAN-`public` erzwingt `forward_auth`.

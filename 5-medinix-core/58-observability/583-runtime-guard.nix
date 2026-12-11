@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-08-25
 # links:
-#   adr: ADR-580
+#   adr: ADR-58
 # provides: []
 # requires: ["50-core/503-policies", "50-core/500-framework"]
 # ports: []

@@ -9,10 +9,10 @@
 # provides: ["backup"]
 # requires: ["50-core/503-policies", "50-core/500-framework"]
 # links:
-#   adr: ADR-576
+#   adr: ADR-57
 # anchors: ["disaster-recovery",  "least-privilege",  "defense-in-depth"]
 # ---
-# Kanonisches Backup-Modul (ADR-576):
+# Kanonisches Backup-Modul (ADR-57):
 #   1. Restic-Backup der A2-State-Verzeichnisse mit DB-Safe Stop/Start
 #   2. Optionales Offsite-Copy (z. B. S3, SFTP via rclone) & wöchentlicher Check
 #   3. Optionaler SSH-Pull-User (backup) für externe Backups via rsync/Polkit

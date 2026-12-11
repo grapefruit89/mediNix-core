@@ -9,7 +9,7 @@
 # provides: ["landing-html"]
 # requires: ["511-caddy", "51-ingress/ingress-access"]
 # links:
-#   adr: ADR-518
+#   adr: ADR-51
 # anchors: ["single-source-of-truth", "least-privilege", "gof-template-method-pattern"]
 # ---
 # Renderer only. No program names. A vhost with accessGroup stream|public

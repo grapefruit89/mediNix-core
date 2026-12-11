@@ -701,7 +701,7 @@ def run_adrs(argv=None):
     """ADR-Formregel (verbindlich) - CI-Check, fail-closed bei echten Regelverstoessen.
 
     ID-Schema, konsistent zu /home/moritz/repos/mediNix-core/docs/adr/llm-index.json:
-      - Dienst-ADR:      ADR-<dienstnummer>            z. B. ADR-511, ADR-551, ADR-576
+      - Dekaden-ADR:     ADR-5x (2-stellig)             z. B. ADR-51, ADR-57
       - Meta/Thema-ADR:  ADR-<domain><slot> (4-stellig) z. B. ADR-0000, ADR-0010, ADR-5043, ADR-5050
       - Fundament:       ADR-00xx (reserviert)
 
@@ -731,7 +731,7 @@ def run_adrs(argv=None):
     HEADING = re.compile(r"^#\s+(.+)$", re.M)
     FM_ID = re.compile(r'^id:\s*"?(.+?)"?\s*$', re.M)
     NIX_REF = re.compile(r'^(?:[ \t]*(?:adr|repo-harvest)\s*:|[ \t]*-[ \t]+)(ADR-[A-Za-z0-9-]+)', re.M)
-    NUMERIC_ID = re.compile(r"^ADR-\d{3,4}$")
+    NUMERIC_ID = re.compile(r"^ADR-\d{2,4}$")
     ALLOWLIST = ROOT / "tools/gate-policy.json"
     REF = re.compile('^\\s*#?\\s*adr:\\s*"?(.+?)"?\\s*$', re.M)  # Domain-only (ADR-52-*) ist Legacy (siehe llm-index.naming)
 
@@ -811,7 +811,7 @@ def run_adrs(argv=None):
             if head and head.group(1).startswith("ADR-"):
                 head_text = head.group(1).strip()
                 head_id = head_text.split(":")[0].strip()
-                slug_num = re.match(r"^ADR-(\d{3,4})-", str(adr_id))
+                slug_num = re.match(r"^ADR-(\d{2,4})-", str(adr_id))
                 if not re.match(r"^ADR-[A-Za-z0-9-]+: \S", head_text):
                     errors.append(
                         f"{rel}: Ueberschrift muss '# ADR-<id>: <Titel>' sein "
@@ -826,13 +826,13 @@ def run_adrs(argv=None):
                 if head_id.startswith("ADR-") and NUMERIC_ID.match(head_id):
                     numeric_ids.add(head_id)
 
-            if NUMERIC_ID.match(adr_id) or re.match(r"^\d{3,4}$", adr_id):
+            if NUMERIC_ID.match(adr_id) or re.match(r"^\d{2,4}$", adr_id):
                 numeric_ids.add(adr_id)
             elif re.match(r"^ADR-\d{1,2}-", adr_id):
                 hints.append(
                     f"{rel}: Domain-only-id '{adr_id}' (Legacy, llm-index.naming) -> auf die Inhalts-ID umbenennen"
                 )
-            elif re.match(r"^ADR-\d{3,4}-", adr_id):
+            elif re.match(r"^ADR-\d{2,4}-", adr_id):
                 hints.append(f"{rel}: id '{adr_id}' traegt einen Slug -> Ziel: id: ADR-<nummer>")
             else:
                 hints.append(f"{rel}: Legacy-Slug-id '{adr_id}' -> Ziel: numerische ID oder Index-Eintrag")

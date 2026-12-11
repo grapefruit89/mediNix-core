@@ -17,7 +17,7 @@
 # uds_socket: false
 # systemd_hardened: false
 # links:
-#   adr: ADR-526
+#   adr: ADR-52
 # anchors: ["defense-in-depth", "least-privilege", "fail-closed"]
 # ---
 #

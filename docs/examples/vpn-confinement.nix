@@ -42,7 +42,7 @@
     ];
   };
 
-  # ── Host-Voraussetzungen fuer den VPN-Killswitch (ADR-526) ─────────────
+  # ── Host-Voraussetzungen fuer den VPN-Killswitch (ADR-52) ─────────────
   # Der Killswitch setzt nftables-Tabellen voraus; ohne nftables werden sie
   # deklariert, aber nie geladen - die eingeheerten UIDs entwichen dann.
   networking.nftables.enable = true;

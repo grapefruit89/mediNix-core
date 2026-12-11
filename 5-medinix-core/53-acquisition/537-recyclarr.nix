@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-08-19
 # links:
-#   adr: ADR-532
+#   adr: ADR-53
 # provides: []
 # requires: ["50-core/500-framework"]
 # ports: []

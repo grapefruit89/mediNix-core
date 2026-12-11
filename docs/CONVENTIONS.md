@@ -159,9 +159,11 @@ ein Paket-Flag überschreiben), ist kein Fix.
 
 ## ADRs: Formregel (verbindlich)
 
-ID-Schema (SSoT: `docs/adr/llm-index.json` -> `naming`): Dienst-ADR `ADR-<dienstnummer>`
-(511, 551, 576) · Meta/Thema `ADR-<domain><slot>` 4-stellig (0000, 0010, 5043, 5050) ·
-Fundament reserviert `ADR-00xx`. Datei `ADR-<id-ohne-praefix>-<slug>.md`; Front-Matter `id:`
+ID-Schema (SSoT: `docs/adr/llm-index.json` -> `naming`): Dekaden-ADR `ADR-5x` (51–59,
+eine Datei je Dekade) · Meta/Thema `ADR-<domain><slot>` 4-stellig (0000, 0010, 5043,
+5050) · Fundament reserviert `ADR-00xx`. Die frueheren Dienst-IDs (511, 551, 570 …)
+leben als Abschnittsanker `#adr-<nummer>` in der Dekaden-Datei weiter.
+Datei `ADR-<id-ohne-praefix>-<slug>.md`; Front-Matter `id:`
 traegt die ID; Ueberschrift `# ADR-<id>: <Titel>`; jede Datei steht im `llm-index.json`.
 Geprueft von `python3 tools/checks/graph.py` (order-lint): Fehler bei fehlender/doppelter id,
 Dateiname != id, fehlender Index-Registrierung; Legacy-Domain-Namen (`ADR-52-*`) und

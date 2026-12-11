@@ -8,7 +8,7 @@
 # last_reviewed: 2026-12-11
 # logo: https://cdn.jsdelivr.net/gh/grapefruit89/logorepo@main/logos/lidarr.svg
 # links:
-#   adr: ADR-532, ADR-5050
+#   adr: ADR-53, ADR-5050
 # provides: []
 # requires: ["53-acquisition/arr-factory"]
 # ports: [5350]

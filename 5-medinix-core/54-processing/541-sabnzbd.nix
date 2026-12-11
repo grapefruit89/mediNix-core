@@ -8,7 +8,7 @@
 # last_reviewed: 2026-09-07
 # anchors: ["bulkhead", "defense-in-depth", "least-privilege"]
 # links:
-#   adr: ADR-526
+#   adr: ADR-52
 # requires: ["50-core/503-policies", "52-security/creds"]
 # ---
 # Writes: state + mediaRoot/downloads + tmpfs. Not the library tree.

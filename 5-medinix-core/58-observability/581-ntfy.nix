@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-09-02
 # links:
-#   adr: ADR-580
+#   adr: ADR-58
 # requires: ["50-core/503-policies", "50-core/500-framework", "51-ingress/ingress-access"]
 # systemd_hardened: true
 # anchors: ["andon",  "observability",  "least-privilege"]

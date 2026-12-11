@@ -160,7 +160,7 @@ Das ist cgroup-v2-Egress-Filterung: **kein** nftables, keine UID-Buchhaltung, wi
 `DynamicUser`-Dienste, die gar keine stabile UID haben.
 
 **Warum medienflake-tauglich:** reine systemd-Option, kein Dienstbezug. Ergänzt das bestehende
-UID-Routing (ADR-0011/ADR-526), ersetzt es nicht.
+UID-Routing (ADR-0011/ADR-52), ersetzt es nicht.
 
 **Fallstricke:** `IPAddressAllow = "any"` ist der Default-Fall und damit wirkungslos; die Option
 wirkt nur, wenn `IPAddressDeny` gesetzt ist. Und ein Dienst, der DNS braucht, muss seinen Resolver

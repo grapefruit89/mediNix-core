@@ -8,7 +8,7 @@
 # complexity: 5
 # last_reviewed: 2026-12-01
 # links:
-#   adr: ADR-556
+#   adr: ADR-56
 # tags: ["media", "music", "requests", "rust", "sveltekit"]
 # ---
 # ── Verworfene Alternative (bewusst NICHT getan) ────────────────────────────

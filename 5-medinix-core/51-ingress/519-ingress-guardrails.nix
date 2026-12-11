@@ -20,7 +20,7 @@
 #
 # RT-3 (2026-10-15 aufgeloest): 516 CrowdSec existiert jetzt (Engine liest die
 # Caddy-Access-Logs aus dem journald, Bouncer setzt Bans in nftables). Damit ist
-# fail2ban Legacy: EIN Edge-Bouncer pro Rand (ADR-516).
+# fail2ban Legacy: EIN Edge-Bouncer pro Rand (ADR-51).
 #
 # These are build-time ASSERTIONS, not a bash gate. Each one carries its reason
 # AND how to silence it — nobody should ever be stuck:
@@ -37,12 +37,12 @@ let
   legacy = {
     nginx = {
       enabled = config.services.nginx.enable or false;
-      why = "Caddy is the single ingress engine (ADR-511); a second proxy is redundant.";
+      why = "Caddy is the single ingress engine (ADR-51); a second proxy is redundant.";
       instead = "Caddy (511)";
     };
     httpd = {
       enabled = config.services.httpd.enable or false;
-      why = "Caddy is the single ingress engine (ADR-511); Apache/httpd is redundant here.";
+      why = "Caddy is the single ingress engine (ADR-51); Apache/httpd is redundant here.";
       instead = "Caddy (511)";
     };
     iptables = {

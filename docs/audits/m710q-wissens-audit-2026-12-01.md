@@ -38,7 +38,7 @@
 
 `AGENTS.md`, `map.md`, `docs/INDEX.md`, `docs/NAVIGATION.md`, `docs/RUNBOOK.md`,
 `docs/meta/SCRATCHBOARD.md`, `docs/meta/decisions.json`, `docs/ingress-security-matrix.md`,
-`docs/adr/ADR-516/517/520`, `52-security/520-core-security.nix`, `52-security/526-zonen.nix`,
+`docs/adr/ADR-51/517/520`, `52-security/520-core-security.nix`, `52-security/526-zonen.nix`,
 `51-ingress/511-caddy.nix` (gezielt), `51-ingress/514-acme.nix`, `51-ingress/516-crowdsec.nix`,
 `51-ingress/519-ingress-guardrails.nix`, `50-core/500-host-baseline.nix`,
 `50-core/memory-policy.nix` (teilweise), `55-playback/552-audiobookshelf.nix`,
@@ -92,7 +92,7 @@ Alle Punkte sind im Scratchboard erfasst (R0), nicht direkt in die Fachdokumente
 |---|---|---|---|
 | 1 | **Kernel-Rate-Limit auf Port 443 mit gemessener Schwelle**: 200 neue Verbindungen/s pro Quell-IP, Burst 400; Test 400 parallele Requests → 329 verworfen, HTTPS blieb erreichbar (302). | mediNix drosselt **nur** Port 80 (`520-core-security.nix:176-189`) und nur bei `hostIntegration.nftables = managed`. Eine gemessene, verträgliche 443-Schwelle existiert im Repo nirgends. | `S-113`, `S-115` |
 | 2 | **CrowdSec ohne Whitelist ⇒ Selbst-Ban möglich.** `516` setzt nur zwei Collections und bannt 168 h; keine Ausnahme für Loopback/LAN/VPN. | Das Unraid-Lastenheft führt „Unmöglichkeit des Selbst-Bans" als oberstes Ziel; für mediNix fehlt die Entsprechung vollständig. | `S-116` |
-| 3 | **L7-Bouncer als dritte Option** (Bouncer im Caddy-Prozess). Er schreibt kein nftables und braucht deshalb kein `hostIntegration.nftables = managed` — genau die Bedingung, an der der Firewall-Bouncer auf q958 scheitert. Kosten: `withPlugins`-Hash-TOFU. | `ADR-516` und `516` kennen nur den Firewall-Bouncer; die Entscheidung ist damit unvollständig, obwohl die Alternative produktiv läuft. | `S-117` |
+| 3 | **L7-Bouncer als dritte Option** (Bouncer im Caddy-Prozess). Er schreibt kein nftables und braucht deshalb kein `hostIntegration.nftables = managed` — genau die Bedingung, an der der Firewall-Bouncer auf q958 scheitert. Kosten: `withPlugins`-Hash-TOFU. | `ADR-51` und `516` kennen nur den Firewall-Bouncer; die Entscheidung ist damit unvollständig, obwohl die Alternative produktiv läuft. | `S-117` |
 | 4 | **UDS verliert die Client-IP** ⇒ pro-Client-Rate-Limiting und Identitäts-Logging sind dort unmöglich. | Vier Dienste nutzen `mkUdsService` (`registry.nix:61,73,85,97`); die Folge steht nirgends, die Entscheidungsregel fehlt. | `S-118` |
 | 5 | **`Remote-User`/`ExtAuth`-Invariante**: Header-Vertrauen entscheidet über Admin-Rechte; auf Unraid war die Kombination „API-Pfad ohne SSO + global weitergereichter Header" ein CVSS-9.8-Takeover. | mediNix hat den Strip, aber keine Regel, die das *Setzen* des Headers hinter einem unauthentifizierten Pfad verbietet. | `S-121` |
 
@@ -105,7 +105,7 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
 
 ### W-1 · Navidrome: „natives OIDC" vs. kein OIDC im Upstream
 
-- **Ziel:** `Nobara-PC: /home/moritz/repos/mediNix-core/docs/adr/ADR-517-oauth2-proxy-forward-auth.md:26-27`
+- **Ziel:** `Nobara-PC: /home/moritz/repos/mediNix-core/docs/adr/ADR-51-ingress.md:26-27`
   — „Dienste MIT nativem OIDC → Pocket ID … Audiobookshelf (552), **Navidrome (553)**. …
   die App authentifiziert selbst gegen Pocket ID."
 - **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/dienste/navidrome-sso-und-oidc-architektur.md:15-27`
@@ -119,13 +119,13 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
   Verschiedenes.
 - **Konsequenz:** `accessGroup = "stream"` bedeutet bei Navidrome **App-Passwort im WAN**, nicht
   SSO. Wer das ADR liest, hält die Instanz für SSO-geschützt.
-- **Offen:** ADR-517 §1 korrigieren; danach entscheiden, ob Navidrome `stream` bleibt (dann ist
+- **Offen:** ADR-51 §1 korrigieren; danach entscheiden, ob Navidrome `stream` bleibt (dann ist
   das Passwort die einzige Wand) — eine vorgeschaltete `forward_auth` ist keine Option, sie
   bricht die Subsonic-Clients unter `/rest/*` (Quelle §2.1).
 
-### W-2 · `ADR-520` §2: GeoIP-Filterung als Baseline vs. 0 Zeilen Code
+### W-2 · `ADR-52` §2: GeoIP-Filterung als Baseline vs. 0 Zeilen Code
 
-- **Ziel:** `Nobara-PC: /home/moritz/repos/mediNix-core/docs/adr/ADR-520-host-security-baseline.md:41`
+- **Ziel:** `Nobara-PC: /home/moritz/repos/mediNix-core/docs/adr/ADR-52-security.md:41`
   — „GeoIP-Filterung: Unerwünschter Länder-Traffic wird kernel-nah via nftables GeoIP-Sets
   verworfen." Dazu `docs/meta/decisions.json:594-600` (`D-27-01`, `status: decided`).
 - **Code:** Messung 2026-12-01: `grep -rni 'geoip\|maxmind\|geoblock' --include=*.nix .` →
@@ -135,9 +135,9 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
 - **Offen:** ADR auf „geplant, nicht umgesetzt" korrigieren **oder** `D-27-01` umsetzen
   (Datenquelle, Pflege-Termin, `nft -c`-Beleg). Diese Entscheidung gehört dem Auftraggeber.
 
-### W-3 · `ADR-520` §2 / `D-27-03`: „Port 443 bleibt ungedrosselt" vs. Messung
+### W-3 · `ADR-52` §2 / `D-27-03`: „Port 443 bleibt ungedrosselt" vs. Messung
 
-- **Ziel:** `ADR-520:42` — „Port 443 bleibt ungedrosselt für legitimes Medien-Streaming";
+- **Ziel:** `ADR-52:42` — „Port 443 bleibt ungedrosselt für legitimes Medien-Streaming";
   `docs/meta/decisions.json:612-619` (`D-27-03`, `rationale`: „Port 443 bleibt ungedrosselt, um
   legitime Medien-Streams nicht zu drosseln").
 - **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/netzwerk/2026-11-30-…md:54-73` —
@@ -151,9 +151,9 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
   nftables-Übertragung (`ct state new` + `limit rate over`) ist im Repo **nicht** validiert —
   `nft -c` fehlt. Bis dahin bleibt die Zahl eine begründete Kandidatin, kein Beschluss.
 
-### W-4 · `ADR-520` §2 vs. `526-zonen.nix`: welcher Paketfilter-Owner?
+### W-4 · `ADR-52` §2 vs. `526-zonen.nix`: welcher Paketfilter-Owner?
 
-- **Ziel A:** `ADR-520:38-39` — „**Ausschließliche** Nutzung von `networking.firewall` mit
+- **Ziel A:** `ADR-52:38-39` — „**Ausschließliche** Nutzung von `networking.firewall` mit
   nftables-Backend; direkte `iptables`-Aufrufe sind verboten."
 - **Ziel B:** `52-security/526-zonen.nix:226-234` — Assertion **verbietet**
   `networking.firewall.enable` („sonst existieren ZWEI input-Ketten"); die Regeln entstehen
@@ -190,13 +190,13 @@ Reihenfolge nach Repo-Regel R0: **erst Scratchboard, dann Fachdokumente.**
 | ID | Inhalt | Quelle | Begründung | Technische Validierung |
 |---|---|---|---|---|
 | `S-113` | Korrektur der Rate-Limit-Schwelle 60/s → 200/s (Burst 400), `ersetzt S-100` | `.../netzwerk/2026-11-30-…md:54-73`; `.../system/scratchboard-unraid.md` §5 | Zwei Repo-Stellen nannten die überholte Zahl; R2 verlangt eine neue Zeile statt Umschreiben | Zwei unabhängige Vault-Dokumente mit identischem Wert + Messtest |
-| `S-114` | `D-27-01`/`ADR-520:41`: GeoIP beschlossen, nicht implementiert | `ADR-520:41`; `docs/meta/decisions.json:594-600` | Absicht ≠ Definition; sonst hält der nächste Agent GeoIP für vorhanden | `grep -rni 'geoip\|maxmind\|geoblock' --include=*.nix .` → 0 Treffer |
-| `S-115` | `D-27-03`-Begründung hält gegen die Messung; NEW-Rate ≠ Stream | `ADR-520:42`; `decisions.json:612-619`; `520-core-security.nix:64-68,176-189` | Widerspruch sichtbar machen, nicht auflösen | Code-Stelle gelesen; Messung aus der Quelle; nftables-Übertragung als `ungeprüft` markiert |
+| `S-114` | `D-27-01`/`ADR-52:41`: GeoIP beschlossen, nicht implementiert | `ADR-52:41`; `docs/meta/decisions.json:594-600` | Absicht ≠ Definition; sonst hält der nächste Agent GeoIP für vorhanden | `grep -rni 'geoip\|maxmind\|geoblock' --include=*.nix .` → 0 Treffer |
+| `S-115` | `D-27-03`-Begründung hält gegen die Messung; NEW-Rate ≠ Stream | `ADR-52:42`; `decisions.json:612-619`; `520-core-security.nix:64-68,176-189` | Widerspruch sichtbar machen, nicht auflösen | Code-Stelle gelesen; Messung aus der Quelle; nftables-Übertragung als `ungeprüft` markiert |
 | `S-116` | CrowdSec ohne Whitelist ⇒ Selbst-Ban möglich | `516-crowdsec.nix:148-151,161-173`; Lastenheft-Ziel 3 | Fehlendes Wissen mit Sicherheitsfolge | `grep -n 'whitelist' 516-crowdsec.nix` → 0 Treffer; Hub-Existenz der Collection `whitelists` belegt (Inhalt `ungeprüft`) |
-| `S-117` | L7-Bouncer als dritte Option fehlt in `ADR-516` | `516-crowdsec.nix:128-141,196-203`; `BANNED_TECHNOLOGIES.md:101-118` | Entscheidung unvollständig; Option produktiv auf Unraid | Assertion + Bouncer-Block gelesen; Plugin-Kosten aus dem Repo selbst belegt |
+| `S-117` | L7-Bouncer als dritte Option fehlt in `ADR-51` | `516-crowdsec.nix:128-141,196-203`; `BANNED_TECHNOLOGIES.md:101-118` | Entscheidung unvollständig; Option produktiv auf Unraid | Assertion + Bouncer-Block gelesen; Plugin-Kosten aus dem Repo selbst belegt |
 | `S-118` | UDS verliert die Client-IP ⇒ kein pro-Client-Limit | `registry.nix:49,61,73,85,97`; `517-oauth2-proxy.nix:162` | Fehlende Entscheidungsregel bei vier UDS-Diensten | Aufrufer gezählt; `Client-IP` in `docs/` → kein Treffer |
-| `S-119` | `ADR-520` §2 vs. `526` (Paketfilter-Owner) | `ADR-520:38-39`; `526-zonen.nix:226-234,253-317`; `519:90-99` | Zweite, unabhängige Unstimmigkeit im selben ADR | Assertion und Tabellenblock gelesen |
-| `S-120` | Navidrome hat kein OIDC (`ADR-517` falsch), `stream` = App-Passwort | `ADR-517:26-27`; `553-navidrome.nix`; GitHub #858 | Falsche Doku erzeugt falsches Sicherheitsgefühl im WAN | GitHub-API live abgefragt (`state_reason: not_planned`); Modul-Grep 0 Treffer |
+| `S-119` | `ADR-52` §2 vs. `526` (Paketfilter-Owner) | `ADR-52:38-39`; `526-zonen.nix:226-234,253-317`; `519:90-99` | Zweite, unabhängige Unstimmigkeit im selben ADR | Assertion und Tabellenblock gelesen |
+| `S-120` | Navidrome hat kein OIDC (`ADR-51` falsch), `stream` = App-Passwort | `ADR-51:26-27`; `553-navidrome.nix`; GitHub #858 | Falsche Doku erzeugt falsches Sicherheitsgefühl im WAN | GitHub-API live abgefragt (`state_reason: not_planned`); Modul-Grep 0 Treffer |
 | `S-121` | `Remote-User`/`ExtAuth` hinter unauthentifiziertem Pfad = Admin-Takeover | `.../dienste/navidrome-sso-und-oidc-architektur.md:66-84`; `511-caddy.nix` (Strip); `ingress-security-matrix.md:30,52` | Ergänzt die vorhandene Strip-Regel um das Verbot, den Header zu setzen | Strip-Code + F1/R7 belegt; `553` setzt kein `ND_REVERSEPROXYUSERHEADER` (0 Treffer) |
 
 ### 6.2 `Nobara-PC: /home/moritz/repos/mediNix-core/52-security/AGENTS.md` — 4 Klemmen ergänzt
@@ -205,7 +205,7 @@ Handgepflegter Teil **über** der AUTO-GENERATED-Markierung (der Generator-Teil 
 
 | Änderung | Quelle | Begründung | Validierung |
 |---|---|---|---|
-| Neuer Block „Bekannte Klemmen" mit (a) Rate-Limit nur Port 80 und nur bei `managed`, (b) `ADR-520` §2 ↔ `526`-Widerspruch, (c) `516` ohne Whitelist, (d) kein GeoIP im Code | `520-core-security.nix:64-68,177`; `526-zonen.nix:226-234`; `516-crowdsec.nix:148-151`; `ADR-520:41` | Die Domänen-Karte ist der erste Ort, den ein Agent in `52-security` liest; die vier Fallen waren dort unsichtbar | Jede Zeile nennt `Datei:Zeile`; Verweise auf `S-114`…`S-119` |
+| Neuer Block „Bekannte Klemmen" mit (a) Rate-Limit nur Port 80 und nur bei `managed`, (b) `ADR-52` §2 ↔ `526`-Widerspruch, (c) `516` ohne Whitelist, (d) kein GeoIP im Code | `520-core-security.nix:64-68,177`; `526-zonen.nix:226-234`; `516-crowdsec.nix:148-151`; `ADR-52:41` | Die Domänen-Karte ist der erste Ort, den ein Agent in `52-security` liest; die vier Fallen waren dort unsichtbar | Jede Zeile nennt `Datei:Zeile`; Verweise auf `S-114`…`S-119` |
 
 ### 6.3 `Nobara-PC: /home/moritz/repos/mediNix-core/55-playback/AGENTS.md` — 2 Klemmen ergänzt
 
@@ -236,20 +236,20 @@ Handgepflegter Teil **über** der AUTO-GENERATED-Markierung (der Generator-Teil 
 Diese Punkte brauchen den Auftraggeber. Sie sind im Scratchboard als `offen` geführt; keiner
 wurde stillschweigend entschieden.
 
-1. **`D-27-01` (GeoIP): korrigieren oder bauen?** `ADR-520` behauptet die Filterung, der Code
+1. **`D-27-01` (GeoIP): korrigieren oder bauen?** `ADR-52` behauptet die Filterung, der Code
    hat sie nicht. Ohne Länder-Datenquelle und Pflege-Termin ist „bauen" kein Einzeiler.
    (`S-114`)
 2. **`D-27-03` (Port 443): Begründung überprüfen.** Die Messung widerlegt das Argument, nicht
    die Absicht. Wenn 443 gedrosselt werden soll: Schwelle festlegen und `nft -c` belegen.
    (`S-115`)
 3. **Paketfilter-Owner: `networking.firewall` oder `networking.nftables.tables`?**
-   `ADR-520` §2 und `526` sagen heute Verschiedenes. (`S-119`)
+   `ADR-52` §2 und `526` sagen heute Verschiedenes. (`S-119`)
 4. **Navidrome-Auth: `stream` mit App-Passwort akzeptieren — oder anders?** Die Alternative
    `forward_auth` ist durch die Subsonic-Clients blockiert. Das ist eine bewusste
    Risikoentscheidung, keine Doku-Frage. (`S-120`)
 5. **CrowdSec-Whitelist: jetzt einführen oder bewusst ohne leben?** Ein Selbst-Ban ist heute
    möglich (168 h). (`S-116`)
-6. **`ADR-516`: dritte Bouncer-Option (L7) aufnehmen?** Sie löst die `managed`-Abhängigkeit,
+6. **`ADR-51`: dritte Bouncer-Option (L7) aufnehmen?** Sie löst die `managed`-Abhängigkeit,
    kostet aber den `withPlugins`-Hash-TOFU. Relevant für den q958-Autarkie-Preset. (`S-117`)
 7. **Protokoll-Politik festschreiben** (UDS vs. TCP-Loopback, Verlust der Client-IP): eine
    Regel, kein Umbau. (`S-118`)
@@ -301,7 +301,7 @@ Ebenen gemeint ist.
 | Untersuchte Dateien (Ziel) | **21** |
 | Externe Belege eingeholt | **3** (GitHub-API Issue #858; CrowdSec-Hub-Collection-Seite; `docs.crowdsec.net` → 404, verworfen) |
 | Befunde **K1** bereits synchron | **5** |
-| Befunde **K2** vorhanden, unvollständig | **1** (`ADR-517`-Aussage zu Audiobookshelf-OIDC ohne Deklaration in `552`) |
+| Befunde **K2** vorhanden, unvollständig | **1** (`ADR-51`-Aussage zu Audiobookshelf-OIDC ohne Deklaration in `552`) |
 | Befunde **K3** fehlt, übertragbar | **5** (Kernel-443-Rate-Limit-Muster `S-113`/`S-115`, `S-116`, `S-117`, `S-118`, `S-121`) |
 | Befunde **K4** Widerspruch | **4** (`W-1` Navidrome-OIDC, `W-2` GeoIP, `W-3` 443-Rate-Limit, `W-4` Paketfilter-Owner) |
 | Befunde **K5** veraltet | **1** (Rate-Limit-Schwelle 60/s → 200/s; dieselbe Tatsache wie K3 #1, dort als *fehlendes Muster*, hier als *falsche Zahl*; plus 1 bereits korrigierte Eigenaussage `S-101`) |

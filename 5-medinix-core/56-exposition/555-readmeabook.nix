@@ -11,7 +11,7 @@
 # requires: ["50-core/500-framework", "50-core/503-policies", "52-security/creds"]
 # ports: [5550]
 # links:
-#   adr: ADR-555
+#   adr: ADR-56
 # anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/555-readmeabook.nix — Anfrage-Portal fuer Hoerbuecher, Paar zu
@@ -86,7 +86,7 @@ in
         inherit (cfg) enable;
         inherit (reg) num;
         # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB von forward_auth
-        # (ADR-517).
+        # (ADR-51).
         accessGroup = "public";
         allowUnauthenticated = true;
 

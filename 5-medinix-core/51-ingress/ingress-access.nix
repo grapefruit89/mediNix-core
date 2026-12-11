@@ -10,7 +10,7 @@
 # provides: ["ingress-access", "51-ingress/ingress-access"]
 # requires: []
 # links:
-#   adr: ADR-511
+#   adr: ADR-51
 # anchors: ["single-source-of-truth", "dry", "design-by-contract"]
 # ---
 # SSOT fuer die effektive `accessGroup` eines vHosts: der Vhost-Override

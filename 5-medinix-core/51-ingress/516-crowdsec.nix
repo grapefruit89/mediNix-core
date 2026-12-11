@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-10-15
 # links:
-#   adr: ADR-516
+#   adr: ADR-51
 # anchors: ["defense-in-depth", "fail-closed", "least-privilege", "site-reliability-engineering"]
 # provides: ["crowdsec", "edge-bouncer"]
 # requires: ["51-ingress/ingress-access", "50-core/service-factory", "50-core/500-framework", "51-ingress/511-caddy"]
@@ -20,10 +20,10 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-516
+#   adr: ADR-51
 # ---
 # 51-ingress/516-crowdsec.nix — CrowdSec Edge-IPS
-# ADR-516: genau EIN Edge-Bouncer (ADR-0000 §3, _1 = Access).
+# ADR-51: genau EIN Edge-Bouncer (ADR-0000 §3, _1 = Access).
 #
 # Was hier passiert:
 #   Engine  (nativ: services.crowdsec) liest die Caddy-Access-Logs aus dem
@@ -205,7 +205,7 @@ in
   ];
 }
 
-# Gold-Standard (ADR-516):
+# Gold-Standard (ADR-51):
 # - Genau EIN Edge-Bouncer; fail2ban ist damit Legacy (519 RT-3 greift)
 # - Engine liest journald (511 loggt JSON nach stdout) — keine zweite Logquelle
 # - Profile sind Pflicht: ohne sie reagiert CrowdSec nicht

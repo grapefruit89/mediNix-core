@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-09-02
 # links:
-#   adr: ADR-513
+#   adr: ADR-51
 # anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "declarative"]
 # provides: ["acme", "tls"]
 # ---
@@ -70,7 +70,7 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
       message = ''
         [mediNix] ACME and DDNS must use SEPARATE Cloudflare credentials.
         ingress.tls.acmeCredential == dns.ddns.cloudflareTokenCredential.
-        Two tokens limit the blast radius. Ref: ADR-514 / ADR-513.
+        Two tokens limit the blast radius. Ref: ADR-514 / ADR-51.
       '';
     }
     {

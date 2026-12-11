@@ -8,7 +8,7 @@
 # complexity: 5
 # last_reviewed: 2026-12-01
 # links:
-#   adr: ADR-555
+#   adr: ADR-56
 # tags: ["media", "audiobook", "requests", "nextjs", "prisma"]
 # ---
 # ── Schrift ohne Netz: beide Wege, und warum dieser ─────────────────────────

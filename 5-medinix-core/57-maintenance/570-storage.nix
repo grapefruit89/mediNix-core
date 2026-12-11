@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-570, ADR-543
+#   adr: ADR-57
 # provides: []
 # requires: ["50-core/503-policies"]
 # ports: []
@@ -20,7 +20,7 @@
 # systemd_hardened: true
 # anchors: ["single-source-of-truth",  "poka-yoke",  "least-privilege",  "staging-and-tiering"]
 # ---
-# Kanonisches Storage-, Tiering- und Spindown-Zentrum (ADR-570, ADR-543).
+# Kanonisches Storage-, Tiering- und Spindown-Zentrum (ADR-57, ADR-57).
 #
 # Vereint:
 #   1. Verzeichnis-Tiering, tmpfiles (2775 root:media) & MergerFS Mount-Optionen
@@ -375,7 +375,7 @@ in
             || (
               st.backends ? hot && st.backends ? cold && builtins.length (builtins.attrNames st.backends) == 2
             );
-          message = "[mediNix/570-storage] storage.backends: entweder {} (Simple) oder exakt { hot; cold; } (Tiered, ADR-570).";
+          message = "[mediNix/570-storage] storage.backends: entweder {} (Simple) oder exakt { hot; cold; } (Tiered, ADR-57).";
         }
         {
           assertion =

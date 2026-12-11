@@ -171,7 +171,7 @@ Empfehlung für schedutil / auto-cpufreq in Host-Dokumentation aufnehmen.
 ```
 
 ### `S-15`: Intel GPU GuC/HuC Firmware-Laden (`i915.enable_guc=3`) für UHD 630 Hardware-Beschleunigung und Energieeffizienz aktivieren.
-- **Datei:** `/home/moritz/repos/mediNix-core/docs/adr/ADR-551-jellyfin-media-playback.md`
+- **Datei:** `/home/moritz/repos/mediNix-core/docs/adr/ADR-55-core.md`
 - **Quelle:** `10-power-management` / Decision `D-10-02`
 - **Warum besser:** Für Intel CPUs der 9. Generation (i3-9100 Coffee Lake) entlastet die GuC/HuC-Firmware die CPU bei Video-Transcoding (Jellyfin QuickSync) und verbessert die Energieverwaltung der GPU.
 - **Ist-Zustand:** `Dokumentiert Jellyfin-Transcoding und Hardware-Beschleunigung.`

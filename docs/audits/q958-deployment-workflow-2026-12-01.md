@@ -533,8 +533,8 @@ zeigt 8 modifizierte Dateien und `?? docs/audits/`:
  M 52-security/AGENTS.md
  M 55-playback/AGENTS.md
  M docs/RUNBOOK.md
- M docs/adr/ADR-517-oauth2-proxy-forward-auth.md
- M docs/adr/ADR-520-host-security-baseline.md
+ M docs/adr/ADR-51-ingress.md
+ M docs/adr/ADR-52-security.md
  M docs/meta/SCRATCHBOARD.md
 ?? docs/audits/
 ```

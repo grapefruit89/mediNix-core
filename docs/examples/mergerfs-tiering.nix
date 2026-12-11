@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-11-26
 # links:
-#   adr: ADR-570
+#   adr: ADR-57
 # ---
 # Bewusst NICHT in checks.mediNix-example-*: rein host-seitig (MergerFS-
 # Mounts), enthaelt kein mediNix-Modul und ist deshalb nicht evaluierbar.

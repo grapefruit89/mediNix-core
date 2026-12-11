@@ -10,7 +10,7 @@
 # requires: ["50-core/500-framework", "51-ingress/ingress-access", "50-core/service-factory"]
 # anchors: ["design-by-contract", "single-source-of-truth", "separation-of-concerns", "poka-yoke"]
 # links:
-#   adr: ADR-511
+#   adr: ADR-51
 # ---
 # Catch-All *.${domain} rendert respond 404 (T-01). Wildcard-Check: Caddy matcht
 # *.${domain} nur eine Label-Ebene tief — a.b.${domain} fällt nicht unter den
@@ -181,7 +181,7 @@ let
     }:
     let
       isStream = accessGroupOf name m == "stream";
-      # Auth-Entflechtung (ADR-511): needsAuth greift AUSSCHLIESSLICH bei
+      # Auth-Entflechtung (ADR-51): needsAuth greift AUSSCHLIESSLICH bei
       # accessGroup == "public" (ohne allowUnauthenticated). `stream` (Jellyfin,
       # Audiobookshelf, Navidrome) wird NIEMALS mit forward_auth gewrappt.
       # .lan ist kein Trust-Boundary, wird aber nur per CIDR (lanAbort) gegated.
@@ -204,7 +204,7 @@ let
                        X-Auth-Request-User X-Auth-Request-Email
         }
       '';
-      # ADR-517: der Login-/Callback-Endpunkt des Auth-Proxy muss VOR jedem
+      # ADR-51: der Login-/Callback-Endpunkt des Auth-Proxy muss VOR jedem
       # `forward_auth` erreichbar sein, sonst kann der Browser nie einloggen
       # (Deadlock: ohne Login kein /oauth2/*, ohne /oauth2/* kein Login).
       # Caddy sortiert `handle` vor `route` ein; der Pfad wird NICHT gestrippt -
@@ -434,7 +434,7 @@ lib.mkMerge [
           || (cfg.authProxyPresent && cfg.ingress.auth.forwardAuthUpstream != "");
         message = ''
           [mediNix] auth.mode = "forward-auth" needs an explicit forward-auth
-          upstream (oauth2-proxy, ADR-517) via
+          upstream (oauth2-proxy, ADR-51) via
           authProxyPresent = true + ingress.auth.forwardAuthUpstream.
           Pocket-ID is an OIDC provider and has NO forward-auth endpoint, so it
           is NOT a valid upstream.

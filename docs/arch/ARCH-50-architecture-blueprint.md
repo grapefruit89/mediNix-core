@@ -33,7 +33,7 @@ QuickSync).
     *   **Media:** direkte HDD-Mounts unter `/storage/`.
 
 ### Storage-Logik & Spindown-Optimierung
-*   **Dateisystem:** **ext4** (kein ZFS — Overkill für die Kapazität, ADR-570).
+*   **Dateisystem:** **ext4** (kein ZFS — Overkill für die Kapazität, ADR-57).
 *   **Spindown-Schutz:** smartd mit `-n standby,q`
     (`58-observability/587-disk-health.nix`, Option `spindownPreservation`) —
     **nicht** `hd-idle`.
@@ -50,13 +50,13 @@ QuickSync).
 *   **Identity:** **Pocket ID** (`51-ingress/512-pocket-id.nix`) = OIDC-IdP
     (Passkeys). **Wichtig:** Pocket ID hat **keinen forward-auth-Endpoint** — ein
     Caddy-Gate (`auth.mode = "forward-auth"`) braucht einen separaten Auth-Proxy
-    (oauth2-proxy, ADR-517), nicht Pocket ID.
+    (oauth2-proxy, ADR-51), nicht Pocket ID.
 *   **VPN:** **WireGuard** (`52-security/525-vpn-interface.nix`,
     `526-vpn-killswitch.nix`) mit **UID-basiertem nftables-Routing**.
     **`netns`/`PrivateNetwork` ist verboten** (ADR-0011) — kein Maroka-chan,
     kein Tailscale.
 *   **Secrets:** **versiegelte systemd-Credentials** (`LoadCredentialEncrypted`),
-    **kein** `sops-nix`/`agenix` (`52-security/creds.nix`, ADR-521). Erzeugung/Rotation
+    **kein** `sops-nix`/`agenix` (`52-security/creds.nix`, ADR-52). Erzeugung/Rotation
     sind Host-Sache.
 *   **Container:** **keine** (Zero-Container; Assertion gegen
     `virtualisation.docker.enable`, ADR-0002 §5).
@@ -92,4 +92,4 @@ Auto-Import der Domänen über `builtins.readDir` (kein `import-tree`).
 ---
 *Quellen: Repo-Code (Stand 2026-10-17) — `flake.nix`, `50-core/`, `51-ingress/`,
 `52-security/`, `55-core/551`, `58-observability/587`;
-ADR-0000, ADR-0002, ADR-0011, ADR-521, ADR-570.*
+ADR-0000, ADR-0002, ADR-0011, ADR-52, ADR-57.*

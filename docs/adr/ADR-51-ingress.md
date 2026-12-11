@@ -1,0 +1,345 @@
+---
+id: "ADR-51"
+title: "Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage"
+domain: 51
+status: active
+complexity: 3
+last_reviewed: 2026-12-11
+links:
+  adr: ADR-0000, ADR-0003, ADR-517, ADR-521, ADR-5050
+supersedes: [ADR-511, ADR-512, ADR-513, ADR-515, ADR-516, ADR-517, ADR-518]
+---
+
+# ADR-51: Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage
+
+> **Dekaden-ADR.** Diese Datei buendelt alle Entscheidungen der Dekade 51
+> (`5-medinix-core/51-ingress/`). Die frueheren Einzel-ADRs sind als Abschnitte
+> erhalten; ihre IDs bleiben ueber explizite Anker (`#adr-<nummer>`) auffindbar.
+> Inhaltlich unveraendert — nur eine Gliederungsebene tiefer eingeordnet.
+
+## Inhalt
+
+- [ADR-511 — Caddy als Chamäleon-Ingress (managed/external/off)](#adr-511)
+- [ADR-512 — Pocket ID als OIDC-Provider](#adr-512)
+- [ADR-513 — DNS & TLS: Direct A-Records, Lego DNS-01 und Token-Isolation](#adr-513)
+- [ADR-515 — Blocky als Split-DNS im Ingress](#adr-515)
+- [ADR-516 — CrowdSec als einziger Edge-Bouncer](#adr-516)
+- [ADR-517 — Auth-Flow: OIDC, Forward-Auth und die Ausnahmen](#adr-517)
+- [ADR-518 — Landingpage als Honeypot](#adr-518)
+
+---
+
+<a id="adr-511"></a>
+## ADR-511 — Caddy als Chamäleon-Ingress (managed/external/off)
+
+- **Module:** `51-ingress/511-caddy.nix`
+- **Port / UID:** 5110 / 5110 · group `caddy` for Lego files (not a catch-all media GID on the daemon)
+- **Related:** ADR-512, ADR-513, ADR-514, ADR-518, ADR-551, ADR-552
+
+### Context
+
+One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come from 514 (Lego DNS-01) or from `tls.mode = custom|internal`. Caddy must not speak ACME.
+
+### Decision (what 511 actually does)
+
+1. **Chameleon.** `ingress.mode`: `auto` reads `services.caddy.enable` and never writes it; `global` injects `virtualHosts`; `standalone` runs `caddy-media` from `/etc/caddy-media/Caddyfile`. Same `allSites` list in both modes.
+2. **Sites from `ingress.vhosts` only.** A name is live when the matching `medinix.<name>.enable` is on, the registry has a port, and `accessGroup != none`. 511 does not contain a program list.
+3. **Templates & Transport Timeouts.**
+   - `stream` (Jellyfin, Audiobookshelf, Navidrome): no `encode` (preserves HTTP 206 Byte-Range streaming and avoids buffering), `flush_interval -1`, `stream_close_delay 5m` (prevents stream/WebSocket cuts across reloads or pause/chunk gaps), and `transport http` with `dial_timeout 5s`, `response_header_timeout 30s`, `read_timeout 300s`, `write_timeout 300s`.
+   - `internal` (abort outside `trustedCidrs`), `public` (`encode zstd gzip` + optional `forward_auth`), `idp` (`encode zstd gzip`, no auth, no abort): non-stream routes enforce `transport http` circuit-breaker timeouts (`dial_timeout 5s`, `response_header_timeout 60s`) against hanging backends.
+4. **Names.** `https://{name}.{domain}` and optional `dns.hostnames` alias on the wildcard cert. `http://{name}.{domain}` redirects when TLS is on. `http://{name}.lan` is HTTP only — no TLS, no `forward_auth`, CIDR-gated via `lanAbort`.
+5. **Landing.** 518 writes HTML into `ingress.landing.root`. 511 serves `http://dashboard.lan` (LAN abort) and optionally `https://{domain}` when `ingress.landing.wanPublic = true`.
+6. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf) are **never** wrapped with `forward_auth` because native media players/mobile sync clients break behind OIDC redirects. IdP vhost stays `idp` so login cannot deadlock.
+7. **TLS files.** `fullchain.pem` + `key.pem` under `/var/lib/acme/{acmeHost}/`. `auto_https off`. Reload target is `caddy.service` or `caddy-media.service`.
+8. **One owner per hostname.** Duplicate site labels fail eval.
+9. **Systemd Pacing & Readiness.** Standalone `caddy-media` runs with `Type = "notify"` (`READY=1` via `NOTIFY_SOCKET`), `Restart = "always"`, `RestartSec = "2s"`, and `LimitNOFILE = 1048576` (global `caddy` inherits upstream `Type = "notify"` and `LimitNOFILE = 1048576` as `mkDefault`).
+
+### Not in this module
+
+- Avahi / mDNS policy (515)
+- Cloudflare records (513)
+- Lego issuance (514)
+- Per-app icons (service modules → 518)
+- Caddy DNS plugins, CrowdSec, rate-limit builds
+
+### Rejected (old ADR-51 text & pitfalls)
+
+- Caddy does DNS-01 itself — no, 514 does.
+- Forward-auth on every service (or on `stream`) — no, only `public`.
+- fail2ban inside Caddy — not implemented.
+- Systemd `WatchdogSec` on Caddy — rejected: Caddy 2.11 sends `READY=1`/`RELOADING=1`/`STOPPING=1` over `NOTIFY_SOCKET`, **not** `WATCHDOG=1` keepalives; setting `WatchdogSec` causes periodic `SIGABRT` restart loops.
+
+---
+
+<a id="adr-512"></a>
+## ADR-512 — Pocket ID als OIDC-Provider
+
+**Why.** Need an IdP on the box without Authelia/Keycloak. Pocket ID is small and systemd-native.
+
+**How.** `512-pocket-id.nix` starts `services.pocket-id` on `127.0.0.1:5120` (UID 5120). It does not write Caddy, ACME, or DNS. 511 is the only publisher.
+
+**Enable.** `medinix.pocketId.enable = true`. Forward-auth does **not** auto-start this unit (that broke 511 when an external proxy was used).
+
+**Exposure.** `pocketId.exposure`: `idp` (browser login, no forward_auth, no CIDR abort), `internal` (trustedCidrs only), `none` (loopback only; 511 can still forward_auth to `:5120`).
+
+**First-run guard (RT-2).** Pocket-ID serves `/setup` until the first account exists, and the first visitor becomes the admin (upstream Issue #1275). Since Pocket-ID is the IdP behind `forward_auth`, `exposure = "idp"` therefore requires the explicit ack `pocketId.setupCompleted = true`. Bootstrap order: `internal` → create admin + passkey → `setupCompleted = true` → `idp`. Same guard as 552/553.
+
+**First-run guard (RT-2).** Pocket-ID serves `/setup` until the first account exists, and the first visitor becomes the admin (upstream Issue #1275). Since Pocket-ID is the IdP behind `forward_auth`, `exposure = "idp"` therefore requires the explicit ack `pocketId.setupCompleted = true`. Bootstrap order: `internal` → create admin + passkey → `setupCompleted = true` → `idp`. Same guard as 552/553.
+
+**Auth wiring lives in 511.** Empty `forwardAuthUpstream` + this unit on → `127.0.0.1:5120`. External proxy → `authProxyPresent` + explicit upstream, this unit stays off.
+
+**Rejected.** Authelia. Three older ADRs (`lightweight-identity`, `oidc-auth-pocketid-authelia`, `pocket-id-oidc-module`) said the same thing twice and kept Authelia as a ghost option.
+
+---
+
+<a id="adr-513"></a>
+## ADR-513 — DNS & TLS: Direct A-Records, Lego DNS-01 und Token-Isolation
+
+### Kontext
+Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen (`*.example.com`) sind zwei externe Schnittstellen zu Cloudflare erforderlich:
+1. **Namensauflösung (DDNS):** Bekanntgabe der dynamischen öffentlichen IP des Routers für eingehende WAN-Verbindungen.
+2. **TLS-Verschlüsselung (ACME):** Ausstellung gültiger Zertifikate (inklusive Wildcard `*.example.com`) ohne offenen Port 80.
+
+### Entscheidung
+
+#### 1. Direct A-Records (Gray Cloud / No Proxy) (**`separation-of-concerns`**)
+- Cloudflare fungiert **ausschließlich als autoritativer DNS-Server** (graue Wolke / Proxy disabled).
+- Alle Subdomains verweisen per A/AAAA-Record direkt auf die Heim-IP.
+- **Vorteile:**
+  - Keine Cloudflare-Bandbreitenbeschränkungen oder ToS-Konflikte bei hochbitratigem Video-Streaming (Jellyfin).
+  - Maximale LAN-Übertragungsrate ohne Hairpin-Traffic über externe CDN-Knoten.
+
+#### 2. TLS-Ausstellung via Lego & Cloudflare DNS-01 (**`defense-in-depth`**)
+- Die Zertifikatsausstellung erfolgt über **Lego** (NixOS ACME-Stack) mittels **Cloudflare DNS-01 Challenge**.
+- DNS-01 ist das einzige Verfahren, das Wildcard-Zertifikate ausstellt, ohne Port 80 am Router ins Internet exponieren zu müssen.
+- Auslieferung als Unit-Template `acme-<host>`, gehärtet über das systemd `network`-Profil.
+
+#### 3. Strikte Token-Trennung (**`least-privilege`**)
+- **Zwei unabhängige Tokens:** DDNS (`513-ddns`) und ACME (`514-acme`) nutzen ausnahmslos **getrennte Cloudflare API-Tokens**.
+- **Minimaler Scope:** Der ACME-Token besitzt ausschließlich Rechte für `Zone:DNS:Edit` auf die TXT-Records (`_acme-challenge`). Ein Kompromiss des DDNS-Updates kann niemals die Zertifikatsausstellung kompromittieren.
+
+#### 4. Keine Klartext-Secrets im Nix-Store (**`fail-closed`**)
+- **Kein `tokenFile`:** Die API-Tokens werden zur Laufzeit ausschließlich als **sealed Credentials** (`LoadCredentialEncrypted`, ADR-521) in den Service injiziert.
+- Secret-freie Umgebungsvariablen (DNS-Resolver-Einstellungen, TTLs) werden sauber von sensiblen Tokens getrennt.
+
+### Konsequenzen
+- **Sicherheit:** Minimaler Blast-Radius durch separierte Tokens; null Secrets im world-readable Nix-Store.
+- **Wartbarkeit:** Ein Zonen-Token deckt alle Wildcard-Vhosts ab; neue Dienste erfordern keine neuen TLS-Zertifikatsanforderungen.
+
+---
+
+<a id="adr-515"></a>
+## ADR-515 — Blocky als Split-DNS im Ingress
+
+### Status: accepted (2026-10-25)
+### Supersedes: ADR-515-mdns-avahi-aliases (historisch)
+
+### Context
+- WAN-Dienste (`caddyClass` `stream`/`public`) sind ueber `{service}.{domain}` erreichbar. Aus dem LAN muss derselbe Name aufloesbar sein, sonst entsteht Hairpin-NAT (Paket geht zum Router und zurueck).
+- Bis 2026-10-25 loeste mDNS/Avahi `{service}.local` auf (`51-ingress/515-mdns.nix`). Das deckte nur `.local` ab, oeffnete UDP/5353 gemaess nixpkgs-Default auf allen Interfaces (Review 2026-10-17, Finding 8) und war nicht deckungsgleich mit den oeffentlichen Namen.
+- Split-DNS war zuvor ausdruecklich Host-Sache (`ADR-51-split-dns-note`). Diese Note ist durch die folgende Entscheidung ueberholt.
+
+### Decision
+- mediNix betreibt **Blocky** als DNS-Resolver im Ingress: `51-ingress/515-blocky.nix`, Registry `blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky"` (kein TCP-App-Port, Unit vorhanden; HTTP-API auf `127.0.0.1:5150`).
+- DNS lauscht auf `0.0.0.0:53`; Upstream ist DoH (`https://1.1.1.1/dns-query`).
+- `customDNS.mapping` ist fuer die Zonen `lan` und `<host.domain>` gesetzt (Wert jeweils `127.0.0.1`, `customTTL 1h`, `filterUnmappedTypes`).
+- mDNS/Avahi und das Modul `515-mdns` entfallen; UDP/5353 wird nicht mehr geoeffnet.
+
+### Consequences
+- ✔ Ein Namensraum (`{service}.{domain}`) statt zweier (`*.local` + oeffentlich).
+- ✔ Kein mDNS-Broadcast und kein offener UDP/5353 mehr.
+- ⚠ DNS wird zur kritischen Abhaengigkeit: faellt Blocky aus, ist die Namensaufloesung gestoert (Fallback: Router-DNS).
+- ⚠ Clients muessen den Host als Resolver nutzen (DHCP/Router-Konfiguration, Host-Sache).
+- ⚠ **Offen (zu pruefen):** Das `customDNS`-Mapping zeigt auf `127.0.0.1`. Fuer Clients auf anderen Hosts ist `127.0.0.1` der Client selbst, nicht der Server — wirksam ist das Mapping damit nur fuer den Host. Ob hier die LAN-IP des Hosts stehen muss (und woher sie kommt), ist nicht gemessen.
+
+### Verification
+- `dig @<host> <service>.<domain>` und `dig @<host> example.org` (Mapping vs. Forward).
+- `ss -lunp | grep :5353` → kein Avahi-Listener.
+- `curl -s http://127.0.0.1:5150/api/blocking/status` (Blocky-HTTP-API erreichbar).
+- Registry: `grep -n "blocky =" /home/moritz/repos/mediNix-core/50-core/registry.nix`.
+
+### Related
+- ADR-511 (Caddy Ingress), ADR-513 (Cloudflare DNS), ADR-514 (ACME)
+- ADR-51-split-dns-note (deprecated, Host-Sicht)
+
+---
+
+<a id="adr-516"></a>
+## ADR-516 — CrowdSec als einziger Edge-Bouncer
+
+### Kontext
+
+Der Ingress-Domäne fehlte ein Bouncer: `519` liess `fail2ban` bewusst unangetastet
+(RT-3), weil `516` nicht existierte — der Rand hatte damit **keinen** aktiven
+Bann-Mechanismus. Die Caddy-Access-Logs (511) existieren bereits als JSON im
+journald.
+
+### Entscheidung
+
+1. **Genau ein Edge-Bouncer:** CrowdSec (**516**) ersetzt fail2ban. fail2ban gilt
+   ab jetzt als Legacy (519, Legacy-Liste).
+2. **Logquelle ist journald** — kein zweites Datei-Log, keine Rotation, keine
+   doppelte Quelle. Acquisition: `_SYSTEMD_UNIT=caddy-media.service`,
+   `labels.type = caddy`; Hub-Collection `crowdsecurity/caddy`
+   (= Caddy-Parser + `base-http-scenarios`).
+3. **Profile sind Pflicht.** Ohne Profil reagiert CrowdSec auf keine Entscheidung;
+   `516` definiert deshalb ein Minimal-Profil (Ban, 4h) fuer `Alert.GetScope() == "Ip"`.
+4. **Der Bouncer schreibt nftables nur bei Host-Verwaltung.** Er ist nur aktiv,
+   wenn `medinix.hostIntegration.nftables = "managed"`; sonst bricht eine
+   Assertion ab (fail-closed, „Publish-Don't-Apply"). Die Host-Pflicht steht in
+   `docs/ADMIN-HANDOFF.md`.
+5. **Regel-Teilung:** `503`/`520` liefern ausschliesslich die **Basis**-Firewall;
+   Ban-Regeln kommen ausschliesslich aus `createRulesets` des Bouncers — eine
+   Verantwortlichkeit pro Regelart.
+6. **UPG:** Der Account `crowdsec` (UID = GID = **5160**) gehört der Engine;
+   `systemd-journal` kommt ausschliesslich als `extraGroups` dazu
+   (ADR-0000 §4: `media` nie als Primärgruppe, hier nicht einmal nötig).
+
+### Konsequenzen
+
+- Der Rand hat erstmals einen wirksamen Bann-Mechanismus (Engine + Bouncer).
+- Ein zweiter Bann-Mechanismus (fail2ban) ist per Guardrail verboten.
+- Ohne Hub-Netz beim ersten Start installiert `cscli` die Collection nicht —
+  Logs werden dann nicht ausgewertet (beobachtbar ueber `cscli collections list`).
+- Bei `hostIntegration.nftables != "managed"` muss der Host die Durchsetzung
+  uebernehmen; die Entscheidung ist im Build erzwungen.
+
+---
+
+<a id="adr-517"></a>
+## ADR-517 — Auth-Flow: OIDC, Forward-Auth und die Ausnahmen
+
+### Status: active
+### Date: 2026-10-17
+### Source: `51-ingress/511-caddy.nix` (`forward_auth`), `51-ingress/512-pocket-id.nix` (OIDC-IdP), nixpkgs `services.oauth2-proxy`
+### Related: ADR-512 (Pocket ID), ADR-521 (Secrets), ADR-0000 (Dezimalrahmen)
+
+### Kontext
+Pocket ID (512) ist ein **OIDC-Provider ohne forward-auth-Endpoint** (`511` erzwingt
+das per Assertion). Für ein Login *vor* einer App braucht Caddy einen **Auth-Proxy**.
+Zugleich haben nicht alle Dienste ein eigenes OIDC.
+
+### Entscheidung
+
+1. **Dienste MIT nativem OIDC → Pocket ID (app-nativ, kein Proxy):**
+   Audiobookshelf (552). Es bleibt `accessGroup = "stream"` (kein `forward_auth`);
+   die App authentifiziert selbst gegen Pocket ID
+   (`authActiveAuthMethods = ["openid"]`, in der ABS-DB belegt).
+   **Navidrome (553) gehört NICHT hierher** — Korrektur 2026-12-01: die App hat
+   kein natives OIDC. Upstream ist `navidrome/navidrome#858` als `not_planned`
+   geschlossen (2025-08-06), und `55-core/553-navidrome.nix` deklariert
+   folgerichtig nichts. 553 bleibt `stream`, authentifiziert aber per
+   **App-Passwort im WAN** — das ist keine SSO-Aussage.
+   Eine vorgeschaltete `forward_auth` ist **keine** Alternative: sie bricht die
+   Subsonic-Clients unter `/rest/*`. Befund: `SCRATCHBOARD` `S-120`.
+2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
+   Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (541),
+   ntfy (581), Gatus (582).
+3. **Jellyfin (551) und Seerr (554) bleiben KOMPLETT aus dem Auth-Flow:**
+   551 ist `stream` (kein `forward_auth`), 554 wird `public` **mit**
+   `allowUnauthenticated = true` — beide haben einen eigenen Login.
+
+### Proxy-Wahl: oauth2-proxy (tinyauth geblacklistet, caddy-security verworfen)
+
+| Kriterium | oauth2-proxy 7.15.5 (MIT) | tinyauth 5.2.0 | caddy-security (Plugin) |
+|---|---|---|---|
+| Status | **gewaehlt** | **geblacklistet** (`50-core/BANNED_TECHNOLOGIES.md`: **kein Passkey-Support**) | verworfen |
+| Extra-Daemon | 1 (nixpkgs-Modul `services.oauth2-proxy`) | 1 | 0 |
+| Caddy-Umbau | **keiner** — `511` spricht `forward_auth` schon | keiner | **eigener Caddy-Build** (`pkgs.caddy.withPlugins` — in nixpkgs vorhanden, aber FOD + Hash-Pflege + Rebuild je Update) |
+| Passkeys | ja (OIDC gegen Pocket ID) | **nein** | ja |
+| Lizenz | MIT | AGPL-3.0 | — |
+| Lizenzen | MIT | AGPL-3.0 | — |
+
+**Entschieden: oauth2-proxy** — geringste bewegliche Teile am kritischsten Bauteil
+(Ingress): ein kleiner Daemon aus nixpkgs, **kein** Caddy-Rebuild, `511` ist bereits
+kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
+
+### Konsequenzen / nötige Änderungen
+
+- **Neu `51-ingress/517-oauth2-proxy.nix`** (loopback-only, `accessGroup = "none"`,
+  Port/UID 5170 nach ADR-0000): `services.oauth2-proxy` mit `provider = "oidc"`,
+  `oidcIssuerUrl` = Pocket-ID, Client-ID + **versiegelte** Secrets
+  (`clientSecretFile`/`cookie.secretFile`, ADR-521), `setXauthrequest = true`.
+- **`511` muss `/oauth2/*` auf jedem geschützten vhost an den Proxy routen** —
+  sonst ist der Browser-Callback (`/oauth2/start`, `/oauth2/callback`) nicht
+  erreichbar und `forward_auth` kann nie einloggen. Das ist der eigentliche
+  fehlende Baustein.
+- **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true`,
+  `medinix.authProxyPresent = true`, `ingress.auth.forwardAuthUpstream` =
+  `http://127.0.0.1:5170`, `forwardAuthUri = "/oauth2/auth"`.
+- **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login).
+- **551 Jellyfin:** bleibt `stream` — nichts zu tun.
+- **552/553:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt der
+  Host (bzw. eigene Optionen im jeweiligen Modul).
+
+### Offen
+- Callback-Hostname/Pfad: oauth2-proxy nutzt `proxyPrefix = "/oauth2"` **auf dem
+  jeweiligen vhost** (kein eigener öffentlicher vhost nötig).
+- Ob 552/553 eigene OIDC-Options bekommen oder der Host die App-Settings setzt.
+
+### Umsetzung (2026-10-17)
+
+Beide Teile sind gebaut (Review 51-ingress, Finding 19):
+
+- **511 reicht `/oauth2/*` durch** (`handle /oauth2/* { reverse_proxy
+  <forwardAuthUpstream> }` vor der `route`, Pfad ungestrippt). Gilt für externe
+  wie für den lokalen Proxy. Beweis: der gerenderte Caddyfile aus
+  `checks.mediNix-ingress-header-strip` enthält das `handle` vor der `route`.
+- **`51-ingress/517-oauth2-proxy.nix`** existiert: loopback-only auf 5170,
+  `provider = "oidc"`, `setXauthrequest`/`reverseProxy` gesetzt,
+  `accessGroup`-Klasse bleibt am jeweiligen Dienst (kein eigener vhost).
+- **Kein manueller Spiegel mehr:** `medinix.authProxyPresent` und
+  `ingress.auth.forwardAuthUpstream` werden von 517 per `mkDefault` gesetzt -
+  der Host schaltet nur `medinix.oauth2Proxy.enable` und die zwei versiegelten
+  Credentials (`clientSecretCredential`, `cookieSecretCredential`, ADR-521).
+- Registry: `oauth2-proxy = mkService "oauth2-proxy" 517 "network" "none"` —
+  Port und UID kommen aus der einen Formel (ADR-0000), nichts hartkodiert.
+- Zwei Negativ-Fixtures nageln es fest: `mediNix-negative-oauth2-issuer` und
+  `mediNix-negative-oauth2-secrets`.
+
+**Weiterhin offen:** Punkt 2 dieser ADR (Sonarr/Radarr/Readarr/Lidarr/Prowlarr
+und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv
+`accessGroup = "public"` setzen — die Registry führt diese Dienste als
+`internal`, und 511 rendert `forward_auth` nur für `public`. Ebenso offen bleibt
+Punkt 3 (`554` Seerr auf `allowUnauthenticated = true`).
+
+---
+
+<a id="adr-518"></a>
+## ADR-518 — Landingpage als Honeypot
+
+### Context
+A central entry point (apex domain / `home.local`) is needed for the family to
+reach exposed services (Jellyfin, Seerr, Audiobookshelf).
+
+### Decision
+- **Minimal Static HTML:** The landing page is a single, static HTML file baked
+  into the Nix store (`518-landingpage.nix`) and served by Caddy as a
+  `file_server` — a plain grid of `<a href>` tiles. No JavaScript.
+- **LAN-only:** The page is served exclusively behind the `trustedCidrs` abort
+  (`https://{domain}`, `http://home.local`); `noindex, nofollow, noarchive,
+  nosnippet` in the head. WAN requests are aborted, not redirected.
+- **Renderer only:** 518 renders exclusively ENABLED stream/public vHosts as
+  tiles (H14 — a tile must correspond to a servable vhost) and the link scheme
+  follows the actual TLS state (H19). No program names inside 518.
+
+### Removed / never implemented (documented honestly — RT-6, 2026-10-02)
+
+A previous version of this ADR described measures that NEVER existed in code:
+- `data-go` attributes + JS redirects and `/go/X` 302 routes instead of `href`s
+- hidden honeypot elements (`/.env`, `/wp-admin`)
+- CrowdSec's `http-sensitive-files` scenario banning scanner IPs via nftables
+
+Treating them as existing protection would have been dangerous: the security
+matrix and this wiki are decision bases. The prerequisite for any log-based
+banning — access logs — only landed with RT-3 (511, filtered JSON to journald).
+The bouncer itself (CrowdSec, slot 516) remains **planned, not implemented**;
+until it exists, a fail2ban jail on the Caddy logs is the sanctioned interim
+(519).
+
+### Consequences
+- The web server configuration remains completely flat and declarative.
+- Zero maintenance for the landing page: no runtime dependencies.
+- **Drop & Forget:** the landing page vanishes completely when the stack is
+  disabled (`lib.mkIf` on `medinix.enable`).
+- Crawler/bot handling is NOT solved by this page — it is future work (516).

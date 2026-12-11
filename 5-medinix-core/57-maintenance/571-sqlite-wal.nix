@@ -18,7 +18,7 @@
 # uds_socket: false
 # systemd_hardened: true
 # links:
-#   adr: ADR-571
+#   adr: ADR-57
 # anchors: ["defensive-programming",  "idempotent",  "site-reliability-engineering"]
 # ---
 {

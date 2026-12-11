@@ -153,7 +153,7 @@ Linux capabilities are an operational decision of the host system and are **neve
 
 ### §4.4 Credentials-Speicherort (Secrets & Sealed Creds)
 
-TPM-versiegelte Geheimnisse (`.cred`-Dateien) liegen standardmäßig im persistenten System-Datenverzeichnis `/var/lib/medinix/secrets/` und niemals innerhalb des versionierten Nix-Modulbaums. Die Bereitstellung und Deklaration wird von `52-security/521-creds.nix` verwaltet und via `LoadCredentialEncrypted` an die jeweiligen Service-Units übergeben. Die Versionierung oder Sicherung dieser Schlüsseldateien erfolgt ausschließlich über private Repositorys oder separate lokale Backups mit strengem Zugriffsschutz, niemals in öffentlichen Quellen. Diese Trennung stellt sicher, dass die Dezimalphilosophie für Secret-Referenzen gewahrt bleibt, ohne sensible Daten im Nix-Store oder Git zu exponieren. (Quelle: Chat 1 Block 04 D-04-01, ADR-521).
+TPM-versiegelte Geheimnisse (`.cred`-Dateien) liegen standardmäßig im persistenten System-Datenverzeichnis `/var/lib/medinix/secrets/` und niemals innerhalb des versionierten Nix-Modulbaums. Die Bereitstellung und Deklaration wird von `52-security/521-creds.nix` verwaltet und via `LoadCredentialEncrypted` an die jeweiligen Service-Units übergeben. Die Versionierung oder Sicherung dieser Schlüsseldateien erfolgt ausschließlich über private Repositorys oder separate lokale Backups mit strengem Zugriffsschutz, niemals in öffentlichen Quellen. Diese Trennung stellt sicher, dass die Dezimalphilosophie für Secret-Referenzen gewahrt bleibt, ohne sensible Daten im Nix-Store oder Git zu exponieren. (Quelle: Chat 1 Block 04 D-04-01, ADR-52).
 
 ---
 

@@ -333,7 +333,7 @@ in
           description = ''
             Legacy: plain filesystem path to the restic password file. Used only when
             passwordCredentialPath is null. For a new setup prefer passwordCredentialPath
-            (systemd-creds, Fail-Closed) -- see ADR-576-classification.
+            (systemd-creds, Fail-Closed) -- see ADR-57-classification.
           '';
         };
         passwordCredentialPath = lib.mkOption {
@@ -345,7 +345,7 @@ in
             tools/medinix-seal-secret.sh restic-password '<pw>'
             -> /var/lib/medinix/secrets/restic-password.encrypted). Wird via
             LoadCredentialEncrypted eingebunden, das Klartext-Passwort landet nie
-            auf Platte. Wenn gesetzt, wird passwordFile ignoriert. Siehe ADR-576-classification.
+            auf Platte. Wenn gesetzt, wird passwordFile ignoriert. Siehe ADR-57-classification.
           '';
         };
         schedule = lib.mkOption {
@@ -359,7 +359,7 @@ in
           example = "10%";
           description = ''
             Anteil echter Datenblöcke, den `restic check` zusätzlich liest
-            (Nachtrag G11, ADR-576-classification).
+            (Nachtrag G11, ADR-57-classification).
 
             `restic check` ohne diesen Parameter prüft nur Metadaten und
             Struktur. Ein Repository mit stimmigen Metadaten und unlesbaren
@@ -377,7 +377,7 @@ in
           default = null;
           example = "https://hc-ping.com/00000000-0000-0000-0000-000000000000";
           description = ''
-            Dead-Man-Switch (Nachtrag G7, ADR-576-classification): URL, die nach
+            Dead-Man-Switch (Nachtrag G7, ADR-57-classification): URL, die nach
             einem ERFOLGREICHEN lokalen Backup per POST/PUT gepingt wird.
 
             Warum: `restic` meldet Fehlschläge, aber nie Abwesenheit. Ein
@@ -395,7 +395,7 @@ in
             Zweite Restic-Kopie (3-2-1: physisch/logisch getrenntes Ziel, z.B.
             Koofr-WebDAV via rclone oder eine zweite externe Platte). Laeuft per
             restic copy NACH einem erfolgreichen lokalen Backup -- kein zweiter
-            Service-Stop noetig. ADR-576-classification.
+            Service-Stop noetig. ADR-57-classification.
           '';
           repository = lib.mkOption {
             type = lib.types.str;
@@ -415,7 +415,7 @@ in
               Fuer `s3:` kommen die Zugangsdaten (AWS_ACCESS_KEY_ID /
               AWS_SECRET_ACCESS_KEY) als eigenes Credential hinzu — niemals als
               Datei neben dem Repository-Passwort ablegen, sondern ueber
-              `LoadCredentialEncrypted` (ADR-521/ADR-576).
+              `LoadCredentialEncrypted` (ADR-52/ADR-57).
             '';
           };
           passwordFile = lib.mkOption {
@@ -497,7 +497,7 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        true = ein echter Forward-Auth-Proxy (oauth2-proxy, ADR-517)
+        true = ein echter Forward-Auth-Proxy (oauth2-proxy, ADR-51)
         lauscht auf ingress.auth.forwardAuthUpstream. Dann
         AUTH__METHOD=External für *arr (nur bei tatsächlich publicer
         vHost-Exposure, siehe F2). false = Forms-Auth.
@@ -1163,7 +1163,7 @@ in
         ];
         default = if cfg.storage.backends != { } then "tiered" else "single-disk";
         description = ''
-          Zentraler Betriebsmodus fuer die Speicherarchitektur (ADR-570):
+          Zentraler Betriebsmodus fuer die Speicherarchitektur (ADR-57):
           - 'single-disk': Einfachmodus. Alles (State, Metadaten, Medien) laeuft logisch
             getrennt in Unterordnern auf einer einzigen Platte (backends = {}).
           - 'tiered': Mehrstufiger Modus (Dual-SSD/NVMe + HDD JBOD).
@@ -1205,7 +1205,7 @@ in
           cold = "/mnt/hdd";
         };
         description = ''
-          Storage-Backends für das 3-Tier-Modell (ADR-570):
+          Storage-Backends für das 3-Tier-Modell (ADR-57):
           - Tier 1 (NVMe State): OS, /var/lib, SQLite WAL, storage.metadataDir (0 HDD-Wakes)
           - Tier 2 (SATA SSD Scratch): downloadDir (SABnzbd PAR2/Unpack) + hot Staging
           - Tier 3 (SATA HDD JBOD Library): große MKVs + statische Audiobooks (XFS, noatime, nofail)

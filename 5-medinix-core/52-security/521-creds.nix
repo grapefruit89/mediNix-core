@@ -10,7 +10,7 @@
 # provides: ["creds"]
 # requires: ["52-security/creds"]
 # links:
-#   adr: ADR-521
+#   adr: ADR-52
 # ---
 { config, lib, ... }:
 
