@@ -448,7 +448,7 @@ in
 
       # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist
       # Disk-Wissen (Dentry/Inode-Cache auf HDD-Tiering) und gehoert in die
-      # Host-Config (Beispiel: examples/q958/hardware.nix). Seit 2026-12-11
+      # Host-Config (Beispiel: 5-medinix-core/host-examples/q958/hardware.nix). Seit 2026-12-11
       # enthaelt das portable Flake keine einzige boot.kernel.sysctl-Zuweisung.
 
       medinix.recommended.mountOptions = {

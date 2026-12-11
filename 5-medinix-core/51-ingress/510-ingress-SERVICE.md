@@ -7,7 +7,7 @@ How-to for domain **51-ingress**. File id `510` is the service-attachment layer 
 
 [`511-caddy.nix`](511-caddy.nix), [`513-ddns.nix`](513-ddns.nix), [`515-blocky.nix`](515-blocky.nix) and [`518-landingpage.nix`](518-landingpage.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`50-core/500-framework.nix`](../50-core/500-framework.nix) entry.
 
-Template: [`simple.nix`](../../examples/simple.nix)
+Template: [`simple.nix`](../../5-medinix-core/host-examples/simple.nix)
 
 ## The access path (who gets in)
 

@@ -2,7 +2,7 @@
 # id: "host-template"
 # title: "Blanko-Host (duenne Anbindung an das Profil blankTemplate)"
 # domain: 50
-# folder: "examples"
+# folder: "host-examples"
 # status: example
 # complexity: 1
 # last_reviewed: 2026-12-11
@@ -10,7 +10,7 @@
 #   adr: ADR-0000
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]
 # ---
-# examples/host-template.nix — Kopiervorlage fuer einen NEUEN Zielhost.
+# 5-medinix-core/host-examples/host-template.nix — Kopiervorlage fuer einen NEUEN Zielhost.
 #
 # Der komplette Host-Baustein (Disks/Mounts als Platzhalter, Bootloader,
 # SSH-Policy, 5-Wege-GPU-Schalter, Storage-SSOT) lebt seit 2026-12-11 im

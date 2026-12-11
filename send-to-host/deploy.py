@@ -170,7 +170,7 @@ def runtime_dir() -> Path:
 def build_expr(repo: Path) -> str:
     """Build-Ausdruck als String — es entsteht keine .nix-Datei im Repo."""
     path = json.dumps(str(repo))
-    example = json.dumps(str(repo / "examples/q958/default.nix"))
+    example = json.dumps(str(repo / "5-medinix-core/host-examples/q958/default.nix"))
     return f"""
 let
   flake = builtins.getFlake {path};
@@ -196,7 +196,7 @@ def preflight() -> list[str]:
     problems: list[str] = []
     if not (REPO / "flake.nix").is_file():
         problems.append(f"flake.nix fehlt: {REPO / 'flake.nix'}")
-    example = REPO / "examples/q958"
+    example = REPO / "5-medinix-core/host-examples/q958"
     if not (example / "default.nix").is_file():
         problems.append(f"Beispiel fehlt: {example / 'default.nix'}")
     if not (example / "local.nix").is_file():
@@ -227,7 +227,7 @@ def build(runtime: Path, *, emit=print) -> str:
     out_link = runtime / "result"
     if out_link.is_symlink() or out_link.exists():
         out_link.unlink()
-    emit(f"[1/3] Build: examples/q958 -> {out_link}")
+    emit(f"[1/3] Build: 5-medinix-core/host-examples/q958 -> {out_link}")
     res = run(
         [
             "nix",
@@ -255,7 +255,12 @@ def missing_paths(toplevel: str) -> list[str]:
         raise RuntimeError(f"nix-store -qR fehlgeschlagen ({req.describe()})")
     requisites = [ln for ln in req.stdout.splitlines() if ln.startswith("/nix/store/")]
     script = 'while read -r p; do [ -e "$p" ] || echo "$p"; done'
-    res = ssh(["sh", "-c", script], stdin_bytes="\n".join(requisites).encode())
+    # Trailing newline ist Pflicht: `while read` verwirft die letzte Zeile
+    # ohne Zeilenende. `nix-store -qR` listet den Toplevel zuletzt — ohne
+    # newline wurde genau er nie geprueft ("nichts fehlend") und die
+    # Aktivierung scheiterte mit "Befehl nicht gefunden".
+    payload = ("\n".join(requisites) + "\n").encode()
+    res = ssh(["sh", "-c", script], stdin_bytes=payload)
     if not res.ok:
         raise RuntimeError(f"Store-Pruefung auf {HOST} fehlgeschlagen ({res.describe()})")
     return [ln for ln in res.stdout.splitlines() if ln.startswith("/nix/store/")]

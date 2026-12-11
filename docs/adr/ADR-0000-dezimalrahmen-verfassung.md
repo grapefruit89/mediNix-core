@@ -302,7 +302,7 @@ Ist-Stand 2026-12-11 (72 `.nix`-Dateien):
 - **Test (1):** `50-core/506-smoke-tests.nix`
 - **Root-Config (3):** `flake.nix`, `default.nix`, `5-medinix-core/default.nix`
 - **Tooling-Einstieg (1):** `50-core/repl.nix`
-- **Zonen (7, keine Kategorie — siehe §14.2):** 5 × `examples/`,
+- **Zonen (7, keine Kategorie — siehe §14.2):** 5 × `5-medinix-core/host-examples/`,
   2 × `docs/agents/**/templates/`
 
 Summe: 46 + 7 + 2 + 5 + 1 + 3 + 1 = 65 Module, Packages, Engines, Tests und
@@ -329,7 +329,7 @@ zu sein ist keine Import-Aussage, sondern eine Rollenaussage.
 
 | Zone | `status:` | Geprüft von |
 |---|---|---|
-| `examples/**/*.nix` | `example` | `nixmeta_check.py` (Zonenregel) |
+| `5-medinix-core/host-examples/**/*.nix` | `example` | `nixmeta_check.py` (Zonenregel) |
 | `docs/agents/**/templates/**/*.nix` | `template` | `nixmeta_check.py` (Zonenregel) |
 
 Beispiele und Vorlagen sind modul- oder libraryförmig, gehören aber nicht zum Modulbaum
@@ -337,7 +337,7 @@ und werden nie importiert. Sie werden über **Zone + `status:`** identifiziert, 
 `kind:` — eine Aussage, eine Stelle.
 
 **Beispiele sind Blaupausen:** Beim Kopieren in `5X-*/` werden relative Import-Pfade gegen
-den **Zielordner** aufgelöst, nicht gegen `examples/`.
+den **Zielordner** aufgelöst, nicht gegen `5-medinix-core/host-examples/`.
 
 ### 14.3 Header-Felder pro Kategorie
 

@@ -82,7 +82,7 @@ def run_nixmeta(argv=None):
 
     RATSCHE 3 (2026-11-04, ADR-0000 §14 "Datei-Klassifikation"): jede Datei wird per
     `classify()` genau einer Kategorie zugeordnet (Modul, Library, Engine, Package, Test,
-    Root-Config, Tooling-Einstieg) oder einer Zone (`examples/**`, `docs/**/templates/**`).
+    Root-Config, Tooling-Einstieg) oder einer Zone (`host-examples/**`, `docs/**/templates/**`).
     `kind:` ist Pflicht ausser bei Modul (NNN-Praefix) und in Zonen (dort verboten), und muss
     dem Ergebnis von `classify()` entsprechen. `folder:` muss bei JEDER Datei dem Verzeichnis
     relativ zur Wurzel entsprechen.
@@ -170,9 +170,10 @@ def run_nixmeta(argv=None):
             return "library"
         if PACKAGE_RE.match(p):
             return "package"
-        # examples/** (Repo-Wurzel): Vorlagen, die bewusst NICHT in den
-        # Default-Modulen haengen, aber von `nix flake check` gebaut werden.
-        if p.startswith("examples/"):
+        # host-examples/** (unter der Dekaden-Wurzel): Vorlagen, die bewusst
+        # NICHT in den Default-Modulen haengen, aber von `nix flake check`
+        # gebaut werden.
+        if p.startswith("host-examples/"):
             return "zone:example"
         if p.startswith("docs/") and "/templates/" in p:
             return "zone:template"
@@ -180,7 +181,8 @@ def run_nixmeta(argv=None):
 
 
     def ignored_files() -> set:
-        """Git-ignorierte Pfade (lokale Overrides wie examples/q958/local.nix).
+        """Git-ignorierte Pfade (lokale Overrides wie
+        `5-medinix-core/host-examples/q958/local.nix`).
 
         Solche Dateien sind absichtlich nicht Teil des Repos: kein Header, keine
         Historie. Sie werden von den Gates uebersprungen, nicht bewertet.
@@ -290,12 +292,15 @@ def run_nixmeta(argv=None):
             bad.append(f"`status: {status}` nicht in {sorted(STATUS)}")
 
         norm_path = path.replace("\\", "/")
-        if norm_path.startswith("examples/"):
+        zone_path = module_path(norm_path)
+        if zone_path.startswith("host-examples/"):
             if status != "example":
-                bad.append(f"`status: {status}` != `example` (Zonenregel examples/**)")
+                bad.append(
+                    f"`status: {status}` != `example` (Zonenregel host-examples/**)"
+                )
             if kind_str is not None:
                 bad.append(
-                    f"§14.2: `kind: {kind_str}` ist in der Zone examples/** verboten "
+                    f"§14.2: `kind: {kind_str}` ist in der Zone host-examples/** verboten "
                     "(die Zone ist die Aussage)"
                 )
         elif norm_path.startswith("docs/") and "/templates/" in norm_path:

@@ -106,7 +106,7 @@ fi
 
 echo "== Stufe 1: Nix-Formalie ============================================="
 # docs/archive/ (inkl. Batches/) sind historische Stände/Symlinks - sonst formatiert nixfmt dieselbe Datei zweimal.
-# Git-ignorierte Dateien (z. B. examples/q958/local.nix) sind lokale
+# Git-ignorierte Dateien (z. B. 5-medinix-core/host-examples/q958/local.nix) sind lokale
 # Overrides und gehoeren nicht in die Repo-Gates: sie haben keinen Header,
 # keine Versionshistorie und duerfen abweichen. `git check-ignore` filtert sie.
 mapfile -t nixfiles < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)

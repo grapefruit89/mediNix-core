@@ -14,9 +14,9 @@
 # ---
 # 50-core/504-profile-blank.nix — generische Host-Vorlage fuer NEUE Zielhosts.
 #
-# Warum das im Modul liegt und nicht nur in examples/: `5-medinix-core/` soll
+# Warum das im Modul liegt und nicht nur in host-examples/: `5-medinix-core/` soll
 # das vollstaendige, selbsttragende Gesamtpaket sein — inklusive der
-# dokumentierten Host-Profile. `examples/` bleibt die duenne Anbindung
+# dokumentierten Host-Profile. `host-examples/` bleibt die duenne Anbindung
 # (Wurzel-Wrapper) und der Pruefling.
 #
 # GRENZE (bleibt hart):

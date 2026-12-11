@@ -485,7 +485,7 @@ in
         message = ''
           [q958] Platzhalter-Key erkannt (CHANGE_ME/EXAMPLE in authorizedKeys).
           Ein Build mit Beispiel-Key sperrt den Host aus. Ersetze den Key in
-          examples/q958/local.nix (echter ssh-ed25519 aus ~/.ssh/*.pub).
+          5-medinix-core/host-examples/q958/local.nix (echter ssh-ed25519 aus ~/.ssh/*.pub).
         '';
       }
     ];

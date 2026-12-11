@@ -172,8 +172,9 @@
             touch $out
           '';
 
-        # Baut ein vollstaendiges Host-Beispiel aus examples/ (oder
-        # examples/) in einer NixOS-Eval. Ohne diesen Check verrottet ein
+        # Baut ein vollstaendiges Host-Beispiel aus
+        # 5-medinix-core/host-examples/ in einer NixOS-Eval. Ohne diesen Check
+        # verrottet ein
         # Beispiel still: am 2026-11-07 scheiterte simple.nix an zwei
         # Assertions, die erst nach dem letzten Beispiel-Update entstanden
         # waren, und niemand merkte es.
@@ -446,14 +447,15 @@
           }).vmTest;
 
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
-        checks."mediNix-example-simple" = mkExampleCheck ./examples/simple.nix;
-        checks."mediNix-example-vpn" = mkExampleCheck ./examples/vpn-confinement.nix;
+        checks."mediNix-example-simple" = mkExampleCheck ./5-medinix-core/host-examples/simple.nix;
+        checks."mediNix-example-vpn" = mkExampleCheck ./5-medinix-core/host-examples/vpn-confinement.nix;
 
-        # Blanko-Host-Vorlage (examples/host-template.nix): der Copy-Paste-Einstieg
+        # Blanko-Host-Vorlage (5-medinix-core/host-examples/host-template.nix): der Copy-Paste-Einstieg
         # fuer echte Hosts muss bauen. Gebaut wird der Default-Zustand
         # (vendor = "none", Headless); die uebrigen GPU-Zweige deckt die
         # Matrix unten ab, ohne fuenf vollstaendige Systeme zu bauen.
-        checks."mediNix-example-host-template" = mkExampleCheck ./examples/host-template.nix;
+        checks."mediNix-example-host-template" =
+          mkExampleCheck ./5-medinix-core/host-examples/host-template.nix;
 
         # Q958 Living Example: reale Host-Konfiguration aus dem Vault-Harvest.
         # Bewusst als Check und NICHT als Default-Modul — das Flake bleibt
@@ -464,7 +466,7 @@
         # damit ein kopierter Host ohne local.nix fail-closed abbricht. Der
         # Check injiziert deshalb einen echten (nie verwendeten) ed25519-Key.
         checks."mediNix-example-q958" =
-          (mkExampleSystem ./examples/q958/default.nix {
+          (mkExampleSystem ./5-medinix-core/host-examples/q958/default.nix {
             medinix.security.loginKeys = [
               "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
             ];
@@ -488,7 +490,7 @@
               vendor:
               let
                 c =
-                  (mkExampleSystem ./examples/host-template.nix {
+                  (mkExampleSystem ./5-medinix-core/host-examples/host-template.nix {
                     medinix.host.gpu.vendor = lib.mkForce vendor;
                   }).config;
               in

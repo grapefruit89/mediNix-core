@@ -1,7 +1,7 @@
 # send-to-host — Q958-Deployment von Nobara aus
 
 Vier Einstiege, eine Richtung: **Nobara baut, Q958 empfaengt.** Gebaut wird
-ausschliesslich lokal aus `examples/q958` plus der gitignorierten `local.nix`;
+ausschliesslich lokal aus `5-medinix-core/host-examples/q958` plus der gitignorierten `local.nix`;
 auf den Host gehen nur fehlende Nix-Store-Pfade und die Aktivierung.
 
 ## Dateien
@@ -79,7 +79,7 @@ Generation zurueck, Profil **und** Bootloader.
 
 ## Voraussetzungen
 
-- `local.nix` unter [`../examples/q958/`](../examples/q958/README.md) (aus
+- `local.nix` unter [`../5-medinix-core/host-examples/q958/`](../5-medinix-core/host-examples/q958/README.md) (aus
   `local.nix.example`), sonst bricht `dry-activate` in der Vorpruefung ab.
 - Passwortloses `sudo -n` fuer `medinix` auf dem Q958 (Store-Import,
   `switch-to-configuration`, `wg`, Secret-Verzeichnis).

@@ -93,7 +93,7 @@ in
     # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
     # (strict) ist dort per Assertion verboten, weil es asymmetrisches
     # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
-    # selbst (Beispiel: examples/q958/hardware.nix).
+    # selbst (Beispiel: 5-medinix-core/host-examples/q958/hardware.nix).
 
     # ── Host & Domain Assertions ─────────────────────────────────────────────
     assertions =

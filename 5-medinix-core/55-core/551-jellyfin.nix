@@ -441,7 +441,7 @@ in
       # eigene Erkennungsgrundlage (`hardware.graphics.extraPackages`)
       # veraendern — eine Rekursion, die den Zustand zufaellig macht.
       # `mkDefault`, damit ein Host, der die Pakete selbst deklariert
-      # (Beispiel: examples/host-template.nix), sie ohne Konflikt
+      # (Beispiel: 5-medinix-core/host-examples/host-template.nix), sie ohne Konflikt
       # ueberschreibt statt sie zu doppeln.
       hardware.graphics = lib.mkIf (svc.hardware.accel != "auto" && gpuConfig.packages != [ ]) {
         enable = true;

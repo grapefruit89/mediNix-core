@@ -6,12 +6,18 @@ Ohne explizite Aktivierung setzt `nixosModules.default` **keinen einzigen
 Host-Wert**: kein `fileSystems`, kein `boot.loader`, kein `boot.kernel.sysctl`,
 kein `services.openssh`, kein `zramSwap`, kein `chrony`/`avahi`/`fstrim`.
 
-[`examples/host-template.nix`](../examples/host-template.nix) ist die Kopiervorlage für
+[`5-medinix-core/host-examples/host-template.nix`](../5-medinix-core/host-examples/host-template.nix) ist die Kopiervorlage für
 einen **echten Zielhost** — bewusst nicht Teil der Default-Module: nichts daraus wird
 geladen, solange du die Datei nicht in dein Host-Repo kopierst.
 
 **Enthält keine echten Daten:** keine IP-Adressen (nur der private Platzhalter
 `10.0.0.0/24`, RFC 1918), keine Disk-UUIDs (`00000000-…`), keine Secrets, keine Keys.
+
+Für einen komplett leeren Start ohne Q958-Bezug liegt daneben
+[`5-medinix-core/host-examples/blank-local.nix.example`](../5-medinix-core/host-examples/blank-local.nix.example):
+dieselbe Struktur, aber maschinenneutral (RFC-5737-Adressen, Null-UUIDs) und mit
+optionalem WireGuard. Beide GeoIP-Beispiele aktivieren `DE`/`AT`/`LT` plus
+Hosting-ASN-Filter; die Laenderliste ist Host-Policy, kein Flake-Default.
 
 ## Die zwei Profile
 
@@ -107,7 +113,7 @@ Zwei dokumentierte Ausnahmen (ebenfalls ohne Force):
 
 ```bash
 mkdir -p machines/<host>
-cp examples/host-template.nix machines/<host>/default.nix
+cp 5-medinix-core/host-examples/host-template.nix machines/<host>/default.nix
 # REPLACE-ME-Markierungen ersetzen (GPU-Familie, Hostname, LAN, Keys), dann:
 nixos-rebuild build --flake .
 ```
@@ -124,9 +130,9 @@ nixos-rebuild build --flake .
 }
 ```
 
-Die Vorlagen unter `examples/` sind genau das: `examples/host-template.nix`
-nutzt `nixosModules.hostTemplate`, `examples/q958/default.nix` nutzt
-`nixosModules.q958`. Die früheren Bausteine (`examples/q958/hardware.nix`,
+Die Vorlagen unter `5-medinix-core/host-examples/` sind genau das: `5-medinix-core/host-examples/host-template.nix`
+nutzt `nixosModules.hostTemplate`, `5-medinix-core/host-examples/q958/default.nix` nutzt
+`nixosModules.q958`. Die früheren Bausteine (`5-medinix-core/host-examples/q958/hardware.nix`,
 `host-services.nix`, beide `gpu.nix`) sind nach dem Umzug in die Profile
 entfernt — ihr Inhalt lebt in `504`/`505`.
 

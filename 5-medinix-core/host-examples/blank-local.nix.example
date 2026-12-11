@@ -1,0 +1,146 @@
+# 5-medinix-core/host-examples/blank-local.nix.example
+#
+# 100 % generische Host-Vorlage — kein Modell, keine Region, kein Anbieter.
+# Kopiere sie als `local.nix` neben die gewaehlte Host-Datei (z. B.
+# 5-medinix-core/host-examples/q958/local.nix) und ersetze JEDEN Platzhalter.
+#
+# Alle Adressen stammen aus den RFC-5737-Dokumentationsnetzen
+# (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24); alle UUIDs sind Nullwerte.
+# Hier steht bewusst kein echtes Laufwerk, keine echte IP, kein echter Key und
+# kein echter Endpunkt. `local.nix` selbst ist per .gitignore ausgeschlossen.
+#
+# Kein lib.mkForce: die Host-Profile setzen ihre ueberschreibbaren Werte mit
+# `lib.mkDefault`; normale Zuweisungen hier gewinnen.
+{ lib, ... }:
+{
+  # ── Dateisysteme ─────────────────────────────────────────────────────────
+  fileSystems."/" = {
+    device = "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000000";
+    fsType = "ext4";
+    options = [ "relatime" ];
+  };
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/0000-0000";
+    fsType = "vfat";
+    options = [
+      "fmask=0022"
+      "dmask=0022"
+    ];
+  };
+  boot.loader.systemd-boot.enable = lib.mkDefault true;
+  boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
+
+  # Optional: verschluesselte Wurzel (UUID des LUKS-Containers eintragen).
+  # boot.initrd.luks.devices.cryptroot.device =
+  #   "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000001";
+
+  # ── Netzwerk ─────────────────────────────────────────────────────────────
+  networking = {
+    hostName = "REPLACE-HOSTNAME";
+    useDHCP = false;
+    interfaces.eno1.ipv4.addresses = [
+      {
+        address = "192.0.2.10";
+        prefixLength = 24;
+      }
+    ];
+    defaultGateway = "192.0.2.1";
+    nameservers = [
+      "127.0.0.1"
+      "192.0.2.53"
+    ];
+    # Ist-Zustand: Schutz ueber nftables-Zonen (526), nicht ueber das
+    # NixOS-Firewall-Modul — beide zugleich erzeugen zwei INPUT-Ketten.
+    firewall.enable = false;
+    nftables.enable = true;
+  };
+
+  # ── SSH ──────────────────────────────────────────────────────────────────
+  users.users.medinix = {
+    isNormalUser = true;
+    uid = 1000;
+    hashedPassword = "!";
+    extraGroups = [
+      "wheel"
+      "media"
+    ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...REPLACE_WITH_YOUR_PUBLIC_KEY... you@example"
+    ];
+  };
+  services.openssh.settings.PermitRootLogin = "no";
+  # Root-Keys kommen ausschliesslich vom Host (Login-Credential, L-047).
+  medinix.security.loginKeys = [ ];
+
+  # ── mediNix ──────────────────────────────────────────────────────────────
+  medinix = {
+    enable = true;
+    host.lanIp = "192.0.2.10";
+
+    storage = {
+      mediaRoot = "/data";
+      downloadDir = "/var/cache/downloads";
+      backends = { }; # Single-Disk; Tiering bewusst nicht vorausgesetzt
+    };
+
+    domain = null;
+    ingress = {
+      enable = true;
+      mode = "standalone";
+      trustedCidrs = [ "192.0.2.0/24" ];
+    };
+
+    # Entweder SSO oder ein systemd-creds-Blob — ohne beides bricht 551.
+    jellyfin = {
+      enable = true;
+      sso.enable = true;
+      # adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
+    };
+    sonarr.enable = true;
+    sabnzbd.enable = true;
+
+    # SABnzbd nur durch den Tunnel (541/525); der WG-Key bleibt Credential.
+    usenet-confinement.enable = true;
+
+    security.zones = {
+      enable = true;
+      lanInterface = "eno1";
+    };
+
+    # GeoIP-Allowlist: Laender-Policy ist Host-Entscheidung, kein Flake-Default.
+    hostIntegration.nftables = "managed";
+    security.geoip = {
+      enable = true;
+      countries = [
+        "DE"
+        "AT"
+        "LT"
+      ];
+      excludeHostingAsns = true;
+      ports = [ 443 ];
+    };
+
+    # Optional: WireGuard. Endpunkt und Schluessel sind Platzhalter.
+    # vpn = {
+    #   enable = true;
+    #   interface = "wg-medinix";
+    #   address = [ "100.64.0.1/32" ];
+    #   listenPort = 51820;
+    #   dns = [
+    #     "203.0.113.53"
+    #     "203.0.113.54"
+    #   ];
+    #   peer = {
+    #     publicKey = "REPLACE_WG_SERVER_PUBLIC_KEY=";
+    #     endpoint = "203.0.113.1:51820";
+    #     allowedIPs = [ "0.0.0.0/0" ];
+    #   };
+    #   privateKeyCredentialPath = "/var/lib/medinix/secrets/wg-key.encrypted";
+    # };
+    # observability.vpnSelftest.enable = true;
+
+    gatus.enable = false;
+    diskHealth.enable = false;
+    mover.enable = false;
+  };
+}

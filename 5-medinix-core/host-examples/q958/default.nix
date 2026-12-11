@@ -2,7 +2,7 @@
 # id: "q958-example-default"
 # title: "Q958 Living Example — Einstiegspunkt (Fujitsu Esprimo Q958)"
 # domain: 50
-# folder: "examples/q958"
+# folder: "host-examples/q958"
 # status: example
 # complexity: 3
 # last_reviewed: 2026-12-10
@@ -10,7 +10,7 @@
 #   adr: ADR-0000
 # anchors: ["declarative", "single-source-of-truth", "least-privilege", "host-vs-guest"]
 # ---
-# examples/q958/default.nix — Living Example: ein echter Host, der das portable
+# 5-medinix-core/host-examples/q958/default.nix — Living Example: ein echter Host, der das portable
 # Flake einbindet. Nichts hier wird von mediNix-core importiert; die Datei ist
 # Vorlage und Pruefling (flake check `mediNix-example-q958`) zugleich.
 #
@@ -76,6 +76,21 @@
       enable = lib.mkDefault true;
       trustedCidrs = lib.mkDefault [ "10.0.0.0/24" ];
       tls.mode = lib.mkDefault "off";
+    };
+
+    # GeoIP-Allowlist: das lebende Beispiel aktiviert den Mechanismus selbst,
+    # damit `mediNix-example-q958` Tabelle, Oneshot und Fail-Open-Pfad mitbaut.
+    # Laender und Ports bleiben per mkDefault ueberschreibbar (local.nix).
+    hostIntegration.nftables = lib.mkDefault "managed";
+    security.geoip = {
+      enable = lib.mkDefault true;
+      countries = lib.mkDefault [
+        "DE"
+        "AT"
+        "LT"
+      ];
+      excludeHostingAsns = lib.mkDefault true;
+      ports = lib.mkDefault [ 443 ];
     };
   };
 

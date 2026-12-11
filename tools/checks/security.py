@@ -982,7 +982,7 @@ def run_corridor(argv=None):
 
 
     def ignored_files() -> set[str]:
-        """Git-ignorierte lokale Overrides (z. B. examples/q958/local.nix).
+        """Git-ignorierte lokale Overrides (z. B. 5-medinix-core/host-examples/q958/local.nix).
 
         Sie sind absichtlich nicht Teil des Repos; Korridor-Muster gelten fuer
         die versionierten Module, nicht fuer Host-Kopien mit echten UIDs.

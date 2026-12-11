@@ -20,7 +20,7 @@ Prüfling: `nix flake check` baut sie bei jedem Gate-Lauf
 ## Benutzung
 
 ```bash
-cd examples/q958
+cd 5-medinix-core/host-examples/q958
 cp local.nix.example local.nix
 $EDITOR local.nix              # Disk-IDs, Domain, SSH-Key, LAN-CIDR
 nixos-rebuild build --flake .  # erst bauen, dann switch
