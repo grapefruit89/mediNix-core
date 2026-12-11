@@ -24,6 +24,7 @@
 - CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha` prüfen.
 
 ## 4. Architektur-Invarianten (ADR-0000/0002/0003 — nicht verhandelbar)
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
 - **Dezimalrahmen (UPG):** `Port = UID = Primär-GID = ServiceNum × 10`. Gruppe `media`
   (GID 5000) nur supplementär (`extraGroups`), nie Primärgruppe. Geteilte Ablagen:
   `2775 root:media` (SetGID). Flache Struktur: `XX-domain/NNN-dienst.nix`.

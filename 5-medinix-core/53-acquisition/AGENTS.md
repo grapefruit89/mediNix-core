@@ -13,7 +13,11 @@ Alles **unterhalb der AUTO-GENERATED-Markierung** stammt aus den NIXMETA-Headern
 wird `check-docs` rot. Dieser manuelle Teil bleibt erhalten (den Marker-String
 nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
-**Rolle:** Beschaffungsdomäne (Service-Nummern 53x).
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+
+**Rolle:** Beschaffungsdomäne (Service-Nummern 53x). Jedes Programm hat seine eigene
+Datei: `534-readarr.nix`, `535-lidarr.nix`; nur das Kern-Trio Sonarr/Radarr/Prowlarr
+liegt gemeinsam in `531-core-arrs.nix`.
 
 **Verantwortung:**
 - `532` Sonarr (TV), `533` Radarr (Filme), `534` Readarr (Bücher), `535` Lidarr (Musik)
@@ -44,7 +48,8 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `531-core-arrs` | [`531-core-arrs.nix`](531-core-arrs.nix) | active | 3/5 | - |
-| `534-optional-arrs` | [`534-optional-arrs.nix`](534-optional-arrs.nix) | active | 2/5 | - |
+| `534-readarr` | [`534-readarr.nix`](534-readarr.nix) | active | 3/5 |  |
+| `535-lidarr` | [`535-lidarr.nix`](535-lidarr.nix) | active | 3/5 |  |
 | `537-recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | 3/5 | - |
 | `538-provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | 3/5 | - |
 | `arr-factory` | [`arr-factory.nix`](arr-factory.nix) | active | 3/5 | - |
@@ -64,7 +69,8 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 ```mermaid
 graph TD
   531_core_arrs["531-core-arrs"] --> arr_factory["53-acquisition/arr-factory"]
-  534_optional_arrs["534-optional-arrs"] --> arr_factory["53-acquisition/arr-factory"]
+  534_readarr["534-readarr"] --> arr_factory["53-acquisition/arr-factory"]
+  535_lidarr["535-lidarr"] --> arr_factory["53-acquisition/arr-factory"]
   537_recyclarr["537-recyclarr"] --> 500_framework["50-core/500-framework"]
   538_provisioning["538-provisioning"]
   arr_factory["arr-factory"] --> 500_framework["50-core/500-framework"]

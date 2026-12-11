@@ -63,7 +63,7 @@ In particular:
 * `518-landingpage.nix` must not maintain a preferred-service list or icon registry.
 * application-specific knowledge remains in the corresponding service module.
 
-For example, Seerr knowledge belongs in `56-exposition/561-exposition-apps.nix`, not in 511 or 518.
+For example, Seerr knowledge belongs in `56-exposition/554-seerr.nix`, not in 511 or 518.
 
 A new service therefore follows this pattern:
 

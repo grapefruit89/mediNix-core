@@ -1,7 +1,7 @@
 ---
 id: 56-exposition
 title: Exposition Domain
-description: Anfrage- und Frontend-Apps (Seerr, ReadMeABook, DroppedNeedle) als eigene Dekade 56.
+description: Anfrage- und Frontend-Apps (Seerr, ReadMeABook, DroppedNeedle), je Programm eine Datei.
 aliases: [Exposition, Anfrage, Frontend]
 tags: [architecture, medinix, exposition, request]
 anchors: [separation-of-concerns, producer, twelve-factor-app, single-source-of-truth]
@@ -9,32 +9,34 @@ anchors: [separation-of-concerns, producer, twelve-factor-app, single-source-of-
 
 # 56-exposition — Anfrage & Frontend
 
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+
 Domain 56 trägt die **Expositions-Apps**: Dienste, die Wünsche entgegennehmen und
 im Web stehen, aber selbst keine Medien ausliefern. Sie sind das Gegenstück zu den
 Media-Engines in `55-core/` (Jellyfin, Audiobookshelf, Navidrome).
-
-Seit dem Umbau vom 2026-12-11 liegen die drei Module gebündelt in einer Datei;
-`55-core/` enthält nur noch die Engines.
 
 ## Zustand
 
 | Was | Wert |
 | :--- | :--- |
 | Dienste | **554** Seerr · **555** ReadMeABook · **556** DroppedNeedle |
-| Modul | `561-exposition-apps.nix` (drei getrennte NixOS-Module in einer Datei) |
+| Module | `554-seerr.nix` · `555-readmeabook.nix` · `556-droppedneedle.nix` |
 | Ports / UIDs | `5540` / `5550` / `5560` (Nummer × 10) |
 | Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `50-core/500-framework.nix` |
 
-## Was hier früher lag
+Jede Datei ist ein eigenständiges NixOS-Modul mit eigenem NIXMETA-Header, eigener
+`id` und eigenem ADR-Link. Es gibt hier **keine Sammeldatei**.
+
+## Historie
 
 | Früher | Heute |
 | :--- | :--- |
-| `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix` | `56-exposition/561-exposition-apps.nix` — dieselben Module, eine Datei. |
-| Ordner war Reserve (kein Dienst) | Die Dekade trägt jetzt die Expositions-Apps. |
+| `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix` | `56-exposition/` — dieselben drei Dateien, neue Dekade. |
+| `561-exposition-apps.nix` (Bündel vom 2026-12-11) | Aufgelöst: ein Programm, eine Datei. |
 
 Die **Optionspfade sind unverändert** (`medinix.seerr.*`, `medinix.readmeabook.*`,
-`medinix.droppedneedle.*`). Der Umzug hat nur Ordner und Datei bewegt — nicht den
-Vertrag mit der Host-Config.
+`medinix.droppedneedle.*`). Die Umzüge haben nur Ordner und Dateinamen bewegt —
+nicht den Vertrag mit der Host-Config.
 
 ## Besonderheiten
 
@@ -49,7 +51,8 @@ Vertrag mit der Host-Config.
 ## Einen neuen Dienst hier anlegen
 
 1. Freie Nummer im Band `56x` wählen und in `50-core/500-framework.nix` eintragen (SSoT).
-2. Modul `56-exposition/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00).
+2. Modul `56-exposition/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00) —
+   eine Datei pro Programm, keine Sammeldatei.
 3. ADR `docs/adr/ADR-<nnn>-<slug>.md` schreiben und in `docs/adr/llm-index.json` registrieren.
 4. `docs/UPSTREAM-SOURCES.md` um die Upstream-Quelle ergänzen.
 5. `python3 tools/medinix-meta.py generate-docs` laufen lassen; `verify.sh` muss grün sein.

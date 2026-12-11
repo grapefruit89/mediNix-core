@@ -9,6 +9,8 @@ anchors: [ingestion-pipeline, producer, twelve-factor-app, least-privilege, poka
 
 # 53-acquisition: Media Acquisition
 
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+
 The **Acquisition Domain** (Domain 53) is the "brain" of media procurement in mediNix-core. It is responsible for searching for, monitoring, and delegating the download of new media (series, movies, music, books) to the appropriate download clients (which live in another domain, like `54-processing`).
 
 This folder encapsulates the entire **\*arr suite** (Sonarr, Radarr, etc.) in strictly isolated Systemd services.
@@ -35,8 +37,8 @@ Each service is strictly configured according to the mediNix Dezimalrahmen conve
 | :--- | :--- | :--- | :--- |
 | **532** | [Sonarr](531-core-arrs.nix) <br> [ADR-532](../../docs/adr/ADR-532-arr-stack.md) | `5320` | Management and automation of **series** (TV Shows). |
 | **533** | [Radarr](531-core-arrs.nix) <br> [ADR-532](../../docs/adr/ADR-532-arr-stack.md) | `5330` | Management and automation of **movies**. |
-| **534** | [Readarr](534-optional-arrs.nix) | `5340` | Management and automation of **books** and audiobooks. |
-| **535** | [Lidarr](534-optional-arrs.nix) | `5350` | Management and automation of **music**. |
+| **534** | [Readarr](534-readarr.nix) | `5340` | Management and automation of **books** and audiobooks. |
+| **535** | [Lidarr](535-lidarr.nix) | `5350` | Management and automation of **music**. |
 | **536** | [Prowlarr](531-core-arrs.nix) | `5360` | **Central Indexer Manager**. It proxies search engines (indexers) to the other *arr services. |
 
 ## 🛡️ Security Architecture & Hardening
