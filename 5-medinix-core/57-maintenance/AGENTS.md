@@ -25,7 +25,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Source of truth:**
 - Provisioning-Vertrag → `manifest` (Dienste) + `53-acquisition/538-provisioning.nix`
-- zu schützender Zustand → `50-core/registry.nix` (`stateDir`)
+- zu schützender Zustand → `50-core/500-framework.nix` (`stateDir`)
 - Ignorier-Listen (z. B. Orphan-Cleanup) leben im jeweiligen Modul
 
 **Bekannte Klemmen:**
@@ -53,20 +53,20 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `50-core/hardening-profiles`
-- `50-core/registry`
+- [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/503-policies`](../50-core/503-policies.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  570_storage["570-storage"] --> hardening_profiles["50-core/hardening-profiles"]
-  571_sqlite_wal["571-sqlite-wal"] --> hardening_profiles["50-core/hardening-profiles"]
-  571_sqlite_wal["571-sqlite-wal"] --> registry["50-core/registry"]
-  575_update_notifier["575-update-notifier"] --> hardening_profiles["50-core/hardening-profiles"]
-  576_backup["576-backup"] --> hardening_profiles["50-core/hardening-profiles"]
-  576_backup["576-backup"] --> registry["50-core/registry"]
-  577_hygiene["577-hygiene"] --> hardening_profiles["50-core/hardening-profiles"]
+  570_storage["570-storage"] --> 503_policies["50-core/503-policies"]
+  571_sqlite_wal["571-sqlite-wal"] --> 503_policies["50-core/503-policies"]
+  571_sqlite_wal["571-sqlite-wal"] --> 500_framework["50-core/500-framework"]
+  575_update_notifier["575-update-notifier"] --> 503_policies["50-core/503-policies"]
+  576_backup["576-backup"] --> 503_policies["50-core/503-policies"]
+  576_backup["576-backup"] --> 500_framework["50-core/500-framework"]
+  577_hygiene["577-hygiene"] --> 503_policies["50-core/503-policies"]
   578_admin_triggers["578-admin-triggers"]
 ```
 

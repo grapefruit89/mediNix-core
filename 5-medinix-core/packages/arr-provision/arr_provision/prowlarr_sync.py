@@ -113,7 +113,7 @@ def _tune_vpn_sandbox(api_v1: str, headers: dict) -> None:
     # Direkte SQLite-Schreibzugriffe (PROWLARR_DB) gegen einen laufenden Service sind strikt verboten!
     # Prowlarr hält seinen State und Caches im RAM und nutzt SQLite im WAL-Modus. Ein UPDATE auf ScheduledTasks
     # während der Daemon läuft, riskiert fatale SQLite-Locks ("database is locked") und DB-Korruption.
-    # Der Update-Mechanismus wird deklarativ in NixOS (53-acquisition/536-prowlarr.nix: update.mechanism = "External")
+    # Der Update-Mechanismus wird deklarativ in NixOS (53-acquisition/531-core-arrs.nix: update.mechanism = "External")
     # konfiguriert; REST-Sync prüft und setzt updateMechanism/updateAutomatically sauber über /api/v1/config/host.
 
 

@@ -9,7 +9,7 @@
 # anchors: ["bulkhead", "defense-in-depth", "least-privilege"]
 # links:
 #   adr: ADR-526
-# requires: ["50-core/hardening-profiles", "50-core/memory-policy", "52-security/creds"]
+# requires: ["50-core/503-policies", "52-security/creds"]
 # ---
 # Writes: state + mediaRoot/downloads + tmpfs. Not the library tree.
 # Secrets are LoadCredentialEncrypted, never files under mediaRoot.

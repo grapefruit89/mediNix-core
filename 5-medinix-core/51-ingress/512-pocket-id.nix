@@ -10,7 +10,7 @@
 #   adr: ADR-512
 # anchors: ["least-privilege", "zero-trust", "defense-in-depth", "single-source-of-truth"]
 # provides: ["pocket-id", "oidc"]
-# requires: ["51-ingress/ingress-access", "50-core/registry", "50-core/service-factory"]
+# requires: ["51-ingress/ingress-access", "50-core/500-framework", "50-core/service-factory"]
 # ports: [5120]
 # upstream_docs: ["https://pocketid.org/docs/"]
 # forum_links: []

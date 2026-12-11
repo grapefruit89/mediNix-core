@@ -40,7 +40,7 @@
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `50-core/registry`
+- [`50-core/500-framework`](../50-core/500-framework.nix)
 - [`52-security/525-vpn`](../52-security/525-vpn.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 
@@ -48,10 +48,10 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  520_core_security["520-core-security"] --> registry["50-core/registry"]
+  520_core_security["520-core-security"] --> 500_framework["50-core/500-framework"]
   521_creds["521-creds"] --> creds["52-security/creds"]
   525_vpn["525-vpn"]
-  526_zonen["526-zonen"] --> registry["50-core/registry"]
+  526_zonen["526-zonen"] --> 500_framework["50-core/500-framework"]
   526_zonen["526-zonen"] --> 525_vpn["52-security/525-vpn"]
   creds["creds"]
 ```

@@ -8,7 +8,7 @@
 # last_reviewed: 2026-11-26
 # links:
 #   adr: ADR-580
-# requires: ["50-core/hardening-profiles", "50-core/registry"]
+# requires: ["50-core/503-policies", "50-core/500-framework"]
 # anchors: ["predictive-maintenance",  "site-reliability-engineering",  "andon"]
 # ---
 # Monitors physical drive health (smartd with '-n standby,q' to avoid wakeups)

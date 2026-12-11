@@ -29,11 +29,11 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
 - Service-/Vhost-Intent → `ingress.vhosts`
 - Effektive Zugriffsgruppe + Caddy-Modus → `51-ingress/ingress-access.nix`
   (`accessGroupOf`, `isWan` = `public|stream|idp`, `caddyUnitOf`)
-- Runtime-Identitäten → `50-core/registry.nix`
+- Runtime-Identitäten → `50-core/500-framework.nix`
 - Modulbeziehungen → NIXMETA-Header
 - Caddy-Implementierung → `511-caddy.nix`
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain`
-  (`50-core/502-host-settings.nix:23`) — eine Quelle, drei Schreibweisen
+  (`50-core/502-host.nix:24`) — eine Quelle, drei Schreibweisen
 
 **Arbeitsregel:**
 - Änderungen an Ingress zuerst gegen den bestehenden Contract prüfen.
@@ -153,8 +153,7 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `50-core/derive`
-- `50-core/registry`
+- [`50-core/500-framework`](../50-core/500-framework.nix)
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/511-caddy`](../51-ingress/511-caddy.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
@@ -165,23 +164,23 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  511_caddy["511-caddy"] --> derive["50-core/derive"]
+  511_caddy["511-caddy"] --> 500_framework["50-core/500-framework"]
   511_caddy["511-caddy"] --> ingress_access["51-ingress/ingress-access"]
   511_caddy["511-caddy"] --> service_factory["50-core/service-factory"]
   512_pocket_id["512-pocket-id"] --> ingress_access["51-ingress/ingress-access"]
-  512_pocket_id["512-pocket-id"] --> registry["50-core/registry"]
+  512_pocket_id["512-pocket-id"] --> 500_framework["50-core/500-framework"]
   512_pocket_id["512-pocket-id"] --> service_factory["50-core/service-factory"]
   513_ddns["513-ddns"] --> service_factory["50-core/service-factory"]
   513_ddns["513-ddns"] --> ingress_access["51-ingress/ingress-access"]
   513_router_adapter_speedport["513-router-adapter-speedport"] --> 513_ddns["513-ddns"]
   514_acme["514-acme"]
-  515_blocky["515-blocky"] --> registry["50-core/registry"]
+  515_blocky["515-blocky"] --> 500_framework["50-core/500-framework"]
   515_blocky["515-blocky"] --> service_factory["50-core/service-factory"]
   516_crowdsec["516-crowdsec"] --> ingress_access["51-ingress/ingress-access"]
   516_crowdsec["516-crowdsec"] --> service_factory["50-core/service-factory"]
-  516_crowdsec["516-crowdsec"] --> registry["50-core/registry"]
+  516_crowdsec["516-crowdsec"] --> 500_framework["50-core/500-framework"]
   516_crowdsec["516-crowdsec"] --> 511_caddy["51-ingress/511-caddy"]
-  517_oauth2_proxy["517-oauth2-proxy"] --> registry["50-core/registry"]
+  517_oauth2_proxy["517-oauth2-proxy"] --> 500_framework["50-core/500-framework"]
   518_landingpage["518-landingpage"] --> 511_caddy["511-caddy"]
   518_landingpage["518-landingpage"] --> ingress_access["51-ingress/ingress-access"]
   519_ingress_guardrails["519-ingress-guardrails"] --> 511_caddy["511-caddy"]

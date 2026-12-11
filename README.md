@@ -28,13 +28,13 @@ A service describes itself. Ingress organs only consume that description.
 | --- | --- | --- |
 | `51-ingress` | Reverse proxy, TLS, DNS, Split-DNS, OIDC, landing page | 510 how-to, 511-caddy, 512-pocket-id, 513-ddns, 514-acme, 515-blocky, 518-landingpage |
 | `52-security` | Core security, Credentials, VPN | 520-core-security, 521-creds, 525-vpn-interface, 526-vpn-killswitch |
-| `53-acquisition` | *arr indexers | 532-sonarr, 533-radarr, 534-readarr, 535-lidarr, 536-prowlarr, 537-recyclarr, 538-provisioning |
+| `53-acquisition` | *arr indexers | 531-core-arrs (Sonarr/Radarr/Prowlarr), 534-optional-arrs (Readarr/Lidarr), 537-recyclarr, 538-provisioning |
 | `54-processing` | Usenet & Tiering | 541-sabnzbd, 543-mover |
-| `55-core` | Kern: Wiedergabe + Anfrage | 551-jellyfin, 552-audiobookshelf, 553-navidrome, 554-seerr, 555-readmeabook, 556-droppedneedle |
-| `56-exposition` | Reserve (leer, kein Dienst) | – |
+| `55-core` | Kern: Wiedergabe | 551-jellyfin, 552-audiobookshelf, 553-navidrome |
+| `56-exposition` | Anfrage/Frontend | 561-exposition-apps (Seerr 554, ReadMeABook 555, DroppedNeedle 556) |
 | `57-maintenance` | Storage, Optimize, sync, backup, provision | 570-storage, 571-sqlite-wal, 576-backup, 577-drift-detection, 578-orphan-cleanup, 579-backup-ssh |
 | `58-observability` | Notifications & Watchdogs | 581-ntfy, 583-runtime-guard, 584-post-boot-watchdog, 587-disk-health, 588-update-notifier |
-| `59-guardrails` | Assertions | 591-cross-domain |
+| `59-guardrails` | Assertions | 591-cross-domain, 592-architecture-guardrails |
 
 How to attach a new program: [`51-ingress/510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md).
 

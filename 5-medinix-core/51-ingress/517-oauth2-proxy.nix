@@ -10,7 +10,7 @@
 #   adr: ADR-517
 # anchors: ["zero-trust", "least-privilege", "separation-of-concerns", "deep-modules"]
 # provides: ["forward-auth-proxy"]
-# requires: ["50-core/registry"]
+# requires: ["50-core/500-framework"]
 # ports: []
 # upstream_docs: ["https://oauth2-proxy.github.io/oauth2-proxy/"]
 # forum_links: []

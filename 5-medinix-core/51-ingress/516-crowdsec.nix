@@ -10,7 +10,7 @@
 #   adr: ADR-516
 # anchors: ["defense-in-depth", "fail-closed", "least-privilege", "site-reliability-engineering"]
 # provides: ["crowdsec", "edge-bouncer"]
-# requires: ["51-ingress/ingress-access", "50-core/service-factory", "50-core/registry", "51-ingress/511-caddy"]
+# requires: ["51-ingress/ingress-access", "50-core/service-factory", "50-core/500-framework", "51-ingress/511-caddy"]
 # ports: []
 # upstream_docs: ["https://docs.crowdsec.net/docs/data_sources/intro"]
 # forum_links: []

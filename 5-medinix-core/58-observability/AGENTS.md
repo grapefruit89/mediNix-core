@@ -24,7 +24,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Source of truth:**
 - was überwacht wird → `manifest`: Gatus und die Exporters sind **Manifest-Konsumenten**, kein Dienst erscheint dort von selbst
-- Endpunkte/Ports → `50-core/registry.nix`
+- Endpunkte/Ports → `50-core/500-framework.nix`
 
 **Bekannte Klemmen:**
 - Der Runtime-Guard prüft die *laufende* Maschine (nftables/`0.0.0.0`/VPN) und braucht dafür `CAP_NET_ADMIN` (`583`).
@@ -53,28 +53,28 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `50-core/hardening-profiles`
-- `50-core/registry`
+- [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  581_ntfy["581-ntfy"] --> hardening_profiles["50-core/hardening-profiles"]
-  581_ntfy["581-ntfy"] --> registry["50-core/registry"]
+  581_ntfy["581-ntfy"] --> 503_policies["50-core/503-policies"]
+  581_ntfy["581-ntfy"] --> 500_framework["50-core/500-framework"]
   581_ntfy["581-ntfy"] --> ingress_access["51-ingress/ingress-access"]
   582_gatus["582-gatus"]
-  583_runtime_guard["583-runtime-guard"] --> hardening_profiles["50-core/hardening-profiles"]
-  583_runtime_guard["583-runtime-guard"] --> registry["50-core/registry"]
-  584_post_boot_watchdog["584-post-boot-watchdog"] --> hardening_profiles["50-core/hardening-profiles"]
-  584_post_boot_watchdog["584-post-boot-watchdog"] --> registry["50-core/registry"]
+  583_runtime_guard["583-runtime-guard"] --> 503_policies["50-core/503-policies"]
+  583_runtime_guard["583-runtime-guard"] --> 500_framework["50-core/500-framework"]
+  584_post_boot_watchdog["584-post-boot-watchdog"] --> 503_policies["50-core/503-policies"]
+  584_post_boot_watchdog["584-post-boot-watchdog"] --> 500_framework["50-core/500-framework"]
   585_exporters["585-exporters"]
-  586_vpn_selftest["586-vpn-selftest"] --> registry["50-core/registry"]
-  586_vpn_selftest["586-vpn-selftest"] --> hardening_profiles["50-core/hardening-profiles"]
-  587_disk_health["587-disk-health"] --> hardening_profiles["50-core/hardening-profiles"]
-  587_disk_health["587-disk-health"] --> registry["50-core/registry"]
-  588_audit_policy["588-audit-policy"] --> hardening_profiles["50-core/hardening-profiles"]
+  586_vpn_selftest["586-vpn-selftest"] --> 500_framework["50-core/500-framework"]
+  586_vpn_selftest["586-vpn-selftest"] --> 503_policies["50-core/503-policies"]
+  587_disk_health["587-disk-health"] --> 503_policies["50-core/503-policies"]
+  587_disk_health["587-disk-health"] --> 500_framework["50-core/500-framework"]
+  588_audit_policy["588-audit-policy"] --> 503_policies["50-core/503-policies"]
 ```
 
 

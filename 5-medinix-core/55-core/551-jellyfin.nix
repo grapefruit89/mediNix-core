@@ -11,7 +11,7 @@
 # links:
 #   adr: ADR-551
 # provides: ["jellyfin"]
-# requires: ["50-core/registry", "50-core/service-factory", "50-core/hardening-profiles", "50-core/memory-policy", "52-security/creds", "50-core/gpu"]
+# requires: ["50-core/500-framework", "50-core/service-factory", "50-core/503-policies", "52-security/creds", "50-core/gpu"]
 # ports: [5510]
 # upstream_docs: ["https://jellyfin.org/docs/"]
 # upstream_github: "https://github.com/jellyfin/jellyfin"

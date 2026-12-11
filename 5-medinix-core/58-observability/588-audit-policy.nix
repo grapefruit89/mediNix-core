@@ -8,7 +8,7 @@
 # last_reviewed: 2026-12-01
 # links:
 #   adr: ADR-580
-# requires: ["50-core/hardening-profiles"]
+# requires: ["50-core/503-policies"]
 # anchors: ["defense-in-depth", "least-privilege", "audit-trail"]
 # ---
 # Ereignisquelle, keine Auswertung: auditd liefert Kernel-Ereignisse, die

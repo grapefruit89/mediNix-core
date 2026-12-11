@@ -9,7 +9,7 @@
 # links:
 #   adr: ADR-5043
 # provides: []
-# requires: ["50-core/hardening-profiles"]
+# requires: ["50-core/503-policies"]
 # ports: []
 # upstream_docs: []
 # forum_links: []

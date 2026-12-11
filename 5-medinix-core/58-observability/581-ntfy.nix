@@ -8,7 +8,7 @@
 # last_reviewed: 2026-09-02
 # links:
 #   adr: ADR-580
-# requires: ["50-core/hardening-profiles", "50-core/registry", "51-ingress/ingress-access"]
+# requires: ["50-core/503-policies", "50-core/500-framework", "51-ingress/ingress-access"]
 # systemd_hardened: true
 # anchors: ["andon",  "observability",  "least-privilege"]
 # ---

@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-26
 # provides: ["backup"]
-# requires: ["50-core/hardening-profiles", "50-core/registry"]
+# requires: ["50-core/503-policies", "50-core/500-framework"]
 # links:
 #   adr: ADR-576
 # anchors: ["disaster-recovery",  "least-privilege",  "defense-in-depth"]

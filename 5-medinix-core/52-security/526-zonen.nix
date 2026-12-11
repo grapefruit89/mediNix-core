@@ -7,7 +7,7 @@
 # complexity: 3
 # last_reviewed: 2026-11-30
 # provides: ["zonen-input-filter"]
-# requires: ["50-core/registry", "52-security/525-vpn"]
+# requires: ["50-core/500-framework", "52-security/525-vpn"]
 # ports: []
 # upstream_docs: []
 # forum_links: []

@@ -10,7 +10,7 @@
 # links:
 #   adr: ADR-5043
 # provides: ["guardrails"]
-# requires: ["50-core/registry", "526-vpn-killswitch", "511-caddy"]
+# requires: ["50-core/500-framework", "526-vpn-killswitch", "511-caddy"]
 # ---
 { config, lib, ... }:
 
@@ -176,7 +176,7 @@ lib.mkIf cfg.enable {
     {
       assertion = udsViolations == [ ];
       message = ''
-        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in registry.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
+        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in 50-core/500-framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
         ${lib.concatStringsSep ", " udsViolations}
         Ein UDS-Dienst darf NIEMALS auf TCP zurückfallen!
       '';

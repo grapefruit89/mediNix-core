@@ -22,8 +22,9 @@ Invalid architecture must fail at `nixos-rebuild`, not on the running host.
 | ID | Module | Role |
 | --- | --- | --- |
 | **591** | [`591-cross-domain.nix`](591-cross-domain.nix) | Cross-domain fail-closed assertions |
+| **592** | [`592-architecture-guardrails.nix`](592-architecture-guardrails.nix) | Zero-Container, SQLite-Schutz, Netns-Verbot (aus `500-host-baseline` herausgelöst) |
 
-There is no `592-environment.nix`. Do not recreate it.
+There is no `592-environment.nix`. Do not recreate it — `592` is `architecture-guardrails`.
 
 ## What 591 checks
 

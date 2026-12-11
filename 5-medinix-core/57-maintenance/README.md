@@ -36,5 +36,5 @@ These tasks typically do not serve users or acquire media directly; instead, the
 
 ## 🛡️ Key Architecture Decisions
 
-- **Dynamic Discovery:** Maintenance scripts like `571-sqlite-wal.nix` do not hardcode the directories they maintain. They dynamically read the `registry.nix` at evaluation time to find the active `StateDirectory` paths of enabled services, ensuring maintenance automatically scales as new services are added.
+- **Dynamic Discovery:** Maintenance scripts like `571-sqlite-wal.nix` do not hardcode the directories they maintain. They dynamically read the `500-framework.nix` registry at evaluation time to find the active `StateDirectory` paths of enabled services, ensuring maintenance automatically scales as new services are added.
 - **Fail-Safe Execution:** Scripts are wrapped in `|| true` guards during locks (e.g., if a database is currently in use) to prevent spurious systemd failures and restart loops.

@@ -36,12 +36,12 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 
 Die Module in diesem Ordner greifen auf folgende zentrale System-Bibliotheken zurück:
 
-- `50-core/hardening-profiles` (Python- und Skript-Hardening)
+- `50-core/503-policies` (Python- und Skript-Hardening)
 - `50-core/registry` (SSoT für Port 5410, UID 5410, StateDir)
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> hardening_profiles["50-core/hardening-profiles"]
+  541_sabnzbd["541-sabnzbd"] --> policies["50-core/503-policies"]
   541_sabnzbd["541-sabnzbd"] --> registry["50-core/registry"]
 ```
 

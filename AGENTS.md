@@ -17,7 +17,7 @@
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
 ## 3. Lokale Verifikations-Leiter (vor jedem Commit)
-- `bash tools/verify.sh` — 14 Prüfungen inkl. `nix flake check` mit Builds.
+- `bash tools/verify.sh` — 19 Prüfungen inkl. `nix flake check` mit Builds.
   Muss grün sein vor jedem Commit (auch bei reiner Doku).
 - `--fast` überspringt Builds und ist nicht commit-fähig; `--no-build` ersetzt es nicht.
 - Rotes Gate = Ursache beheben, nie umgehen.

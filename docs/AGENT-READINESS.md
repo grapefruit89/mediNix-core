@@ -47,7 +47,7 @@ in der Fallen-Tabelle zitiert wird). Weniger als zehn ginge nur, wenn Dokumentat
 ersetzt — also mehr Prosa, nicht bessere Navigation.
 
 **Nicht erreicht:** die Ratestellen blieben bei 4. Eine davon ist im Dokument ausdrücklich als
-Entscheidung markiert (Hardening-Profil: `hardening-profiles.nix` liefert die Sets, aber keine
+Entscheidung markiert (Hardening-Profil: `503-policies.nix` liefert die Sets, aber keine
 Zuordnungsregel). Drei waren Lücken **in** `NAVIGATION.md`, die erst beim Befolgen sichtbar
 wurden, und sind inzwischen belegt.
 

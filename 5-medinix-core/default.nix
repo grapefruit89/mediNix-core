@@ -10,7 +10,7 @@
 # links:
 #   adr: ADR-0000
 # provides: ["options.medinix"]
-# requires: ["50-core/registry", "50-core/service-factory"]
+# requires: ["50-core/500-framework", "50-core/service-factory"]
 # ports: []
 # upstream_docs: []
 # forum_links: []

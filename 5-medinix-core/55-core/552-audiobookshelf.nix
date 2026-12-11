@@ -7,7 +7,7 @@
 # complexity: 2
 # last_reviewed: 2026-10-02
 # sprite: 50-core/icons.svg#audiobookshelf
-# requires: ["52-security/creds", "50-core/registry", "50-core/hardening-profiles", "50-core/memory-policy"]
+# requires: ["52-security/creds", "50-core/500-framework", "50-core/503-policies"]
 # links:
 #   adr: ADR-552
 # anchors: ["least-privilege",  "separation-of-concerns",  "consumer"]

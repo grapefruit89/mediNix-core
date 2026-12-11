@@ -26,7 +26,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 - WAN-Zugang und Auth → `51-ingress`; die Registry führt diese Dienste als `internal`
 
 **Source of truth:**
-- Port/UID/Dienstnummer → `50-core/registry.nix` (Dezimalrahmen, ADR-0000)
+- Port/UID/Dienstnummer → `50-core/500-framework.nix` (Dezimalrahmen, ADR-0000)
 - Kategorie je Dienst → `50-core/service-contract.nix` (`arr.category`), provisioniert in `53-acquisition/538-provisioning.nix`
 - WAN-Freigabe heißt `ingress.vhosts.<name>.accessGroup = "public"` setzen — nicht das Modul ändern
 
@@ -55,7 +55,6 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/500-framework`](../50-core/500-framework.nix)
 - [`50-core/503-policies`](../50-core/503-policies.nix)
-- `50-core/registry`
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
 - [`53-acquisition/arr-factory`](../53-acquisition/arr-factory.nix)
@@ -66,7 +65,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 graph TD
   531_core_arrs["531-core-arrs"] --> arr_factory["53-acquisition/arr-factory"]
   534_optional_arrs["534-optional-arrs"] --> arr_factory["53-acquisition/arr-factory"]
-  537_recyclarr["537-recyclarr"] --> registry["50-core/registry"]
+  537_recyclarr["537-recyclarr"] --> 500_framework["50-core/500-framework"]
   538_provisioning["538-provisioning"]
   arr_factory["arr-factory"] --> 500_framework["50-core/500-framework"]
   arr_factory["arr-factory"] --> service_factory["50-core/service-factory"]

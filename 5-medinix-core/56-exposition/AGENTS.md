@@ -1,23 +1,23 @@
 # LLM Wiki: `56-exposition`
 
-> **Zweck:** Leerer Reserve-Ordner. Hier liegt **kein Dienst** und keine Identität.
+> **Zweck:** Anfrage- und Frontend-Apps. Sie nehmen Wünsche entgegen und stehen im
+> Web, liefern aber selbst keine Medien aus — das tun die Engines in `55-core`.
 
 **Semantic Anchors:**
-- State: `Reserved Slot` · `Empty by Design` (bewusst frei, damit die Dekade später einen Dienst tragen kann)
+- Role: `Producer` · `Separation of Concerns` (Anfrage getrennt von Wiedergabe)
 - Governance: `Single Source of Truth` (Dienste leben in `50-core/500-framework.nix`, nicht in einem Ordnernamen)
 
-Der Ordner existiert weiter, damit die Dekaden-Nummer `56` im Dezimalrahmen (ADR-0000)
-nicht verschwindet und später wieder belegt werden kann. Ein neuer Dienst hier braucht:
-eine freie Nummer im Band `56x`, einen Eintrag in `50-core/500-framework.nix`, ein Modul
-`56-exposition/NNN-<dienst>.nix` mit NIXMETA-Header und eine ADR.
+Hier liegen **554 Seerr**, **555 ReadMeABook** und **556 DroppedNeedle**, gebündelt in
+`561-exposition-apps.nix` (drei getrennte NixOS-Module in einer Datei). Nummern, Ports
+(`5540`/`5550`/`5560`) und Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 
-**Was 2026-12-01 hier heraushing:**
-- `561-exposition-apps.nix` (ex `55-core/554-seerr.nix`). Seerr ist jetzt die **Anfrage** im Paar zu
-  Jellyfin (551) im Kern. Die Optionspfade (`medinix.seerr.*`) blieben unverändert — sie
-  sind Vertrag mit der Host-Config, nicht mit dem Ordnernamen.
+**Nicht verantwortlich für:**
+- Medienauslieferung → `55-core` (551–553)
+- Beschaffung/Indexer → `53-acquisition`
 
-**Nicht verantwortlich für:** alles. Solange der Ordner leer ist, gibt es keine Unit,
-keinen Port, keinen Benutzer und keinen vHost aus dieser Dekade.
+Ein neuer Dienst hier braucht: eine freie Nummer im Band `56x`, einen Eintrag in
+`50-core/500-framework.nix`, ein Modul `56-exposition/NNN-<dienst>.nix` mit
+NIXMETA-Header und eine ADR.
 
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->

@@ -35,7 +35,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - Speicherpfade/Tiering → `57-maintenance`
 
 **Source of truth:**
-- Port/UID/Rolle → `50-core/registry.nix` (`551`–`556`)
+- Port/UID/Rolle → `50-core/500-framework.nix` (`551`–`556`)
 - Kachel-Darstellung → `51-ingress/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
 - Optionspfade: `medinix.jellyfin.*`, `medinix.audiobookshelf.*`, `medinix.navidrome.*`,
   `medinix.seerr.*` (**bewusst unverändert**, Vertrag mit der Host-Config),
@@ -47,7 +47,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur die eigene Benutzer-DB plus `ExtAuth` (Header). Damit heißt `stream` bei `553` **App-Passwort im WAN**, nicht Pocket-ID-SSO — `ADR-517` §1 behauptet das Gegenteil (`SCRATCHBOARD.md` `S-120`). Eine vorgeschaltete `forward_auth` ist keine Lösung: sie bricht die Subsonic-Clients unter `/rest/*`.
 - **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
 - **`555`/`556` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur eine `databaseUrlFile` mit `DATABASE_URL`. DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
-- **`56-exposition` ist leer.** Der Ordner bleibt als Reserve; dort liegt kein Dienst und keine Identität. `exposition` existiert nur noch im Optionspfad von Seerr.
+- **Die Anfrage-Module liegen in `56-exposition`.** Seit 2026-12-11 sind 554/555/556 in `56-exposition/561-exposition-apps.nix` gebündelt; `55-core` trägt nur noch die Wiedergabe-Engines 551–553. `exposition` bleibt allein im Ordnernamen, nicht im Optionspfad.
 
 **Kern vs. Zulieferer:**
 Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle anderen Dekaden existieren primär, um diesen Kern mit Inhalten, Sicherheit, Infrastruktur und Wartung zu versorgen. Das erklärt das bewusste architektonische Verhältnis: Der Kern bleibt kompakt und fokussiert, während die Zulieferer- und Wartungsdomänen breiter aufgestellt sind.
@@ -70,10 +70,9 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
+- [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`50-core/gpu`](../50-core/gpu.nix)
-- `50-core/hardening-profiles`
-- `50-core/memory-policy`
-- `50-core/registry`
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 
@@ -81,20 +80,17 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  551_jellyfin["551-jellyfin"] --> registry["50-core/registry"]
+  551_jellyfin["551-jellyfin"] --> 500_framework["50-core/500-framework"]
   551_jellyfin["551-jellyfin"] --> service_factory["50-core/service-factory"]
-  551_jellyfin["551-jellyfin"] --> hardening_profiles["50-core/hardening-profiles"]
-  551_jellyfin["551-jellyfin"] --> memory_policy["50-core/memory-policy"]
+  551_jellyfin["551-jellyfin"] --> 503_policies["50-core/503-policies"]
   551_jellyfin["551-jellyfin"] --> creds["52-security/creds"]
   551_jellyfin["551-jellyfin"] --> gpu["50-core/gpu"]
   552_audiobookshelf["552-audiobookshelf"] --> creds["52-security/creds"]
-  552_audiobookshelf["552-audiobookshelf"] --> registry["50-core/registry"]
-  552_audiobookshelf["552-audiobookshelf"] --> hardening_profiles["50-core/hardening-profiles"]
-  552_audiobookshelf["552-audiobookshelf"] --> memory_policy["50-core/memory-policy"]
+  552_audiobookshelf["552-audiobookshelf"] --> 500_framework["50-core/500-framework"]
+  552_audiobookshelf["552-audiobookshelf"] --> 503_policies["50-core/503-policies"]
   553_navidrome["553-navidrome"] --> creds["52-security/creds"]
-  553_navidrome["553-navidrome"] --> registry["50-core/registry"]
-  553_navidrome["553-navidrome"] --> hardening_profiles["50-core/hardening-profiles"]
-  553_navidrome["553-navidrome"] --> memory_policy["50-core/memory-policy"]
+  553_navidrome["553-navidrome"] --> 500_framework["50-core/500-framework"]
+  553_navidrome["553-navidrome"] --> 503_policies["50-core/503-policies"]
 ```
 
 

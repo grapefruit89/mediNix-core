@@ -24,6 +24,10 @@ three pairs over the three media kinds.
 
 ## 🧩 The 3×2 model (three pairs: playback + request)
 
+> **Ordnung:** Die Playback-Module liegen hier (`55-core/551-553`). Die drei
+> Request-Module sind seit 2026-12-11 in `56-exposition/561-exposition-apps.nix`
+> gebündelt — Nummern, Ports und `medinix.*`-Optionen sind unverändert.
+
 | Pair | Playback | Request | Medium |
 | :--- | :--- | :--- | :--- |
 | 1 | **551** [Jellyfin](551-jellyfin.nix) · [ADR-551](../../docs/adr/ADR-551-jellyfin-media-playback.md) · `5510` | **554** [Seerr](../56-exposition/561-exposition-apps.nix) · [ADR-554](../../docs/adr/ADR-554-seerr.md) · `5540` | TV / Film |
@@ -51,7 +55,8 @@ three pairs over the three media kinds.
 - **Decimal Alignment (ADR-0000):** `num` is the identity; `Port = UID = num × 10`.
 - **Seerr moved 561 → 554, options unchanged:** `medinix.seerr.*` stays as-is — it is a
   contract with the host config. Only the module number, folder and registry entry changed.
-- **`56-exposition` is an empty reserve folder:** no service, no identity lives there anymore.
+- **Request modules live in `56-exposition`:** since 2026-12-11 they are bundled in
+  `56-exposition/561-exposition-apps.nix`; `55-core` keeps the playback engines only.
 - **555 / 556 are not in nixpkgs:** they are built from source under `packages/`
   (ReadMeABook: Next.js + Prisma, **PostgreSQL**; DroppedNeedle: Rust/Axum + **SQLite**, SvelteKit, FFmpeg).
   PostgreSQL itself is a host decision — the module only requires a `databaseUrlFile` with `DATABASE_URL`.

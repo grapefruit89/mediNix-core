@@ -24,7 +24,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 - Backup → `57-maintenance` (Restic)
 
 **Source of truth:**
-- Port/UID → `50-core/registry.nix`
+- Port/UID → `50-core/500-framework.nix`
 - Kategoriename je Auftrag → `50-core/service-contract.nix` (`arr.category`), Provisioning in `53-acquisition/538-provisioning.nix`
 - Tiering-Pfade und Schwellen → das Mover-Modul selbst
 
@@ -47,16 +47,14 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `50-core/hardening-profiles`
-- `50-core/memory-policy`
+- [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> hardening_profiles["50-core/hardening-profiles"]
-  541_sabnzbd["541-sabnzbd"] --> memory_policy["50-core/memory-policy"]
+  541_sabnzbd["541-sabnzbd"] --> 503_policies["50-core/503-policies"]
   541_sabnzbd["541-sabnzbd"] --> creds["52-security/creds"]
 ```
 

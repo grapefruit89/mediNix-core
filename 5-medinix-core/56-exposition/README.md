@@ -1,35 +1,50 @@
 ---
 id: 56-exposition
-title: Exposition Domain (Reserve)
-description: Leerer Reserve-Ordner der Dekade 56 — kein Dienst, keine Identität.
-aliases: [Exposition, Reserve]
-tags: [architecture, medinix, exposition, reserve]
-anchors: [reserved-slot, empty-by-design, single-source-of-truth]
+title: Exposition Domain
+description: Anfrage- und Frontend-Apps (Seerr, ReadMeABook, DroppedNeedle) als eigene Dekade 56.
+aliases: [Exposition, Anfrage, Frontend]
+tags: [architecture, medinix, exposition, request]
+anchors: [separation-of-concerns, producer, twelve-factor-app, single-source-of-truth]
 ---
 
-# 56-exposition: Reserve (leer)
+# 56-exposition — Anfrage & Frontend
 
-Domain 56 ist seit dem Umbau vom 2026-12-01 **leer**. Der Ordner bleibt bestehen, damit
-die Dekade im Dezimalrahmen (ADR-0000) nicht verschwindet und später wieder einen Dienst
-tragen kann.
+Domain 56 trägt die **Expositions-Apps**: Dienste, die Wünsche entgegennehmen und
+im Web stehen, aber selbst keine Medien ausliefern. Sie sind das Gegenstück zu den
+Media-Engines in `55-core/` (Jellyfin, Audiobookshelf, Navidrome).
+
+Seit dem Umbau vom 2026-12-11 liegen die drei Module gebündelt in einer Datei;
+`55-core/` enthält nur noch die Engines.
 
 ## Zustand
 
 | Was | Wert |
 | :--- | :--- |
-| Dienste | **keine** |
-| Module | **keine** (`.nix`-Dateien gibt es hier nicht) |
-| Ports / UIDs | **keine** |
-| Registry-Einträge | **keine** (Band `56x` ist frei) |
+| Dienste | **554** Seerr · **555** ReadMeABook · **556** DroppedNeedle |
+| Modul | `561-exposition-apps.nix` (drei getrennte NixOS-Module in einer Datei) |
+| Ports / UIDs | `5540` / `5550` / `5560` (Nummer × 10) |
+| Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `50-core/500-framework.nix` |
 
 ## Was hier früher lag
 
 | Früher | Heute |
 | :--- | :--- |
-| `561-exposition-apps.nix` (Seerr `5540`, ReadMeABook `5550`, DroppedNeedle `5560`) | Sammeldatei der drei Expositions-Apps; die Panels bleiben getrennte NixOS-Module. |
+| `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix` | `56-exposition/561-exposition-apps.nix` — dieselben Module, eine Datei. |
+| Ordner war Reserve (kein Dienst) | Die Dekade trägt jetzt die Expositions-Apps. |
 
-Die **Optionspfade von Seerr sind unverändert** (`medinix.seerr.*`). Der Umzug hat nur
-Modulnummer, Ordner und Registry-Eintrag bewegt — nicht den Vertrag mit der Host-Config.
+Die **Optionspfade sind unverändert** (`medinix.seerr.*`, `medinix.readmeabook.*`,
+`medinix.droppedneedle.*`). Der Umzug hat nur Ordner und Datei bewegt — nicht den
+Vertrag mit der Host-Config.
+
+## Besonderheiten
+
+- **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
+  (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
+  Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
+  ReadMeABook braucht zusätzlich eine `databaseUrlFile` mit `DATABASE_URL`
+  (PostgreSQL bleibt Host-Sache).
+- **Seerr** ist die Anfrage im Paar zu Jellyfin (`551`): ein Wunsch wird zum
+  Acquisition-Job in Domain `53`.
 
 ## Einen neuen Dienst hier anlegen
 

@@ -10,7 +10,7 @@
 #   adr: ADR-515
 # anchors: ["split-horizon", "least-privilege", "defense-in-depth", "fail-safe"]
 # provides: ["split-dns"]
-# requires: ["50-core/registry", "50-core/service-factory"]
+# requires: ["50-core/500-framework", "50-core/service-factory"]
 # ports: [53]
 # state_dir: "/var/lib/blocky"
 # nixpkgs_attr: "services.blocky"
