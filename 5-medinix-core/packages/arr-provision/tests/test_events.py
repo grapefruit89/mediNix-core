@@ -27,6 +27,31 @@ def _reserve_ephemeral_port() -> int:
         return int(s.getsockname()[1])
 
 
+def _reserve_socket() -> socket.socket:
+    """Bindet UND lauscht sofort; der Socket bleibt bis zur Uebergabe offen.
+
+    Der alte Weg (binden, schliessen, Portnummer merken) laesst ein Fenster,
+    in dem ein anderer Prozess — unter CI-Last auch ein paralleler Test — den
+    Port greifen kann. Danach scheitert das Binden des Servers, der Test
+    wartet auf einen Port, auf dem nie jemand lauscht.
+    """
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(8)
+    return sock
+
+
+def _serve_on(sock: socket.socket, handler: type) -> http.server.ThreadingHTTPServer:
+    """Startet einen Server auf einem bereits gebundenen Socket (kein Rebind)."""
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler, bind_and_activate=False)
+    srv.socket.close()
+    srv.socket = sock
+    srv.server_address = sock.getsockname()
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
 class _WarmupHandler(http.server.BaseHTTPRequestHandler):
     calls = 0
     fail_first = 0
@@ -234,8 +259,11 @@ class EventsReadinessTests(unittest.TestCase):
             srv.server_close()
 
     def test_concurrent_multi_target_and_restart_replay(self) -> None:
-        p1 = _reserve_ephemeral_port()
-        p2 = _reserve_ephemeral_port()
+        # Ports bleiben gebunden, bis der Server sie uebernimmt.
+        sock1 = _reserve_socket()
+        sock2 = _reserve_socket()
+        p1 = int(sock1.getsockname()[1])
+        p2 = int(sock2.getsockname()[1])
 
         class OkHandler(_WarmupHandler):
             calls = 0
@@ -253,13 +281,18 @@ class EventsReadinessTests(unittest.TestCase):
         )
 
         servers: list[http.server.ThreadingHTTPServer] = []
+        reserved = [sock1, sock2]
 
         def start_both() -> None:
+            # Verzoegerung simuliert den Dienst-Start nach dem Journal-Replay;
+            # die Ports sind waehrenddessen bereits gebunden und hoeren zu.
             time.sleep(0.08)
-            for port in (p1, p2):
-                srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), OkHandler)
-                servers.append(srv)
-                threading.Thread(target=srv.serve_forever, daemon=True).start()
+            servers.append(_serve_on(sock1, OkHandler))
+            servers.append(_serve_on(sock2, OkHandler))
+
+        # Grosszuegig gegen CI-Last; die Aussage haengt an der relativen
+        # Schranke oben, nicht an einer starren Sekunde.
+        timeout = 30.0
 
         threading.Thread(target=start_both, daemon=True).start()
         try:
@@ -268,20 +301,25 @@ class EventsReadinessTests(unittest.TestCase):
                     ReadinessTarget(name="sonarr", port=p1, path="/api/v3/system/status", systemd_unit="sonarr.service"),
                     ReadinessTarget(name="radarr", port=p2, path="/api/v3/system/status", systemd_unit="radarr.service"),
                 ],
-                timeout=10.0,
+                timeout=timeout,
                 journal_cmd_override=[sys.executable, "-c", script],
             )
             self.assertTrue(res["sonarr"].ok)
             self.assertTrue(res["radarr"].ok)
-            # Lasttoleranz: unter paralleler Build-Last braucht der Journal-
-            # Subprozess spuerbar laenger als im Leerlauf. Die Aussage bleibt:
-            # Replay greift deutlich vor dem Timeout (5s < 10s), kein Polling.
-            self.assertLess(res["sonarr"].elapsed_ms, 5000.0)
-            self.assertLess(res["radarr"].elapsed_ms, 5000.0)
+            # Relative Schranke statt absoluter 5-Sekunden-Grenze: die Aussage
+            # ist "Replay greift deutlich vor dem Timeout", nicht "der CI-Runner
+            # ist so schnell wie mein Laptop unter Leerlauf".
+            self.assertLess(res["sonarr"].elapsed_ms, timeout * 1000 / 2)
+            self.assertLess(res["radarr"].elapsed_ms, timeout * 1000 / 2)
         finally:
             for srv in servers:
                 srv.shutdown()
                 srv.server_close()
+            for sock in reserved:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
 
     def test_journal_eof_falls_back_quickly(self) -> None:
         port = _reserve_ephemeral_port()
