@@ -6,6 +6,13 @@ Ohne explizite Aktivierung setzt `nixosModules.default` **keinen einzigen
 Host-Wert**: kein `fileSystems`, kein `boot.loader`, kein `boot.kernel.sysctl`,
 kein `services.openssh`, kein `zramSwap`, kein `chrony`/`avahi`/`fstrim`.
 
+[`examples/host-template.nix`](../examples/host-template.nix) ist die Kopiervorlage für
+einen **echten Zielhost** — bewusst nicht Teil der Default-Module: nichts daraus wird
+geladen, solange du die Datei nicht in dein Host-Repo kopierst.
+
+**Enthält keine echten Daten:** keine IP-Adressen (nur der private Platzhalter
+`10.0.0.0/24`, RFC 1918), keine Disk-UUIDs (`00000000-…`), keine Secrets, keine Keys.
+
 ## Die zwei Profile
 
 | Profil | Option | Datei | Für wen |
@@ -58,6 +65,13 @@ gemessen):
 **normalen** Zuweisung gegen jedes `lib.mkDefault` des Profils. `lib.mkForce`
 ist in beiden Profilen verboten.
 
+| Der Host entscheidet | `mediNix-core` entscheidet |
+|---|---|
+| Disks, Dateisysteme, Mount-Optionen | Services, Ports, UIDs, State-Verzeichnisse |
+| GPU-Familie (`medinix.host.gpu.vendor`) | Transcode-Pipeline, Härtung, DeviceAllow |
+| LAN-CIDR, Hostname, Domain | Caddy, Zertifikate, Auth-Gate |
+| SSH-Keys | Key-Politik (nur Ed25519), `PermitRootLogin`, Firewall |
+
 Zwei dokumentierte Ausnahmen (ebenfalls ohne Force):
 
 - `boot.kernelParams` ist eine normale Liste, damit `local.nix` mit
@@ -89,7 +103,16 @@ Zwei dokumentierte Ausnahmen (ebenfalls ohne Force):
 }
 ```
 
-**B) Option direkt (wenn das Modul schon importiert ist):**
+**B) Blanko-Vorlage kopieren:**
+
+```bash
+mkdir -p machines/<host>
+cp examples/host-template.nix machines/<host>/default.nix
+# REPLACE-ME-Markierungen ersetzen (GPU-Familie, Hostname, LAN, Keys), dann:
+nixos-rebuild build --flake .
+```
+
+**C) Option direkt (wenn das Modul schon importiert ist):**
 
 ```nix
 {
@@ -101,7 +124,7 @@ Zwei dokumentierte Ausnahmen (ebenfalls ohne Force):
 }
 ```
 
-Die Vorlagen unter `examples/` sind genau das: `examples/host-template/host.nix`
+Die Vorlagen unter `examples/` sind genau das: `examples/host-template.nix`
 nutzt `nixosModules.hostTemplate`, `examples/q958/default.nix` nutzt
 `nixosModules.q958`. Die früheren Bausteine (`examples/q958/hardware.nix`,
 `host-services.nix`, beide `gpu.nix`) sind nach dem Umzug in die Profile
@@ -112,27 +135,71 @@ entfernt — ihr Inhalt lebt in `504`/`505`.
 `medinix.host.gpu.vendor` ist die einzige Quelle; `medinix.hardware.accel` wird
 daraus abgeleitet und darf nicht zusätzlich gesetzt werden.
 
-| Wert | Wann (`lspci -nn -d ::0300`) | Wirkung |
+Die Angabe ist rein deklarativ — kein `/sys`-Scan, kein `lspci` zur Eval-Zeit. Ein
+Host, der seine GPU nicht kennt, soll den Build brechen, statt still die falsche
+Pipeline zu fahren. Am Installationsabend hilft:
+
+```bash
+lspci -nn -d ::0300        # Vendor:Device-ID der VGA-Controller
+# 8086:3e92/3e98 (UHD 630, Gen 9) → intel-legacy   · 8086:46a6/9a49 (Xe) → intel-modern
+# 1002:…  → amd            · 10de:…  → nvidia       · keine GPU → none
+```
+
+| `medinix.host.gpu.vendor` | Pakete | Wann |
 |---|---|---|
-| `none` | keine GPU / headless | keine Treiberpakete, `accel = "none"` |
-| `intel-legacy` | Intel Gen 9…11 (z. B. `8086:3e92`, Coffee Lake) | `intel-compute-runtime-legacy1`, VDPAU-Brücke |
-| `intel-modern` | Intel Gen 12+ (Xe, `8086:46a6`/`9a49`) | `intel-compute-runtime` |
-| `amd` | `1002:…` | Mesa/VAAPI + `rocmPackages.clr.icd` |
-| `nvidia` | `10de:…` | `videoDrivers = ["nvidia"]`, `hardware.nvidia.open` |
+| `none` | keine (`hardware.graphics.enable` wird abgeschaltet) | Headless, Transcoding per CPU |
+| `intel-legacy` | `intel-media-driver`, `intel-compute-runtime-legacy1`, `vpl-gpu-rt`, `intel-vaapi-driver`, `libvdpau-va-gl` + `OCL_ICD_VENDORS`/`LIBVA_DRIVERS_PATH` | Intel **Gen 9–11** (Coffee Lake … Rocket Lake), z. B. `8086:3e92` |
+| `intel-modern` | dieselben, aber `intel-compute-runtime` | Intel **Gen 12+** (Xe, `8086:46a6`/`9a49`) |
+| `amd` | `rocmPackages.clr.icd` (VA-API kommt aus Mesa) | AMD iGPU/dGPU (`1002:…`) |
+| `nvidia` | `services.xserver.videoDrivers = ["nvidia"]`, `hardware.nvidia.open = true` | NVIDIA (`10de:…`, NVENC) |
 
 Ohne explizite Wahl (`none`) setzt der Schalter nichts.
 
-**Falle:** `hardware.nvidia.modesetting.enable` ist **kein** Signal — nixpkgs
-setzt den Default dynamisch auf `package.version >= 535`, also auf jedem Host
-`true`. Die automatische Erkennung in `5-medinix-core/50-core/gpu.nix` nutzt
-deshalb `videoDrivers`, Container-Toolkit und Prime-/Datacenter-Funktionen.
+**Warum zwei Intel-Zweige:** `pkgs.intel-compute-runtime` (NEO) unterstützt abwärts
+nur noch Gen 12+. Auf einer Gen-9-CPU (z. B. i3-9100) findet der OpenCL-ICD-Loader
+damit keinen Vendor — VA-API-Transcoding läuft weiter, aber HDR-Tone-Mapping fällt
+still auf die CPU zurück. Die Paketwahl ist deshalb **Host-Wissen**, dokumentiert in
+`Nix Drama/LEGACY-Q958-HARVEST.md` §8.1, nicht im portablen Flake.
+
+**Falle `hardware.nvidia.modesetting.enable`:** nixpkgs setzt den Default auf
+`package.version >= 535` — und `hardware.nvidia.package` hat immer einen Wert. Der
+Default ist damit auf jedem Host `true`, auch ohne NVIDIA-Karte. Die automatische
+Erkennung in `5-medinix-core/50-core/gpu.nix` wertet ihn deshalb **nicht** als Signal,
+sondern nur `videoDrivers`, Container-Toolkit und Prime-/Datacenter-Funktionen
+(gemessen 2026-12-11: der naive Wert machte jeden Host zu `nvidia`).
+
+## Abgeleitet, nicht doppelt gesetzt
+
+Der GPU-Schalter (`5-medinix-core/50-core/504-profile-blank.nix`) setzt
+`medinix.hardware.accel` selbst und exakt: `none` / `intel-legacy` / `intel-modern` /
+`amd` / `nvidia`. **Setze es nicht zusätzlich** in `host.nix` — zwei Definitionen
+brechen den Build mit einer Typ-Kollision, und das ist Absicht: eine Quelle, kein
+Nebeneinander.
+
+Umgebungsvariablen (`LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`, `LIBVA_DRIVERS_PATH`,
+`VDPAU_DRIVER`) stehen **nur** im Vendor-Record von `5-medinix-core/50-core/gpu.nix`;
+`551-jellyfin.nix` übernimmt sie automatisch. Eigene
+`systemd.services.jellyfin.environment`-Zuweisungen im Host wären eine zweite Quelle —
+und bei abweichendem Pfad ein stiller Fehler.
+
+Für die Intel-Zweige setzt das Profil `hardware.graphics.extraPackages` als **normale**
+Liste (Priorität 100): sie gewinnt gegen den `mkDefault`-Beitrag aus
+`551-jellyfin.nix`, statt sich mit ihm zu addieren — Legacy- und Modern-Runtime
+gleichzeitig im ICD-Loader ist genau der Zustand, der auf Gen 9 den falschen Vendor
+wählt. Kein `lib.mkForce`.
 
 ## Beweis der Neutralität
 
-- `checks.mediNix-example-q958` und `checks.mediNix-example-host-template`
-  bauen beide Profile **aktiv** durch (`nix flake check`).
-- `checks.mediNix-gpu-detect` prüft die 5-Wege-Erkennung inklusive der
-  `modesetting`-Falle.
+Ja. `flake.nix` evaluiert die Vorlage in jeder `nix flake check` (und damit in
+`tools/verify.sh`):
+
+| Check | Prüft |
+|---|---|
+| `mediNix-example-host-template` | vollständiger Build der Vorlage (Default: `vendor = "none"`) |
+| `mediNix-example-q958` | vollständiger Build des Q958-Profils (Profil **aktiv**) |
+| `mediNix-gpu-switch-matrix` | **alle fünf** Vendor-Zweige werden evaluiert (accel, Paketnamen, Treiber, `LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`) — ohne Build, damit auch `legacy`/`nvidia` nicht still verrotten |
+| `mediNix-gpu-detect` | prüft die reine **5-Wege-Erkennung** aus Host-Deklarationen (10 Fälle inkl. Präzedenz legacy1 > Intel-media-driver) |
+
 - Ohne Profil bleibt `nixosModules.default` hostwertfrei — nachprüfbar über
   `nix eval` auf `config.fileSystems`, `config.boot.loader.*`,
   `config.zramSwap.enable`, `config.services.chrony.enable`.

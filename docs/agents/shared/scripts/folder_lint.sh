@@ -28,7 +28,9 @@ while IFS= read -r d; do
   [[ "$d" == "$base"/docs/audit/* ]] && continue
   # todo/done/<datum>/ ist abgeschlossene Arbeit, also Archivstruktur wie oben.
   # Auch hier ist der Ordnername das Datum, nicht "done" - Pfad-Regel, nicht Basename.
-  [[ "$d" == "$base"/todo/done/* ]] && continue
+  # Die Aufgabenbaeume liegen nach dem Archivumzug unter docs/archive/todo/done/;
+  # dort sind `input/` (chat.json) und `index/` (topics.json) je eine Pipeline-Datei.
+  [[ "$d" == */todo/done/* ]] && continue
   [[ "$d" == */.agents/* || "$d" == */.claude/* || "$d" == */.github/* || "$d" == */.git/* ]] && continue
   [ -f "$d/default.nix" ] && continue
   [ -f "$d/SKILL.md" ] && continue

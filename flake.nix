@@ -444,11 +444,11 @@
         checks."mediNix-example-simple" = mkExampleCheck ./examples/simple.nix;
         checks."mediNix-example-vpn" = mkExampleCheck ./examples/vpn-confinement.nix;
 
-        # Blanko-Host-Vorlage (examples/host-template/): der Copy-Paste-Einstieg
+        # Blanko-Host-Vorlage (examples/host-template.nix): der Copy-Paste-Einstieg
         # fuer echte Hosts muss bauen. Gebaut wird der Default-Zustand
         # (vendor = "none", Headless); die uebrigen GPU-Zweige deckt die
         # Matrix unten ab, ohne fuenf vollstaendige Systeme zu bauen.
-        checks."mediNix-example-host-template" = mkExampleCheck ./examples/host-template/host.nix;
+        checks."mediNix-example-host-template" = mkExampleCheck ./examples/host-template.nix;
 
         # Q958 Living Example: reale Host-Konfiguration aus dem Vault-Harvest.
         # Bewusst als Check und NICHT als Default-Modul — das Flake bleibt
@@ -483,7 +483,7 @@
               vendor:
               let
                 c =
-                  (mkExampleSystem ./examples/host-template/host.nix {
+                  (mkExampleSystem ./examples/host-template.nix {
                     medinix.host.gpu.vendor = lib.mkForce vendor;
                   }).config;
               in
