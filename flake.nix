@@ -55,6 +55,23 @@
         ];
       }; # Alias für Abwärtskompatibilität
 
+      # ── Opt-in Host-Profile (Default: aus) ─────────────────────────────
+      # Beide importieren dasselbe Modul und setzen GENAU einen Schalter.
+      # Ohne diesen Import bleibt `nixosModules.default` hostwertfrei
+      # (kein fileSystems, boot.*, sysctl, openssh, zramSwap, chrony).
+      nixosModules.hostTemplate = {
+        imports = [
+          ./5-medinix-core
+          { medinix.hostProfiles.blankTemplate.enable = true; }
+        ];
+      };
+      nixosModules.q958 = {
+        imports = [
+          ./5-medinix-core
+          { medinix.hostProfiles.q958.enable = true; }
+        ];
+      };
+
       overlays.default = overlay;
     }
     // flake-utils.lib.eachDefaultSystem (

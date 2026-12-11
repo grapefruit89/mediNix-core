@@ -101,11 +101,22 @@ Host decisions after import: [`docs/ADMIN-HANDOFF.md`](docs/ADMIN-HANDOFF.md).
 
 ## Layout
 
-- `default.nix` — `medinix.*` options
-- `50-core/` — registry, service-factory
-- `51-ingress/` — organs + [`510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md)
-- `docs/` — ADRs, [`docs/INDEX.md`](docs/INDEX.md)
-- `flake.nix` — `nixosModules.default`
+- `default.nix` — Ein-Zeilen-Wrapper auf `5-medinix-core/` (Abwärtskompatibilität)
+- `5-medinix-core/` — das komplette Modul: `medinix.*`-Optionen, die zehn
+  Dekadenordner, `packages/` und die Host-Profile
+- `5-medinix-core/50-core/` — registry, service-factory, Host-Profile
+- `5-medinix-core/51-ingress/` — organs + [`510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md)
+- `docs/` — ADRs, [`docs/INDEX.md`](docs/INDEX.md), Host-Profile: [`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md)
+- `flake.nix` — `nixosModules.default`, `nixosModules.hostTemplate`, `nixosModules.q958`
+
+## Host-Profile (opt-in)
+
+Zwei deklarative Host-Profile liegen im Modul und sind standardmäßig **aus**:
+`hostProfiles.blankTemplate` (neue Hosts) und `hostProfiles.q958` (Referenz
+Fujitsu Esprimo Q958). Ohne Aktivierung setzt `nixosModules.default` keine
+Host-Werte (Disks, Boot, sysctl, SSH, zramSwap, chrony). Details, Grenze zur
+lokalen `local.nix` und die 5-Wege-GPU-Erkennung:
+[`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md).
 
 ## License
 

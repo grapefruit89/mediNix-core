@@ -25,10 +25,10 @@
 { inputs, lib, ... }:
 {
   imports = [
-    inputs.mediNix-core.nixosModules.default
-    ./hardware.nix
-    ./gpu.nix
-    ./host-services.nix
+    # Das Referenzprofil bringt Disks/Boot/Kernel/sysctl/SSH/GPU-Familie,
+    # chrony+NTS, nix.gc, Avahi, fstrim, journald und Blocky mit.
+    # Der Inhalt lebt in 5-medinix-core/50-core/505-profile-q958.nix.
+    inputs.mediNix-core.nixosModules.q958
   ]
   # Optional: echte Host-Werte, nur auf dem Zielrechner vorhanden.
   ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;

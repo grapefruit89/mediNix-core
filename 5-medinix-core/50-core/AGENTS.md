@@ -75,6 +75,8 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `500-host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | 1/5 | - |
 | `501-decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | 2/5 | - |
 | `502-host` | [`502-host.nix`](502-host.nix) | active | 2/5 | - |
+| `504-profile-blank` | [`504-profile-blank.nix`](504-profile-blank.nix) | active | 3/5 | - |
+| `505-profile-q958` | [`505-profile-q958.nix`](505-profile-q958.nix) | active | 4/5 | - |
 | `derive` | [`derive.nix`](derive.nix) | active | 1/5 | - |
 | `hardening-profiles` | [`hardening-profiles.nix`](hardening-profiles.nix) | active | 2/5 | - |
 | `manifest` | [`manifest.nix`](manifest.nix) | active | 2/5 | - |
@@ -100,6 +102,8 @@ graph TD
   500_host_baseline["500-host-baseline"]
   501_decimal_engine["501-decimal-engine"]
   502_host["502-host"]
+  504_profile_blank["504-profile-blank"]
+  505_profile_q958["505-profile-q958"]
   derive["derive"]
   hardening_profiles["hardening-profiles"]
   manifest["manifest"]
