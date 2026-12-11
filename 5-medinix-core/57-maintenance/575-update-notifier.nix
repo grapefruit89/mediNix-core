@@ -33,7 +33,7 @@ let
   cfg = config.medinix.maintenance.updateNotifier;
   # ntfy topic from observability.ntfy (if ntfy is running)
   ntfyTopic = config.medinix.observability.ntfy.topic or "mediNix-updates";
-  ntfyPort = (import ../50-core/registry.nix { inherit lib; }).services.ntfy.port;
+  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
 in
 lib.mkIf cfg.enable {
   # Daily check: is a new mediNix-core version available?
@@ -48,7 +48,7 @@ lib.mkIf cfg.enable {
   systemd.services.mediNix-update-notifier = {
     description = "Check mediNix-core flake for updates (notify only, no auto-update)";
     serviceConfig = lib.mkMerge [
-      (import ../50-core/hardening-profiles.nix { inherit lib; }).client
+      (import ../50-core/503-policies.nix { inherit lib; }).client
       {
         Type = "oneshot";
         User = "media";

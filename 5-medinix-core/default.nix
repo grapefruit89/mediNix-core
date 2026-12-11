@@ -59,6 +59,14 @@ let
     let
       entries = builtins.readDir decadesRoot;
       isModuleDir = n: t: t == "directory" && builtins.match "^[0-9]{2}-.*" n != null;
+      # NNN-Dateien, die KEINE NixOS-Module sind: reine Bibliotheken bzw.
+      # Test-Helfer. Sie werden per `import` benutzt (flake.nix, andere
+      # Module), nicht vom Modul-System geladen.
+      libraryFiles = [
+        "500-framework.nix"
+        "503-policies.nix"
+        "506-smoke-tests.nix"
+      ];
       importFromDir =
         dir:
         let
@@ -67,7 +75,11 @@ let
         map (n: decadesRoot + "/${dir}/${n}") (
           builtins.attrNames (
             lib.filterAttrs (
-              n: t: t == "regular" && builtins.match "^[0-9]{3}-.*\\.nix$" n != null && !(lib.hasPrefix "_" n)
+              n: t:
+              t == "regular"
+              && builtins.match "^[0-9]{3}-.*\\.nix$" n != null
+              && !(lib.hasPrefix "_" n)
+              && !(lib.elem n libraryFiles)
             ) files
           )
         );
@@ -1084,7 +1096,7 @@ in
         inherit default;
         description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-5043).";
       }
-    ) (import ./50-core/registry.nix { inherit lib; }).ports;
+    ) (import ./50-core/500-framework.nix { inherit lib; }).ports;
 
     # --- Hardware ---
     hardware = {
@@ -1498,7 +1510,7 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ./packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (import ./50-core/registry.nix { inherit lib; }).services;
+        registryJson = builtins.toJSON (import ./50-core/500-framework.nix { inherit lib; }).services;
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

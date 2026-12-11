@@ -153,8 +153,8 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/derive`](../50-core/derive.nix)
-- [`50-core/registry`](../50-core/registry.nix)
+- `50-core/derive`
+- `50-core/registry`
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/511-caddy`](../51-ingress/511-caddy.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)

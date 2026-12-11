@@ -22,15 +22,15 @@
 let
   cfg = config.medinix.navidrome;
   svc = config.medinix;
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   reg = registry.navidrome;
   meta = config.medinix.manifest.navidrome;
 
   inherit (meta) stateDir;
   inherit (reg) sharedGid;
   creds = import ../52-security/creds.nix { inherit lib; };
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
-  memoryPolicy = import ../50-core/memory-policy.nix { inherit lib; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
 
   package = if cfg.package != null then cfg.package else pkgs.navidrome;
 
@@ -121,7 +121,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/registry.nix (${toString reg.num}) überein!";
+          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || adminCred != null || cfg.setupCompleted;

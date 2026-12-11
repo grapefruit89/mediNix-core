@@ -23,7 +23,7 @@
 let
   cfg = config.medinix.observability.ntfy;
   svc = config.medinix;
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   reg = registry.ntfy;
   inherit (reg) uid;
   inherit (reg) stateDir;

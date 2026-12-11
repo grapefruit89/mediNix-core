@@ -27,8 +27,8 @@ let
   cfg = config.medinix;
   bkp = cfg.maintenance.backup;
   sshCfg = cfg.security.backupSsh;
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
-  registry = import ../50-core/registry.nix { inherit lib; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  registry = import ../50-core/500-framework.nix { inherit lib; };
 
   optEnable =
     name:

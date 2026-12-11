@@ -43,50 +43,35 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `532-sonarr` | [`532-sonarr.nix`](532-sonarr.nix) | active | 3/5 | - |
-| `533-radarr` | [`533-radarr.nix`](533-radarr.nix) | active | 3/5 | - |
-| `534-readarr` | [`534-readarr.nix`](534-readarr.nix) | active | 3/5 | - |
-| `535-lidarr` | [`535-lidarr.nix`](535-lidarr.nix) | active | 3/5 | - |
-| `536-prowlarr` | [`536-prowlarr.nix`](536-prowlarr.nix) | active | 3/5 | - |
+| `531-core-arrs` | [`531-core-arrs.nix`](531-core-arrs.nix) | active | 3/5 | - |
+| `534-optional-arrs` | [`534-optional-arrs.nix`](534-optional-arrs.nix) | active | 2/5 | - |
 | `537-recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | 3/5 | - |
 | `538-provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | 3/5 | - |
-| `arr-key-sync` | [`arr-key-sync.nix`](arr-key-sync.nix) | active | 2/5 | - |
-| `arr-module` | [`arr-module.nix`](arr-module.nix) | active | 3/5 | - |
-| `arr-settings` | [`arr-settings.nix`](arr-settings.nix) | active | 2/5 | - |
+| `arr-factory` | [`arr-factory.nix`](arr-factory.nix) | active | 3/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/hardening-profiles`](../50-core/hardening-profiles.nix)
-- [`50-core/memory-policy`](../50-core/memory-policy.nix)
-- [`50-core/registry`](../50-core/registry.nix)
+- [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/503-policies`](../50-core/503-policies.nix)
+- `50-core/registry`
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
-- [`53-acquisition/arr-key-sync`](../53-acquisition/arr-key-sync.nix)
-- [`53-acquisition/arr-module`](../53-acquisition/arr-module.nix)
-- [`53-acquisition/arr-settings`](../53-acquisition/arr-settings.nix)
+- [`53-acquisition/arr-factory`](../53-acquisition/arr-factory.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  532_sonarr["532-sonarr"] --> arr_module["53-acquisition/arr-module"]
-  533_radarr["533-radarr"] --> arr_module["53-acquisition/arr-module"]
-  534_readarr["534-readarr"] --> arr_module["53-acquisition/arr-module"]
-  535_lidarr["535-lidarr"] --> arr_module["53-acquisition/arr-module"]
-  536_prowlarr["536-prowlarr"] --> arr_module["53-acquisition/arr-module"]
+  531_core_arrs["531-core-arrs"] --> arr_factory["53-acquisition/arr-factory"]
+  534_optional_arrs["534-optional-arrs"] --> arr_factory["53-acquisition/arr-factory"]
   537_recyclarr["537-recyclarr"] --> registry["50-core/registry"]
   538_provisioning["538-provisioning"]
-  arr_key_sync["arr-key-sync"]
-  arr_module["arr-module"] --> arr_settings["53-acquisition/arr-settings"]
-  arr_module["arr-module"] --> arr_key_sync["53-acquisition/arr-key-sync"]
-  arr_module["arr-module"] --> ingress_access["51-ingress/ingress-access"]
-  arr_module["arr-module"] --> service_factory["50-core/service-factory"]
-  arr_module["arr-module"] --> registry["50-core/registry"]
-  arr_module["arr-module"] --> hardening_profiles["50-core/hardening-profiles"]
-  arr_module["arr-module"] --> memory_policy["50-core/memory-policy"]
-  arr_settings["arr-settings"]
+  arr_factory["arr-factory"] --> 500_framework["50-core/500-framework"]
+  arr_factory["arr-factory"] --> service_factory["50-core/service-factory"]
+  arr_factory["arr-factory"] --> 503_policies["50-core/503-policies"]
+  arr_factory["arr-factory"] --> ingress_access["51-ingress/ingress-access"]
 ```
 
 

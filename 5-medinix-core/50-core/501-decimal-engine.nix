@@ -22,7 +22,7 @@ let
 
   # Eine Ableitungs-Quelle: 50-core/derive.nix (DRY/SSOT). Engine und Registry nutzen
   # dieselbe Formel — nicht doppelt pflegen.
-  df = import ./derive.nix;
+  df = import ./500-framework.nix { inherit lib; };
   canonicalDecades = df.decadeNames;
   inherit (df) derive;
 

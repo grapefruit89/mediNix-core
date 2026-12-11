@@ -21,7 +21,7 @@ let
   cfg = config.medinix;
   flagFile = "/var/lib/mediNix-state/provisioned";
   manifest = config.medinix.manifest or { };
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   # packages/ liegt seit 2026-12-11 INNERHALB von 5-medinix-core/: ein Aufstieg.
   arrProv = pkgs.callPackage ../packages/arr-provision { };
   cred = name: src: "${name}:${src}";
@@ -151,7 +151,7 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       if cfg.maintenance.provisioning.force then null else "!${flagFile}"
     );
     serviceConfig = lib.mkMerge [
-      (import ../50-core/hardening-profiles.nix { inherit lib; }).client
+      (import ../50-core/503-policies.nix { inherit lib; }).client
       {
         Type = "oneshot";
         TimeoutStartSec = "90s";

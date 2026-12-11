@@ -1,0 +1,119 @@
+# ---
+# id: "592-architecture-guardrails"
+# title: "Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot"
+# domain: 59
+# folder: "59-guardrails"
+# status: active
+# complexity: 2
+# last_reviewed: 2026-12-11
+# links:
+#   adr: ADR-0000, ADR-0003
+# anchors: ["fail-closed", "defense-in-depth", "least-privilege"]
+# provides: []
+# requires: ["50-core/500-framework"]
+# ---
+# 59-guardrails/592-architecture-guardrails.nix — die harten Architektur-Grenzen.
+#
+# Aus 50-core/500-host-baseline.nix herausgezogen (2026-12-11), weil es keine
+# Host-Hygiene ist, sondern eine Aussage ueber das GESAMTE System:
+#
+#   - Zero-Container: kein Docker-Daemon, keine systemd-nspawn-Container,
+#     kein PrivateNetwork/Netns fuer mediNix-Dienste (UID-nftables stattdessen).
+#   - SQLite-Schutz: StateDirectory niemals unter storage.mediaRoot und nie
+#     auf dem Cold-Tier; downloadDir nie unter mediaRoot.
+#   - WireGuard: keine Network-Namespaces (weder global noch pro Interface).
+#
+# Die Assertions sind unveraendert uebernommen; sie greifen wie zuvor
+# unabhaengig von `medinix.hostHygiene.enable`.
+{
+  config,
+  lib,
+  ...
+}:
+let
+  # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
+  sab = (import ../50-core/500-framework.nix { inherit lib; }).services.sabnzbd;
+in
+{
+  assertions = [
+    {
+      assertion = !(config.networking.wireguard.useNetworkNamespace or false);
+      message = "[mediNix/architecture] WireGuard-Network-Namespaces sind verboten. Ausschließlich UID-nftables-Routing.";
+    }
+    {
+      assertion = lib.all (
+        i: (i.interfaceNamespace or null) == null && (i.socketNamespace or null) == null
+      ) (lib.attrValues (config.networking.wireguard.interfaces or { }));
+      message = "[mediNix/architecture] WireGuard-Netns (interfaceNamespace/socketNamespace) ist verboten.";
+    }
+    {
+      assertion =
+        !(config.systemd.services ? sabnzbd)
+        || (
+          !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false)
+          && ((config.systemd.services.sabnzbd.serviceConfig.NetworkNamespacePath or null) == null)
+          && !((config.systemd.services.sabnzbd.unitConfig or { }) ? JoinsNamespaceOf)
+        );
+      message = "[mediNix/architecture] VPN-confined Unit (sabnzbd) nutzt verbotenes Network-Namespace-Isolierungs-Feature.";
+    }
+    {
+      assertion =
+        config.services.vpnKillSwitch.instances == { }
+        || (
+          (config.services.vpnKillSwitch.instances ? sabnzbd)
+          && (config.services.vpnKillSwitch.instances.sabnzbd.uid == sab.uid)
+          && (lib.attrNames config.services.vpnKillSwitch.instances == [ "sabnzbd" ])
+        );
+      message = "[mediNix/security] Killswitch-Verletzung: Ausschließlich SABnzbd mit UID ${toString sab.uid} darf registriert sein.";
+    }
+    {
+      assertion = !(config.virtualisation.docker.enable or false);
+      message = "[mediNix/architecture] Docker-Daemon ('virtualisation.docker.enable = true') ist verboten! mediNix nutzt native systemd-Services und KEINE Container-Engine (ADR-0000).";
+    }
+    {
+      assertion = (config.containers or { }) == { };
+      message = "[mediNix/architecture] 'containers.<name>' (systemd-nspawn) ist verboten! Alle mediNix-Dienste laufen nativ unter systemd.";
+    }
+    {
+      assertion = lib.all (
+        name:
+        let
+          svc = config.systemd.services.${name} or { };
+        in
+        !(svc.serviceConfig.PrivateNetwork or false)
+      ) (lib.attrNames (config.medinix.manifest or { }));
+      message = "[mediNix/architecture] Zero-Container-Invariante verletzt: Kein mediNix-Dienst darf 'PrivateNetwork = true' (netns) nutzen!";
+    }
+    {
+      assertion = lib.all (
+        m: !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (toString m.stateDir)
+      ) (lib.attrValues (config.medinix.manifest or { }));
+      message = "[mediNix/architecture] SQLite-Schutz-Invariante verletzt: StateDirectory darf niemals unter storage.mediaRoot liegen!";
+    }
+    # G2 (Nachtrag aus LEGACY-REPO-HARVEST): State nie auf Tier-C.
+    # Die mediaRoot-Pruefung oben greift nur, wenn das Archiv AUCH mediaRoot
+    # ist. Im Tiered-Modus (570) kann `backends.cold` ein eigener Mount sein
+    # (/mnt/archive) — dort eine SQLite-DB abzulegen heisst: WAL-Commit und
+    # jeder Read gehen ueber eine rotierende Platte, die im Spindown haengt.
+    # Bewusst KEINE Namensliste erlaubter Dienste (das waere A-74: ein Gate,
+    # das sich nicht selbst pflegt); die Invariante gilt fuer alle.
+    {
+      assertion =
+        let
+          cold = (config.medinix.storage.backends or { }).cold or null;
+        in
+        cold == null
+        || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
+          lib.attrValues (config.medinix.manifest or { })
+        );
+      message = "[mediNix/storage] StateDirectory darf niemals auf dem Cold-Backend (Tier C, storage.backends.cold) liegen — Datenbanken und WAL gehoeren auf den Hot-Tier.";
+    }
+    {
+      assertion =
+        !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (
+          toString config.medinix.storage.downloadDir
+        );
+      message = "[mediNix/storage] Das Download-Verzeichnis darf kein Teil des HDD-Archivs (mediaRoot) sein.";
+    }
+  ];
+}

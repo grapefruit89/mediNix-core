@@ -44,7 +44,7 @@
 let
   cfg = config.medinix;
   oa = cfg.oauth2Proxy;
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   svc = registry.oauth2-proxy;
 in
 {

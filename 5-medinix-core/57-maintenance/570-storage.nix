@@ -41,7 +41,7 @@ let
   mv = cfg.mover;
   dh = cfg.diskHealth;
 
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
 
   tiers = lib.optionals (st.backends ? hot && st.backends ? cold) [
     st.backends.hot
@@ -442,7 +442,9 @@ in
 
     # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
     (lib.mkIf (cfg.enable && st.enable) {
-      users.groups.media = lib.mkDefault { gid = (import ../50-core/derive.nix).sharedGid; };
+      users.groups.media = lib.mkDefault {
+        gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
+      };
 
       # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist
       # Disk-Wissen (Dentry/Inode-Cache auf HDD-Tiering) und gehoert in die

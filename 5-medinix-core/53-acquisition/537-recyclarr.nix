@@ -29,8 +29,8 @@
 let
   cfg = config.medinix.maintenance.recyclarr;
   svc = config.medinix;
-  portRadarr = (import ../50-core/registry.nix { inherit lib; }).services.radarr.port;
-  portSonarr = (import ../50-core/registry.nix { inherit lib; }).services.sonarr.port;
+  portRadarr = (import ../50-core/500-framework.nix { inherit lib; }).services.radarr.port;
+  portSonarr = (import ../50-core/500-framework.nix { inherit lib; }).services.sonarr.port;
 
   germanProfile = {
     name = "German 1080p HEVC";

@@ -65,18 +65,15 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 | `551-jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | 3/5 |  |
 | `552-audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | 2/5 | - |
 | `553-navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | 2/5 | - |
-| `554-seerr` | [`554-seerr.nix`](554-seerr.nix) | active | 2/5 | - |
-| `555-readmeabook` | [`555-readmeabook.nix`](555-readmeabook.nix) | active | 4/5 |  |
-| `556-droppedneedle` | [`556-droppedneedle.nix`](556-droppedneedle.nix) | active | 4/5 |  |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/gpu`](../50-core/gpu.nix)
-- [`50-core/hardening-profiles`](../50-core/hardening-profiles.nix)
-- [`50-core/memory-policy`](../50-core/memory-policy.nix)
-- [`50-core/registry`](../50-core/registry.nix)
+- `50-core/hardening-profiles`
+- `50-core/memory-policy`
+- `50-core/registry`
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 
@@ -98,15 +95,6 @@ graph TD
   553_navidrome["553-navidrome"] --> registry["50-core/registry"]
   553_navidrome["553-navidrome"] --> hardening_profiles["50-core/hardening-profiles"]
   553_navidrome["553-navidrome"] --> memory_policy["50-core/memory-policy"]
-  554_seerr["554-seerr"]
-  555_readmeabook["555-readmeabook"] --> registry["50-core/registry"]
-  555_readmeabook["555-readmeabook"] --> hardening_profiles["50-core/hardening-profiles"]
-  555_readmeabook["555-readmeabook"] --> memory_policy["50-core/memory-policy"]
-  555_readmeabook["555-readmeabook"] --> creds["52-security/creds"]
-  556_droppedneedle["556-droppedneedle"] --> registry["50-core/registry"]
-  556_droppedneedle["556-droppedneedle"] --> hardening_profiles["50-core/hardening-profiles"]
-  556_droppedneedle["556-droppedneedle"] --> memory_policy["50-core/memory-policy"]
-  556_droppedneedle["556-droppedneedle"] --> creds["52-security/creds"]
 ```
 
 

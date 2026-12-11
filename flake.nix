@@ -37,7 +37,7 @@
       # Registry als JSON für Build-Zeit-Embedding (CLI-Tool)
       registryJson =
         builtins.toJSON
-          (import ./5-medinix-core/50-core/registry.nix { inherit (nixpkgs) lib; }).services;
+          (import ./5-medinix-core/50-core/500-framework.nix { inherit (nixpkgs) lib; }).services;
 
     in
     {
@@ -339,7 +339,7 @@
             cloudflareTokenCredential = "/var/lib/credstore.encrypted/cf-ddns.cred";
           };
           # First-Run-Acks: dieser Check prueft das Eigentum an users.users.<dienst>,
-          # nicht die Inbetriebnahme (Muster wie 5-medinix-core/50-core/vm-smoke-test.nix).
+          # nicht die Inbetriebnahme (Muster wie 5-medinix-core/50-core/506-smoke-tests.nix).
           medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
           medinix.navidrome.setupCompleted = true;
           medinix.audiobookshelf.setupCompleted = true;
@@ -434,10 +434,11 @@
 
         checks.nixos-check = nixosConfigurations.check.config.system.build.toplevel;
         checks."hosts/check" = nixosConfigurations.check.config.system.build.toplevel;
-        checks.smoke-test = import ./5-medinix-core/50-core/vm-smoke-test.nix {
-          inherit pkgs;
-          inputs = { inherit self; };
-        };
+        checks.smoke-test =
+          (import ./5-medinix-core/50-core/506-smoke-tests.nix {
+            inherit pkgs;
+            inputs = { inherit self; };
+          }).vmTest;
 
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
         checks."mediNix-example-simple" = mkExampleCheck ./docs/examples/simple.nix;
@@ -727,7 +728,7 @@
         #   2. nixpkgs-Module, die wirklich AKTIV sind (services.pocket-id,
         #      services.sabnzbd) — nicht die Defaults ungenutzter Module
         #      (sonst meldet z. B. services.sonarr den nixpkgs-Default 8989,
-        #      obwohl 5-medinix-core/53-acquisition/532-sonarr.nix eine eigene Unit baut).
+        #      obwohl 5-medinix-core/53-acquisition/531-core-arrs.nix eine eigene Unit baut).
         # Dienste ohne eval-sichtbaren Traeger (Datei-basiert: gatus, jellyfin;
         # Socket-basiert: ntfy) werden im Ergebnis AUSGEWIESEN, damit
         # die Luecke sichtbar ist statt still.
@@ -769,7 +770,8 @@
             };
             # UDS-Dienst: Pfad aus der Registry (SSoT), nicht als Literal gepflegt.
             # mkUdsService setzt uds_path = "/run/<name>/<name>.sock".
-            ntfyUds = (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).services.ntfy.uds_path;
+            ntfyUds =
+              (import ./5-medinix-core/50-core/500-framework.nix { inherit lib; }).services.ntfy.uds_path;
             ntfyConfig = c.environment.etc."ntfy/server.yml".source or null;
             uncovered = builtins.filter (name: wiredOf name == [ ] && !(filePorts ? ${name})) names;
             covered = builtins.filter (name: wiredOf name != [ ]) names;
@@ -1604,7 +1606,7 @@
                   medinix.sabnzbd.enable = true;
                 };
               }).config;
-            registry = (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).services;
+            registry = (import ./5-medinix-core/50-core/500-framework.nix { inherit lib; }).services;
             wantOf = u: if (u.stateDir or null) == null then null else lib.removePrefix "/var/lib/" u.stateDir;
             badFactory = lib.flatten (
               lib.mapAttrsToList (
@@ -1684,7 +1686,10 @@
             inherit system;
             modules = [
               self.nixosModules.default
-              ./5-medinix-core/50-core/smoke-test.nix
+              (import ./5-medinix-core/50-core/506-smoke-tests.nix {
+                inherit pkgs;
+                inputs = { inherit self; };
+              }).module
               {
                 medinix.enable = true;
                 boot.loader.grub.enable = false;
@@ -1707,15 +1712,15 @@
         # gehoert in einen check, nicht in eine Assertion (Assertions laufen
         # waehrend der Config-Auswertung und lesen nur Quellen). Als Assertion
         # scheiterte jede Konfiguration mit synthetischem Manifest-Dienst.
-        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/registry.nix), der
+        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/500-framework.nix), der
         # Fabrik-/Exporter-Absicht (medinix.factoryUnits/exporters) und den
         # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie ab.
         checks.mediNix-frameband-fremdkonten =
           let
-            bandDf = import ./5-medinix-core/50-core/derive.nix;
+            bandDf = import ./5-medinix-core/50-core/500-framework.nix { inherit lib; };
             bandLo = bandDf.projectDigit * 1000;
             bandHi = bandLo + 999;
-            ssot = import ./5-medinix-core/50-core/registry.nix { inherit lib; };
+            ssot = import ./5-medinix-core/50-core/500-framework.nix { inherit lib; };
             foreignOf =
               c:
               let

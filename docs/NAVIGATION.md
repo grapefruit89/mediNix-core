@@ -22,12 +22,12 @@ weil mkdocs sie sonst nicht auflöst.
 **Reihenfolge** — jede Zeile nennt, was du dort holst, nicht was drinsteht:
 
 1. `/home/moritz/repos/mediNix-core/docs/adr/ADR-0000-dezimalrahmen-verfassung.md` — Slot 0 ist reserviert, Dekaden, Formel
-2. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/derive.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
-3. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/registry.nix` — der SSoT-Eintrag (genau eine Zeile)
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
+3. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix` — der SSoT-Eintrag (genau eine Zeile)
 4. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-contract.nix` — Manifest-Schema und die Assertions
 5. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
 6. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-factory.nix` — Unit-Gerüst, `ownsAccount`
-7. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/hardening-profiles.nix` — erlaubte Profilnamen
+7. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix` — erlaubte Profilnamen
 8. `/home/moritz/repos/mediNix-core/5-medinix-core/58-observability/581-ntfy.nix` — **das vollständige Muster**: Factory + Manifest + Registry in einer Datei
 9. `/home/moritz/repos/mediNix-core/docs/adr/ADR-00-nixmeta-v3-header.md` — Pflichtfelder des Headers
 10. `/home/moritz/repos/mediNix-core/default.nix` — der Auto-Import: **keine** Importliste pflegen
@@ -40,20 +40,20 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | Falle | Beleg |
 |---|---|
 | Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `tools/gen_service_map.py:50-60` → `SystemExit` bei unbekanntem Muster; `tools/check_manifest_edge.py:19` liest dieselbe Form textuell |
-| `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `50-core/manifest.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
+| `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `50-core/500-framework.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
 | `583`, `584`, `586`, `587`, `588` sind Oneshot-/Timer-Units **ohne** Manifest und **ohne** Registry-Eintrag. Sie sind **kein** Vorbild für einen Dienst mit Port. | `grep 'medinix\.manifest\.'` = 0 in allen fünf Dateien |
 | Keine eigene Caddy-Datei anlegen. Der Ingress liest den Manifest-Eintrag. | `51-ingress/ingress-access.nix:30` — `accessGroupOf` = Vhost-Override, sonst Manifest |
 | `num` 500–599 wird nur geprüft, wenn ein Manifest-Eintrag existiert. | `50-core/service-contract.nix:427-432` |
-| Zwei fast gleiche Enums: `caddyClass` (Registry) hat 4 Werte, `accessGroup` (Manifest) hat 5. `idp` gibt es **nur** in `accessGroup`. | `50-core/registry.nix` (`none/internal/public/stream`) vs. `50-core/manifest.nix:22-28` (`stream/internal/public/idp/none`) |
-| Der Registry-Key ist der **nackte** Dienstname, nicht die Datei-ID: `test = mkService "test" 589 …`, Datei `589-test.nix`. In allen 18 Einträgen ist Key = erstes Argument. | `50-core/registry.nix` — 18/18 geprüft |
+| Zwei fast gleiche Enums: `caddyClass` (Registry) hat 4 Werte, `accessGroup` (Manifest) hat 5. `idp` gibt es **nur** in `accessGroup`. | `50-core/500-framework.nix` (`none/internal/public/stream`) vs. `50-core/500-framework.nix:22-28` (`stream/internal/public/idp/none`) |
+| Der Registry-Key ist der **nackte** Dienstname, nicht die Datei-ID: `test = mkService "test" 589 …`, Datei `589-test.nix`. In allen 18 Einträgen ist Key = erstes Argument. | `50-core/500-framework.nix` — 18/18 geprüft |
 | `accessGroup = "internal"` erzeugt einen vHost. Ein vHost mit **leerem** `trustedCidrs` ist ein Build-Fehler — es gibt keinen impliziten LAN-Vertrauensbereich. | `default.nix:412-416` |
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `50-core/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |
 | Eine Modulseite (`docs/modules/<id>-<dienst>.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für `docs/modules` in `tools/` und `.github/` |
-| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-core/hardening-profiles.nix` & `52-security/526-vpn-killswitch.nix` |
+| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-core/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
 
 **Nicht ableitbar, also Entscheidung:** welches Hardening-Profil (`base`, `network`, …) zu
-welchem Diensttyp passt. `50-core/hardening-profiles.nix` liefert die Sets, aber keine
+welchem Diensttyp passt. `50-core/503-policies.nix` liefert die Sets, aber keine
 Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anhaltspunkt.
 
 **Abnahme:** `bash /home/moritz/repos/mediNix-core/tools/verify.sh` grün — darunter
@@ -84,7 +84,7 @@ Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anha
 1. `/home/moritz/repos/mediNix-core/5-medinix-core/52-security/creds.nix` — der Pfad-Vertrag (`systemd-creds`)
 2. `/home/moritz/repos/mediNix-core/5-medinix-core/52-security/521-creds.nix` — die Optionen und der `sealed`-Helper
 3. `/home/moritz/repos/mediNix-core/tools/medinix-seal-secret.sh` — wie versiegelt wird
-4. `/home/moritz/repos/mediNix-core/5-medinix-core/53-acquisition/arr-key-sync.nix` — **das Muster für den Verbraucher** (`ExecStartPre` schreibt den Klartext dorthin, wo die App ihn liest)
+4. `/home/moritz/repos/mediNix-core/5-medinix-core/53-acquisition/arr-factory.nix` — **das Muster für den Verbraucher** (`ExecStartPre` schreibt den Klartext dorthin, wo die App ihn liest)
 5. `/home/moritz/repos/mediNix-core/docs/AUDIT-LEDGER.md` — L-051: warum `*_FILE` nicht greift
 
 **Falle:** `*_FILE` ist eine Docker-Entrypoint-Konvention. Das NixOS-Paket startet das

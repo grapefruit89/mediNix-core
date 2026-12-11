@@ -47,8 +47,8 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/hardening-profiles`](../50-core/hardening-profiles.nix)
-- [`50-core/memory-policy`](../50-core/memory-policy.nix)
+- `50-core/hardening-profiles`
+- `50-core/memory-policy`
 - [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph

@@ -111,7 +111,7 @@ in
         ownsAccount = false; # users.users.<name> besitzt die Engine (UPG)
         inherit uid stateDir; # uid fuer Guardrail 591, stateDir fuer StateDirectory
         execStart = "${cfg.package}/bin/${serviceName}";
-        profile = "base"; # 50-core/hardening-profiles.nix: base|network|script|python|dotnet|…
+        profile = "base"; # 50-core/503-policies.nix: base|network|script|python|dotnet|…
         extraConfig = {
           # Nur dienstspezifische Feinheiten. Beispiele:
           # Environment = [ "PORT=${toString meta.port}" ];

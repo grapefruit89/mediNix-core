@@ -22,7 +22,7 @@
 let
   cfg = config.medinix.audiobookshelf;
   svc = config.medinix;
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   reg = registry.audiobookshelf;
   meta = config.medinix.manifest.audiobookshelf;
 
@@ -30,8 +30,8 @@ let
   inherit (reg) sharedGid;
   creds = import ../52-security/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/audiobookshelf";
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
-  memoryPolicy = import ../50-core/memory-policy.nix { inherit lib; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
 
   package = if cfg.package != null then cfg.package else pkgs.audiobookshelf;
 
@@ -116,7 +116,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/registry.nix (${toString reg.num}) überein!";
+          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || cfg.setupCompleted;

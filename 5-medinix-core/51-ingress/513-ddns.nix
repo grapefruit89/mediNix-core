@@ -32,7 +32,7 @@
 let
   cfg = config.medinix;
   ddns = cfg.dns.ddns;
-  df = import ../50-core/derive.nix;
+  df = import ../50-core/500-framework.nix { inherit lib; };
   cfStateDir = "/var/lib/cloudflare-ddns";
   cfUid = (df.derive "cloudflare-ddns" 513).uid; # 5130
   domain = if cfg.host.domain != null then cfg.host.domain else cfg.domain;

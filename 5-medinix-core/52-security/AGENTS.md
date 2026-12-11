@@ -40,7 +40,7 @@
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/registry`](../50-core/registry.nix)
+- `50-core/registry`
 - [`52-security/525-vpn`](../52-security/525-vpn.nix)
 - [`52-security/creds`](../52-security/creds.nix)
 

@@ -20,7 +20,7 @@
 let
   cfg = config.medinix.gatus;
   svc = config.medinix;
-  reg = (import ../50-core/registry.nix { inherit lib; }).services.gatus;
+  reg = (import ../50-core/500-framework.nix { inherit lib; }).services.gatus;
 
   inherit (reg)
     num
@@ -35,7 +35,7 @@ let
     _: m: m.enable && m.monitoring.enable && m.monitoring.type != "none"
   ) config.medinix.manifest;
 
-  svcRegistry = (import ../50-core/registry.nix { inherit lib; }).services;
+  svcRegistry = (import ../50-core/500-framework.nix { inherit lib; }).services;
 
   # 1. HTTP-Endpunkte generieren (S-13: UDS-Dienste wie Navidrome über Caddy-vHost mit Host-Header abfragen)
   httpEndpoints = lib.mapAttrsToList (

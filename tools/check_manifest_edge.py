@@ -17,14 +17,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
 DECADES = ROOT / "5-medinix-core"
-REGISTRY = DECADES / "50-core/registry.nix"
+REGISTRY = DECADES / "50-core/500-framework.nix"
 ALLOWLIST = ROOT / "tools/manifest-edge-allowlist.txt"
 ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
 MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
 COMMENT = re.compile(r"(?m)^\s*#.*$")
-ARR_FACTORY = DECADES / "53-acquisition/arr-module.nix"
+ARR_FACTORY = DECADES / "53-acquisition/arr-factory.nix"
 ARR_FACTORY_MANIFEST = re.compile(r'medinix\.manifest\.(?:\$\{name\}|"\$\{name\}")\s*=')
-ARR_FACTORY_CALL = re.compile(r"\./arr-module\.nix\b")
+ARR_FACTORY_CALL = re.compile(r"\./arr-factory\.nix\b")
 ARR_NAME = re.compile(r'^\s*name\s*=\s*"([a-zA-Z0-9_-]+)"\s*;', re.M)
 
 
@@ -67,12 +67,9 @@ def main() -> int:
     for nix in sorted(candidates):
         text = COMMENT.sub("", nix.read_text(encoding="utf-8"))
         declared |= set(MANIFEST.findall(text))
-        if arr_factory_declares:
-            call = ARR_FACTORY_CALL.search(text)
-            if call:
-                name_match = ARR_NAME.search(text, pos=call.end())
-                if name_match:
-                    declared.add(name_match.group(1))
+        if arr_factory_declares and ARR_FACTORY_CALL.search(text):
+            # Ein Bundle (531/534) ruft die Factory mehrfach — ALLE Namen zaehlen.
+            declared |= set(ARR_NAME.findall(text))
 
     errors, hints, stale = [], [], []
     for name, has_port in sorted(registry.items()):

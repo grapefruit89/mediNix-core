@@ -26,9 +26,9 @@ three pairs over the three media kinds.
 
 | Pair | Playback | Request | Medium |
 | :--- | :--- | :--- | :--- |
-| 1 | **551** [Jellyfin](551-jellyfin.nix) · [ADR-551](../../docs/adr/ADR-551-jellyfin-media-playback.md) · `5510` | **554** [Seerr](554-seerr.nix) · [ADR-554](../../docs/adr/ADR-554-seerr.md) · `5540` | TV / Film |
-| 2 | **552** [Audiobookshelf](552-audiobookshelf.nix) · [ADR-552](../../docs/adr/ADR-552-audiobookshelf.md) · `5520` | **555** [ReadMeABook](555-readmeabook.nix) · [ADR-555](../../docs/adr/ADR-555-readmeabook.md) · `5550` | Hörbuch |
-| 3 | **553** [Navidrome](553-navidrome.nix) · [ADR-553](../../docs/adr/ADR-553-navidrome.md) · `5530` | **556** [DroppedNeedle](556-droppedneedle.nix) · [ADR-556](../../docs/adr/ADR-556-droppedneedle.md) · `5560` | Musik |
+| 1 | **551** [Jellyfin](551-jellyfin.nix) · [ADR-551](../../docs/adr/ADR-551-jellyfin-media-playback.md) · `5510` | **554** [Seerr](../56-exposition/561-exposition-apps.nix) · [ADR-554](../../docs/adr/ADR-554-seerr.md) · `5540` | TV / Film |
+| 2 | **552** [Audiobookshelf](552-audiobookshelf.nix) · [ADR-552](../../docs/adr/ADR-552-audiobookshelf.md) · `5520` | **555** [ReadMeABook](../56-exposition/561-exposition-apps.nix) · [ADR-555](../../docs/adr/ADR-555-readmeabook.md) · `5550` | Hörbuch |
+| 3 | **553** [Navidrome](553-navidrome.nix) · [ADR-553](../../docs/adr/ADR-553-navidrome.md) · `5530` | **556** [DroppedNeedle](../56-exposition/561-exposition-apps.nix) · [ADR-556](../../docs/adr/ADR-556-droppedneedle.md) · `5560` | Musik |
 
 - **Playback** = Registry-Rolle `stream`: WAN-visible without `forward_auth`; the app authenticates itself.
 - **Request** = the only way *into* the core: a user wish becomes an acquisition job in Domain 53.

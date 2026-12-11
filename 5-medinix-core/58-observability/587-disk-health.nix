@@ -24,7 +24,7 @@
 let
   cfg = config.medinix.diskHealth;
   svc = config.medinix;
-  ntfyPort = (import ../50-core/registry.nix { inherit lib; }).services.ntfy.port;
+  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
 
   # Alert script executed by smartd on failure (-M exec ...)
   smartdAlertScript = pkgs.writeShellScript "smartd-ntfy-alert" ''

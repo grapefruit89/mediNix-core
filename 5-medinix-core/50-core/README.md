@@ -13,12 +13,12 @@ die alle anderen Dekaden konsumieren.
 | `504-profile-blank.nix` | **Host-Profil** `blankTemplate` (opt-in, Default aus) |
 | `505-profile-q958.nix` | **Host-Profil** `q958` (opt-in, Default aus) |
 | `500-host-baseline.nix` | journald-Baseline, SSH-Aussperrschutz, oomd |
-| `registry.nix` | SSoT: Nummern, Ports, UIDs, Caddy-Klasse |
+| `500-framework.nix` | SSoT: Dezimalrahmen + Registry (Nummern/Ports/UIDs) + Manifest-Schema |
 | `service-factory.nix`, `service-contract.nix` | Unit-Gerüst und Manifest-Schema |
-| `hardening-profiles.nix`, `memory-policy.nix` | systemd-Härtung, OOM-Policy |
+| `503-policies.nix` | systemd-Härtung, OOM-/Speicher-Policy, On-Demand-HTTP |
 | `gpu.nix` | 5-Wege-Erkennung (rein deklarativ) |
-| `derive.nix`, `manifest.nix`, `repl.nix` | abgeleitete Werte, Manifest-Helfer, REPL |
-| `smoke-test.nix`, `vm-smoke-test.nix` | Tests neben dem Vertrag, den sie prüfen |
+| `repl.nix` | REPL-Einstieg |
+| `506-smoke-tests.nix` | Tests neben dem Vertrag, den sie prüfen (Modul + QEMU) |
 
 ## Host-Profile
 

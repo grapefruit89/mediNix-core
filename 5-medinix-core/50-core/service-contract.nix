@@ -300,7 +300,7 @@ in
                 # "braucht 0 MB".
                 #
                 # ANZEIGE-/Planungswert. Die DURCHSETZUNG (cgroup MemoryMin/Low/
-                # High/Max) macht 50-core/memory-policy.nix (SSoT) — nicht dieses Feld.
+                # High/Max) macht 50-core/503-policies.nix (SSoT) — nicht dieses Feld.
                 type = lib.types.strMatching "^([0-9]+(\\.[0-9]+)?[MG])?$" // {
                   description = ''
                     string matching the pattern ^([0-9]+(\.[0-9]+)?[MG])?$

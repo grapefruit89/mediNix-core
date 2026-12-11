@@ -36,12 +36,14 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `591-cross-domain` | [`591-cross-domain.nix`](591-cross-domain.nix) | active | 3/5 | - |
+| `592-architecture-guardrails` | [`592-architecture-guardrails.nix`](592-architecture-guardrails.nix) | active | 2/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/registry`](../50-core/registry.nix)
+- [`50-core/500-framework`](../50-core/500-framework.nix)
+- `50-core/registry`
 - `511-caddy`
 - `526-vpn-killswitch`
 
@@ -52,6 +54,7 @@ graph TD
   591_cross_domain["591-cross-domain"] --> registry["50-core/registry"]
   591_cross_domain["591-cross-domain"] --> 526_vpn_killswitch["526-vpn-killswitch"]
   591_cross_domain["591-cross-domain"] --> 511_caddy["511-caddy"]
+  592_architecture_guardrails["592-architecture-guardrails"] --> 500_framework["50-core/500-framework"]
 ```
 
 

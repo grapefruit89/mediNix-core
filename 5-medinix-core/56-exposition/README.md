@@ -26,14 +26,14 @@ tragen kann.
 
 | Früher | Heute |
 | :--- | :--- |
-| `561-seerr.nix` (Seerr, Port/UID `5610`) | `55-core/554-seerr.nix` — Seerr ist die **Anfrage** im Paar zu Jellyfin (`551`) im Kern. Port/UID jetzt `5540`. |
+| `561-exposition-apps.nix` (Seerr `5540`, ReadMeABook `5550`, DroppedNeedle `5560`) | Sammeldatei der drei Expositions-Apps; die Panels bleiben getrennte NixOS-Module. |
 
 Die **Optionspfade von Seerr sind unverändert** (`medinix.seerr.*`). Der Umzug hat nur
 Modulnummer, Ordner und Registry-Eintrag bewegt — nicht den Vertrag mit der Host-Config.
 
 ## Einen neuen Dienst hier anlegen
 
-1. Freie Nummer im Band `56x` wählen und in `50-core/registry.nix` eintragen (SSoT).
+1. Freie Nummer im Band `56x` wählen und in `50-core/500-framework.nix` eintragen (SSoT).
 2. Modul `56-exposition/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00).
 3. ADR `docs/adr/ADR-<nnn>-<slug>.md` schreiben und in `docs/adr/llm-index.json` registrieren.
 4. `docs/UPSTREAM-SOURCES.md` um die Upstream-Quelle ergänzen.

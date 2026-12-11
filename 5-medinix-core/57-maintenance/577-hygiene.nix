@@ -32,9 +32,9 @@
 
 let
   cfg = config.medinix;
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
-  df = import ../50-core/derive.nix;
-  ntfyPort = (import ../50-core/registry.nix { inherit lib; }).services.ntfy.port;
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  df = import ../50-core/500-framework.nix { inherit lib; };
+  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
   driftNtfy = "http://127.0.0.1:${toString ntfyPort}/mediNix-drift";
 
   # ── Drift Detection Skript ─────────────────────────────────────────────────

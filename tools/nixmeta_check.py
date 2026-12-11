@@ -56,6 +56,9 @@ DECADES_DIR = "5-medinix-core"
 ROOT_FILES = {"flake.nix", "default.nix"}
 ENGINE_FILES = {"50-core/501-decimal-engine.nix", "50-core/service-contract.nix"}
 TOOLING_FILES = {"50-core/repl.nix"}
+# NNN-Dateien, die trotz Praefix eine BIBLIOTHEK sind (kein Dienst, keine Unit):
+# sie tragen `kind: library` statt gar keinem `kind:`.
+LIBRARY_FILES = {"50-core/500-framework.nix", "50-core/503-policies.nix"}
 MODULE_RE = re.compile(r"^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$")
 LIBRARY_RE = re.compile(r"^[0-9]{2}-[^/]+/[^/]+\.nix$")
 PACKAGE_RE = re.compile(r"^packages/[^/]+/[^/]+\.nix$")
@@ -63,8 +66,7 @@ PACKAGE_RE = re.compile(r"^packages/[^/]+/[^/]+\.nix$")
 # Sie passen auf LIBRARY_RE, deshalb explizit VOR den Mustern - wie
 # ENGINE_FILES/TOOLING_FILES oben.
 TEST_FILES = {
-    "50-core/smoke-test.nix",
-    "50-core/vm-smoke-test.nix",
+    "50-core/506-smoke-tests.nix",
 }
 
 # Kategorie -> erwarteter `kind:`-Wert. Kategorien, die hier NICHT stehen, tragen
@@ -97,6 +99,8 @@ def classify(path):
         return "engine"
     if p in TOOLING_FILES:
         return "tooling"
+    if p in LIBRARY_FILES:
+        return "library"
     if p in TEST_FILES:
         return "test"
     if MODULE_RE.match(p):

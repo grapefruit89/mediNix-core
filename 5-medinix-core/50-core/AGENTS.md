@@ -71,22 +71,17 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | 3/5 | - |
-| `50-core-on-demand-http` | [`on-demand-http.nix`](on-demand-http.nix) | active | 3/5 | - |
+| `500-framework` | [`500-framework.nix`](500-framework.nix) | active | 3/5 | - |
 | `500-host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | 1/5 | - |
 | `501-decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | 2/5 | - |
 | `502-host` | [`502-host.nix`](502-host.nix) | active | 2/5 | - |
+| `503-policies` | [`503-policies.nix`](503-policies.nix) | active | 3/5 | - |
 | `504-profile-blank` | [`504-profile-blank.nix`](504-profile-blank.nix) | active | 3/5 | - |
 | `505-profile-q958` | [`505-profile-q958.nix`](505-profile-q958.nix) | active | 4/5 | - |
-| `derive` | [`derive.nix`](derive.nix) | active | 1/5 | - |
-| `hardening-profiles` | [`hardening-profiles.nix`](hardening-profiles.nix) | active | 2/5 | - |
-| `manifest` | [`manifest.nix`](manifest.nix) | active | 2/5 | - |
-| `memory-policy` | [`memory-policy.nix`](memory-policy.nix) | active | 2/5 | - |
-| `registry` | [`registry.nix`](registry.nix) | active | 1/5 | - |
+| `506-smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | 3/5 | - |
 | `repl` | [`repl.nix`](repl.nix) | active | 1/5 | - |
 | `service-contract` | [`service-contract.nix`](service-contract.nix) | active | 4/5 | - |
 | `service-factory` | [`service-factory.nix`](service-factory.nix) | active | 4/5 | - |
-| `smoke-test` | [`smoke-test.nix`](smoke-test.nix) | active | 2/5 | - |
-| `vm-smoke-test` | [`vm-smoke-test.nix`](vm-smoke-test.nix) | active | 3/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -98,22 +93,17 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 ```mermaid
 graph TD
   50_core_gpu["50-core-gpu"]
-  50_core_on_demand_http["50-core-on-demand-http"]
+  500_framework["500-framework"]
   500_host_baseline["500-host-baseline"]
   501_decimal_engine["501-decimal-engine"]
   502_host["502-host"]
+  503_policies["503-policies"]
   504_profile_blank["504-profile-blank"]
   505_profile_q958["505-profile-q958"]
-  derive["derive"]
-  hardening_profiles["hardening-profiles"]
-  manifest["manifest"]
-  memory_policy["memory-policy"]
-  registry["registry"]
+  506_smoke_tests["506-smoke-tests"]
   repl["repl"]
   service_contract["service-contract"]
   service_factory["service-factory"]
-  smoke_test["smoke-test"]
-  vm_smoke_test["vm-smoke-test"]
 ```
 
 

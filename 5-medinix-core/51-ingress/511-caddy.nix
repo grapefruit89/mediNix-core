@@ -27,9 +27,9 @@ let
   cfg = config.medinix;
   ing = cfg.ingress;
   domain = cfg.host.domain;
-  df = import ../50-core/derive.nix;
+  df = import ../50-core/500-framework.nix { inherit lib; };
   ia = import ./ingress-access.nix { inherit lib; };
-  registry = (import ../50-core/registry.nix { inherit lib; }).services;
+  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
 
   # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
   # 51-ingress/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
@@ -398,7 +398,7 @@ let
     execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
     stateDir = "/var/lib/caddy-media";
     profile = "network";
-    # CPU/IO/Memory stehen in 50-core/memory-policy.nix (SSoT). Hier nur, was NICHT
+    # CPU/IO/Memory stehen in 50-core/503-policies.nix (SSoT). Hier nur, was NICHT
     # zur Memory-/Ressourcen-Policy gehoert.
     extraConfig = {
       Type = lib.mkDefault "notify";

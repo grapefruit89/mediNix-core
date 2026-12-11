@@ -118,8 +118,8 @@ Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzi
 
 ## 6. Lokale SSoT-Anker in mediNix-core
 
-* **Dezimalrahmen & Identität:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/registry.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/registry.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
+* **Dezimalrahmen & Identität:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
 * **Dienst-Vertrag & Manifest-Schema:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-contract.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-contract.nix) (`ui`, `monitoring`, `ops`, `sources`)
 * **Service-Schablone (Dendritischer Goldstandard):** [`/home/moritz/repos/mediNix-core/5-medinix-core/55-core/551-jellyfin.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/55-core/551-jellyfin.nix)
-* **Zentrales Härtungsprofil:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/hardening-profiles.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/hardening-profiles.nix)
-* **Zentrale Memory- & OOM-Policy:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/memory-policy.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/memory-policy.nix)
+* **Zentrales Härtungsprofil:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix)
+* **Zentrale Memory- & OOM-Policy:** [`/home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix`](file:///home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix)

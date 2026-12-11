@@ -35,7 +35,7 @@
 let
   cfg = config.medinix.observability.vpnSelftest;
   vpnCfg = config.services.vpnKillSwitch;
-  reg = import ../50-core/registry.nix { inherit lib; };
+  reg = import ../50-core/500-framework.nix { inherit lib; };
   ntfyPort = (reg.services.ntfy or { }).port or 5810;
   ntfyUrl = "http://127.0.0.1:${toString ntfyPort}/alerts";
 

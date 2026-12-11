@@ -35,12 +35,12 @@ let
 
   # Kanonisch aus dem Manifest abgeleitet:
   inherit (meta) port stateDir uid;
-  gid = (import ../50-core/derive.nix).sharedGid;
+  gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
   package = if cfg.package != null then cfg.package else pkgs.jellyfin;
   creds = import ../52-security/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";
-  profiles = import ../50-core/hardening-profiles.nix { inherit lib; };
-  memoryPolicy = import ../50-core/memory-policy.nix { inherit lib config; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-core/503-policies.nix { inherit lib config; };
   adminCred =
     if cfg.adminPasswordFile != null then
       cfg.adminPasswordFile
