@@ -43,6 +43,7 @@
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/502-host`](../50-core/502-host.nix)
 - [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`52-security/520-core-security`](../52-security/520-core-security.nix)
 - [`52-security/525-vpn`](../52-security/525-vpn.nix)
@@ -60,6 +61,7 @@ graph TD
   526_zonen["526-zonen"] --> 525_vpn["52-security/525-vpn"]
   527_ssh_guard["527-ssh-guard"] --> 520_core_security["52-security/520-core-security"]
   527_ssh_guard["527-ssh-guard"] --> 526_zonen["52-security/526-zonen"]
+  528_geoip["528-geoip"] --> 502_host["50-core/502-host"]
   528_geoip["528-geoip"] --> 503_policies["50-core/503-policies"]
   528_geoip["528-geoip"] --> 526_zonen["52-security/526-zonen"]
   creds["creds"]

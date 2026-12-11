@@ -10,6 +10,11 @@ name: Export repository folders for LLM ingestion
 on:
   push:
     branches: [main]
+    paths:
+      - '5-medinix-core/**'
+      - 'docs/adr/**'
+      - 'AGENTS.md'
+      - 'map.md'
   workflow_dispatch:
 
 permissions:

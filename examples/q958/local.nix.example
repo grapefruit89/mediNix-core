@@ -122,6 +122,18 @@
       privateKeyCredentialPath = "/var/lib/medinix/secrets/wg-key.encrypted";
     };
     observability.vpnSelftest.enable = true;
+
+    # GeoIP-Allowlist: Laender und RZ-Filter sind HOST-Policy, nicht Flake-
+    # Default. `managed` sorgt dafuer, dass die Tabelle aus
+    # medinix.recommended.nftables tatsaechlich geladen wird.
+    # hostIntegration.nftables = "managed";
+    # security.geoip = {
+    #   enable = true;
+    #   countries = [ "DE" "AT" "LT" ];
+    #   excludeHostingAsns = true;
+    #   ports = [ 443 ];
+    # };
+
     gatus.enable = false;
     diskHealth.enable = false;
     mover.enable = false;

@@ -20,6 +20,7 @@ import argparse
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -83,6 +84,18 @@ def run_check(name: str) -> tuple[int, str]:
     return proc.returncode, output.strip()
 
 
+def run_checks(names: list[str]) -> dict[str, tuple[int, str]]:
+    """Fuehrt unabhaengige Checks parallel aus (jeder in einem eigenen Prozess).
+
+    Die Checks lesen nur; Reihenfolge und Ausgabe bleiben deterministisch,
+    weil die Ergebnisse anschliessend in `names`-Ordnung ausgegeben werden.
+    """
+    if not names:
+        return {}
+    with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
+        return dict(zip(names, pool.map(run_check, names)))
+
+
 def cmd_gate(args: argparse.Namespace) -> int:
     names = args.checks or ORDER
     unknown = [n for n in names if n not in CHECKS]
@@ -93,8 +106,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
 
     results = []
     failed = []
+    outcomes = run_checks(names)
     for name in names:
-        code, output = run_check(name)
+        code, output = outcomes[name]
         ok = code == 0
         results.append({"name": name, "ok": ok, "code": code, "output": output})
         if not ok:
@@ -125,8 +139,9 @@ def cmd_meta(args: argparse.Namespace) -> int:
 def cmd_audit(args: argparse.Namespace) -> int:
     """Kurzbericht: Gate-Status plus Inventar (Dateien, Caches, Groesse)."""
     results = []
+    outcomes = run_checks(ORDER)
     for name in ORDER:
-        code, output = run_check(name)
+        code, output = outcomes[name]
         results.append({"name": name, "ok": code == 0, "code": code, "output": output})
 
     py_files = sorted(REPO.glob("tools/**/*.py"))

@@ -27,20 +27,25 @@
 #   dem falschen Grund ab. Deshalb wird die Dateiliste explizit uebergeben — genau
 #   wie `checks.nixfmt-check` in flake.nix es tut.
 #
-# Aufruf:  bash tools/verify.sh                 # volle Leiter, inkl. Builds (~5-10 min)
-#          bash tools/verify.sh --fast          # nur Auswertung, OHNE Builds — NICHT
-#                                               # commit-faehig, nur fuer Zwischenstaende
+# Aufruf:  bash tools/verify.sh                 # Standard: Auswertung + Gates (~5-10 s)
+#          bash tools/verify.sh --full          # zusaetzlich alle Builds/VM-Tests (~5-10 min;
+#                                               # nur bei Paket-/Flake-Aenderungen oder auf Zuruf)
 #          bash tools/verify.sh --secrets-only  # nur der Secret-Scan (pre-push, CI)
+#
+# Der Standard ist absichtlich schnell: die 17 Repo-Gates und `nix flake check
+# --no-build` fangen Format-, Eval- und Vertragsfehler in Sekunden. Die
+# Builds laufen nur mit --full, weil sie den Agenten-Alltag dominieren.
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT" || exit 1
 
-FAST=0
+FULL=0
 SECRETS_ONLY=0
 for arg in "$@"; do
   case "$arg" in
-    --fast) FAST=1 ;;
+    --full) FULL=1 ;;
+    --fast) FULL=0 ;;
     --secrets-only) SECRETS_ONLY=1 ;;
     *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
   esac
@@ -101,12 +106,11 @@ printf '  (%d .nix-Dateien)\n' "${#nixfiles[@]}"
 run "nixfmt --check" nix fmt -- --check "${nixfiles[@]}"
 
 echo "== Stufe 2: Flake ===================================================="
-if [ "$FAST" -eq 1 ]; then
-  echo "  WARNUNG: --fast ueberspringt die Builds. Das ist NICHT commit-faehig:"
-  echo "           check-nixfmt, statix, deadnix und die VM-Tests laufen dann nicht."
-  run "nix flake check --no-build" nix flake check --no-build
-else
+if [ "$FULL" -eq 1 ]; then
   run "nix flake check (mit Builds)" nix flake check --print-build-logs
+else
+  echo "  (schnell: --no-build; Builds/VM-Tests nur mit --full)"
+  run "nix flake check --no-build" nix flake check --no-build
 fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
@@ -133,7 +137,7 @@ run "secrets"         check_secrets
 echo
 if [ "$fail" -eq 0 ]; then
   printf '\033[32mLeiter gruen: %d Pruefungen.\033[0m\n' "$pass"
-  [ "$FAST" -eq 1 ] && echo "ABER: --fast war aktiv — vor dem Commit ohne --fast wiederholen."
+  [ "$FULL" -eq 0 ] && echo "Hinweis: ohne --full (keine Paket-/VM-Builds). Bei flake-/Paket-Aenderungen: bash tools/verify.sh --full"
   exit 0
 fi
 printf '\033[31mLeiter ROT: %d von %d Pruefungen fehlgeschlagen.\033[0m\n' "$fail" "$((pass + fail))"

@@ -4,9 +4,24 @@ name: Flake Check
 on:
   # Nur Branch-Pushes (keine Tag-Refs): sonst prueft ein `git push` eines
   # Archiv-Tags den ALTEN Commit - Falsch-Rot ohne Aussage ueber main.
+  # Pfadfilter: der Job baut den Voll-Stack (5-10 min). Doku- oder
+  # Werkzeug-Aenderungen loesen ihn nicht mehr aus.
   push:
     branches: ['**']
+    paths:
+      - 'flake.nix'
+      - 'flake.lock'
+      - '5-medinix-core/**'
+      - 'examples/**'
+      - '.github/workflows/**'
   pull_request:
+    paths:
+      - 'flake.nix'
+      - 'flake.lock'
+      - '5-medinix-core/**'
+      - 'examples/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
 
 jobs:
   flake-check:

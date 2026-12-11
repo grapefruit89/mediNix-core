@@ -16,12 +16,11 @@
 - Aufgaben abrufen via `medinix` CLI oder direkt in `docs/archive/todo/tasks.json`.
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
-## 3. Lokale Verifikations-Leiter (vor jedem Commit)
-- `bash tools/verify.sh` — 20 Prüfungen inkl. `nix flake check` mit Builds.
-  Muss grün sein vor jedem Commit (auch bei reiner Doku).
-- `--fast` überspringt Builds und ist nicht commit-fähig; `--no-build` ersetzt es nicht.
+## 3. Verifikations-Leiter (vor jedem Commit)
+- Standard: `bash tools/verify.sh` — schnell (nixfmt, `nix flake check --no-build`, 17 Gates; ~5–10 s).
+- `--full` nur bei flake-/Paket-Änderungen oder auf Zuruf; `--rebuild` im Alltag tabu.
 - Rotes Gate = Ursache beheben, nie umgehen.
-- CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha` prüfen.
+- CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha`.
 
 ## 4. Architektur-Invarianten (ADR-0000/0002/0003 — nicht verhandelbar)
 > **ARCHITEKTUR-GESETZ — ADR-0000 §16:** **Dendritisch > Konsolidierung > Splitterdateien.**

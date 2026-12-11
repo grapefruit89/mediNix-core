@@ -1,36 +1,42 @@
 #!/usr/bin/env python3
-"""Erzeugt ein nftables-Set mit erlaubten Quell-CIDRs.
+"""Erzeugt und fuellt das GeoIP-Allowlist-Set fuer nftables.
 
-Politik (Vorlage: Unraid-Host 2026-12-11): nur Laender X, und davon nur
-Privatpersonen — Rechenzentren, Hosting-ASNs und Cloud-Anbieter fliegen raus.
-Das ist ein Rauschfilter, keine Sicherheitsgrenze: ein Angreifer ueber einen
-Wohn-VPN-Exit kommt durch, ein Bot aus einem Hetzner-Netz nicht.
+Politik: nur erlaubte Laender, und davon nur Privatpersonen — Rechenzentren,
+Hosting-ASNs und Cloud-Anbieter fliegen raus. Das ist ein Rauschfilter, keine
+Sicherheitsgrenze.
 
-Datenquellen:
-  https://iptoasn.com/data/ip2asn-v4.tsv.gz   (BGP-Praefix -> ASN, Land, Org)
-  https://github.com/brianhama/bad-asn-list    (bekannte Abuse-ASNs)
+FAIL-OPEN: Die Drop-Regeln entstehen erst NACH erfolgreichem Download und
+einer plausiblen CIDR-Zahl. Bricht irgendetwas ab, bleibt die Kette auf dem
+deklarativen Stand des Moduls (nur interne Netze akzeptiert, Policy accept) —
+niemand sperrt sich selbst aus.
 
-Ausgabe ist ein nft-Transaktionsskript, das nur das Set neu fuellt. Die
-Tabellen-/Ketten-Definition steht deklarativ im NixOS-Modul; hier wird nichts
-angelegt, nur ersetzt. Bei zu wenigen Treffern bricht das Skript ab und laesst
-das alte Set stehen (fail-open statt Aussperren).
+Konfiguration ueber Umgebungsvariablen (das Modul setzt sie):
+  MEDINIX_GEOIP_OUT            Ziel-Datei fuer die nft-Transaktion (Pflicht)
+  MEDINIX_GEOIP_COUNTRIES      "DE,AT,LT" (Pflicht, leer = Abbruch)
+  MEDINIX_GEOIP_PORTS          "80,443" (Default)
+  MEDINIX_GEOIP_EXCLUDE_ASNS   "1" = Hosting-/Cloud-ASNs verwerfen (Default)
+  MEDINIX_GEOIP_MIN_CIDRS      Plausibilitaets-Untergrenze (Default 5000)
 """
 
 from __future__ import annotations
 
-import argparse
 import csv
 import gzip
 import io
 import ipaddress
+import os
 import re
 import sys
 import urllib.request
 
 V4_URL = "https://iptoasn.com/data/ip2asn-v4.tsv.gz"
 BAD_URL = "https://raw.githubusercontent.com/brianhama/bad-asn-list/master/bad-asn-list.csv"
+TABLE = "medinix_geoip"
+SET = "allow4"
+CHAIN = "input"
 
-# Hosting-/Cloud-ASNs, die in DE/AT/LT liegen, aber keine Privatpersonen sind.
+# Hosting-/Cloud-ASNs, die in erlaubten Laendern liegen, aber keine
+# Privatpersonen sind.
 DATACENTER_ASNS = {
     24940, 16276, 16509, 396982, 15169, 8075, 14061, 51167, 197540, 8560,
     6724, 13335, 20940, 63949, 20473, 12876, 31898, 45102, 132203, 28753,
@@ -115,32 +121,59 @@ def build(countries: set[str], blocked: set[int], min_cidrs: int) -> list[str]:
     if len(collapsed) < min_cidrs:
         raise SystemExit(
             f"ABBRUCH: nur {len(collapsed)} CIDRs (Minimum {min_cidrs}); "
-            "altes Set bleibt stehen"
+            "Kette bleibt offen (fail-open)"
         )
     return collapsed
 
 
+def split(value: str) -> list[str]:
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
+def emit(out: str, cidrs: list[str], ports: list[str]) -> None:
+    elements = ",\n  ".join(cidrs)
+    portset = ", ".join(ports)
+    lines = [
+        f"flush set inet {TABLE} {SET}",
+        f"add element inet {TABLE} {SET} {{\n  {elements}\n}}",
+        # Erst hier, nach erfolgreichem Download: vorher bleibt die Kette im
+        # deklarativen Fail-Open-Zustand (nur interne Freigabe).
+        f"flush chain inet {TABLE} {CHAIN}",
+        # Interne Netze bleiben die erste Regel — inline-Listen durch die
+        # vom Modul deklarierten Sets ersetzt.
+        f"add rule inet {TABLE} {CHAIN} ip saddr @medinix_internal_v4 counter accept",
+        f"add rule inet {TABLE} {CHAIN} ip6 saddr @medinix_internal_v6 counter accept",
+        f"add rule inet {TABLE} {CHAIN} tcp dport {{ {portset} }} ip saddr @{SET} counter accept",
+        f'add rule inet {TABLE} {CHAIN} tcp dport {{ {portset} }} limit rate 6/minute log prefix "geoip-drop " level info',
+        f"add rule inet {TABLE} {CHAIN} tcp dport {{ {portset} }} counter drop",
+    ]
+    with open(out, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--out", required=True, help="Ziel-NFT-Datei")
-    parser.add_argument("--countries", default="DE,AT,LT")
-    parser.add_argument("--min-cidrs", type=int, default=5000)
-    args = parser.parse_args()
+    out = os.environ.get("MEDINIX_GEOIP_OUT", "")
+    if not out:
+        raise SystemExit("ABBRUCH: MEDINIX_GEOIP_OUT fehlt")
 
-    countries = {c.strip().upper() for c in args.countries.split(",") if c.strip()}
+    countries = {c.upper() for c in split(os.environ.get("MEDINIX_GEOIP_COUNTRIES", ""))}
     if not countries:
-        raise SystemExit("ABBRUCH: keine Laender angegeben")
+        raise SystemExit("ABBRUCH: MEDINIX_GEOIP_COUNTRIES ist leer (fail-open)")
 
-    blocked = set(DATACENTER_ASNS) | load_bad_asns()
-    cidrs = build(countries, blocked, args.min_cidrs)
+    ports = split(os.environ.get("MEDINIX_GEOIP_PORTS", "80,443")) or ["80", "443"]
+    if "22" in ports:
+        raise SystemExit("ABBRUCH: Port 22 gehoert nicht in den GeoIP-Filter")
 
-    body = ",\n  ".join(cidrs)
-    with open(args.out, "w", encoding="utf-8") as handle:
-        handle.write("flush set inet medinix_geoip allow4\n")
-        handle.write("add element inet medinix_geoip allow4 {\n  ")
-        handle.write(body)
-        handle.write("\n}\n")
-    print(f"geschrieben: {args.out} ({len(cidrs)} CIDRs)", file=sys.stderr)
+    exclude = os.environ.get("MEDINIX_GEOIP_EXCLUDE_ASNS", "1") == "1"
+    min_cidrs = int(os.environ.get("MEDINIX_GEOIP_MIN_CIDRS", "5000"))
+
+    blocked: set[int] = set()
+    if exclude:
+        blocked = set(DATACENTER_ASNS) | load_bad_asns()
+
+    cidrs = build(countries, blocked, min_cidrs)
+    emit(out, cidrs, ports)
+    print(f"geschrieben: {out} ({len(cidrs)} CIDRs, Ports {', '.join(ports)})", file=sys.stderr)
     return 0
 
 
