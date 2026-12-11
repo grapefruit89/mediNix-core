@@ -172,7 +172,7 @@
             touch $out
           '';
 
-        # Baut ein vollstaendiges Host-Beispiel aus docs/examples/ (oder
+        # Baut ein vollstaendiges Host-Beispiel aus examples/ (oder
         # examples/) in einer NixOS-Eval. Ohne diesen Check verrottet ein
         # Beispiel still: am 2026-11-07 scheiterte simple.nix an zwei
         # Assertions, die erst nach dem letzten Beispiel-Update entstanden
@@ -441,8 +441,8 @@
           }).vmTest;
 
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
-        checks."mediNix-example-simple" = mkExampleCheck ./docs/examples/simple.nix;
-        checks."mediNix-example-vpn" = mkExampleCheck ./docs/examples/vpn-confinement.nix;
+        checks."mediNix-example-simple" = mkExampleCheck ./examples/simple.nix;
+        checks."mediNix-example-vpn" = mkExampleCheck ./examples/vpn-confinement.nix;
 
         # Blanko-Host-Vorlage (examples/host-template/): der Copy-Paste-Einstieg
         # fuer echte Hosts muss bauen. Gebaut wird der Default-Zustand

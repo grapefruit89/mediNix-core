@@ -2,7 +2,7 @@
 # id: "mergerfs-tiering"
 # title: "mergerfs-ABC-Tiering (Beispiel)"
 # domain: 57
-# folder: "docs/examples"
+# folder: "examples"
 # status: example
 # complexity: 2
 # last_reviewed: 2026-11-26
@@ -11,7 +11,7 @@
 # ---
 # Bewusst NICHT in checks.mediNix-example-*: rein host-seitig (MergerFS-
 # Mounts), enthaelt kein mediNix-Modul und ist deshalb nicht evaluierbar.
-# docs/examples/mergerfs-tiering.nix — mediNix-core with 3-Tier XFS JBOD + MergerFS
+# examples/mergerfs-tiering.nix — mediNix-core with 3-Tier XFS JBOD + MergerFS
 #
 # Tier 1 (NVMe State): /var/lib + /mnt/ssd/cache — DBs, SQLite WAL, Jellyfin Metadata (0 HDD wakes)
 # Tier 2 (SSD Scratch): /mnt/ssd — SABnzbd downloads/PAR2 + hot write-staging

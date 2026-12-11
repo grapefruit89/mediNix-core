@@ -15,7 +15,7 @@ Nützliche Einstiege:
 |---|---|
 | Einstieg (welche Frage → welcher Ort) | [`INDEX.md`](INDEX.md) |
 | Aufgabe → Lese-Reihenfolge | [`NAVIGATION.md`](NAVIGATION.md) |
-| Modul-Semantik (nur wo das *Warum* fehlt) | [`modules/`](modules/) |
+| Modul-Semantik (nur wo das *Warum* fehlt) | [`MODULE-PAGES.md`](MODULE-PAGES.md) |
 | Agenten-Verfassung, Arbeitsregeln | [`../AGENTS.md`](../AGENTS.md) |
 | Ordnungsregeln (Ordner, Root-Dateien) | [`CONVENTIONS.md`](CONVENTIONS.md) |
 | Befund-Gedächtnis (Quelle + Rollback je Zeile) | [`AUDIT-LEDGER.md`](AUDIT-LEDGER.md) |

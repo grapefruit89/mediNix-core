@@ -17,7 +17,7 @@ beantwortet „was darf ich", nicht „wo fange ich an".
 | Einstieg | `/home/moritz/repos/mediNix-core/docs/INDEX.md` | „Wo fange ich an?" — Frage → Ort, in drei Gruppen |
 | Aufgaben-Navigation | `/home/moritz/repos/mediNix-core/docs/NAVIGATION.md` | „Ich will X tun → lies A, B, C" — 4 Aufgaben, jede Falle mit Beleg |
 | Regeln | `/home/moritz/repos/mediNix-core/AGENTS.md` + `docs/CONVENTIONS.md` | „Was darf ich, was nicht?" |
-| Semantik je Dienst | `/home/moritz/repos/mediNix-core/docs/modules/` | „Warum ist das so gebaut?" |
+| Semantik je Dienst | `docs/MODULE-PAGES.md`, `5-medinix-core/58-observability/README.md` | „Warum ist das so gebaut?" |
 
 Dazu der generierte Katalog: der Abschnitt „Vollständiger Index" in `docs/INDEX.md` und die
 Service Map. Beide werden von Generatoren erzeugt, nicht von Hand gepflegt — CI prüft das
@@ -56,7 +56,7 @@ wurden, und sind inzwischen belegt.
 - **Kein Obsidian-Vault.** Markdown-Links statt Wikilinks, Index generator-geprüft statt
   Obsidian-Auflösung. Die Falle ist hier nicht „Link ohne Pfad", sondern „Link auf eine Datei,
   die es nie gab" (so stand es bis 2026-11-13 in `README.md`: `50-core/MANIFEST.md`).
-- **Keine Modulseite pro Datei.** 46 Module, **1** Seite (`docs/modules/582-gatus.md`) als
+- **Keine Modulseite pro Datei.** 46 Module, **1** Seite (`58-observability/README.md`, Abschnitt 582) als
   Musterfall. Weitere entstehen erst, wenn ein Agent an dieser Stelle nachweislich falsch
   abbiegt.
 - **Kein RAG, kein Graph-Tool.** Struktur wird **geprüft** (`check_manifest_edge`,

@@ -82,7 +82,7 @@ def run_nixmeta(argv=None):
 
     RATSCHE 3 (2026-11-04, ADR-0000 §14 "Datei-Klassifikation"): jede Datei wird per
     `classify()` genau einer Kategorie zugeordnet (Modul, Library, Engine, Package, Test,
-    Root-Config, Tooling-Einstieg) oder einer Zone (`docs/examples/**`, `docs/**/templates/**`).
+    Root-Config, Tooling-Einstieg) oder einer Zone (`examples/**`, `docs/**/templates/**`).
     `kind:` ist Pflicht ausser bei Modul (NNN-Praefix) und in Zonen (dort verboten), und muss
     dem Ergebnis von `classify()` entsprechen. `folder:` muss bei JEDER Datei dem Verzeichnis
     relativ zur Wurzel entsprechen.
@@ -172,7 +172,7 @@ def run_nixmeta(argv=None):
             return "package"
         # examples/** (Repo-Wurzel): Vorlagen, die bewusst NICHT in den
         # Default-Modulen haengen, aber von `nix flake check` gebaut werden.
-        if p.startswith("examples/") or p.startswith("docs/examples/"):
+        if p.startswith("examples/"):
             return "zone:example"
         if p.startswith("docs/") and "/templates/" in p:
             return "zone:template"
@@ -290,7 +290,7 @@ def run_nixmeta(argv=None):
             bad.append(f"`status: {status}` nicht in {sorted(STATUS)}")
 
         norm_path = path.replace("\\", "/")
-        if norm_path.startswith("docs/examples/") or norm_path.startswith("examples/"):
+        if norm_path.startswith("examples/"):
             if status != "example":
                 bad.append(f"`status: {status}` != `example` (Zonenregel examples/**)")
             if kind_str is not None:

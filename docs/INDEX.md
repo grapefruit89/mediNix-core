@@ -32,9 +32,9 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Frage | Ort | Gepflegt von |
 |---|---|---|
 | Wie greifen die Schichten 50–59 ineinander? | [`arch/`](arch/) — `ARCH-51-*.md`, `ARCH-0000-framework-appendix.md` | Mensch |
-| Wie sehen vollständige Host-Konfigurationen aus? | [`examples/`](examples/) — simple, vpn-confinement, mergerfs-tiering | Code (Flake-Checks) |
+| Wie sehen vollständige Host-Konfigurationen aus? | [`examples/`](../examples/) — simple, vpn-confinement, mergerfs-tiering | Code (Flake-Checks) |
 | Wo finde ich den NixOS-Denkrahmen & Vokabular? | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) | Mensch |
-| Warum ist Dienst X so gebaut und nicht anders? | [`modules/`](modules/) — eine Seite je Dienst | Mensch |
+| Warum ist Dienst X so gebaut und nicht anders? | [`MODULE-PAGES.md`](MODULE-PAGES.md) + `58-observability/README.md` | Mensch |
 | Wie baue ich ein Modul / eine Unit? | `../50-core/service-factory.nix` | Code |
 | Wie debugge ich einen Dienst? | [`RUNBOOK.md`](RUNBOOK.md) §5 + `medinix triage <symptom>` | generiert aus `runbook.json` |
 | Wie mache ich X mit Nix? (Fremdwissen) | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) (Denkrahmen + Vokabular) · nixpkgs-Optionen via `nixos`-MCP | Mensch |
@@ -79,7 +79,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 
 - **[Architecture Decision Records (`adr/`)](adr/)**: Historische und verbindliche Design-Entscheidungen.
 - **[Architecture (`arch/`)](arch/)**: Tiefe Architekturdokumentation des Systems.
-- **[Module (`modules/`)](modules/)**: Semantik und Verträge einzelner Dienste.
+- **[Modulseiten](MODULE-PAGES.md)**: wann eine „Warum"-Seite lohnt, mit Vorlage.
 - **[Patterns]**: Der frühere Fremdwissen-Ort `Nix OS resteküche/patterns/` existiert nicht mehr (geprüft 2026-12-10). Fremdmuster stehen jetzt in [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md); repo-spezifische Muster in `adr/` und `arch/`.
 - **Alte Concepts/Guides**: Vollständig und verlustfrei archiviert in `Obsidian/Nix Drama/audit-archive/`.
 
@@ -87,8 +87,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 
 ### Module (Semantik je Dienst)
 
-- [582-gatus — Health-Dashboard (Manifest-Konsument)](modules/582-gatus.md)
-- [Module — Semantik je Dienst](modules/README.md)
+- [Modulseiten — Vorlage und Regel](MODULE-PAGES.md)
 
 ### Architecture Decision Records
 

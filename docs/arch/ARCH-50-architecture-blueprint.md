@@ -39,7 +39,7 @@ QuickSync).
     **nicht** `hd-idle`.
 *   **Atomic Move:** Downloads liegen auf der NVMe; der Transfer erfolgt per
     Hardlink/Atomic-Move innerhalb von `.staging`-Ordnern auf der Zielplatte.
-*   **mergerfs:** **optional und host-seitig** (`docs/examples/mergerfs-tiering.nix`).
+*   **mergerfs:** **optional und host-seitig** (`examples/mergerfs-tiering.nix`).
     Als Default abgelehnt, weil es beim Verzeichnis-Scan alle Platten weckt.
 
 ### Netzwerk & Sicherheit

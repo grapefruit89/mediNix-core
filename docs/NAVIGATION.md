@@ -49,7 +49,7 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | `accessGroup = "internal"` erzeugt einen vHost. Ein vHost mit **leerem** `trustedCidrs` ist ein Build-Fehler — es gibt keinen impliziten LAN-Vertrauensbereich. | `default.nix:412-416` |
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `50-core/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |
-| Eine Modulseite (`docs/modules/<id>-<dienst>.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für `docs/modules` in `tools/` und `.github/` |
+| Eine Modulseite (Vorlage: `docs/MODULE-PAGES.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für Modulseiten in `tools/` und `.github/` |
 | `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-core/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
 
 **Nicht ableitbar, also Entscheidung:** welches Hardening-Profil (`base`, `network`, …) zu

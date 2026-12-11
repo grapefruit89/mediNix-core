@@ -47,7 +47,7 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 | Firewall/Secrets | `52-security/520-core-security.nix`, `521-creds.nix` | `docs/adr/ADR-52-security.md` |
 | *arr-Stack | `53-acquisition/531-core-arrs.nix`, `534-optional-arrs.nix` | `53-acquisition/arr-factory.nix` |
 | Download/Mover | `54-processing/541-sabnzbd.nix`, `57-maintenance/570-storage.nix` | `docs/adr/ADR-57-maintenance.md` |
-| Kern: Wiedergabe | `55-core/551-553-*.nix` | `docs/modules/`-Seite des Dienstes |
+| Kern: Wiedergabe | `55-core/551-553-*.nix` | `docs/MODULE-PAGES.md` (Vorlage) |
 | Kern: Anfragen | `56-exposition/561-exposition-apps.nix` | `docs/adr/ADR-56-exposition.md`, `ADR-56`, `ADR-56` |
 | Backup/Restore | `57-maintenance/576-backup.nix` | `docs/adr/ADR-57-maintenance.md` |
 | Monitoring/Health | `58-observability/582-gatus.nix` | `581-ntfy.nix`, `583-runtime-guard.nix` |
