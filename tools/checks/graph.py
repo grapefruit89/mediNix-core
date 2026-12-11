@@ -9,10 +9,34 @@ Prozess (``python3 -B tools/checks/graph.py <check>``), damit Exit-Codes und
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 _THIS_FILE = Path(__file__).resolve()
+
+
+POLICY_FILE = _THIS_FILE.parents[2] / "tools" / "gate-policy.json"
+
+
+def _policy(key, default):
+    """Liest einen Schluessel aus tools/gate-policy.json (einzige Konfigquelle)."""
+    try:
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+    return data.get(key, default)
+
+
+def _write_policy(key, value):
+    """Schreibt genau einen Schluessel zurueck; andere bleiben unberuehrt."""
+    data = {}
+    if POLICY_FILE.is_file():
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    data[key] = value
+    POLICY_FILE.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _runtime_dir() -> Path:
@@ -578,7 +602,7 @@ def run_manifest(argv=None):
     Regel: jeder Registry-Dienst MIT Port muss als `medinix.manifest.<name>` deklariert
     sein (sonst existiert er fuer Engine/Ingress/Docs nicht). Umgekehrt darf kein
     Manifest-Key auf einen Dienst zeigen, den die Registry nicht kennt.
-    Ausnahmen stehen mit Begruendung in tools/manifest-edge-allowlist.txt.
+    Ausnahmen stehen mit Begruendung in tools/gate-policy.json.
 
     Ohne nix-Abhaengigkeit: die Registry wird textuell gelesen (wie gen_service_map.py).
     Exit 1 = Verstoss.
@@ -592,7 +616,7 @@ def run_manifest(argv=None):
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
     REGISTRY = DECADES / "50-core/500-framework.nix"
-    ALLOWLIST = ROOT / "tools/manifest-edge-allowlist.txt"
+    ALLOWLIST = ROOT / "tools/gate-policy.json"
     ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
     MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
@@ -603,15 +627,7 @@ def run_manifest(argv=None):
 
 
     def allowlist() -> dict[str, str]:
-        if not ALLOWLIST.is_file():
-            return {}
-        out = {}
-        for line in ALLOWLIST.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if line:
-                name, _, why = line.partition("|")
-                out[name.strip()] = why.strip()
-        return out
+        return dict(_policy("manifest_edge_allowlist", {}))
 
 
     def registry_with_port() -> dict[str, bool]:
@@ -687,7 +703,7 @@ def run_adrs(argv=None):
     ZUSATZ (Kette Code -> ADR, 2026-10-16): jeder ADR-Verweis aus einem Modul-Header
     (`adr:` / `links.adr`) muss auf eine EXISTIERENDE ADR-ID zeigen. Ein Verweis, der den
     DATEINAMEN statt der ID nennt, ist immer ein Fehler; neue tote Verweise ebenso.
-    Der Altbestand steht mit Begruendung in tools/adr-refs-allowlist.txt.
+    Der Altbestand steht mit Begruendung in tools/gate-policy.json.
 
     HINWEIS (Exit 0): Legacy-Slug-ids (Bestand) und allowlistete Alt-Verweise.
     """
@@ -705,22 +721,16 @@ def run_adrs(argv=None):
     FM_ID = re.compile(r'^id:\s*"?(.+?)"?\s*$', re.M)
     NIX_REF = re.compile(r'^(?:[ \t]*(?:adr|repo-harvest)\s*:|[ \t]*-[ \t]+)(ADR-[A-Za-z0-9-]+)', re.M)
     NUMERIC_ID = re.compile(r"^ADR-\d{3,4}$")
-    ALLOWLIST = ROOT / "tools/adr-refs-allowlist.txt"
+    ALLOWLIST = ROOT / "tools/gate-policy.json"
     REF = re.compile('^\\s*#?\\s*adr:\\s*"?(.+?)"?\\s*$', re.M)  # Domain-only (ADR-52-*) ist Legacy (siehe llm-index.naming)
 
 
     def ref_allowlist() -> dict[str, str]:
-        """{ADR-id: Begruendung} aus tools/adr-refs-allowlist.txt."""
-        if not ALLOWLIST.is_file():
-            return {}
-        out: dict[str, str] = {}
-        for line in ALLOWLIST.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if not line:
-                continue
-            ref, _, why = line.partition("|")
-            out[ref.strip()] = why.strip()
-        return out
+        """{ADR-id: Begruendung} aus tools/gate-policy.json -> adr_refs_allowlist."""
+        raw = _policy("adr_refs_allowlist", [])
+        if isinstance(raw, dict):
+            return {str(k): str(v) for k, v in raw.items()}
+        return {}
 
 
     def module_refs(known, filenames):
@@ -744,7 +754,7 @@ def run_adrs(argv=None):
                             hints.append(f"{rel}: Verweis '{ref}' offen - {allowed[ref]}")
                         else:
                             errors.append(f"{rel}: Verweis '{ref}' zeigt auf keine existierende ADR"
-                                          " (neu -> ADR anlegen; Altfall -> tools/adr-refs-allowlist.txt)")
+                                          " (neu -> ADR anlegen; Altfall -> tools/gate-policy.json)")
         return errors, hints
 
 

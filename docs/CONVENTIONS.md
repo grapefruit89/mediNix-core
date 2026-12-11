@@ -55,7 +55,7 @@ Läuft zusätzlich in CI (`.github/workflows/order-lint.yml`) — Verstöße bre
 - **Jedes Dienst-Modul nennt seine Upstream-Quellen** (`sources.upstream` +
   `sources.repo`, `docs/UPSTREAM-SOURCES.md`) — erzwungen von
   `tools/checks/governance.py`; noch offene Faelle stehen in
-  `tools/sources-baseline.txt` (Ratsche, nur schrumpfend, AB-053).
+  `tools/gate-policy.json` (Ratsche, nur schrumpfend, AB-053).
 
 ## 3. Wenn eine Ausnahme doch zu klein wirkt
 
@@ -176,7 +176,7 @@ maschinenlokal und werden deshalb nicht versioniert; nach einem frischen Clone e
 Die formale Seite (`name` == Ordnername, eindeutig; `description` vorhanden) prueft
 `python3 tools/checks/governance.py` in `order-lint`.
 
-Nicht jeder Skill wird verlinkt: `tools/skills-exclude.txt` schaltet die Sichtbarkeit fuer
+Nicht jeder Skill wird verlinkt: `tools/gate-policy.json` schaltet die Sichtbarkeit fuer
 Skills ab, die zu fremden Workflows oder anderen Projekten gehoeren (Inhalt bleibt im Repo,
 versioniert). Der Linker raeumt ausgeschlossene Symlinks selbst weg.
 
@@ -191,13 +191,13 @@ versioniert, Prosa allein genuegt nicht.
 
 | Kante | Was geprueft wird | Check |
 |---|---|---|
-| Code -> Manifest | Registry-Dienst mit Port braucht `medinix.manifest.<name>`; kein Manifest-Key ohne Registry-Dienst | `tools/checks/graph.py` (order-lint), Ausnahmen: `tools/manifest-edge-allowlist.txt` |
-| Code -> ADR | jeder `adr:`-Verweis im Modul-Header zeigt auf eine existierende ADR-ID; ein Verweis auf den DATEINAMEN ist immer ein Fehler | `tools/checks/graph.py` (order-lint), Altfaelle: `tools/adr-refs-allowlist.txt` |
+| Code -> Manifest | Registry-Dienst mit Port braucht `medinix.manifest.<name>`; kein Manifest-Key ohne Registry-Dienst | `tools/checks/graph.py` (order-lint), Ausnahmen: `tools/gate-policy.json` |
+| Code -> ADR | jeder `adr:`-Verweis im Modul-Header zeigt auf eine existierende ADR-ID; ein Verweis auf den DATEINAMEN ist immer ein Fehler | `tools/checks/graph.py` (order-lint), Altfaelle: `tools/gate-policy.json` |
 | ADR -> Index | Datei steht in `docs/adr/llm-index.json`; id/Dateiname/Ueberschrift passen | `tools/checks/graph.py` |
 | Docs -> Synchronisation | Ordner-`AGENTS.md` sind synchron mit Metadaten | `tools/medinix-cli.py meta check-docs` |
 | Skills -> Sichtbarkeit | jeder Projekt-Skill hat einen Symlink (bzw. steht bewusst auf der Ausschlussliste) | `tools/setup-dev.sh --skills --dry-run` (lokal), `tools/checks/governance.py` (Form, CI) |
-| Skills -> MCP | wer einen Server aufruft (`tools["x"]`/`tools.x.`/`mcp__x`, auch in `references/`), deklariert ihn als `mcp: [x]`; deklarierte Server muessen in `tools/mcp-servers.txt` stehen | `tools/checks/governance.py` (order-lint) — siehe `docs/MCP-SETUP.md` |
-| Korridor -> Checks | Muster der AB-Regeln (DynamicUser, media als Primaergruppe, stateDir-Suffix, hartkodierte uid) sind maschinell geprueft | `tools/checks/governance.py` (order-lint), Ausnahmen: `tools/corridor-allowlist.txt` |
+| Skills -> MCP | wer einen Server aufruft (`tools["x"]`/`tools.x.`/`mcp__x`, auch in `references/`), deklariert ihn als `mcp: [x]`; deklarierte Server muessen in `tools/gate-policy.json` stehen | `tools/checks/governance.py` (order-lint) — siehe `docs/MCP-SETUP.md` |
+| Korridor -> Checks | Muster der AB-Regeln (DynamicUser, media als Primaergruppe, stateDir-Suffix, hartkodierte uid) sind maschinell geprueft | `tools/checks/governance.py` (order-lint), Ausnahmen: `tools/gate-policy.json` |
 | NixOS-Idiome | Klassische-Distro-Reflexe der Schicht 0a (unreine Quellen, Store-Schreibzugriff) | `tools/checks/security.py --p0-only` (order-lint) |
 
 Regel bei jedem Fund: entweder **fixen** oder eine **Ausnahme mit Begruendung** in die jeweilige

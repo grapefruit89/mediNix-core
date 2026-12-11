@@ -26,7 +26,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TARGET_DIR="${OPENCODE_SKILLS_DIR:-$HOME/.config/opencode/skills}"
-EXCLUDE_FILE="$REPO_ROOT/tools/skills-exclude.txt"
+POLICY="$REPO_ROOT/tools/gate-policy.json"
 
 DO_HOOKS=0
 DO_SKILLS=0
@@ -73,17 +73,17 @@ EOF
   echo "  pre-push Hook -> tools/verify.sh --secrets-only"
 }
 
+# Ausschluesse kommen aus tools/gate-policy.json -> skills_exclude.
+mapfile -t SKILL_EXCLUDES < <(
+  python3 -B -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1], encoding="utf-8")).get("skills_exclude", [])))' "$POLICY"
+)
+
 # excluded <name>: 0 = steht auf der Ausschlussliste.
 excluded() {
-  [ -f "$EXCLUDE_FILE" ] || return 1
-  local line entry
-  while IFS= read -r line; do
-    entry="${line%%#*}"
-    entry="$(printf '%s' "$entry" | tr -d '[:space:]')"
-    if [ -n "$entry" ] && [ "$entry" = "$1" ]; then
-      return 0
-    fi
-  done < "$EXCLUDE_FILE"
+  local e
+  for e in "${SKILL_EXCLUDES[@]}"; do
+    [ "$e" = "$1" ] && return 0
+  done
   return 1
 }
 

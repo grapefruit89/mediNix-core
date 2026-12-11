@@ -9,10 +9,34 @@ Prozess (``python3 -B tools/checks/governance.py <check>``), damit Exit-Codes un
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 _THIS_FILE = Path(__file__).resolve()
+
+
+POLICY_FILE = _THIS_FILE.parents[2] / "tools" / "gate-policy.json"
+
+
+def _policy(key, default):
+    """Liest einen Schluessel aus tools/gate-policy.json (einzige Konfigquelle)."""
+    try:
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+    return data.get(key, default)
+
+
+def _write_policy(key, value):
+    """Schreibt genau einen Schluessel zurueck; andere bleiben unberuehrt."""
+    data = {}
+    if POLICY_FILE.is_file():
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    data[key] = value
+    POLICY_FILE.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _runtime_dir() -> Path:
@@ -45,7 +69,7 @@ def run_skills(argv=None):
       - Kante Skills -> MCP: wer einen MCP-Server aufruft (`tools["<server>"]`,
         `tools.<server>.`, `mcp__<server>` - auch in references/), MUSS ihn im
         Front-Matter deklarieren: `mcp: [server, ...]`. Deklarierte Server muessen in
-        tools/mcp-servers.txt stehen (versionierte SSoT; die Live-Konfiguration
+        tools/gate-policy.json stehen (versionierte SSoT; die Live-Konfiguration
         ~/.config/opencode/opencode.jsonc ist maschinenlokal und fuer die CI
         unsichtbar -> lokal wird Drift als Hinweis gemeldet).
 
@@ -58,7 +82,7 @@ def run_skills(argv=None):
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
-    SERVER_FILE = ROOT / "tools/mcp-servers.txt"
+    SERVER_FILE = ROOT / "tools/gate-policy.json"
     LIVE_CONFIG = Path.home() / ".config/opencode/opencode.jsonc"
 
     FRONT_MATTER = re.compile(r"^---\n(.*?)\n---\n", re.S)
@@ -71,16 +95,8 @@ def run_skills(argv=None):
 
 
     def servers() -> dict[str, str]:
-        """{server: Zweck} aus tools/mcp-servers.txt (SSoT fuer die CI)."""
-        if not SERVER_FILE.is_file():
-            return {}
-        out = {}
-        for line in SERVER_FILE.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if line:
-                name, _, why = line.partition("|")
-                out[name.strip()] = why.strip()
-        return out
+        """{server: Zweck} aus tools/gate-policy.json -> mcp_servers (SSoT fuer die CI)."""
+        return dict(_policy("mcp_servers", {}))
 
 
     def live_servers() -> set[str]:
@@ -182,7 +198,7 @@ def run_skills(argv=None):
             used = mcp_used(body, known)
             for server in declared:
                 if server not in known:
-                    errors.append(f"{rel}: mcp-Server '{server}' steht nicht in tools/mcp-servers.txt")
+                    errors.append(f"{rel}: mcp-Server '{server}' steht nicht in tools/gate-policy.json")
                 elif live and server not in live:
                     hints.append(f"{rel}: '{server}' ist lokal nicht in opencode.jsonc konfiguriert")
             for server in used:
@@ -199,7 +215,7 @@ def run_skills(argv=None):
             errors.append(f"doppelter Skill-name: '{dup}' (Namen muessen eindeutig sein)")
 
         for extra in sorted(live - set(known)):
-            hints.append(f"live konfigurierter Server '{extra}' fehlt in tools/mcp-servers.txt")
+            hints.append(f"live konfigurierter Server '{extra}' fehlt in tools/gate-policy.json")
         if hints:
             print("Hinweise (kein Fehler):")
             for hint in hints:
@@ -436,7 +452,7 @@ def run_sources(argv=None):
     Manifest (z. B. 501-decimal-engine) sind nicht betroffen.
 
     RATSCHE (wie nixmeta, ADR-0002): Module, die es noch nicht tragen, stehen in
-    `tools/sources-baseline.txt` — die Liste darf **nur schrumpfen**. Ein Eintrag,
+    `tools/gate-policy.json` — die Liste darf **nur schrumpfen**. Ein Eintrag,
     der konform geworden ist, wird als Hinweis gemeldet. Neu erzeugen mit
     `python3 tools/check_sources.py --write-baseline`.
 
@@ -447,7 +463,7 @@ def run_sources(argv=None):
     import re
     import sys
 
-    BASELINE_FILE = "tools/sources-baseline.txt"
+    BASELINE_FILE = "tools/gate-policy.json"
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Baseline-Schluessel
     # bleiben modul-relativ (`53-acquisition/532-sonarr.nix`), damit die Liste lesbar
     # und unabhaengig von der Repo-Wurzel bleibt.
@@ -500,11 +516,8 @@ def run_sources(argv=None):
 
 
     def baseline():
-        path = os.path.join(os.getcwd(), BASELINE_FILE)
-        if not os.path.exists(path):
-            return set()
-        with open(path, encoding="utf-8") as fh:
-            return {line.split("#")[0].strip() for line in fh if line.split("#")[0].strip()}
+        """Eintraege aus tools/gate-policy.json -> sources_backlog."""
+        return set(_policy("sources_backlog", []))
 
 
     def backlog_of(files):
@@ -515,14 +528,9 @@ def run_sources(argv=None):
         files = [p for p in service_modules() if missing_of(p) is not None]
 
         if "--write-baseline" in sys.argv:
-            rows = backlog_of(files)
-            with open(BASELINE_FILE, "w", encoding="utf-8") as fh:
-                fh.write(
-                    "# sources-Ratsche: Dienst-Module ohne `sources.upstream` + `sources.repo`.\n"
-                    "# Liste darf nur schrumpfen - konform gewordene Eintraege entfernen.\n"
-                    + "".join(f"{module_key(p)}\n" for p, _ in rows)
-                )
-            print(f"{BASELINE_FILE} geschrieben ({len(rows)} Eintraege)")
+            rows = sorted(module_key(p) for p, _ in backlog_of(files))
+            _write_policy("sources_backlog", rows)
+            print(f"gate-policy.json:sources_backlog geschrieben ({len(rows)} Eintraege)")
             return
 
         base = baseline()
@@ -562,7 +570,7 @@ def run_corridor(argv=None):
     """Korridor-Muster als Check (Kette Korridor -> Checks, Auswahl 2026-10-16).
 
     Geprueft wird nur, was mechanisch eindeutig ist; jede bewusste Ausnahme steht mit
-    Begruendung in tools/corridor-allowlist.txt. Kommentare werden ausgeblendet,
+    Begruendung in tools/gate-policy.json. Kommentare werden ausgeblendet,
     damit Fehlermeldungen/Zitate nicht als Verstoss zaehlen.
 
     Muster:
@@ -580,7 +588,7 @@ def run_corridor(argv=None):
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
-    ALLOWLIST = ROOT / "tools/corridor-allowlist.txt"
+    ALLOWLIST = ROOT / "tools/gate-policy.json"
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Allowlist-Schluessel
     # bleiben modul-relativ (`55-core/551-jellyfin.nix`), damit die Begruendungen
     # nicht bei jeder Layout-Aenderung mitwandern muessen.
@@ -615,17 +623,7 @@ def run_corridor(argv=None):
 
 
     def allowlist() -> set[tuple[str, str]]:
-        if not ALLOWLIST.is_file():
-            return set()
-        out = set()
-        for line in ALLOWLIST.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if not line:
-                continue
-            parts = [p.strip() for p in line.split("|")]
-            if len(parts) >= 2:
-                out.add((parts[0], parts[1]))
-        return out
+        return {(e["pattern"], e["path"]) for e in _policy("corridor_allowlist", [])}
 
 
     def main_corridor() -> int:

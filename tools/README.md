@@ -37,21 +37,25 @@ damit Exit-Codes und `sys.exit`-Pfade unverändert bleiben. Laufzeit-Ablagen
 (SQLite, Logs) liegen unter `$XDG_RUNTIME_DIR/medinix` oder `/tmp/medinix`,
 **nicht** im Repo.
 
-## Baselines und Ausnahmen
+## Gate-Policy (eine Datei)
 
-Diese Dateien sind Daten, keine Programme — sie werden von den Checks gelesen:
+[`gate-policy.json`](gate-policy.json) ist die **einzige** Konfigurationsquelle
+der Checks. Keine Sub-KiB-Textdateien mehr; die Schlüssel:
 
-| Datei | Gelesen von | Bedeutung |
+| Schlüssel | Gelesen von | Inhalt |
 |---|---|---|
-| `nixmeta-baseline.txt` | `nixmeta` | Ratsche: Dateien ohne vollständigen Header (nur schrumpfend) |
-| `sources-baseline.txt` | `sources` | Ratsche: Dienste ohne `sources.upstream`/`repo` |
-| `adr-refs-allowlist.txt` | `adrs` | Alt-Verweise aus Modul-Headern auf ADR-IDs |
-| `banned-allowlist.txt` | `banned` | Register-Dateien, die gebannte Technologien nur dokumentieren |
-| `corridor-allowlist.txt` | `corridor` | Muster-Ausnahmen (DynamicUser, Group=media, …) |
-| `manifest-edge-allowlist.txt` | `manifest` | Dienste mit Port ohne Manifest-Eintrag |
-| `systemd-security-baseline.json` | `systemd` | Erwartete Härtungs-Scores je Unit |
-| `skills-exclude.txt` | `setup-dev.sh --skills` | Projekt-Skills, die nicht verlinkt werden |
-| `mcp-servers.txt` | `skills` | MCP-Deklarationen der Skill-Ordner |
+| `systemd_security` | `security` (`systemd`) | 5 Profile (`script`, `python`, `dotnet`, `network`, `dotnet-gpu`) mit `max_allowed` |
+| `banned_allowlist` | `security` (`banned`) | Register-Dateien, die gebannte Technologien nur dokumentieren (derzeit leer) |
+| `sources_backlog` | `governance` (`sources`) | Ratsche: 4 Dienste ohne `sources.upstream`/`repo` |
+| `corridor_allowlist` | `governance` (`corridor`) | 8 Muster-Ausnahmen (media-Primärgruppe, DynamicUser) |
+| `manifest_edge_allowlist` | `graph` (`manifest`) | `caddy`, `oauth2-proxy` (bewusst ohne Manifest-Key) |
+| `adr_refs_allowlist` | `graph` (`adrs`) | Alt-Verweise (leer) |
+| `nixmeta_baseline` | `nixmeta` | Header-Ratsche (leer) |
+| `mcp_servers` | `governance` (`skills`) | 8 erlaubte MCP-Server |
+| `skills_exclude` | `setup-dev.sh --skills` | 9 Projekt-Skills ohne Symlink |
+
+Ratsche-Schreiben: `medinix-cli.py gate <check> --write-baseline` aktualisiert
+den jeweiligen Schlüssel, ohne die anderen anzutasten.
 
 ## Host-Werkzeuge (nicht hier)
 

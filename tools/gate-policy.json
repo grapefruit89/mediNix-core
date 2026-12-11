@@ -1,0 +1,107 @@
+{
+  "$comment": "Einzige Konfigurationsquelle der Gate-Checks. Gelesen von tools/checks/*.py und tools/setup-dev.sh.",
+  "version": 1,
+  "systemd_security": {
+    "script": {
+      "exposure": 0.4,
+      "status": "SAFE",
+      "max_allowed": 0.5
+    },
+    "python": {
+      "exposure": 1.3,
+      "status": "OK",
+      "max_allowed": 1.5
+    },
+    "dotnet": {
+      "exposure": 1.3,
+      "status": "OK",
+      "max_allowed": 1.5
+    },
+    "network": {
+      "exposure": 1.7,
+      "status": "OK",
+      "max_allowed": 1.9
+    },
+    "dotnet-gpu": {
+      "exposure": 1.8,
+      "status": "OK",
+      "max_allowed": 2.0
+    }
+  },
+  "sources_backlog": [
+    "55-core/552-audiobookshelf.nix",
+    "55-core/553-navidrome.nix",
+    "58-observability/581-ntfy.nix",
+    "58-observability/582-gatus.nix"
+  ],
+  "corridor_allowlist": [
+    {
+      "pattern": "media-primaergruppe",
+      "path": "55-core/551-jellyfin.nix",
+      "reason": "Jellyfin schreibt Medienmetadaten in die geteilte Ablage; media erbbar trotz UPG-Konto."
+    },
+    {
+      "pattern": "media-primaergruppe",
+      "path": "55-core/552-audiobookshelf.nix",
+      "reason": "wie 551: Schreibzugriff auf die geteilte Ablage."
+    },
+    {
+      "pattern": "media-primaergruppe",
+      "path": "55-core/553-navidrome.nix",
+      "reason": "wie 551: Schreibzugriff auf die geteilte Ablage."
+    },
+    {
+      "pattern": "media-primaergruppe",
+      "path": "53-acquisition/538-provisioning.nix",
+      "reason": "Provisioning legt Ablagestruktur an (SetGID-Erbe)."
+    },
+    {
+      "pattern": "media-primaergruppe",
+      "path": "57-maintenance/575-update-notifier.nix",
+      "reason": "schreibt Statusdateien in die geteilte Ablage."
+    },
+    {
+      "pattern": "dynamicuser",
+      "path": "58-observability/581-ntfy.nix",
+      "reason": "alert-ntfy@ ist ein stateless oneshot-Notifier ohne Konto-Bedarf; Engine-Konto waere moeglich, aber der Dienst hat keinen Zustand. Entscheidung offen (AB-045)."
+    },
+    {
+      "pattern": "dynamicuser",
+      "path": "51-ingress/513-speedport-reconnect.nix",
+      "reason": "Stateless Oneshot-Wartungsdienst fuer Speedport-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
+    },
+    {
+      "pattern": "dynamicuser",
+      "path": "51-ingress/513-fritzbox-reconnect.nix",
+      "reason": "Stateless Oneshot-Wartungsdienst fuer FritzBox-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
+    }
+  ],
+  "manifest_edge_allowlist": {
+    "caddy": "BESTAETIGT 2026-10-16: 511 ist reiner Manifest-KONSUMENT (Chameleon-Caddy: haengt sich an den Host-Caddy oder besitzt die Fabrik-Unit caddy-media). Ein Manifest-Key `caddy` wuerde laut Engine eine Unit + ein Konto `caddy` ableiten (daemonServices, hasDaemon default true) - real heisst die Unit `caddy-media` bzw. existiert gar nicht (Host-Caddy). Der Key waere also eine FALSCHE zweite Identitaet, nicht nur ueberfluessig.",
+    "oauth2-proxy": "BESTAETIGT 2026-10-17: 517 ist Auth-Infrastruktur fuer 511 (forward_auth-Bruecke zu Pocket ID, loopback-only). Kein eigener vhost, keine Kachel - die Zugriffsklasse bleibt am jeweiligen Dienst. Ein Manifest-Key wuerde eine falsche zweite Identitaet erzeugen."
+  },
+  "mcp_servers": {
+    "nixos": "nixpkgs-Pakete, NixOS-/home-manager-Optionen, Flake-Inputs, Cache-Status (tools.nixos.*)",
+    "context7": "kuratierte Doku-Snippets (nur Sparformat-Index, nie Wahrheit; bei Widerspruch gewinnt die Live-Quelle)",
+    "arr": "Sonarr/Radarr/Readarr/Lidarr/Prowlarr-API (Provisioning, Queue-Status)",
+    "chrome-devtools": "isolierter Chromium per CDP (Seiten inspizieren, Recherche) - NIE der laufende User-Browser",
+    "ha-mcp": "Home Assistant Konfiguration/Automationen (Skills, Helpers, Dashboards)",
+    "homeassistant": "Home Assistant Intent-API (Geräte schalten, Zustände lesen, Datum/Zeit)",
+    "kde-mcp": "KDE Plasma 6 / Wayland Desktop-Steuerung (Clipboard, Fenster, Eingaben)",
+    "unraid": "Unraid-Homelab (Docker-Container, Shares, Dashboard) auf 192.168.2.250"
+  },
+  "skills_exclude": [
+    "kanban-orchestrator",
+    "kanban-worker",
+    "hermes-session-checkpoint",
+    "webhook-subscriptions",
+    "unraid-ssh-access",
+    "nixos-llm-first-workflow",
+    "medinix-knowledge-extraction",
+    "medinix-knowledge-pipeline",
+    "nixos-chat-export-mining"
+  ],
+  "banned_allowlist": {},
+  "adr_refs_allowlist": [],
+  "nixmeta_baseline": []
+}

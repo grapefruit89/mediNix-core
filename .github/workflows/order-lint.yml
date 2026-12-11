@@ -38,18 +38,18 @@ jobs:
         run: python3 -B tools/medinix-cli.py gate dendritic
 
       # Kette: Registry -> Manifest -> Modul (jeder Dienst mit Port braucht einen
-      # medinix.manifest-Eintrag; Ausnahmen in tools/manifest-edge-allowlist.txt).
+      # medinix.manifest-Eintrag; Ausnahmen in tools/gate-policy.json).
       - name: "Kante Registry -> Manifest ok? (medinix-cli gate manifest)"
         run: python3 -B tools/medinix-cli.py gate manifest
 
       # Eiserne Regel docs/UPSTREAM-SOURCES.md: jedes Dienst-Modul (Manifest-
       # Traeger) nennt sources.upstream + sources.repo. Altabweichungen: Ratsche
-      # tools/sources-baseline.txt (nur schrumpfend) - AB-053.
+      # tools/gate-policy.json (nur schrumpfend) - AB-053.
       - name: "Upstream-Quellen genannt? (medinix-cli gate sources)"
         run: python3 -B tools/medinix-cli.py gate sources
 
       # Kette: Korridor -> Checks. Muster mit dokumentierten Ausnahmen
-      # (tools/corridor-allowlist.txt): DynamicUser, Group=media, stateDir-Suffix,
+      # (tools/gate-policy.json): DynamicUser, Group=media, stateDir-Suffix,
       # hartkodierte uid.
       - name: "Korridor-Muster ok? (medinix-cli gate corridor)"
         run: python3 -B tools/medinix-cli.py gate corridor

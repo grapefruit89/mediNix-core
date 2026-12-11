@@ -10,7 +10,7 @@ links:
 
 # MCP-Server (Stand 2026-10-16)
 
-Die **maschinenlesbare SSoT fuer die CI** ist `tools/mcp-servers.txt` (versioniert) — die
+Die **maschinenlesbare SSoT fuer die CI** ist `tools/gate-policy.json` (versioniert) — die
 Live-Konfiguration liegt maschinenlokal in
 `/home/moritz/.config/opencode/opencode.jsonc` (Block `"mcp"`) und ist fuer die CI unsichtbar.
 Driftet beides, meldet `tools/checks/governance.py` lokal einen Hinweis.
@@ -30,7 +30,7 @@ mcp: [nixos]
 
 Mehrere Server als Liste (`mcp: [nixos, context7]`). Kein MCP-Bedarf -> Feld weglassen.
 Der Check verlangt die Deklaration **automatisch** (Aufruf erkannt, aber nicht deklariert -> rot)
-und lehnt unbekannte Server ab (nicht in `tools/mcp-servers.txt` -> rot).
+und lehnt unbekannte Server ab (nicht in `tools/gate-policy.json` -> rot).
 
 ## Die acht Server
 

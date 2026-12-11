@@ -9,10 +9,34 @@ Prozess (``python3 -B tools/checks/security.py <check>``), damit Exit-Codes und
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 _THIS_FILE = Path(__file__).resolve()
+
+
+POLICY_FILE = _THIS_FILE.parents[2] / "tools" / "gate-policy.json"
+
+
+def _policy(key, default):
+    """Liest einen Schluessel aus tools/gate-policy.json (einzige Konfigquelle)."""
+    try:
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+    return data.get(key, default)
+
+
+def _write_policy(key, value):
+    """Schreibt genau einen Schluessel zurueck; andere bleiben unberuehrt."""
+    data = {}
+    if POLICY_FILE.is_file():
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    data[key] = value
+    POLICY_FILE.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _runtime_dir() -> Path:
@@ -73,7 +97,6 @@ def run_banned(argv=None):
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
-    ALLOWLIST = ROOT / "scripts" / "banned-allowlist.txt"
     SUFFIXES = (".nix", ".sh", ".py", ".yml", ".yaml", ".bash", ".service")
     TEXT_ASSIGN = re.compile(r"\b(?:message|description|help|warning|example)\s*=\s*''.*?''", re.S)
     # Python-Docstrings: sie zitieren die verbotenen Muster (z. B. in check_*.py)
@@ -260,22 +283,13 @@ def run_banned(argv=None):
 
 
     def allowlist() -> dict[str, str]:
-        """{repo-relativer Pfad: Begruendung} aus tools/banned-allowlist.txt.
+        """{repo-relativer Pfad: Begruendung} aus tools/gate-policy.json.
 
         Ausnahmen sind bewusst NICHT still: jede uebersprungene Datei wird als HINWEIS
         ausgegeben. Gedacht nur fuer Register/Doku, die gebannte Technologien als zu
         vermeidende Option nennen (Korridor AB-044: Kante braucht dokumentierte Ausnahme).
         """
-        allowed: dict[str, str] = {}
-        if not ALLOWLIST.exists():
-            return allowed
-        for raw in ALLOWLIST.read_text(encoding="utf-8").splitlines():
-            line = raw.split("#", 1)[0].strip()
-            if not line:
-                continue
-            reason = raw.split("#", 1)[1].strip() if "#" in raw else ""
-            allowed[line] = reason
-        return allowed
+        return dict(_policy("banned_allowlist", {}))
 
 
     def main_banned() -> int:
@@ -529,7 +543,7 @@ def run_systemd(argv=None):
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
-    BASELINE_FILE = ROOT / "tools/systemd-security-baseline.json"
+    BASELINE_FILE = ROOT / "tools/gate-policy.json"
 
     PROFILES = {
         "script": {
@@ -727,12 +741,7 @@ def run_systemd(argv=None):
             print("WARNUNG: systemd-analyze ist auf diesem System nicht verfügbar. Check übersprungen.")
             return 0
 
-        baseline = {}
-        if BASELINE_FILE.is_file():
-            try:
-                baseline = json.loads(BASELINE_FILE.read_text(encoding="utf-8")).get("profiles", {})
-            except Exception as e:
-                print(f"WARNUNG: Baseline {BASELINE_FILE} konnte nicht gelesen werden: {e}")
+        baseline = _policy("systemd_security", {})
 
         failed = False
         results = {}

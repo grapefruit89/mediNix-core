@@ -39,8 +39,8 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - **`systemd_hardened:` im NIXMETA-Header prüft kein Skript** — es ist eine Behauptung.
   Wer `true` schreibt, muss die Härtung im Modul zeigen (`50-core/503-policies.nix`).
 - **Zwei Ratschen, beide nur schrumpfend:** `nixmeta_check.py` +
-  `tools/nixmeta-baseline.txt` und `tools/checks/governance.py` +
-  `tools/sources-baseline.txt` (AB-053). Neue Abweichungen sind rot.
+  `tools/gate-policy.json` und `tools/checks/governance.py` +
+  `tools/gate-policy.json` (AB-053). Neue Abweichungen sind rot.
 - **Generator-Pflicht:** Wer einen NIXMETA-Header ändert, lässt `generate-docs` **im selben**
   Commit laufen. `check-docs` prüft das in **keiner** CI — eine veraltete Karte fällt dort nicht auf.
 - **Kein Laufzeit-Müll ins Repo:** `mcp_server.log` ist nicht getrackt und bleibt es.

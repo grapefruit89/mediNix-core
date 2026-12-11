@@ -1,6 +1,0 @@
-# sources-Ratsche: Dienst-Module ohne `sources.upstream` + `sources.repo`.
-# Liste darf nur schrumpfen - konform gewordene Eintraege entfernen.
-55-core/552-audiobookshelf.nix
-55-core/553-navidrome.nix
-58-observability/581-ntfy.nix
-58-observability/582-gatus.nix

@@ -9,10 +9,34 @@ Prozess (``python3 -B tools/checks/nixmeta.py <check>``), damit Exit-Codes und
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 _THIS_FILE = Path(__file__).resolve()
+
+
+POLICY_FILE = _THIS_FILE.parents[2] / "tools" / "gate-policy.json"
+
+
+def _policy(key, default):
+    """Liest einen Schluessel aus tools/gate-policy.json (einzige Konfigquelle)."""
+    try:
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+    return data.get(key, default)
+
+
+def _write_policy(key, value):
+    """Schreibt genau einen Schluessel zurueck; andere bleiben unberuehrt."""
+    data = {}
+    if POLICY_FILE.is_file():
+        data = json.loads(POLICY_FILE.read_text(encoding="utf-8"))
+    data[key] = value
+    POLICY_FILE.write_text(
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _runtime_dir() -> Path:
@@ -63,7 +87,7 @@ def run_nixmeta(argv=None):
     dem Ergebnis von `classify()` entsprechen. `folder:` muss bei JEDER Datei dem Verzeichnis
     relativ zur Wurzel entsprechen.
 
-    stehen in `tools/nixmeta-baseline.txt` — die Liste darf nur schrumpfen: ist ein
+    stehen in `tools/gate-policy.json` — die Liste darf nur schrumpfen: ist ein
     Eintrag konform geworden, meldet der Check das als Hinweis. Neu erzeugen mit
     `python3 tools/nixmeta_check.py --write-baseline`.
     """
@@ -75,7 +99,7 @@ def run_nixmeta(argv=None):
     import yaml
 
     CORE = ("id", "title", "domain", "last_reviewed")
-    BASELINE_FILE = "tools/nixmeta-baseline.txt"
+    BASELINE_FILE = "tools/gate-policy.json"
     UPSTREAM_KEYS = ("upstream_github", "upstream_docs", "nixpkgs_attr")
     DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
     STATUS = {"active", "deprecated", "draft", "example", "template"}
@@ -209,12 +233,8 @@ def run_nixmeta(argv=None):
 
 
     def baseline():
-        """Zeilen aus tools/nixmeta-baseline.txt (ohne Kommentare)."""
-        path = os.path.join(os.getcwd(), BASELINE_FILE)
-        if not os.path.exists(path):
-            return set()
-        with open(path, encoding="utf-8") as fh:
-            return {line.split("#")[0].strip() for line in fh if line.split("#")[0].strip()}
+        """Eintraege aus tools/gate-policy.json -> nixmeta_baseline."""
+        return set(_policy("nixmeta_baseline", []))
 
 
     def as_int(value):
@@ -366,12 +386,9 @@ def run_nixmeta(argv=None):
     def main_nixmeta():
         if "--write-baseline" in sys.argv:
             base = baseline()
-            open(BASELINE_FILE, "w", encoding="utf-8").write(
-                "# nixmeta-Ratsche (Baustelle 7): Dienst-Module mit noch fehlenden Pflichtfeldern.\n"
-                "# Liste darf nur schrumpfen - konform gewordene Eintraege entfernen.\n"
-                + "".join(f"{p}\n" for p, _ in backlog_of(nix_files()))
-            )
-            print(f"{BASELINE_FILE} geschrieben ({len(base)} alte -> {len(backlog_of(nix_files()))} aktuelle Eintraege)")
+            rows = sorted(str(p) for p, _ in backlog_of(nix_files()))
+            _write_policy("nixmeta_baseline", rows)
+            print(f"gate-policy.json:nixmeta_baseline geschrieben ({len(base)} alte -> {len(rows)} aktuelle Eintraege)")
             return
 
         files = nix_files()
