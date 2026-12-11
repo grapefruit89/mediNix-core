@@ -479,10 +479,126 @@
                 # Option dort gesetzt wird, prueft der Modultyp beim Evaluieren
                 # von gpu.nix; hier genuegt der Treibername als Beweis.
                 nvidiaDriver = builtins.elem "nvidia" (c.services.xserver.videoDrivers or [ ]);
+                # Die Env-Variablen kommen aus dem Vendor-Record (50-core/gpu.nix)
+                # und landen ueber 551 in der Unit. Der Pfad ist der Beweis,
+                # dass die Vendor-Wahl wirklich bis ins systemd-Environment
+                # durchgereicht wird (Legacy-NEO vs. NEO zeigen verschiedene
+                # Store-Pfade).
                 oclIcdVendors = c.systemd.services.jellyfin.environment.OCL_ICD_VENDORS or null;
+                libvaDriverName = c.systemd.services.jellyfin.environment.LIBVA_DRIVER_NAME or null;
               };
           in
           pkgs.writeText "gpu-switch-matrix.json" (builtins.toJSON (map describe variants));
+
+        # Deterministische 5-Wege-Erkennung: `detect` muss aus einer REINEN
+        # Host-Deklaration genau einen Zustand ableiten — und zwar in der
+        # dokumentierten Praezedenz (NVIDIA > Legacy-NEO > modern > i965).
+        # Kein Build, nur Evaluierung; ein Fehlgriff bricht hier statt still
+        # die falsche Transcode-Pipeline zu waehlen.
+        checks."mediNix-gpu-detect" =
+          let
+            gpuLib = import ./50-core/gpu.nix { inherit lib pkgs; };
+            # `config` = reine Host-Deklaration, `options` = was ein Modul
+            # tatsaechlich gesetzt hat (nur dort ist `isDefined` verfuegbar).
+            cases = [
+              {
+                name = "nvidia-videoDrivers";
+                config = {
+                  services.xserver.videoDrivers = [ "nvidia" ];
+                  hardware.graphics.enable = true;
+                };
+                expected = "nvidia";
+              }
+              # Falle: nixpkgs setzt modesetting per Default auf true
+              # (package.version >= 535) — der Wert allein ist kein Signal.
+              {
+                name = "modesetting-default-ist-kein-signal";
+                config = {
+                  hardware.graphics.enable = true;
+                  hardware.nvidia.modesetting.enable = true;
+                };
+                expected = "amd";
+              }
+              {
+                name = "nvidia-prime-offload";
+                config.hardware.nvidia.prime.offload.enable = true;
+                expected = "nvidia";
+              }
+              {
+                name = "nvidia-container-toolkit";
+                config.hardware.nvidia-container-toolkit.enable = true;
+                expected = "nvidia";
+              }
+              {
+                name = "intel-legacy-neo";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [
+                    pkgs.intel-media-driver
+                    pkgs.intel-compute-runtime-legacy1
+                  ];
+                };
+                expected = "intel-legacy";
+              }
+              {
+                name = "intel-modern-media-driver";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [
+                    pkgs.intel-media-driver
+                    pkgs.intel-compute-runtime
+                  ];
+                };
+                expected = "intel-modern";
+              }
+              {
+                name = "intel-old-vaapi-only";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [ pkgs.intel-vaapi-driver ];
+                };
+                expected = "intel-legacy";
+              }
+              {
+                name = "intel-vpl-only";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [ pkgs.vpl-gpu-rt ];
+                };
+                expected = "intel-modern";
+              }
+              {
+                name = "amd-mesa";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [ pkgs.mesa ];
+                };
+                expected = "amd";
+              }
+              {
+                name = "amd-rocm";
+                config.hardware.graphics = {
+                  enable = true;
+                  extraPackages = [ pkgs.rocmPackages.clr.icd ];
+                };
+                expected = "amd";
+              }
+              {
+                name = "none-headless";
+                config.hardware.graphics.enable = false;
+                expected = "none";
+              }
+            ];
+            results = map (c: {
+              inherit (c) name expected;
+              detected = gpuLib.detect c.config;
+            }) cases;
+            wrong = builtins.filter (r: r.detected != r.expected) results;
+          in
+          if wrong != [ ] then
+            throw "mediNix-gpu-detect: falsche Vendor-Erkennung: ${builtins.toJSON wrong}"
+          else
+            pkgs.writeText "gpu-detect.json" (builtins.toJSON results);
 
         # ── Voll-Stack-Ratsche: aktiviert jeden Dienst gleichzeitig und erzwingt
         # den toplevel. Deckt Faelle auf, die Einzel-Checks verpassen, weil sie

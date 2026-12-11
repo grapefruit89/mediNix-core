@@ -28,6 +28,7 @@
     inputs.mediNix-core.nixosModules.default
     ./hardware.nix
     ./gpu.nix
+    ./host-services.nix
   ]
   # Optional: echte Host-Werte, nur auf dem Zielrechner vorhanden.
   ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
@@ -36,7 +37,7 @@
     enable = true;
 
     # Hardware-Eckdaten (belegt: LEGACY-Q958-HARVEST §5, i3-9100 / 16 GB).
-    hardware.ramGB = 16;
+    hardware.ramGB = lib.mkDefault 16;
 
     # Platzhalter-Domain (RFC 2606); local.nix ueberschreibt sie.
     domain = lib.mkDefault "media.example.com";
@@ -44,35 +45,35 @@
     # Media-Kern. Jellyfin braucht ein Credential (fail-closed), sonst bricht
     # der Build: systemd-creds encrypt --name=jellyfin-admin --with-key=host+tpm2
     jellyfin = {
-      enable = true;
+      enable = lib.mkDefault true;
       adminPasswordCredential = lib.mkDefault "/var/lib/credstore.encrypted/jellyfin-admin.cred";
       # accel kommt aus examples/q958/gpu.nix (intel-legacy) — nicht doppelt setzen.
     };
-    sonarr.enable = true;
-    radarr.enable = true;
-    prowlarr.enable = true;
+    sonarr.enable = lib.mkDefault true;
+    radarr.enable = lib.mkDefault true;
+    prowlarr.enable = lib.mkDefault true;
 
     # Monitoring: Gatus prueft u. a. die mergerfs-Pools (582).
-    gatus.enable = true;
+    gatus.enable = lib.mkDefault true;
 
     # HDD-Schutz: smartd mit `-n standby,q` (weckt keine schlafende Platte).
-    diskHealth.enable = true;
+    diskHealth.enable = lib.mkDefault true;
 
     # Mover nur bei Platznot (Piggyback), kein HDD-Wake im Leerlauf.
     mover = {
-      enable = true;
-      mode = "ondemand";
+      enable = lib.mkDefault true;
+      mode = lib.mkDefault "ondemand";
       # Pflicht (fail-closed, kein Default): Staging auf Tier B, Archiv auf
       # EINER physischen HDD (nicht der Union — 570 lehnt mergerfs als
       # Mover-Ziel ab).
-      stagingDir = "/mnt/cache/staging";
-      archiveDir = "/mnt/disk1/archive";
+      stagingDir = lib.mkDefault "/mnt/cache/staging";
+      archiveDir = lib.mkDefault "/mnt/disk1/archive";
     };
 
     # Ingress: LAN-only, kein ACME. trustedCidrs ist Pflicht; 10.0.0.0/24 ist
     # ein privater Platzhalter (511 weist Nicht-Privat-Netze ab).
     ingress = {
-      enable = true;
+      enable = lib.mkDefault true;
       trustedCidrs = lib.mkDefault [ "10.0.0.0/24" ];
       tls.mode = lib.mkDefault "off";
     };

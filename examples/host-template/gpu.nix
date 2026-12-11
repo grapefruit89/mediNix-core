@@ -16,9 +16,15 @@
 # Hardware-Angabe des Hosts (lspci -nn -d ::0300, siehe README) und wird in
 # drei Dinge uebersetzt:
 #
-#   1. medinix.hardware.accel  — was mediNix-core (Jellyfin/551) daraus ableitet
-#   2. hardware.graphics       — VA-API-/OpenCL-Pakete
+#   1. medinix.hardware.accel  — exakter Zustand ("intel-legacy" usw.);
+#      mediNix-core (551) leitet daraus Geraete, Pakete und die
+#      Umgebungsvariablen (LIBVA_DRIVER_NAME, OCL_ICD_VENDORS) ab
+#   2. hardware.graphics       — VA-API-/OpenCL-Pakete (Host-Eigentum)
 #   3. services.xserver.videoDrivers / hardware.nvidia — nur NVIDIA
+#
+# KEINE eigenen systemd-Environment-Zuweisungen hier: die Variablen stehen im
+# Vendor-Record von 50-core/gpu.nix. Zwei Quellen fuer OCL_ICD_VENDORS waeren
+# eine Definitions-Kollision (oder schlimmer: zwei verschiedene Pfade).
 #
 # Bewusst KEINE Laufzeit-Erkennung (/sys, lspci, dmidecode): ein Host, der
 # seine GPU nicht kennt, soll den Build brechen, statt still die falsche
@@ -87,26 +93,18 @@ in
 
     # ── Intel (alt + neu) ────────────────────────────────────────────────
     (lib.mkIf isIntel {
-      medinix.hardware.accel = "intel";
+      # Exakter Zustand statt Sammelbegriff: 551 nimmt daraus den passenden
+      # Vendor-Record (Legacy-NEO vs. NEO) inklusive der Env-Variablen.
+      medinix.hardware.accel = if cfg.vendor == "intel-legacy" then "intel-legacy" else "intel-modern";
       hardware.graphics = {
         enable = true;
-        # mkForce, weil 551-jellyfin.nix fuer accel = "intel" bereits eine
-        # Liste setzt und Listen sich sonst ADDIEREN: legacy1 + modern
+        # mkForce, weil 551 den Vendor-Record per `lib.mkDefault` beitraegt.
+        # Listen addieren sich bei gleicher Prioritaet; legacy1 + modern
         # nebeneinander im ICD-Loader ist genau der Zustand, der auf Gen 9
         # still den falschen Vendor waehlt.
         extraPackages = lib.mkForce (
           if cfg.vendor == "intel-legacy" then intelLegacyPackages else intelModernPackages
         );
-      };
-    })
-
-    # Der ICD-Loader findet den Legacy-Vendor nur mit explizitem Pfad.
-    # Nur setzen, wenn der Dienst existiert — sonst entsteht eine Unit
-    # ohne ExecStart.
-    (lib.mkIf (cfg.vendor == "intel-legacy" && config.medinix.jellyfin.enable) {
-      systemd.services.jellyfin.environment = {
-        OCL_ICD_VENDORS = "${pkgs.intel-compute-runtime-legacy1}/etc/OpenCL/vendors";
-        LIBVA_DRIVERS_PATH = "${pkgs.intel-media-driver}/lib/dri";
       };
     })
 

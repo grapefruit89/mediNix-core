@@ -440,11 +440,14 @@ in
       ];
     }
 
-    # ── Tiering, Verzeichnisse & Kernel Dentry-Cache ────────────────────────────
+    # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
     (lib.mkIf (cfg.enable && st.enable) {
       users.groups.media = lib.mkDefault { gid = (import ../50-core/derive.nix).sharedGid; };
 
-      boot.kernel.sysctl."vm.vfs_cache_pressure" = lib.mkDefault 10;
+      # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist
+      # Disk-Wissen (Dentry/Inode-Cache auf HDD-Tiering) und gehoert in die
+      # Host-Config (Beispiel: examples/q958/hardware.nix). Seit 2026-12-11
+      # enthaelt das portable Flake keine einzige boot.kernel.sysctl-Zuweisung.
 
       medinix.recommended.mountOptions = {
         hdd = [

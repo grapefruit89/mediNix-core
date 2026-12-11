@@ -87,14 +87,13 @@ in
       cfg.hostIntegration.nftables == "managed"
     ) cfg.recommended.nftables;
 
-    # Kernel-Guardrail gegen Quell-IP-Spoofing: loose (2) heisst, die Quelle
-    # muss ueber irgendein Interface erreichbar sein. Strict (1) waere falsch,
-    # weil Docker-Bridges und VPN asymmetrisch routen. mkDefault, damit ein
-    # Host bewusst abweichen kann.
-    boot.kernel.sysctl = {
-      "net.ipv4.conf.all.rp_filter" = lib.mkDefault 2;
-      "net.ipv4.conf.default.rp_filter" = lib.mkDefault 2;
-    };
+    # Bewusst KEIN boot.kernel.sysctl hier: Kernel-/Netz-Sysctls sind
+    # Host-Wissen (Routing, Interfaces, VPN) und gehoeren in die Host-Config.
+    # Das portable Flake beschreibt Dienste und Rechte, nicht den Kernel.
+    # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
+    # (strict) ist dort per Assertion verboten, weil es asymmetrisches
+    # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
+    # selbst (Beispiel: examples/q958/hardware.nix).
 
     # ── Host & Domain Assertions ─────────────────────────────────────────────
     assertions =

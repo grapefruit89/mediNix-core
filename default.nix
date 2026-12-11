@@ -1093,6 +1093,8 @@ in
         type = lib.types.enum [
           "auto"
           "intel"
+          "intel-legacy"
+          "intel-modern"
           "amd"
           "nvidia"
           "vaapi"
@@ -1101,7 +1103,19 @@ in
         default = "auto";
         description = ''
           Hardwarebeschleunigung für Transkodierung. Eine Angabe → DeviceAllow,
-          Pakete, Gruppen, ffmpeg-Methode. auto leitet aus Host-Config ab.
+          Pakete, Gruppen, ffmpeg-Methode und Umgebungsvariablen
+          (50-core/gpu.nix, fuenf Zustaende).
+
+          "auto"         leitet den Zustand rein deklarativ aus der Host-Config
+                         ab (services.xserver.videoDrivers, hardware.nvidia.*,
+                         hardware.graphics.extraPackages).
+          "intel-legacy" Intel Gen 9…11 (intel-compute-runtime-legacy1)
+          "intel-modern" Intel Gen 12+ (intel-compute-runtime)
+          "amd"          Mesa/VAAPI + ROCm-OpenCL
+          "nvidia"       NVENC/NVDEC
+          "none"         Software-Transkodierung
+
+          Altwerte bleiben gültig: "intel" = "intel-modern", "vaapi" = "amd".
         '';
       };
       renderDevice = lib.mkOption {

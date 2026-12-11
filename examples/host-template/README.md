@@ -41,10 +41,17 @@ lspci -nn -d ::0300        # Vendor:Device-ID der VGA-Controller
 | `medinix.host.gpu.vendor` | Pakete | Wann |
 |---|---|---|
 | `none` | keine (`hardware.graphics.enable` wird abgeschaltet) | Headless, Transcoding per CPU |
-| `intel-legacy` | `intel-media-driver`, `intel-compute-runtime-legacy1`, `vpl-gpu-rt`, `intel-vaapi-driver` + `OCL_ICD_VENDORS` | Intel **Gen 9–11** (Coffee Lake … Rocket Lake) |
+| `intel-legacy` | `intel-media-driver`, `intel-compute-runtime-legacy1`, `vpl-gpu-rt`, `intel-vaapi-driver`, `libvdpau-va-gl` + `OCL_ICD_VENDORS`/`LIBVA_DRIVERS_PATH` | Intel **Gen 9–11** (Coffee Lake … Rocket Lake) |
 | `intel-modern` | dieselben, aber `intel-compute-runtime` | Intel **Gen 12+** (Xe) |
 | `amd` | `rocmPackages.clr.icd` (VA-API kommt aus Mesa) | AMD iGPU/dGPU |
 | `nvidia` | `services.xserver.videoDrivers = ["nvidia"]`, `hardware.nvidia.open = true` | NVIDIA (NVENC) |
+
+**Falle `hardware.nvidia.modesetting.enable`:** nixpkgs setzt den Default auf
+`package.version >= 535` — und `hardware.nvidia.package` hat immer einen Wert. Der
+Default ist damit auf jedem Host `true`, auch ohne NVIDIA-Karte. `50-core/gpu.nix`
+wertet ihn deshalb **nicht** als Signal, sondern nur `videoDrivers`, Container-Toolkit
+und Prime-/Datacenter-Funktionen (gemessen 2026-12-11: der naive Wert machte jeden Host
+zu `nvidia`).
 
 **Warum zwei Intel-Zweige:** `pkgs.intel-compute-runtime` (NEO) unterstützt abwärts nur
 noch Gen 12+. Auf einer Gen-9-CPU (z. B. i3-9100) findet der OpenCL-ICD-Loader damit
@@ -54,14 +61,20 @@ die CPU zurück. Die Paketwahl ist deshalb **Host-Wissen**, dokumentiert in
 
 ## Abgeleitet, nicht doppelt gesetzt
 
-`gpu.nix` setzt `medinix.hardware.accel` selbst (`none` / `intel` / `amd` / `nvidia`).
-**Setze es nicht zusätzlich** in `host.nix` — zwei Definitionen brechen den Build mit
-einer Typ-Kollision, und das ist Absicht: eine Quelle, kein Nebeneinander.
+`gpu.nix` setzt `medinix.hardware.accel` selbst und exakt: `none` / `intel-legacy` /
+`intel-modern` / `amd` / `nvidia`. **Setze es nicht zusätzlich** in `host.nix` — zwei
+Definitionen brechen den Build mit einer Typ-Kollision, und das ist Absicht: eine Quelle,
+kein Nebeneinander.
+
+Umgebungsvariablen (`LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`, `LIBVA_DRIVERS_PATH`,
+`VDPAU_DRIVER`) stehen **nur** im Vendor-Record von `50-core/gpu.nix`; `551-jellyfin.nix`
+übernimmt sie automatisch. Eigene `systemd.services.jellyfin.environment`-Zuweisungen
+im Host wären eine zweite Quelle — und bei abweichendem Pfad ein stiller Fehler.
 
 Für die Intel-Zweige wird `hardware.graphics.extraPackages` per `lib.mkForce` gesetzt,
-weil `55-core/551-jellyfin.nix` bereits eine Liste beiträgt. Listen würden sich sonst
-addieren — Legacy- und Modern-Runtime gleichzeitig im ICD-Loader ist genau der Zustand,
-der auf Gen 9 den falschen Vendor wählt.
+weil `551-jellyfin.nix` den Vendor-Record per `lib.mkDefault` beiträgt. Listen würden
+sich bei gleicher Priorität addieren — Legacy- und Modern-Runtime gleichzeitig im
+ICD-Loader ist genau der Zustand, der auf Gen 9 den falschen Vendor wählt.
 
 ## Wird das Template geprüft?
 
@@ -70,4 +83,5 @@ Ja. `flake.nix` evaluiert es in jeder `nix flake check` (und damit in `tools/ver
 | Check | Prüft |
 |---|---|
 | `mediNix-example-host-template` | vollständiger Build der Vorlage (Default: `vendor = "none"`) |
-| `mediNix-gpu-switch-matrix` | **alle fünf** Vendor-Zweige werden evaluiert (accel, Paketnamen, Treiber) — ohne Build, damit auch `legacy`/`nvidia` nicht still verrotten |
+| `mediNix-gpu-switch-matrix` | **alle fünf** Vendor-Zweige werden evaluiert (accel, Paketnamen, Treiber, `LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`) — ohne Build, damit auch `legacy`/`nvidia` nicht still verrotten |
+| `mediNix-gpu-detect` | prüft die reine **5-Wege-Erkennung** aus Host-Deklarationen (10 Fälle inkl. Präzedenz legacy1 > Intel-media-driver) |

@@ -2,41 +2,128 @@
 #
 # Kopiere diese Datei nach examples/q958/local.nix und ersetze die Werte.
 # `local.nix` ist per .gitignore ausgeschlossen und wird von default.nix nur
-# geladen, wenn sie existiert — ohne sie bleibt das Beispiel baubar.
+# geladen, wenn sie existiert — ohne sie bleiben die mkDefault-Platzhalter
+# aktiv, und der Platzhalter-Guard in hardware.nix bricht den Build, sobald
+# ein Beispiel-Key im Spiel ist.
 #
-# Sie enthaelt genau die Dinge, die im Vault NICHT belegt sind (siehe README,
-# Abschnitt „Was fehlt und nur du wissen kannst") und deshalb nie ins Repo
-# gehoeren: Disk-IDs, Domain, SSH-Keys, VPN-Endpunkt.
+# Kein lib.mkForce: alle ueberschreibbaren Werte stehen in hardware.nix und
+# default.nix als `lib.mkDefault`. Normale Zuweisungen hier gewinnen.
 #
-# Alle Zuweisungen mit mkForce, damit sie die Platzhalter aus hardware.nix
-# sicher ueberschreiben.
+# Diese Datei enthaelt NUR Individualwerte — keine Policy, keine Ports,
+# keine Firewall (das ist hardware.nix).
 { lib, ... }:
 {
-  # ── Disks (echte Labels/IDs: lsblk -o NAME,TYPE,LABEL,UUID,MODEL) ─────
-  fileSystems."/mnt/cache".device = lib.mkForce "/dev/disk/by-uuid/00000000-1111-2222-3333-444444444444";
-  fileSystems."/mnt/disk1".device = lib.mkForce "/dev/disk/by-id/ata-DISK_STORAGE_1_REPLACE";
-  fileSystems."/mnt/disk2".device = lib.mkForce "/dev/disk/by-id/ata-DISK_STORAGE_2_REPLACE";
+  # ── Disk-Layout: Tiering an/aus ────────────────────────────────────────
+  # true  = 2× SSD + 2× HDD mit mergerfs (Plan aus dem Harvest)
+  # false = eine Platte, nur / und /boot (Ist-Zustand Q958)
+  q958Example.tiering.enable = false;
+  # q958Example.tiering.mergerfs = true; # nur mit tiering.enable
 
-  # ── Identitaet ────────────────────────────────────────────────────────
-  networking.hostName = lib.mkForce "q958";
-  medinix.domain = lib.mkForce "example.com"; # echte Domain, nicht .local
+  # ── Echte Disk-IDs (lsblk -o NAME,FSTYPE,LABEL,UUID,MODEL) ─────────────
+  fileSystems."/" = {
+    device = "/dev/mapper/cryptroot";
+    fsType = "ext4";
+    options = [ "relatime" ];
+  };
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-uuid/1F17-C591";
+    fsType = "vfat";
+    options = [
+      "fmask=0022"
+      "dmask=0022"
+    ];
+  };
+  boot.initrd.luks.devices.cryptroot.device = "/dev/disk/by-uuid/5fca27ea-c715-46a9-a125-11cd102289a6";
 
-  # ── SSH: der eine erlaubte Key (Ed25519, mehr erlaubt die Engine nicht) ─
-  medinix.security.loginKeys = [
-    "ssh-ed25519 AAAA…REPLACE…DEIN_KEY benutzer@host"
-  ];
+  # Host-spezifische Kernel-Argumente: mkAfter haengt an, statt zu ersetzen —
+  # die Haertungsliste aus hardware.nix bleibt erhalten.
+  boot.kernelParams = lib.mkAfter [ "i915.enable_guc=2" ];
 
-  # ── LAN ───────────────────────────────────────────────────────────────
-  medinix.ingress.trustedCidrs = lib.mkForce [ "192.0.2.0/24" ]; # eigenes LAN
+  # ── Netzwerk ───────────────────────────────────────────────────────────
+  networking = {
+    hostName = "q958";
+    useDHCP = false;
+    interfaces.eno1.ipv4.addresses = [
+      {
+        address = "192.168.2.73";
+        prefixLength = 24;
+      }
+    ];
+    defaultGateway = "192.168.2.1";
+    nameservers = [
+      "127.0.0.1"
+      "192.168.2.1"
+    ];
+    firewall.enable = false;
+    nftables.enable = true;
+  };
 
-  # ── VPN (optional; ohne Konfiguration bleibt confinement aus) ──────────
-  # medinix.vpn = {
-  #   enable = true;
-  #   interface = "wg0";
-  #   endpoint = "vpn.example.net:51820";
-  #   privateKeyCredential = "/var/lib/credstore.encrypted/wg-private.cred";
-  # };
+  # ── SSH: der eine erlaubte Admin-User ──────────────────────────────────
+  users.users.medinix = {
+    isNormalUser = true;
+    uid = 1000;
+    hashedPassword = "!";
+    extraGroups = [
+      "wheel"
+      "media"
+    ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAA…REPLACE…DEIN_KEY benutzer@host"
+    ];
+  };
+  services.openssh.settings.PermitRootLogin = "no";
+  medinix.security.loginKeys = [ ];
 
-  # ── Tier-C ohne Union (Einzelplatte statt mergerfs) ───────────────────
-  # q958Example.mergerfs.enable = lib.mkForce false;
+  # ── mediNix-Ist-Werte ──────────────────────────────────────────────────
+  medinix = {
+    host.lanIp = "192.168.2.73";
+    storage = {
+      mediaRoot = "/data/media";
+      downloadDir = "/var/cache/downloads";
+      backends = { };
+    };
+    domain = null;
+    ingress = {
+      enable = true;
+      mode = "standalone";
+      trustedCidrs = [ "192.168.2.0/24" ];
+    };
+    # Entweder SSO ODER ein systemd-creds-Blob. Ohne beides bricht die
+    # Assertion aus 551: Jellyfin haengt am WAN-Stream-vHost.
+    jellyfin = {
+      enable = true;
+      sso.enable = true;
+      # adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
+    };
+    sonarr.enable = true;
+    sabnzbd.enable = true;
+    # SABnzbd darf nur durch den Tunnel: UID-Routing + Killswitch (541/525).
+    # Der WG-Key bleibt ein Laufzeit-Credential (vpn.privateKeyCredentialPath).
+    # Notausgang waere medinix.sabnzbd.allowUnconfinedEgress = true.
+    usenet-confinement.enable = true;
+    security.zones = {
+      enable = true;
+      lanInterface = "eno1";
+    };
+    vpn = {
+      enable = true;
+      interface = "wg-medinix";
+      address = [ "100.64.15.250/32" ];
+      listenPort = 38417;
+      dns = [
+        "198.18.0.1"
+        "198.18.0.2"
+      ];
+      peer = {
+        publicKey = "REPLACE_WG_SERVER_PUBLIC_KEY=";
+        endpoint = "REPLACE.ENDPOINT.IP:51820";
+        allowedIPs = [ "0.0.0.0/0" ];
+      };
+      privateKeyCredentialPath = "/var/lib/medinix/secrets/wg-key.encrypted";
+    };
+    observability.vpnSelftest.enable = true;
+    gatus.enable = false;
+    diskHealth.enable = false;
+    mover.enable = false;
+  };
 }

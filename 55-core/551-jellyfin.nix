@@ -54,15 +54,20 @@ let
   jellyfinMetadataDir = "${metadataDir}/metadata";
 
   gpuLib = import ../50-core/gpu.nix { inherit lib pkgs; };
-  # "auto" = verbaute GPU erkennen (Intel ODER NVIDIA). Nix kann Hardware nicht
-  # abfragen (kein --impure, Korridor-Verbot) — deshalb zwei Schichten:
-  #   (B) Eval: die Host-Deklaration (`services.xserver.videoDrivers`) entscheidet
-  #       ueber Treiber/Pakete. Den NVIDIA-Treiber kann kein Modul selbst
-  #       aktivieren — er ist Kernel-Modul + unfree, also Host-Sache.
-  #   (A) Laufzeit: `preStart` probt die Vendor-ID aus /sys/class/drm und waehlt
-  #       den Encoder (siehe unten) — das ist das eigentliche "auto findet".
-  hostGpu = if builtins.elem "nvidia" config.services.xserver.videoDrivers then "nvidia" else "intel";
-  accelResolved = if svc.hardware.accel == "auto" then hostGpu else svc.hardware.accel;
+  # "auto" = verbaute GPU erkennen. Zwei Schichten, klar getrennt:
+  #   (B) Eval (50-core/gpu.nix `detect`): die HOST-DEKLARATION entscheidet —
+  #       `services.xserver.videoDrivers`, `hardware.nvidia.*` und
+  #       `hardware.graphics.extraPackages` ergeben genau einen von fuenf
+  #       Zustaenden. Kein /sys, kein lspci (Korridor verbietet Impurity).
+  #       Den NVIDIA-Treiber kann kein Modul selbst aktivieren — er ist
+  #       Kernelmodul + unfree, also Host-Sache.
+  #   (A) Laufzeit: `preStart` verifiziert die Vendor-ID aus /sys/class/drm,
+  #       aber nur wenn die Eval-Erkennung Beschleunigung versprochen hat —
+  #       so kann eine falsch deklarierte GPU laut scheitern statt still die
+  #       CPU zu nehmen.
+  hostGpu = gpuLib.detect config;
+  accelResolved =
+    if svc.hardware.accel == "auto" then hostGpu else gpuLib.normalize svc.hardware.accel;
   gpuConfig = gpuLib.resolve accelResolved;
   hwAccel = accelResolved != "none";
   hwEncoder = gpuConfig.hwaccel;
@@ -352,7 +357,7 @@ in
           fi
           if [ ! -f '${stateDir}/config/encoding.xml' ]; then
             hw='${hwEncoder}'
-            ${lib.optionalString (svc.hardware.accel == "auto") ''
+            ${lib.optionalString (svc.hardware.accel == "auto" && hwAccel) ''
               # (A) Laufzeit-Erkennung der verbauten GPU ueber die Vendor-ID.
               vendor=""
               for f in /sys/class/drm/renderD*/device/vendor; do
@@ -428,27 +433,19 @@ in
           JELLYFIN_PublishedServerUrl =
             if svc.domain != null then "https://jellyfin.${svc.domain}" else "http://jellyfin.lan";
         }
-        // lib.optionalAttrs hwAccel {
-          LIBVA_DRIVER_NAME =
-            {
-              "intel" = "iHD";
-              "vaapi" = "iHD";
-              "amd" = "radeonsi";
-              "nvidia" = null;
-            }
-            .${accelResolved} or null;
-          VDPAU_DRIVER = "va_gl";
-        };
+        // gpuConfig.env;
       };
 
-      hardware.graphics = lib.mkIf (accelResolved == "intel" || accelResolved == "vaapi") {
+      # Treiberpakete kommen aus dem GPU-Record (50-core/gpu.nix), aber nur
+      # bei EXPLIZITER accel-Wahl: bei "auto" wuerde mediNix damit seine
+      # eigene Erkennungsgrundlage (`hardware.graphics.extraPackages`)
+      # veraendern — eine Rekursion, die den Zustand zufaellig macht.
+      # `mkDefault`, damit ein Host, der die Pakete selbst deklariert
+      # (Beispiel: examples/host-template/gpu.nix), sie ohne Konflikt
+      # ueberschreibt statt sie zu doppeln.
+      hardware.graphics = lib.mkIf (svc.hardware.accel != "auto" && gpuConfig.packages != [ ]) {
         enable = true;
-        extraPackages = [
-          pkgs.intel-media-driver
-          pkgs.vpl-gpu-rt
-          pkgs.intel-vaapi-driver
-          pkgs.intel-compute-runtime
-        ];
+        extraPackages = lib.mkDefault gpuConfig.packages;
       };
     })
   ];
