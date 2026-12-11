@@ -58,6 +58,8 @@ CORE_UNITS = (
     "caddy-media",
     "jellyfin",
     "sonarr",
+    "radarr",
+    "prowlarr",
     "sabnzbd",
     "blocky",
     "wireguard-wg-medinix",
@@ -291,8 +293,22 @@ def transfer(toplevel: str, runtime: Path, *, emit=print) -> int:
     return len(missing)
 
 
-def activate(toplevel: str, mode: str, *, emit=print) -> Result:
-    emit(f"[3/3] Aktivierung: switch-to-configuration {mode}")
+def set_profile(toplevel: str, step: str, *, emit=print) -> Result:
+    """Setzt die System-Generation. `switch-to-configuration` allein tut das nicht.
+
+    Genau wie `nixos-rebuild switch`: erst `nix-env --set`, dann aktivieren.
+    Ohne diesen Schritt zeigt /nix/var/nix/profiles/system weiter auf die alte
+    Generation und der Bootloader bekommt keinen Eintrag fuer den neuen Pfad.
+    """
+    emit(f"[{step}] Profil setzen: /nix/var/nix/profiles/system -> {toplevel}")
+    return ssh(
+        ["sudo", "-n", "nix-env", "-p", "/nix/var/nix/profiles/system", "--set", toplevel],
+        timeout=ACTIVATE_TIMEOUT,
+    )
+
+
+def activate(toplevel: str, mode: str, step: str, *, emit=print) -> Result:
+    emit(f"[{step}] Aktivierung: switch-to-configuration {mode}")
     return ssh(
         ["sudo", "-n", f"{toplevel}/bin/switch-to-configuration", mode],
         timeout=ACTIVATE_TIMEOUT,
@@ -306,6 +322,11 @@ def health(*, emit=print) -> bool:
     emit(f"  System:  {status or '?'}")
     units_ok = True
     for unit in CORE_UNITS:
+        load = ssh(["systemctl", "show", "-p", "LoadState", "--value", unit]).stdout.strip()
+        if load == "not-found":
+            # Bewusst nicht aktiviert (z. B. radarr/prowlarr in local.nix) - kein Fehler.
+            emit(f"  {unit:<24} nicht aktiviert (keine Unit)")
+            continue
         res = ssh(["systemctl", "is-active", unit])
         active = res.stdout.strip() or "?"
         if active != "active":
@@ -469,7 +490,13 @@ def deploy(mode: str, *, yes: bool) -> int:
         with JobLock(runtime / "deploy.lock"):
             toplevel = build(runtime)
             transfer(toplevel, runtime)
-            result = activate(toplevel, mode)
+            total = 4 if mode == "switch" else 3
+            if mode == "switch":
+                profile = set_profile(toplevel, f"3/{total}")
+                if not profile.ok:
+                    print(f"Profil setzen fehlgeschlagen: {profile.describe()}", file=sys.stderr)
+                    return EXIT_FAIL
+            result = activate(toplevel, mode, f"{total}/{total}")
             output = (result.stderr or result.stdout).strip()
             if output:
                 for line in output.splitlines():
