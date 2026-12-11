@@ -203,6 +203,10 @@ in
             einloggen. Setze mindestens einen Port (Default: [ 22 ]).
           '';
         }
+        # Kein harter Fehler: nftables schliesst ip_tables aus, ein Host mit
+        # klassischer Firewall kann es also nicht einfach dazuschalten. Aber
+        # ohne nftables gibt es keine Kernel-Sperre fuer Port 22 — das muss
+        # sichtbar sein, nicht still.
         {
           assertion = missingFromFirewall == [ ];
           message = ''
@@ -216,7 +220,8 @@ in
           message = ''
             [mediNix/527] SSH-Port(s) ${toString missingFromZones} fehlen in
             medinix.security.zones.tcpPorts (${toString zonePorts}).
-            Die Zonen-Firewall hat policy drop — Aussperren.
+            Das ist die LAN-Zone (iifname = LAN-Interface), keine WAN-Freigabe —
+            ohne den Eintrag kommt aber auch niemand aus dem LAN mehr rein.
           '';
         }
         {
@@ -280,6 +285,43 @@ in
     })
 
     (lib.mkIf active {
+      warnings = lib.optional (!config.networking.nftables.enable) ''
+        [mediNix/527] networking.nftables.enable = false: Port 22 ist NICHT auf
+        interne Netze begrenzt (allowedTCPPorts wirkt auf jedem Interface).
+        Entweder nftables + Zonen nutzen oder WAN-22 am Router blocken.
+      '';
+
+      # ── Port 22 nur aus internen Netzen ──────────────────────────────
+      # Dein WireGuard sitzt im Router: ein VPN-Client kommt als RFC1918-
+      # Adresse an, nie als WAN-Adresse. Deshalb ist die Whitelist zugleich
+      # die VPN-Freigabe. WAN-Verkehr auf den SSH-Ports wird verworfen —
+      # auch dann, wenn jemand spaeter allowedTCPPorts erweitert oder die
+      # Zonen-Firewall abschaltet. `drop` ist final, `accept` aus einer
+      # anderen Base-Chain koennte das nicht verhindern.
+      networking.nftables.tables.medinix_ssh = lib.mkIf config.networking.nftables.enable {
+        family = "inet";
+        content = ''
+          chain input {
+            type filter hook input priority -20; policy accept;
+
+            tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } \
+              ip saddr {
+                127.0.0.0/8,
+                10.0.0.0/8,
+                172.16.0.0/12,
+                192.168.0.0/16,
+                169.254.0.0/16,
+                100.64.0.0/10
+              } counter accept
+
+            tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } \
+              ip6 saddr { ::1/128, fe80::/10, fc00::/7 } counter accept
+
+            tcp dport { ${lib.concatMapStringsSep ", " toString sshPorts} } counter drop
+          }
+        '';
+      };
+
       # Ereignisgetrieben, kein Timer:
       #   - einmal beim Boot (nach sshd)
       #   - wenn sich sshd_config oder ein Key aendert (inotify, systemd.path)

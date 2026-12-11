@@ -63,7 +63,7 @@ in
 
     refresh = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
-      default = "*-*-* 04:17:00";
+      default = null;
       description = ''
         OnCalendar-Ausdruck fuer die Erneuerung des Sets. `null` schaltet den
         Termin ab; dann bleibt das beim letzten Lauf erzeugte Set stehen.
@@ -143,6 +143,7 @@ in
 
     systemd.services.mediNix-geoip-allow = {
       description = "GeoIP-Allowlist erzeugen und als nftables-Set anwenden";
+      wantedBy = [ "multi-user.target" ];
       after = [
         "network-online.target"
         "nftables.service"

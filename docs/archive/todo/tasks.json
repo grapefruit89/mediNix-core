@@ -3304,6 +3304,10 @@
         {
           "date": "2026-12-11",
           "what": "527-ssh-guard: 12 Build-Assertions (Port/Firewall/Zonen-Klammer, Key-Pflicht, Platzhalter-Verbot, Passwort-Auth-Verbot, genau ein Login-Weg, AllowUsers-Konsistenz, sshd-Muss-an); Laufzeitpruefung ereignisgetrieben (Boot-oneshot, systemd.path auf sshd_config/Keys, OnFailure von sshd) — kein Timer."
+        },
+        {
+          "date": "2026-12-11",
+          "what": "Kernel-Sperre fuer Port 22: table inet medinix_ssh (priority -20) akzeptiert nur RFC1918/CGNAT/Link-Local/ULA/Loopback, WAN wird verworfen; Assertion erzwingt nftables auf Profil-Hosts. Beleg: Regelsatz im Toplevel + netns-Anwendung."
         }
       ],
       "depends_on": [
@@ -3316,7 +3320,8 @@
         "Negativtest: sshd.ports ohne Firewall-Eintrag bricht den Build",
         "Negativtest: openssh.enable = false mit aktivem Profil bricht den Build",
         "kein systemd.timer fuer ssh-guard im gebauten System",
-        "mediNix-ssh-guard.service laeuft auf dem Host gruen (journalctl-Beleg)"
+        "mediNix-ssh-guard.service laeuft auf dem Host gruen (journalctl-Beleg)",
+        "WAN-Verbindung auf 22 wird verworfen, LAN/VPN bleibt erreichbar"
       ],
       "research": [
         {
