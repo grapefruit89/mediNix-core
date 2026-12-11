@@ -20,65 +20,65 @@ jobs:
 
       # Projekt-Skills: Front-Matter mit name (== Ordnername, eindeutig) und
       # description. Der lokale Symlink (~/.config/opencode/skills) ist
-      # maschinenlokal -> nicht CI-pruefbar, dafuer tools/link-skills.sh.
+      # maschinenlokal -> nicht CI-pruefbar, dafuer tools/setup-dev.sh --skills.
       - name: "Projekt-Skills formal ok? (Front-Matter + mcp-Deklaration, docs/agents/**)"
-        run: python3 tools/check_skills.py
+        run: python3 -B tools/medinix-cli.py gate skills
 
       # ADR-Formregel (id, Dateiname, Ueberschrift, Index-Registrierung).
       - name: "ADR-Formregel ok? (docs/adr/ADR-*.md + llm-index.json)"
-        run: python3 tools/check_adrs.py
+        run: python3 -B tools/medinix-cli.py gate adrs
 
       # NixOS-Grundfunktionen (ADR-0002) + verbotene Technologien laufen zusammen in
-      # check_banned_technologies.py (unten) - kein eigener Schritt mehr.
+      # checks/security.py (unten) - kein eigener Schritt mehr.
 
       # Architektur-Gesetz ADR-0000 §16: ein Programm = eine Datei. Eine Moduldatei
       # registriert hoechstens einen Dienst; Ausnahme ist nur das Arr-Kern-Trio in
       # 53-acquisition/531-core-arrs.nix (Konstante im Skript, nicht konfigurierbar).
-      - name: "Dendritische Struktur ok? (tools/check_dendritic.py)"
-        run: python3 tools/check_dendritic.py
+      - name: "Dendritische Struktur ok? (medinix-cli gate dendritic)"
+        run: python3 -B tools/medinix-cli.py gate dendritic
 
       # Kette: Registry -> Manifest -> Modul (jeder Dienst mit Port braucht einen
       # medinix.manifest-Eintrag; Ausnahmen in tools/manifest-edge-allowlist.txt).
-      - name: "Kante Registry -> Manifest ok? (tools/check_manifest_edge.py)"
-        run: python3 tools/check_manifest_edge.py
+      - name: "Kante Registry -> Manifest ok? (medinix-cli gate manifest)"
+        run: python3 -B tools/medinix-cli.py gate manifest
 
       # Eiserne Regel docs/UPSTREAM-SOURCES.md: jedes Dienst-Modul (Manifest-
       # Traeger) nennt sources.upstream + sources.repo. Altabweichungen: Ratsche
       # tools/sources-baseline.txt (nur schrumpfend) - AB-053.
-      - name: "Upstream-Quellen genannt? (tools/check_sources.py)"
-        run: python3 tools/check_sources.py
+      - name: "Upstream-Quellen genannt? (medinix-cli gate sources)"
+        run: python3 -B tools/medinix-cli.py gate sources
 
       # Kette: Korridor -> Checks. Muster mit dokumentierten Ausnahmen
       # (tools/corridor-allowlist.txt): DynamicUser, Group=media, stateDir-Suffix,
       # hartkodierte uid.
-      - name: "Korridor-Muster ok? (tools/check_corridor.py)"
-        run: python3 tools/check_corridor.py
+      - name: "Korridor-Muster ok? (medinix-cli gate corridor)"
+        run: python3 -B tools/medinix-cli.py gate corridor
 
       # NixOS-Vokabular (Semantic Anchors): Katalog-Lint - alle acht Felder je
       # Anker, Quelle mit Jahr, Durchsetzung zeigt auf existierenden Check/AB-Regel.
       - name: "NixOS-Anchors vollstaendig? (docs/NIXOS-ANCHORS.md)"
-        run: python3 tools/check_nixos_anchors.py
+        run: python3 -B tools/medinix-cli.py gate anchors
 
       # Verbotene Technologien (Denylist): nur AKTIVIERENDE Muster; verbietende
       # Assertions und Kommentare/Meldungen sind erlaubt.
       - name: "Verbotene Technologien? (BANNED_TECHNOLOGIES.md)"
-        run: python3 tools/check_banned_technologies.py
+        run: python3 -B tools/medinix-cli.py gate banned
 
       # Zero-Polling & Anti-Sleep Invariante (ADR-0010 / ADR-5000)
-      - name: "Zero-Polling & Anti-Sleep? (tools/check_no_polling.py)"
-        run: python3 tools/check_no_polling.py
+      - name: "Zero-Polling & Anti-Sleep? (medinix-cli gate polling)"
+        run: python3 -B tools/medinix-cli.py gate polling
 
       # Schicht 0a: Klassische-Distro-Reflexe (P0) - Exit 1 bei Fund.
-      - name: "NixOS-Idiome ok? (tools/nixos_idiom_audit.py --p0-only)"
-        run: python3 tools/nixos_idiom_audit.py --p0-only
+      - name: "NixOS-Idiome ok? (medinix-cli gate idioms)"
+        run: python3 -B tools/medinix-cli.py gate idioms
 
       # AI-Cockpit Budgets (AGENTS.md / map.md / Pointer)
-      - name: "AI-Cockpit Budgets ok? (tools/check_ai_cockpit.py)"
-        run: python3 tools/check_ai_cockpit.py
+      - name: "AI-Cockpit Budgets ok? (medinix-cli gate cockpit)"
+        run: python3 -B tools/medinix-cli.py gate cockpit
 
       # todo/tasks.json ist die EINZIGE Handquelle fuer offene Arbeit (2026-11-05,
       # zusammengefuehrt aus ROADMAP, backlog/*.md, blocks/*.json). Der Validator
       # prueft u. a. source.ref auf existierende Datei:Zeile - genau dieser Test
       # haette die lib/-Leichen gefunden.
-      - name: "Offene Arbeit valide? (todo/tasks.json)"
-        run: python3 tools/check_tasks.py
+      - name: "Offene Arbeit valide? (medinix-cli gate tasks)"
+        run: python3 -B tools/medinix-cli.py gate tasks

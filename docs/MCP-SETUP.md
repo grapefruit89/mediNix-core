@@ -13,7 +13,7 @@ links:
 Die **maschinenlesbare SSoT fuer die CI** ist `tools/mcp-servers.txt` (versioniert) — die
 Live-Konfiguration liegt maschinenlokal in
 `/home/moritz/.config/opencode/opencode.jsonc` (Block `"mcp"`) und ist fuer die CI unsichtbar.
-Driftet beides, meldet `tools/check_skills.py` lokal einen Hinweis.
+Driftet beides, meldet `tools/checks/governance.py` lokal einen Hinweis.
 
 ## Konvention
 

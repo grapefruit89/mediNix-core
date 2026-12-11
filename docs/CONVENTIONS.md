@@ -33,8 +33,8 @@ Läuft zusätzlich in CI (`.github/workflows/order-lint.yml`) — Verstöße bre
   (bzw. `docs/agents/shared/scripts/`). Wegwerf-Skripte → `scratch/` oder sofort löschen.
 - **`*/AGENTS.md` ist generiert.** Nur **oberhalb** von
   `<!-- AUTO-GENERATED, DO NOT EDIT BELOW -->` von Hand editieren.
-  Neu erzeugen: `python tools/medinix-meta.py generate-docs`
-  Prüfen:        `python tools/medinix-meta.py check-docs`
+  Neu erzeugen: `python tools/medinix-cli.py meta generate-docs`
+  Prüfen:        `python tools/medinix-cli.py meta check-docs`
 - **Dokumentation nach `docs/`**, nicht ins Root (Root = nur Nix-Pflicht
   (`flake.nix`, `default.nix`, `flake.lock`, `statix.toml`), die
   Doku-Build-Konfiguration `mkdocs.yml` (sie muss neben `docs/` liegen, weil
@@ -54,7 +54,7 @@ Läuft zusätzlich in CI (`.github/workflows/order-lint.yml`) — Verstöße bre
 - **Keine Build-Artefakte im Repo** (`__pycache__/`, `*.pyc` sind in `.gitignore`).
 - **Jedes Dienst-Modul nennt seine Upstream-Quellen** (`sources.upstream` +
   `sources.repo`, `docs/UPSTREAM-SOURCES.md`) — erzwungen von
-  `tools/check_sources.py`; noch offene Faelle stehen in
+  `tools/checks/governance.py`; noch offene Faelle stehen in
   `tools/sources-baseline.txt` (Ratsche, nur schrumpfend, AB-053).
 
 ## 3. Wenn eine Ausnahme doch zu klein wirkt
@@ -78,8 +78,8 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 | `docs/anchors/` | eingelagerte Semantic-Anchor-Definitionen (engl., **Apache-2.0**, © LLM-Coding), referenziert von `docs/TERMINOLOGY.md` | ja (Fremdmaterial) |
 | `todo/tasks.json` | Aufgaben-Quelle (SSoT) | ja |
 | `docs/MCP-SETUP.md` | MCP-Server + Konvention der Kante Skills -> MCP | ja |
-| `docs/NIXOS-ANCHORS.md` | NixOS-Vokabular (Semantic Anchors) mit Quelle + Durchsetzung; Katalog-Lint via `tools/check_nixos_anchors.py` | ja |
-| `docs/adr/` | Entscheidungen (`ADR-<id>-<slug>.md`), Formregel via `tools/check_adrs.py`; das Architektur-Manifest ist **ADR-0003** (die 5 Prinzipien = AB-047…AB-051) | ja |
+| `docs/NIXOS-ANCHORS.md` | NixOS-Vokabular (Semantic Anchors) mit Quelle + Durchsetzung; Katalog-Lint via `tools/checks/governance.py` | ja |
+| `docs/adr/` | Entscheidungen (`ADR-<id>-<slug>.md`), Formregel via `tools/checks/graph.py`; das Architektur-Manifest ist **ADR-0003** (die 5 Prinzipien = AB-047…AB-051) | ja |
 | `docs/INDEX.md` | Dokumentations-Übersicht und Service Map | ja |
 | `tools/` `.github/workflows/` | Werkzeug, CI | ja |
 | `docs/*.md` flach | nur Leit-/Zeigerdokumente (INDEX, CONVENTIONS, AUDIT-LEDGER, HANDOFF-AN-NEXT-AGENT, ADMIN-HANDOFF, UPSTREAM-SOURCES, NIXOS-RESOURCES, RUNBOOK, TERMINOLOGY, TODOs derzeit) | ja |
@@ -135,7 +135,7 @@ Info, nicht mehr tippen.
 Struktur · Inline-Skript · derselbe Fix erneut · „nur noch eine Kleinigkeit" ·
 Erklärung länger als die Aktion · Grund suchen, es *doch* so zu machen.
 
-**SSoT-Pflicht:** Wer Aufgaben, ADRs oder Dienste ändert, pflegt ausschließlich die SSoT-Quellen (`todo/tasks.json`, `50-core/registry.nix`). Das Repo verzichtet auf abgeleitete Markdown-Generatoren. Ordner-`AGENTS.md` werden via `tools/medinix-meta.py check-docs` validiert.
+**SSoT-Pflicht:** Wer Aufgaben, ADRs oder Dienste ändert, pflegt ausschließlich die SSoT-Quellen (`todo/tasks.json`, `50-core/registry.nix`). Das Repo verzichtet auf abgeleitete Markdown-Generatoren. Ordner-`AGENTS.md` werden via `tools/medinix-cli.py meta check-docs` validiert.
 
 **CI-Beweis statt CI-Behauptung:** „grün" nur, wenn **alle** Workflows des
 Head-SHA gezählt wurden — nie aus einem einzelnen Lauf verallgemeinern:
@@ -163,7 +163,7 @@ ID-Schema (SSoT: `docs/adr/llm-index.json` -> `naming`): Dienst-ADR `ADR-<dienst
 (511, 551, 576) · Meta/Thema `ADR-<domain><slot>` 4-stellig (0000, 0010, 5043, 5050) ·
 Fundament reserviert `ADR-00xx`. Datei `ADR-<id-ohne-praefix>-<slug>.md`; Front-Matter `id:`
 traegt die ID; Ueberschrift `# ADR-<id>: <Titel>`; jede Datei steht im `llm-index.json`.
-Geprueft von `python3 tools/check_adrs.py` (order-lint): Fehler bei fehlender/doppelter id,
+Geprueft von `python3 tools/checks/graph.py` (order-lint): Fehler bei fehlender/doppelter id,
 Dateiname != id, fehlender Index-Registrierung; Legacy-Domain-Namen (`ADR-52-*`) und
 Slug-ids werden als Kurationsliste ausgegeben.
 
@@ -171,10 +171,10 @@ Slug-ids werden als Kurationsliste ausgegeben.
 
 Projekt-Skills liegen im Repo (`docs/agents/<kategorie>/<skill>/`). Der Agent findet sie ueber
 `~/.config/opencode/skills/<name>` - dort liegen **Symlinks** auf die Repo-Ordner
-(`bash tools/link-skills.sh`, idempotent; `--dry-run` zeigt nur an). Die Symlinks sind
+(`bash tools/setup-dev.sh --skills`, idempotent; `--dry-run` zeigt nur an). Die Symlinks sind
 maschinenlokal und werden deshalb nicht versioniert; nach einem frischen Clone einmal ausfuehren.
 Die formale Seite (`name` == Ordnername, eindeutig; `description` vorhanden) prueft
-`python3 tools/check_skills.py` in `order-lint`.
+`python3 tools/checks/governance.py` in `order-lint`.
 
 Nicht jeder Skill wird verlinkt: `tools/skills-exclude.txt` schaltet die Sichtbarkeit fuer
 Skills ab, die zu fremden Workflows oder anderen Projekten gehoeren (Inhalt bleibt im Repo,
@@ -191,14 +191,14 @@ versioniert, Prosa allein genuegt nicht.
 
 | Kante | Was geprueft wird | Check |
 |---|---|---|
-| Code -> Manifest | Registry-Dienst mit Port braucht `medinix.manifest.<name>`; kein Manifest-Key ohne Registry-Dienst | `tools/check_manifest_edge.py` (order-lint), Ausnahmen: `tools/manifest-edge-allowlist.txt` |
-| Code -> ADR | jeder `adr:`-Verweis im Modul-Header zeigt auf eine existierende ADR-ID; ein Verweis auf den DATEINAMEN ist immer ein Fehler | `tools/check_adrs.py` (order-lint), Altfaelle: `tools/adr-refs-allowlist.txt` |
-| ADR -> Index | Datei steht in `docs/adr/llm-index.json`; id/Dateiname/Ueberschrift passen | `tools/check_adrs.py` |
-| Docs -> Synchronisation | Ordner-`AGENTS.md` sind synchron mit Metadaten | `tools/medinix-meta.py check-docs` |
-| Skills -> Sichtbarkeit | jeder Projekt-Skill hat einen Symlink (bzw. steht bewusst auf der Ausschlussliste) | `tools/link-skills.sh --dry-run` (lokal), `tools/check_skills.py` (Form, CI) |
-| Skills -> MCP | wer einen Server aufruft (`tools["x"]`/`tools.x.`/`mcp__x`, auch in `references/`), deklariert ihn als `mcp: [x]`; deklarierte Server muessen in `tools/mcp-servers.txt` stehen | `tools/check_skills.py` (order-lint) — siehe `docs/MCP-SETUP.md` |
-| Korridor -> Checks | Muster der AB-Regeln (DynamicUser, media als Primaergruppe, stateDir-Suffix, hartkodierte uid) sind maschinell geprueft | `tools/check_corridor.py` (order-lint), Ausnahmen: `tools/corridor-allowlist.txt` |
-| NixOS-Idiome | Klassische-Distro-Reflexe der Schicht 0a (unreine Quellen, Store-Schreibzugriff) | `tools/nixos_idiom_audit.py --p0-only` (order-lint) |
+| Code -> Manifest | Registry-Dienst mit Port braucht `medinix.manifest.<name>`; kein Manifest-Key ohne Registry-Dienst | `tools/checks/graph.py` (order-lint), Ausnahmen: `tools/manifest-edge-allowlist.txt` |
+| Code -> ADR | jeder `adr:`-Verweis im Modul-Header zeigt auf eine existierende ADR-ID; ein Verweis auf den DATEINAMEN ist immer ein Fehler | `tools/checks/graph.py` (order-lint), Altfaelle: `tools/adr-refs-allowlist.txt` |
+| ADR -> Index | Datei steht in `docs/adr/llm-index.json`; id/Dateiname/Ueberschrift passen | `tools/checks/graph.py` |
+| Docs -> Synchronisation | Ordner-`AGENTS.md` sind synchron mit Metadaten | `tools/medinix-cli.py meta check-docs` |
+| Skills -> Sichtbarkeit | jeder Projekt-Skill hat einen Symlink (bzw. steht bewusst auf der Ausschlussliste) | `tools/setup-dev.sh --skills --dry-run` (lokal), `tools/checks/governance.py` (Form, CI) |
+| Skills -> MCP | wer einen Server aufruft (`tools["x"]`/`tools.x.`/`mcp__x`, auch in `references/`), deklariert ihn als `mcp: [x]`; deklarierte Server muessen in `tools/mcp-servers.txt` stehen | `tools/checks/governance.py` (order-lint) — siehe `docs/MCP-SETUP.md` |
+| Korridor -> Checks | Muster der AB-Regeln (DynamicUser, media als Primaergruppe, stateDir-Suffix, hartkodierte uid) sind maschinell geprueft | `tools/checks/governance.py` (order-lint), Ausnahmen: `tools/corridor-allowlist.txt` |
+| NixOS-Idiome | Klassische-Distro-Reflexe der Schicht 0a (unreine Quellen, Store-Schreibzugriff) | `tools/checks/security.py --p0-only` (order-lint) |
 
 Regel bei jedem Fund: entweder **fixen** oder eine **Ausnahme mit Begruendung** in die jeweilige
 Allowlist/den Korridor eintragen. Allowlist-Eintraege ohne Wirkung melden die Checks selbst

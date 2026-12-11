@@ -7,7 +7,7 @@
 # status: active
 # kind: tooling
 # complexity: 2
-# last_reviewed: 2026-11-25
+# last_reviewed: 2026-12-11
 # links:
 #   adr: ADR-0000
 # ---
@@ -27,16 +27,24 @@
 #   dem falschen Grund ab. Deshalb wird die Dateiliste explizit uebergeben — genau
 #   wie `checks.nixfmt-check` in flake.nix es tut.
 #
-# Aufruf:  bash tools/verify.sh            # volle Leiter, inkl. Builds (~5-10 min)
-#          bash tools/verify.sh --fast     # nur Auswertung, OHNE Builds — NICHT
-#                                            # commit-faehig, nur fuer Zwischenstaende
+# Aufruf:  bash tools/verify.sh                 # volle Leiter, inkl. Builds (~5-10 min)
+#          bash tools/verify.sh --fast          # nur Auswertung, OHNE Builds — NICHT
+#                                               # commit-faehig, nur fuer Zwischenstaende
+#          bash tools/verify.sh --secrets-only  # nur der Secret-Scan (pre-push, CI)
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT" || exit 1
 
 FAST=0
-[ "${1:-}" = "--fast" ] && FAST=1
+SECRETS_ONLY=0
+for arg in "$@"; do
+  case "$arg" in
+    --fast) FAST=1 ;;
+    --secrets-only) SECRETS_ONLY=1 ;;
+    *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
+  esac
+done
 
 fail=0
 pass=0
@@ -57,6 +65,32 @@ run() {
   fi
 }
 
+# Secret-Scan (frueher tools/verify-no-secrets.sh): keine Schluessel im Git-Index.
+check_secrets() {
+  local rc=0
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    if git grep -E 'passwordHash\s*=\s*"\$[a-zA-Z0-9]|privateKey\s*=\s*"[A-Za-z0-9+/]{40,}="|BEGIN\s+(RSA|OPENSSH|EC|PRIVATE)\s+KEY' \
+      -- ':!*.example' ':!docs/*' ':!Batches/*' ':!tools/verify.sh' 2>/dev/null; then
+      echo "FAIL: Ungeschuetzte Secrets / Private Keys in getrackten Dateien gefunden!"
+      rc=1
+    fi
+  fi
+  local f
+  for f in secrets.env wg-medinix.conf .sops.yaml id_ed25519 id_rsa; do
+    if git ls-files --error-unmatch "$f" >/dev/null 2>&1; then
+      echo "FAIL: $f ist getrackt (muss zwingend gitignored bleiben)!"
+      rc=1
+    fi
+  done
+  [ "$rc" -eq 0 ] && echo "OK: Keine Secrets im Git-Index gefunden."
+  return "$rc"
+}
+
+if [ "$SECRETS_ONLY" -eq 1 ]; then
+  check_secrets
+  exit $?
+fi
+
 echo "== Stufe 1: Nix-Formalie ============================================="
 # docs/archive/ (inkl. Batches/) sind historische Stände/Symlinks - sonst formatiert nixfmt dieselbe Datei zweimal.
 # Git-ignorierte Dateien (z. B. examples/q958/local.nix) sind lokale
@@ -76,24 +110,25 @@ else
 fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
-run "nixmeta_check"            python3 tools/nixmeta_check.py
-run "check_dendritic"          python3 tools/check_dendritic.py
-run "check_skills"             python3 tools/check_skills.py
-run "check_tasks"              python3 tools/check_tasks.py
-run "check_adrs"               python3 tools/check_adrs.py
-run "medinix-meta check-docs"  python3 tools/medinix-meta.py check-docs
-run "check-nixmap"             python3 tools/check-nixmap.py
-run "check_manifest_edge"      python3 tools/check_manifest_edge.py
-run "check_sources"            python3 tools/check_sources.py
-run "check_corridor"           python3 tools/check_corridor.py
-run "check_nixos_anchors"      python3 tools/check_nixos_anchors.py
-run "check_banned_technologies" python3 tools/check_banned_technologies.py
-run "check_no_polling"         python3 tools/check_no_polling.py
-run "check_systemd_security"   python3 tools/check_systemd_security.py
-run "nixos_idiom_audit --p0"   python3 tools/nixos_idiom_audit.py --p0-only
-run "check_ai_cockpit"         python3 tools/check_ai_cockpit.py
-run "check_markdown_links"     python3 tools/check_markdown_links.py
-run "verify_no_secrets"        bash tools/verify-no-secrets.sh
+CLI=(python3 -B tools/medinix-cli.py gate)
+run "nixmeta_check"             "${CLI[@]}" nixmeta
+run "check_dendritic"           "${CLI[@]}" dendritic
+run "check_skills"              "${CLI[@]}" skills
+run "check_tasks"               "${CLI[@]}" tasks
+run "check_adrs"                "${CLI[@]}" adrs
+run "medinix-meta check-docs"   "${CLI[@]}" docs
+run "check-nixmap"              "${CLI[@]}" nixmap
+run "check_manifest_edge"       "${CLI[@]}" manifest
+run "check_sources"             "${CLI[@]}" sources
+run "check_corridor"            "${CLI[@]}" corridor
+run "check_nixos_anchors"       "${CLI[@]}" anchors
+run "check_banned_technologies" "${CLI[@]}" banned
+run "check_no_polling"          "${CLI[@]}" polling
+run "check_systemd_security"    "${CLI[@]}" systemd
+run "nixos_idiom_audit --p0"    "${CLI[@]}" idioms
+run "check_ai_cockpit"          "${CLI[@]}" cockpit
+run "check_markdown_links"      "${CLI[@]}" links
+run "verify_no_secrets"         check_secrets
 
 echo
 if [ "$fail" -eq 0 ]; then

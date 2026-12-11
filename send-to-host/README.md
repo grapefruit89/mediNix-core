@@ -11,6 +11,7 @@ auf den Host gehen nur fehlende Nix-Store-Pfade und die Aktivierung.
 | [`deploy.py`](deploy.py) | CLI: `status`, `dry-activate`, `test`, `switch` |
 | [`secrets.sh`](secrets.sh) | TUI: `systemd-creds` (TPM2) und WireGuard-Rollout |
 | [`q958-control`](q958-control) | GUI-Launcher (`kdialog` → `konsole`) |
+| [`host-diag.sh`](host-diag.sh) | Host-Diagnose: `uid-check`, `uid-apply`, `vpn-leak-test` |
 | [`q958-control.desktop`](q958-control.desktop) | KDE-Eintrag; Symlink unter `~/.local/share/applications/` |
 
 ## Keine Artefakte im Repo

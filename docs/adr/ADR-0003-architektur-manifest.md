@@ -76,4 +76,4 @@ Die fuenf Prinzipien sind als Korridor-Regeln hinterlegt - jede nennt hier ihre 
 | 5 | Dendritic Modularity & SSoT (Drop & Forget) | **AB-051** | 591 (Dezimalrahmen, `dfracViolations`) + `check_corridor.py` (hartkodierte uid) - teilweise maschinell |
 
 Verbotene Technologien (die konkrete Denylist) stehen in `50-core/BANNED_TECHNOLOGIES.md`
-und werden von `tools/check_banned_technologies.py` geprueft (order-lint).
+und werden von `tools/checks/security.py` geprueft (order-lint).

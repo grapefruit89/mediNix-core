@@ -40,11 +40,11 @@ Fuenf Eigenschaften sind Regeln, keine Empfehlungen:
 
 ## Durchsetzung
 - **Pruef-Leiter** (`docs/CONVENTIONS.md`): `nix flake check` mit Builds, Ratschen, Doku-Gates.
-- **Checks statt Prosa:** `tools/check_banned_technologies.py` (in `order-lint`) erzwingt das
+- **Checks statt Prosa:** `tools/checks/security.py` (in `order-lint`) erzwingt das
   mechanisch pruefbare Stueck: keine aktivierte Container-Engine, keine unreinen Eval-Quellen.
 - **Korridor:** AB-042 (Assertions lesen nur Quellen) und AB-043 (diese fuenf Funktionen) in
   `.agent-state.json`.
-- **Formregel fuer ADRs:** siehe `tools/check_adrs.py` + `docs/adr/llm-index.json`.
+- **Formregel fuer ADRs:** siehe `tools/checks/graph.py` + `docs/adr/llm-index.json`.
 
 ## Siehe auch
 - `docs/NO-CONTAINERS.md` (bestehende Begruendung) und die verbietenden Assertions in

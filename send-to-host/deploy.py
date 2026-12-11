@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """send-to-host/deploy.py — Q958-Deployment von Nobara aus (Richtung: Nobara -> Q958).
 
 Entwurf nach dem Grundsatz "keine Artefakte im Repo":

@@ -27,7 +27,7 @@ sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-sl
 >
 > **Architektur-Gesetz (Dendritische Struktur): §16.** Leitsatz
 > **Dendritisch > Konsolidierung > Splitterdateien** — ein Programm, eine Datei;
-> geprüft von `tools/check_dendritic.py`.
+> geprüft von `tools/checks/nixmeta.py`.
 
 # ADR-0000: The Decimal Framework
 
@@ -247,7 +247,7 @@ Partitioning of top-level system directories across multiple independent applian
 
 > **Nummerierung:** §12 bleibt frei. Die Sektion war bis `edb04f3` der Appendix und
 > wurde bei der Einführung von §14 (Datei-Klassifikation) zu §15. Die Nummer 12 wird
-> nicht nachbesetzt, damit bestehende „§14"-Verweise (u. a. in `tools/nixmeta_check.py`)
+> nicht nachbesetzt, damit bestehende „§14"-Verweise (u. a. in `tools/checks/nixmeta.py`)
 > gültig bleiben.
 
 ## 13. Documentation Triad (Dokumentationstrias: Lastenheft, Pflichtenheft, ADRs)
@@ -415,7 +415,7 @@ verwendet ausschließlich `50-core/…`; §1.3, §2 und §4 nennen den Altordner
 > Fragmentierung.)*
 
 Diese drei Artikel sind Verfassungstext. Sie gelten für jede Moduldatei in
-`5-medinix-core/` und werden von `tools/check_dendritic.py` im Gate geprüft.
+`5-medinix-core/` und werden von `tools/checks/nixmeta.py` im Gate geprüft.
 
 ### 16.1 Artikel I — Dendritische Identität (`1 Programm = 1 Datei`)
 
@@ -441,7 +441,7 @@ Bestand: `53-acquisition/531-core-arrs.nix` für Sonarr, Radarr und Prowlarr.
 
 ### 16.4 Mechanik
 
-`tools/check_dendritic.py` zählt je Moduldatei die registrierten Dienste
+`tools/checks/nixmeta.py` zählt je Moduldatei die registrierten Dienste
 (`medinix.manifest.<name> = {` plus `name = "..."` im Arr-Factory-Aufruf) und bricht
 ab, sobald eine Datei außer `531-core-arrs.nix` mehr als einen Dienst trägt. Dieselbe
 Prüfung verbietet Splitter-Endungen (`-options`, `-systemd`, `-units`, `-firewall`,

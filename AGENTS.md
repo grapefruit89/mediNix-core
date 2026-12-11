@@ -2,7 +2,7 @@
 
 > **Navigation:** Inventar, Matrix und O(1)-Einstieg in `map.md`. Diese Datei ist
 > die Verfassungsquelle; `CLAUDE.md` und `GEMINI.md` sind relative Symlinks.
-> Budget: ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B. (`tools/check_ai_cockpit.py`).
+> Budget: ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B. (Gate `cockpit`).
 
 ## 1. Reine lokale Entwicklung (absolut)
 - **Kein Remote:** Zugriff auf Q958 oder externe Hosts ist verboten (kein SSH/rsync/ping).
@@ -12,7 +12,7 @@
 ## 2. Single Source of Truth für Arbeit
 - **Scratchboard-Pflicht (R0):** Befunde immer zuerst in `docs/meta/SCRATCHBOARD.md` erfassen – kein ungefragtes Direkt-Patching.
 - **Offene Arbeit lebt in `docs/archive/todo/tasks.json` (SSoT).**
-- Befunde als Task erfassen (`id`, `title`, `kind`, `status`, `priority`, `effort`, `wave`, `source.ref` + `why`/`steps_open`), danach Validierung (`tools/check_tasks.py`).
+- Befunde als Task erfassen (`id`, `title`, `kind`, `status`, `priority`, `effort`, `wave`, `source.ref` + `why`/`steps_open`), danach `medinix-cli.py gate tasks`.
 - Aufgaben abrufen via `medinix` CLI oder direkt in `docs/archive/todo/tasks.json`.
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
@@ -30,7 +30,7 @@
 > **II.** Keine Splitter (`*-options.nix`, `*-systemd.nix`, `*-firewall.nix`); geteilte
 > Mechanik ist eine `kind: library`-Datei.
 > **III.** Ausnahme: das Arr-Kern-Trio in `53-acquisition/531-core-arrs.nix`.
-> Gate: `tools/check_dendritic.py`.
+> Gate: `medinix-cli.py gate dendritic`.
 - **Dezimalrahmen (UPG):** `Port = UID = Primär-GID = ServiceNum × 10`. Gruppe `media`
   (GID 5000) nur supplementär (`extraGroups`), nie Primärgruppe. Geteilte Ablagen:
   `2775 root:media` (SetGID). Flache Struktur: `XX-domain/NNN-dienst.nix`.
@@ -52,7 +52,7 @@
 - **Finden statt Suchen:** bekannten Pfad gezielt lesen; `grep`/`find` nie ungerichtet über `/`.
   Nach 3 Calls ohne Ergebnis: stoppen und fragen.
 - **Etablierte Begriffe:** Semantic Anchors aus `docs/TERMINOLOGY.md` / `docs/NIXOS-ANCHORS.md`.
-- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `tools/nixmeta_check.py` erzwingt ihn.
+- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `medinix-cli.py gate nixmeta` erzwingt ihn.
 
 ## 6. Abschluss
 - Antwort nennt am Ende: `RECHERCHE-CALLS: n | EXTERN: n`.

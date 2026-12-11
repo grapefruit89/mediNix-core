@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -B
 """agent-state-edit.py — `.agent-state.json` SICHER aendern (load -> append -> dump).
 
 Regel **AB-037**: strukturierte Daten NIE per Text-Manipulation editieren.

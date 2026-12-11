@@ -387,11 +387,11 @@
         # Ratsche mit dokumentiertem Scope: erzwungen werden Header, YAML-Gueltigkeit
         # und die Kernfelder id/title/domain/last_reviewed plus die objektiv
         # ableitbaren Regeln. folder/status/complexity/links.adr werden geprueft,
-        # sofern vorhanden (siehe tools/nixmeta_check.py).
+        # sofern vorhanden (siehe tools/checks/nixmeta.py).
         checks.nixmeta-check =
           mkCheck "nixmeta" (pkgs: [ (pkgs.python3.withPackages (ps: [ ps.pyyaml ])) ])
             ''
-              python3 tools/nixmeta_check.py
+              python3 -B tools/checks/nixmeta.py nixmeta
             '';
 
         # ── Unit-Skripte wirklich BAUEN (nicht nur auswerten) ────────────────
@@ -1886,6 +1886,9 @@
           ];
           shellHook = ''
             export OPENCODE_PROJECT="mediNix-core"
+            # Kein __pycache__ im Arbeitsbaum: die Pruefwerkzeuge laufen oft
+            # und sollen keine Bytecode-Artefakte hinterlassen.
+            export PYTHONDONTWRITEBYTECODE=1
             echo "Run 'mkdocs serve' to view the knowledge base."
           '';
         };

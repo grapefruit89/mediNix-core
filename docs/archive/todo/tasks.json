@@ -1,7 +1,7 @@
 {
   "version": 1,
   "generated_from": "migration 2026-11-05 (docs/audit/2026-11-05/migrate-tasks.py)",
-  "validated_by": "tools/check_tasks.py",
+  "validated_by": "tools/checks/governance.py",
   "tasks": [
     {
       "id": "B8",
@@ -882,7 +882,7 @@
     },
     {
       "id": "N-15-01",
-      "title": "Lint-Matrix als tools/check-nixmap.py implementieren",
+      "title": "Lint-Matrix als tools/checks/governance.py implementieren",
       "kind": "feature",
       "status": "done",
       "priority": "medium",
@@ -896,14 +896,14 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json#N-15-01"
       },
-      "why": "Lint-Matrix als tools/check-nixmap.py implementieren",
+      "why": "Lint-Matrix als tools/checks/governance.py implementieren",
       "steps_open": [
-        "Lint-Matrix als tools/check-nixmap.py implementieren"
+        "Lint-Matrix als tools/checks/governance.py implementieren"
       ],
       "steps_done": [
         {
           "date": "2026-11-05",
-          "what": "tools/check-nixmap.py existiert und laeuft in der Leiter"
+          "what": "tools/checks/governance.py existiert und laeuft in der Leiter"
         }
       ],
       "notes": "Legacy-Extrakt aus Chat-Block 15-nixmap-ast-audit. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 57 Dateien, 0 Befunde",
@@ -1448,7 +1448,7 @@
       },
       "why": "Die Klassifikation existiert bereits als Sichtbarkeitsregel (tools/skills-exclude.txt). Ein zweites Feld waere eine zweite Quelle fuer dieselbe Eigenschaft - nur sinnvoll, wenn 'scope: medinix' zusaetzlich einen ADR-0000-Verweis erzwingt (heute haben 10 von 17 mediNix-Skills keinen).",
       "steps_open": [
-        "Soll ein Front-Matter-Feld 'scope: medinix|generic' eingefuehrt werden (31 SKILL.md-Dateien + eine Regel in tools/check_skills.py)?"
+        "Soll ein Front-Matter-Feld 'scope: medinix|generic' eingefuehrt werden (31 SKILL.md-Dateien + eine Regel in tools/checks/governance.py)?"
       ],
       "steps_done": [],
       "notes": "Offene Frage aus Chat-Block 29-meta-dezimalrahmen-nacharbeit.",
@@ -1874,7 +1874,7 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-backlog/25-doku-adrs.md:12"
       },
-      "why": "**`docs/AUDIT-NIXOS-IDIOMS.md`:** Methodik (drei Schichten, „**Signal ≠ Fund**\"), Signal-Tabelle P0/P1/P2, datierter Lauf von `tools/nixos_idiom_audit.py`, plus der harte Beweis = Schicht 3 (`nix flake check` **ohne** `--impure`).",
+      "why": "**`docs/AUDIT-NIXOS-IDIOMS.md`:** Methodik (drei Schichten, „**Signal ≠ Fund**\"), Signal-Tabelle P0/P1/P2, datierter Lauf von `tools/checks/security.py`, plus der harte Beweis = Schicht 3 (`nix flake check` **ohne** `--impure`).",
       "steps_open": [],
       "steps_done": [],
       "notes": " · Aufwand: MITTEL · Charakter: Doku",
@@ -2674,7 +2674,7 @@
       "legacy": false,
       "source": {
         "type": "host-build",
-        "ref": "tools/medinix-seal-secret.sh",
+        "ref": "send-to-host/secrets.sh",
         "date": "2026-11-07",
         "evidence": [
           "sonarr.service: LoadCredentialEncrypted=sonarr-api-key:/var/lib/medinix/secrets/sonarr-apikey.encrypted",
@@ -2691,7 +2691,7 @@
         },
         {
           "date": "2026-11-07",
-          "what": "tools/medinix-seal-secret.sh (+ .ps1 fuer Paritaet): Suffix-Mapping -apikey -> -api-key, andere Namen unveraendert; Konvention im Skript-Kopf dokumentiert; SECRETS_DIR-Override fuer testbares Versiegeln. Verifiziert auf q958 in /tmp: sonarr-apikey -> Credential sonarr-api-key (decrypt ok), falscher Name wird abgelehnt (Embedded credential name does not match), zz-test-token bleibt unveraendert. Echtes Secret /var/lib/medinix/secrets/sonarr-apikey.encrypted unberuehrt."
+          "what": "send-to-host/secrets.sh (+ .ps1 fuer Paritaet): Suffix-Mapping -apikey -> -api-key, andere Namen unveraendert; Konvention im Skript-Kopf dokumentiert; SECRETS_DIR-Override fuer testbares Versiegeln. Verifiziert auf q958 in /tmp: sonarr-apikey -> Credential sonarr-api-key (decrypt ok), falscher Name wird abgelehnt (Embedded credential name does not match), zz-test-token bleibt unveraendert. Echtes Secret /var/lib/medinix/secrets/sonarr-apikey.encrypted unberuehrt."
         }
       ],
       "notes": "Gefunden beim ersten echten Host-Build/Deploy (q958). Siehe AUDIT-LEDGER L-050. | Behoben 2026-11-07: Mapping im Skript, Units unveraendert, kein Nachversiegeln noetig.",
@@ -2706,7 +2706,7 @@
       "research": [
         {
           "type": "internal",
-          "ref": "tools/medinix-seal-secret.sh",
+          "ref": "send-to-host/secrets.sh",
           "note": "erzeugt --name=$name"
         },
         {
@@ -2874,7 +2874,7 @@
       "legacy": false,
       "source": {
         "type": "review",
-        "ref": "tools/check-nixmap.py",
+        "ref": "tools/checks/governance.py",
         "date": "2026-11-28",
         "evidence": [
           "D-15-01 bis D-15-06 aus decisions.json sind unvollständig in check-nixmap.py abgebildet",
@@ -2891,22 +2891,22 @@
         "NIXMAP-07 für dendritische Kapselung (Co-Location von options, assertions, port) integrieren"
       ],
       "steps_done": [],
-      "notes": "Aufwand M. Erweitert tools/check-nixmap.py. Schützt O(1) Cognitive Load.",
+      "notes": "Aufwand M. Erweitert tools/checks/governance.py. Schützt O(1) Cognitive Load.",
       "depends_on": [],
       "links": [
-        "tools/check-nixmap.py",
+        "tools/checks/governance.py",
         "docs/archive/todo/decisions.json"
       ],
       "wave": 2,
       "effort": "M",
       "acceptance": [
-        "tools/check-nixmap.py --strict läuft ohne Fehler",
+        "tools/checks/governance.py --strict läuft ohne Fehler",
         "verify.sh bleibt grün"
       ],
       "research": [
         {
           "type": "internal",
-          "ref": "tools/check-nixmap.py"
+          "ref": "tools/checks/governance.py"
         },
         {
           "type": "internal",
@@ -2927,8 +2927,8 @@
         "date": "2026-11-29",
         "evidence": [
           "docs/meta/nixmap-coverage.md (D-15-Matrix, Stand 2026-11-29)",
-          "tools/check-nixmap.py:4 verweist auf docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json (Verzeichnis existiert nicht)",
-          "tools/check-nixmap.py:5 nennt Regel 5 (if..then..else), implementiert sind nur NIXMAP-01..04",
+          "tools/checks/governance.py:4 verweist auf docs/audit/2026-11-05/todo-blocks/15-nixmap-ast-audit.json (Verzeichnis existiert nicht)",
+          "tools/checks/governance.py:5 nennt Regel 5 (if..then..else), implementiert sind nur NIXMAP-01..04",
           "tools/verify.sh: nur Kommentar zu statix, keine run-Zeile"
         ]
       },
@@ -3014,7 +3014,7 @@
       "acceptance": [
         "55-core enthaelt 551, 552, 553, 554, 555, 556; 56-exposition ist leer (nur AGENTS.md/README.md)",
         "medinix.exposition.seerr.* ist unveraendert; Registry seerr.num == 554",
-        "python3 tools/nixmeta_check.py, medinix-meta.py check-docs, check-nixmap.py, check_manifest_edge.py und nix flake check --no-build sind gruen",
+        "python3 tools/checks/nixmeta.py, medinix-meta.py check-docs, check-nixmap.py, check_manifest_edge.py und nix flake check --no-build sind gruen",
         "bash tools/verify.sh ist gruen oder der nicht-bauende Schritt ist mit Fehlermeldung zurueckgenommen"
       ],
       "research": [
