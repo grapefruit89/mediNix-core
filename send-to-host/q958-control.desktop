@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Q958 Control
+GenericName=mediNix Deployment
+Comment=Status, Vorschau, Rollout und Secrets fuer den Q958 (Quellen in mediNix-core/send-to-host)
+Exec=/home/moritz/repos/mediNix-core/send-to-host/q958-control
+Icon=system-reboot
+Terminal=false
+Categories=System;
+Keywords=q958;medinix;deploy;secrets;nixos;

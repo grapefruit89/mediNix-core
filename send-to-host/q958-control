@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# send-to-host/q958-control — GUI-Einstieg (kdialog) fuer das Q958-Deployment.
+#
+# Vier Wege, alle ueber die Dateien in diesem Ordner:
+#   1. status        read-only Statusproben
+#   2. dry-activate  bauen + transferieren + Vorschau, ohne Umschalten
+#   3. switch        test (RAM) oder switch (Bootloader) waehlen
+#   4. secrets       Secret- & WireGuard-Manager (TUI)
+#
+# Der Launcher selbst baut nichts und schreibt nichts; er startet nur.
+set -uo pipefail
+
+HERE="$(cd -- "$(dirname -- "$0")" && pwd)"
+DEPLOY="$HERE/deploy.py"
+SECRETS="$HERE/secrets.sh"
+
+if ! command -v kdialog >/dev/null 2>&1; then
+  echo "FEHLER: kdialog fehlt (KDE)." >&2
+  exit 1
+fi
+
+run_in_konsole() {
+  local title="$1" command="$2"
+  if command -v konsole >/dev/null 2>&1; then
+    konsole --title "$title" -e bash -c "$command; echo; read -r -p 'Enter zum Schliessen...' _" &
+  else
+    bash -c "$command"
+    read -r -p "Enter zum Schliessen..." _
+  fi
+}
+
+choice="$(kdialog --title "Q958 Control" --cancel-label "Beenden" \
+  --menu "Was moechtest du tun?" \
+  status "System-Status pruefen (Q958)" \
+  dry "Vorschau bauen und pruefen (ohne Umschalten)" \
+  switch "Auf Q958 ausrollen (test oder switch)" \
+  secrets "Secret- und WireGuard-Manager" 2>/dev/null)" || exit 0
+
+case "$choice" in
+  status)
+    run_in_konsole "Q958 Status" "python3 $(printf '%q' "$DEPLOY") status"
+    ;;
+  dry)
+    run_in_konsole "Q958 Vorschau" "python3 $(printf '%q' "$DEPLOY") dry-activate"
+    ;;
+  switch)
+    mode="$(kdialog --title "Q958 Rollout" --cancel-label "Abbrechen" \
+      --menu "Wie aktivieren?" \
+      test "test - im RAM aktivieren (Boot-Generation bleibt)" \
+      switch "switch - zusaetzlich Bootloader-Eintrag schreiben" 2>/dev/null)" || exit 0
+    if [ "$mode" = "switch" ]; then
+      kdialog --title "Q958 Rollout" --warningyesno \
+        "Der Bootloader-Eintrag wird geschrieben. Fortfahren?" || exit 0
+      run_in_konsole "Q958 switch" "python3 $(printf '%q' "$DEPLOY") switch"
+    else
+      run_in_konsole "Q958 test" "python3 $(printf '%q' "$DEPLOY") test"
+    fi
+    ;;
+  secrets)
+    run_in_konsole "Q958 Secrets" "$(printf '%q' "$SECRETS")"
+    ;;
+  *)
+    exit 0
+    ;;
+esac
