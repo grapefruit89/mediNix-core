@@ -34,8 +34,8 @@ let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   df = import ../50-core/500-framework.nix { inherit lib; };
-  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
-  driftNtfy = "http://127.0.0.1:${toString ntfyPort}/mediNix-drift";
+  ntfy = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  driftNtfy = "${ntfy.uds_url}/mediNix-drift";
 
   # ── Drift Detection Skript ─────────────────────────────────────────────────
   driftScript = pkgs.writeShellApplication {
@@ -49,26 +49,27 @@ let
     text = ''
       set -euo pipefail
       NTFY="${driftNtfy}"
+      NTFY_SOCK="${ntfy.uds_path}"
 
       # 1. All state dirs must belong to GID 5000 (media)
       find /var/lib -maxdepth 1 -name "*-5[0-9][0-9][0-9]" -type d 2>/dev/null | \
       while read -r dir; do
         gid=$(stat -c %g "$dir")
         if [ "$gid" != "${toString df.sharedGid}" ]; then
-          curl -s -d "DRIFT: $dir has GID $gid instead of ${toString df.sharedGid} (media)" "$NTFY" || true
+          curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: $dir has GID $gid instead of ${toString df.sharedGid} (media)" "$NTFY" || true
         fi
       done
 
       # 2. Tier-C (Media HDD) mounted?
       MEDIA_ROOT="${toString cfg.storage.mediaRoot}"
       if [ -n "$MEDIA_ROOT" ] && ! mountpoint -q "$MEDIA_ROOT" 2>/dev/null; then
-        curl -s -d "CRITICAL: Tier-C ($MEDIA_ROOT) not mounted!" "$NTFY" || true
+        curl -s --unix-socket "$NTFY_SOCK" -d "CRITICAL: Tier-C ($MEDIA_ROOT) not mounted!" "$NTFY" || true
       fi
 
       # 3. Tier-B (Downloads-SSD) mounted?
       DOWNLOADS="$MEDIA_ROOT/downloads"
       if [ -d "$DOWNLOADS" ] && ! mountpoint -q "$DOWNLOADS" 2>/dev/null; then
-        curl -s -d "WARNING: Tier-B ($DOWNLOADS) not mounted!" "$NTFY" || true
+        curl -s --unix-socket "$NTFY_SOCK" -d "WARNING: Tier-B ($DOWNLOADS) not mounted!" "$NTFY" || true
       fi
 
       # 4. Configured secret files present + not empty (DO NOT log content)
@@ -77,7 +78,7 @@ let
                  "${toString cfg.secrets.jellyfinAdminPasswordFile}" \
                  "${toString cfg.secrets.navidromeOidcFile}"; do
         if [ -n "$sec" ] && { [ ! -f "$sec" ] || [ ! -s "$sec" ]; }; then
-          curl -s -d "DRIFT: Secret missing/empty: $sec" "$NTFY" || true
+          curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: Secret missing/empty: $sec" "$NTFY" || true
         fi
       done
 
@@ -134,11 +135,11 @@ let
 
         if [ $ORPHANS_FOUND -gt 0 ]; then
           echo "Found $ORPHANS_FOUND orphans. Sending Ntfy alert..."
-          ${pkgs.curl}/bin/curl -H "Title: mediNix Orphan Cleanup" \
+          ${pkgs.curl}/bin/curl --unix-socket "${ntfy.uds_path}" -H "Title: mediNix Orphan Cleanup" \
             -H "Tags: warning,broom" \
             -H "Priority: 3" \
             -d "Found $ORPHANS_FOUND orphaned directories in /var/lib/medinix that are no longer managed by the Nix Flake: $ORPHAN_LIST" \
-            "http://127.0.0.1:${toString ntfyPort}/alerts" || true
+            "${ntfy.uds_url}/alerts" || true
         else
           echo "No orphans found. System is clean."
         fi

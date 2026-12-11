@@ -177,7 +177,7 @@ evolutionary architecture patterns:
 | **Walking Skeleton** | Prove end-to-end flow with one slice | One module family (e.g. `532-sonarr`) completely refactored before scaling |
 | **Thin Vertical Slice** | Domain-by-domain migration | Migrate `51-ingress` fully, verify green CI, then proceed to `52-security` |
 | **Spike Solution** | Timeboxed proof-of-concept | Evaluate isolated features in scratch branches before architectural adoption |
-| **Hemingway Bridge** | Leave clear handover status | Maintain progress and blockers in `.agent-state.json` and `CHANGELOG.md` |
+| **Hemingway Bridge** | Leave clear handover status | Maintain progress and blockers in `.agent-state.json` (kein CHANGELOG mehr, Entscheid 2026-12-11) |
 
 **Fail-Closed Migration Rule:** Every migration increment must exit cleanly (`nix flake check` exit code 0) before the next increment is started.
 

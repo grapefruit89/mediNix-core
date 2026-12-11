@@ -78,7 +78,7 @@ This caught a real Unit-naming bug that a second AI reviewer mis-diagnosed (see 
 ## Commit discipline
 - main only, no branches. Push only after explicit user "Ja push" in chat.
 - Show full diff/file for Sichtprüfung before commit when user expects it (German workflow preference).
-- CHANGELOG.md: keep Phase-numbered, note Legacy cleanups + fakeHash as conscious placeholder.
+- Änderungsnachweis: `git log` (der CHANGELOG wurde 2026-12-11 abgeschafft; Historie und ADRs tragen den Stand).
 
 ## Overlap note
 `medinix-nix-idioms` (user-owned, NOT curator-managed) already carries a "Factory-Unit-Namen-Regel"

@@ -83,7 +83,7 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 | `docs/INDEX.md` | Dokumentations-Übersicht und Service Map | ja |
 | `tools/` `.github/workflows/` | Werkzeug, CI | ja |
 | `docs/*.md` flach | nur Leit-/Zeigerdokumente (INDEX, CONVENTIONS, AUDIT-LEDGER, HANDOFF-AN-NEXT-AGENT, ADMIN-HANDOFF, UPSTREAM-SOURCES, NIXOS-RESOURCES, RUNBOOK, TERMINOLOGY, TODOs derzeit) | ja |
-| Wurzel: `flake.nix` `default.nix` `flake.lock` `statix.toml` `mkdocs.yml` `.gitignore` `LICENSE` `README.md` `AGENTS.md` `map.md` `CLAUDE.md` `GEMINI.md` `ROADMAP.md` `CHANGELOG.md` `skills-lock.json` | Projekt-Interface | ja |
+| Wurzel: `flake.nix` `default.nix` `flake.lock` `statix.toml` `mkdocs.yml` `.gitignore` `LICENSE` `README.md` `AGENTS.md` `map.md` `CLAUDE.md` `GEMINI.md` `ROADMAP.md` `skills-lock.json` | Projekt-Interface | ja |
 | `opencode.json` | maschinenspezifisch, bewusst gitignoriert | Ausnahme |
 
 **Zeiger-Regel:** Eine Information existiert **einmal**. Zweitfassungen werden zum Zeiger

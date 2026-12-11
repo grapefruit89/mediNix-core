@@ -106,6 +106,9 @@ let
         // {
           uds_socket = true;
           uds_path = "/run/${name}/${name}.sock";
+          # Der Host-Header ist fuer einen Unix-Socket ohne Bedeutung; curl
+          # braucht trotzdem eine syntaktisch gueltige URL (--unix-socket).
+          uds_url = "http://localhost";
           # port NICHT überschreiben — bleibt number * 10
         };
     in

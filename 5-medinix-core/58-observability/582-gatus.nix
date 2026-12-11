@@ -36,6 +36,11 @@ let
   ) config.medinix.manifest;
 
   svcRegistry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  ntfyReg = svcRegistry.ntfy;
+  # `medinix.ntfy` existiert nicht (die Option liegt unter observability);
+  # `svc.ntfy.enable or false` war deshalb immer false und haengte an keinen
+  # Endpunkt einen Alarm. Ein Name, eine Quelle.
+  ntfyEnabled = svc.observability.ntfy.enable or false;
 
   # 1. HTTP-Endpunkte generieren (S-13: UDS-Dienste wie Navidrome über Caddy-vHost mit Host-Header abfragen)
   httpEndpoints = lib.mapAttrsToList (
@@ -62,7 +67,7 @@ let
       conditions = [
         "[STATUS] == ${toString m.monitoring.expectedStatus}"
       ];
-      alerts = lib.optional (svc.ntfy.enable or false) {
+      alerts = lib.optional ntfyEnabled {
         type = "ntfy";
       };
     }
@@ -80,7 +85,7 @@ let
     conditions = [
       "[CONNECTED] == true"
     ];
-    alerts = lib.optional (svc.ntfy.enable or false) {
+    alerts = lib.optional ntfyEnabled {
       type = "ntfy";
     };
   }) (lib.filterAttrs (_: m: m.monitoring.type == "tcp") activeServices);
@@ -188,6 +193,21 @@ let
       header = "mediNix Infrastructure Health";
     };
     endpoints = allEndpoints;
+    # Ohne Provider-Block kennt Gatus den Typ "ntfy" nicht und verwirft die
+    # Alarme still. Der Dienst lauscht nur auf dem Unix-Socket; fuer Gatus
+    # (Go-HTTP-Client, kein UDS) steht deshalb die Loopback-Bruecke unten.
+    alerting = lib.optionalAttrs ntfyEnabled {
+      ntfy = {
+        url = "http://127.0.0.1:${toString ntfyReg.port}";
+        topic = svc.observability.ntfy.topic;
+        priority = 3;
+        default-alert = {
+          enabled = true;
+          failure-threshold = 2;
+          success-threshold = 2;
+        };
+      };
+    };
     # Pool-Health kommt per Push (siehe unten), nicht per HTTP-Probe: Gatus
     # kennt keinen lokalen Kommando-Endpunkt. `heartbeat` laesst den Endpunkt
     # fehlschlagen, wenn der Timer gar nicht mehr laeuft — ein toter Check
@@ -197,7 +217,7 @@ let
       group = "storage";
       inherit (shOpt) token;
       heartbeat.interval = "15m";
-      alerts = lib.optional (svc.ntfy.enable or false) {
+      alerts = lib.optional ntfyEnabled {
         type = "ntfy";
       };
     }) pools;
@@ -349,6 +369,33 @@ in
       environment.etc."gatus/config.yaml".source =
         (pkgs.formats.yaml { }).generate "gatus-config.yaml"
           gatusConfig;
+
+      # Gatus kann keinen Unix-Socket ansprechen (Go-HTTP-Client). Statt ntfy
+      # wieder auf TCP lauschen zu lassen, gibt es eine reine Loopback-Bruecke:
+      # socket-proxyd haengt am Socket und leitet jede Verbindung an den
+      # ntfy-UDS. Nur 127.0.0.1, nur solange Gatus und ntfy laufen.
+      systemd.sockets."ntfy-http" = lib.mkIf ntfyEnabled {
+        description = "Loopback-HTTP-Bruecke zu ntfy (nur fuer Gatus)";
+        wantedBy = [ "sockets.target" ];
+        socketConfig = {
+          ListenStream = "127.0.0.1:${toString ntfyReg.port}";
+          Accept = false;
+        };
+      };
+
+      systemd.services."ntfy-http" = lib.mkIf ntfyEnabled {
+        description = "socket-proxyd: 127.0.0.1:${toString ntfyReg.port} -> ${ntfyReg.uds_path}";
+        requires = [ "ntfy-http.socket" ];
+        after = [ "ntfy.service" ];
+        serviceConfig = {
+          ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${ntfyReg.uds_path}";
+          SupplementaryGroups = [ "ntfy" ];
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+        };
+      };
     })
 
     # Nativ statt services.gatus (siehe gatusConfig oben). ownsAccount = false:

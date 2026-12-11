@@ -20,7 +20,7 @@ sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-sl
 > mediNix, devNIX and everything to come. The **rules** are enforced at build time
 > by `decimalFrameworkCheck` and `50-core/501-decimal-engine.nix`; this document carries the rationale.
 > Text changes are corrections, not loss — every version remains retrievable in the
-> Git history and in `CHANGELOG.md`.
+> Git history.
 >
 > **Anchored in:** `AGENTS.md` (mediNix), `CLAUDE.md` + `README` (devNIX),
 > skill `/devnix-agent:struktur`.
@@ -80,7 +80,7 @@ Four boundary slots frame every project and system root identically. Die Slots s
 
 | Slot | Role | Question | Content & Daemon Invariant |
 |---|---|---|---|
-| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `50-core/registry.nix` (SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
+| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `50-core/500-framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
 | **`_1`** | **Access** | How do you get in? | Reverse proxy, DNS, ACME, identity provider, mDNS, edge defenses |
 | **`_2`** | **Security** | How is it protected? | Host firewall (`nftables`), VPN killswitch, `systemd-creds` |
 | **`_9`** | **Guardrails** | What must everything comply with? | Compile-time assertions (`config.assertions`), global invariants — **NEVER daemons** |
@@ -113,6 +113,13 @@ The decimal framework recognizes exclusively **functional roles, never software 
 Unoccupied slots remain empty reserves; they are never repurposed for unrelated functions.
 
 **Rollenname ≠ Ordnername:** Der Ordner heißt `53-acquisition`, die Rolle heißt `ingestion` — Synonym. Bindend ist die Rolle in der Tabelle, nicht der Verzeichnisname.
+
+> **Nicht MECE (Red-Team-Befund 2026-11, übernommen 2026-12-11):** Die zehn Slots sind eine
+> funktionale Heuristik, keine mengentheoretische Zerlegung. `_2` (Security), `_8`
+> (Observability) und `_9` (Guardrails) sind **querschnittlich**: sie gelten für jede andere
+> Dekade und lassen sich nicht disjunkt zuordnen. Bindend bleibt „ein Dienst → genau ein
+> Slot" (Port/UID/GID); die Behauptung „Mutually Exclusive, Collectively Exhaustive" ist
+> zurückgenommen.
 
 ---
 
@@ -212,6 +219,7 @@ Partitioning of top-level system directories across multiple independent applian
 | **Permissive Capabilities Whitelist (`CAP_SETPCAP`, etc.)** | Unnecessary privilege escalation risk for appliance daemons; reduced to minimal `[ "CAP_NET_BIND_SERVICE" "CAP_NET_RAW" ]`. |
 | **StateDirectory with port suffix (`name-port`)** | Broke NixOS upstream expectations and complicated path references; replaced by canonical `/var/lib/${name}`. |
 | **Level-3 folder graduation (4-digit folders)** | Collided with the 4-digit Port/UID space; module hierarchy is strictly a two-level tree. |
+| **Renaming the `5X-` decade folders** (z. B. `55-core` → `55-playback`) | Repo-weit 86 relative Importe (`../5[0-9]-`), 20 Treffer in `flake.nix` und 63 Modul-Header zeigen auf die heutigen Namen (gemessen 2026-12-11). Ein Rename ist ein Flächenumbau ohne funktionalen Gewinn — **nicht wieder aufnehmen**. |
 | **Daemons in `_0` or `_9`** | `_0` is foundation/options and `_9` is compile-time assertions; neither may spawn runtime services. |
 
 ---
@@ -232,7 +240,7 @@ Partitioning of top-level system directories across multiple independent applian
 | Derive instead of repeat (Port/UID/GID/stateDir) | [**DRY** — Don't Repeat Yourself](../anchors/dry.md) |
 | Engine invariants I1–I4 in `50-core/501-decimal-engine.nix` (§4) | [**Design by Contract** (Meyer)](../anchors/design-by-contract.md) |
 | A wrong combination must be unrepresentable | [**Poka-Yoke**](../anchors/poka-yoke.md) — vgl. die Lehre von der *tautologischen* Assertion (§4) |
-| Universal 10-slot taxonomy `_0`..`_9` (§3) | [**MECE**](../anchors/mece.md) — Mutually Exclusive, Collectively Exhaustive |
+| Universal 10-slot taxonomy `_0`..`_9` (§3) | [**Separation of Concerns**](../anchors/separation-of-concerns.md) — funktionale Zerlegung; **nicht** MECE (siehe §3) |
 | Slot assigned by functional role, not software product (§3) | **Protocol over Product** (role abstraction) — kein Katalog-Anker |
 | UPG primary group vs. supplementary storage group (§4) | [**Principle of Least Privilege**](../anchors/least-privilege.md) |
 | Recognizability across repos (§3, §10) | [**ISO/IEC 25010** — Maintainability](../anchors/iso-25010.md) |
@@ -358,7 +366,7 @@ Zusätzlich:
    (`^[0-9]{2}-[^/]+/[^/]+\.nix$`) → `packages/` → Zonen. Die expliziten
    Listen stehen **vor** den Mustern: `50-core/501-decimal-engine.nix` erfüllt sowohl
    die Engine- als auch die Modul-Form, `50-core/repl.nix` sowohl die Tooling- als auch
-   die Library-Form, `50-core/smoke-test.nix` sowohl die Test- als auch die
+   die Library-Form, `50-core/506-smoke-tests.nix` sowohl die Test- als auch die
    Library-Form. Kein Treffer ergibt `unklassifiziert` — das ist ein Verstoß.
 2. Zonen-Treffer beenden die Kategorie-Prüfung: kein `kind:`, `status:` muss zur Zone
    passen (§14.2).
@@ -391,14 +399,20 @@ Zusätzlich:
 
 | Alt (`lib/`) | Neu |
 |---|---|
-| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `50-core/derive.nix` (Formel) |
-| `lib/derive.nix` | `50-core/derive.nix` |
-| `lib/registry.nix` | `50-core/registry.nix` |
+| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `50-core/500-framework.nix` (derive) |
+| `lib/derive.nix` | `50-core/500-framework.nix` (Abschnitt derive) |
+| `lib/registry.nix` | `50-core/500-framework.nix` (Abschnitt registry) |
 | `lib/service-factory.nix` | `50-core/service-factory.nix` |
 | `lib/service-contract.nix` | `50-core/service-contract.nix` |
-| `lib/hardening-profiles.nix` | `50-core/hardening-profiles.nix` |
-| `lib/memory-policy.nix` | `50-core/memory-policy.nix` |
+| `lib/hardening-profiles.nix` | `50-core/503-policies.nix` (Abschnitt profiles) |
+| `lib/memory-policy.nix` | `50-core/503-policies.nix` (Abschnitt memory) |
 | `lib/arr-provision/` | `packages/arr-provision/` |
+
+Stand 2026-12-11 (Dekaden-Verdichtung): `registry.nix`, `derive.nix` und `manifest.nix` sind in
+`50-core/500-framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
+`on-demand-http.nix` in `50-core/503-policies.nix`; `smoke-test.nix` heisst
+`50-core/506-smoke-tests.nix`. Die Spalte 'Neu' nennt deshalb die heutige Datei, nicht den
+Zwischenstand von 2026-10.
 
 Die Tabelle ist ein **historischer Beleg** des Umzugs vom 2026-11-04. Die Verfassung
 verwendet ausschließlich `50-core/…`; §1.3, §2 und §4 nennen den Altordner nicht mehr.

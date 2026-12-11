@@ -36,8 +36,8 @@ let
   cfg = config.medinix.observability.vpnSelftest;
   vpnCfg = config.services.vpnKillSwitch;
   reg = import ../50-core/500-framework.nix { inherit lib; };
-  ntfyPort = (reg.services.ntfy or { }).port or 5810;
-  ntfyUrl = "http://127.0.0.1:${toString ntfyPort}/alerts";
+  ntfySock = (reg.services.ntfy or { }).uds_path or "/run/ntfy/ntfy.sock";
+  ntfyUrl = "http://localhost/alerts";
 
   activeInstances = lib.filterAttrs (_n: v: v.enable) (vpnCfg.instances or { });
   # services.vpnKillSwitch hat KEIN Top-Level-enable; aktiv ist der Killswitch
@@ -59,6 +59,7 @@ let
 
       VPN_IF="${vpnCfg.vpnInterface or "wg-medinix"}"
       NTFY="${ntfyUrl}"
+      NTFY_SOCK="${ntfySock}"
       FAILED=0
       ERR_MSG=""
 
@@ -100,7 +101,7 @@ let
       # 4. Alerting bei Fehlschlag
       if [ "$FAILED" -ne 0 ]; then
         echo "VPN-Selftest FEHLGESCHLAGEN: $ERR_MSG" >&2
-        curl -s -d "VPN Killswitch Alarm: $ERR_MSG" \
+        curl -s --unix-socket "$NTFY_SOCK" -d "VPN Killswitch Alarm: $ERR_MSG" \
           -H "Title: VPN Killswitch Failure" \
           -H "Priority: urgent" \
           -H "Tags: warning,firewall,vpn" \

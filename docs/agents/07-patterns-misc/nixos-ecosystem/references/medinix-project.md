@@ -34,7 +34,7 @@ Dateien und Ordner, die einen fest datierten Stand dokumentieren und bei Migrati
 | Pfad-Muster | Warum historisch |
 |---|---|
 | `docs/audit/**` | Audit-Berichte sind unveränderliche Momentaufnahmen zu einem festen Zeitpunkt |
-| `CHANGELOG.md` | Reines Änderungsprotokoll, alle Einträge sind chronologisch datiert |
+| `git log` | Änderungsprotokoll; einen CHANGELOG gibt es seit 2026-12-11 nicht mehr |
 | `docs/AUDIT-LEDGER.md` | Ledger-Einträge sind historisch datiert und mit festen Commit-Hashes versehen |
 | `todo/_archive/**` | Chat-Exzerpte, Rohdaten und historische Wissensablage |
 | `docs/UPGRADE-MATRIX-uebernehmen-vs-aussenvor.md` | Historisches Vergleichsdokument aus Salvage-Audits (Stand 2026-07-30) |

@@ -3170,6 +3170,107 @@
     "depends_on": [],
     "links": [],
     "notes": "Aus dem Audit-Bericht 2026-12-01 ueberfuehrt (Archiv: docs/audit/2026-12/). Kein Code geaendert."
+  },
+  {
+    "id": "N-32-03",
+    "title": "ntfy-Alarmweg: sieben Sender auf den Unix-Socket umgestellt (S-71)",
+    "kind": "bug",
+    "status": "in_progress",
+    "priority": "high",
+    "effort": "M",
+    "wave": 2,
+    "legacy": false,
+    "source": {
+      "type": "task",
+      "ref": "docs/meta/SCRATCHBOARD.md#S-129",
+      "date": "2026-12-11",
+      "evidence": [
+        "581-ntfy.nix:97 listen-http = \"-\" (ntfy hoert nur auf /run/ntfy/ntfy.sock)",
+        "575/576/577/583/584/586/587 posteten an http://127.0.0.1:5810 und schluckten den Fehler mit || true",
+        "rg -n '127.0.0.1.*5810|ntfyPort' --glob '*.nix' . -> 0 Treffer (nach dem Umbau)"
+      ],
+      "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
+    },
+    "why": "ntfy ist seit der UDS-Umstellung nur noch ueber den Unix-Socket erreichbar. Sieben Aufrufstellen schickten weiter HTTP an einen Port, der nie lauscht, und verschluckten den Fehler: jeder Alarm im Repo war stumm.",
+    "steps_open": [
+      "Live-Abnahme auf dem Host: einen Alarm ausloesen und im Journal belegen, dass curl ohne Fehler durchlaeuft.",
+      "S-71 im Scratchboard-Archiv als erledigt fuehren, sobald die Live-Abnahme vorliegt."
+    ],
+    "steps_done": [
+      {
+        "date": "2026-12-11",
+        "what": "uds_url in mkUdsService ergaenzt; 575, 576 (2x), 577 (5x), 583, 584 (2x), 586, 587 auf curl --unix-socket umgestellt; SupplementaryGroups fuer 575 (media) und 584 (profiles.script) ergaenzt, jeweils nur wenn ntfy laeuft."
+      }
+    ],
+    "depends_on": [],
+    "links": [],
+    "notes": "Code-Umbau belegt durch rg (0 HTTP-Treffer) und nix-instantiate --parse; die Laufzeitwirkung ist noch nicht auf einem Host gemessen."
+  },
+  {
+    "id": "N-32-04",
+    "title": "Gatus: alerting-Block + Loopback-Bruecke zum ntfy-Unix-Socket",
+    "kind": "bug",
+    "status": "in_progress",
+    "priority": "high",
+    "effort": "M",
+    "wave": 2,
+    "legacy": false,
+    "source": {
+      "type": "task",
+      "ref": "docs/meta/SCRATCHBOARD.md#S-130",
+      "date": "2026-12-11",
+      "evidence": [
+        "582-gatus.nix: lib.optional (svc.ntfy.enable or false) war immer false (medinix.ntfy existiert nicht)",
+        "generierte gatus/config.yaml enthaelt jetzt alerting.ntfy.url = http://127.0.0.1:5810"
+      ],
+      "original_ref": "docs/meta/SCRATCHBOARD.md#S-71"
+    },
+    "why": "Ohne Provider-Block verwirft Gatus Alarme des Typs ntfy still; zusaetzlich war die Bedingung fuer Endpunkt-Alarme nie wahr. Beides zusammen hiess: kein einziger Gatus-Alarm.",
+    "steps_open": [
+      "Live-Abnahme: Endpunkt ausfallen lassen und den Alarm in ntfy belegen."
+    ],
+    "steps_done": [
+      {
+        "date": "2026-12-11",
+        "what": "ntfyEnabled aus observability.ntfy; alerting.ntfy gesetzt; ntfy-http.socket/-service (socket-proxyd) als Loopback-Bruecke."
+      }
+    ],
+    "depends_on": [],
+    "links": [],
+    "notes": "Stack-Build belegt den YAML-Block; Laufzeitwirkung noch nicht auf dem Host gemessen."
+  },
+  {
+    "id": "N-32-05",
+    "title": "CrowdSec: Parser-Whitelist fuer LAN, VPN und Loopback",
+    "kind": "security",
+    "status": "in_progress",
+    "priority": "high",
+    "effort": "S",
+    "wave": 2,
+    "legacy": false,
+    "source": {
+      "type": "task",
+      "ref": "docs/meta/SCRATCHBOARD.md#S-131",
+      "date": "2026-12-11",
+      "evidence": [
+        "516-crowdsec.nix: settings.parsers.s02Enrich mit RFC1918, Link-Local, ULA, CGNAT + vpn.address",
+        "generierte 0-nixos-generated.yaml: name mediNix/whitelist-internal"
+      ],
+      "original_ref": "docs/meta/SCRATCHBOARD.md#S-116"
+    },
+    "why": "Ohne Whitelist sperrt ein einzelner Fehlversuch aus dem eigenen LAN oder VPN den Betreiber 168 Stunden aus. Das Unraid-Setup loest dasselbe mit einem s02-enrich-Whitelist.",
+    "steps_open": [
+      "Live-Abnahme: LAN-Request provozieren, cscli decisions list muss leer bleiben."
+    ],
+    "steps_done": [
+      {
+        "date": "2026-12-11",
+        "what": "Parser-Whitelist in s02-enrich ergaenzt (127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10, fc00::/7, fe80::/10, ::1, vpn.address)."
+      }
+    ],
+    "depends_on": [],
+    "links": [],
+    "notes": "Whitelist verwirft Logzeilen vor den Szenarien; die Wirkung ist noch nicht live provoziert."
   }
   ]
 }

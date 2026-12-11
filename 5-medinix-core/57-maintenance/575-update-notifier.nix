@@ -33,7 +33,7 @@ let
   cfg = config.medinix.maintenance.updateNotifier;
   # ntfy topic from observability.ntfy (if ntfy is running)
   ntfyTopic = config.medinix.observability.ntfy.topic or "mediNix-updates";
-  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
+  ntfy = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
 in
 lib.mkIf cfg.enable {
   # Daily check: is a new mediNix-core version available?
@@ -53,6 +53,10 @@ lib.mkIf cfg.enable {
         Type = "oneshot";
         User = "media";
         Group = "media";
+        # ntfy lauscht nur auf dem Unix-Socket (S-71): Zugriff ueber die Gruppe.
+        # Nur setzen, wenn ntfy laeuft — sonst fehlt die Gruppe und die Unit
+        # scheitert schon beim Start.
+        SupplementaryGroups = lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy" ];
         BindReadOnlyPaths = [ "/nix/var/nix/daemon-socket" ];
       }
     ];
@@ -70,7 +74,7 @@ lib.mkIf cfg.enable {
 
       if [ "$current" != "$local" ] && [ "$current" != "0" ]; then
         msg="mediNix-core update available (remote=$current, local=$local) — please run nixos-rebuild"
-        curl -s -d "$msg" "http://127.0.0.1:${toString ntfyPort}/${ntfyTopic}" || true
+        curl -s --unix-socket "${ntfy.uds_path}" -d "$msg" "${ntfy.uds_url}/${ntfyTopic}" || true
         echo "$msg"
       else
         echo "mediNix-core is up to date (local=$local)"

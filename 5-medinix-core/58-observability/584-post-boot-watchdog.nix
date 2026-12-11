@@ -31,8 +31,8 @@
 let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
-  ntfy = "http://127.0.0.1:${toString ntfyPort}/mediNix-boot";
+  ntfySvc = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  ntfy = "${ntfySvc.uds_url}/mediNix-boot";
 
   registry = import ../50-core/500-framework.nix { inherit lib; };
   # All services from Registry with a systemd unit (excluding static SPAs)
@@ -48,6 +48,7 @@ let
     text = ''
       set -euo pipefail
       NTFY="${ntfy}"
+      NTFY_SOCK="${ntfySvc.uds_path}"
       REPORT=""
 
       # Check all known mediNix services
@@ -69,9 +70,9 @@ let
       done
 
       if [ -n "$REPORT" ]; then
-        curl --fail -s -d "Boot-Watchdog: Services restarted:$REPORT" "$NTFY" || echo "NTFY Notification failed" >&2
+        curl --fail -s --unix-socket "$NTFY_SOCK" -d "Boot-Watchdog: Services restarted:$REPORT" "$NTFY" || echo "NTFY Notification failed" >&2
       else
-        curl --fail -s -d "Boot-Watchdog: All services OK after 180s" "$NTFY" || echo "NTFY Notification failed" >&2
+        curl --fail -s --unix-socket "$NTFY_SOCK" -d "Boot-Watchdog: All services OK after 180s" "$NTFY" || echo "NTFY Notification failed" >&2
       fi
     '';
   };
@@ -89,6 +90,9 @@ lib.mkIf (cfg.enable && cfg.observability.postBootWatchdog) {
   systemd.services.mediNix-boot-watchdog = {
     serviceConfig = profiles.script // {
       Type = "oneshot";
+      # profiles.script hat PrivateNetwork + nur AF_UNIX: der Socket ist der
+      # einzige Weg. Die Gruppe "ntfy" darf nur existieren, wenn ntfy laeuft.
+      SupplementaryGroups = lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy" ];
     };
     path = [
       pkgs.systemd

@@ -24,7 +24,7 @@
 let
   cfg = config.medinix.diskHealth;
   svc = config.medinix;
-  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
+  ntfySock = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.uds_path;
 
   # Alert script executed by smartd on failure (-M exec ...)
   smartdAlertScript = pkgs.writeShellScript "smartd-ntfy-alert" ''
@@ -37,11 +37,11 @@ let
     echo "$ALERT_TEXT" >&2
 
     ${lib.optionalString cfg.notifyNtfy ''
-      ${pkgs.curl}/bin/curl -s -d "$ALERT_TEXT" \
+      ${pkgs.curl}/bin/curl -s --unix-socket "${ntfySock}" -d "$ALERT_TEXT" \
         -H "Title: SMART Disk Warning" \
         -H "Priority: urgent" \
         -H "Tags: warning,harddrive" \
-        "http://127.0.0.1:${toString ntfyPort}/alerts" || true
+        "http://localhost/alerts" || true
     ''}
   '';
 

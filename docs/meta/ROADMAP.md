@@ -18,7 +18,7 @@ Zukunftsorientierte Meilensteine und Entwicklungsphasen.
 
 ## Phase 2 — Backup-Härtung & Drift-Erkennung (Welle 2)
 - Automatisierte Backup-Routinen (`576-backup`) mit Offline-Restore-Verifikation.
-- Drift-Erkennung (`577-drift`) und verwaiste Datenbereinigung (`578-orphan-cleanup`).
+- Drift-Erkennung und verwaiste Datenbereinigung (`577-hygiene`; die früheren Einzeldateien `577-drift`/`578-orphan-cleanup` sind dort aufgegangen).
 - Key-Rotation und sealed Credential-Lifecycle automatisieren.
 
 ## Phase 3 — Observability & Alerting-Ausbau (Welle 3)

@@ -95,10 +95,8 @@ let
   # Das Passwort selbst gehoert nie in dieses Repo, nie in ein Ticket, nie in
   # einen Chat: nur der Speicherort wird dokumentiert.
 
-  ntfyPort = registry.services.ntfy.port;
-  ntfyUrl = "http://127.0.0.1:${toString ntfyPort}/${
-    cfg.observability.ntfy.topic or "mediNix-backup"
-  }";
+  ntfy = registry.services.ntfy;
+  ntfyUrl = "${ntfy.uds_url}/${cfg.observability.ntfy.topic or "mediNix-backup"}";
   ntfyEnabled = cfg.observability.ntfy.enable or false;
 
   offsiteCopyCmd = pkgs.writeShellApplication {
@@ -114,7 +112,8 @@ let
       if ! restic -r "${bkp.offsite.repository}" --password-file "${offsitePasswordFile}" \
           copy --from-repo "${bkp.repository}" --from-password-file "${primaryPasswordFile}"; then
         ${lib.optionalString ntfyEnabled ''
-          curl -s -H "Title: mediNix Offsite-Backup FAILED" -H "Tags: warning,cloud" -H "Priority: 4" \
+          curl -s --unix-socket "${ntfy.uds_path}" \
+            -H "Title: mediNix Offsite-Backup FAILED" -H "Tags: warning,cloud" -H "Priority: 4" \
             -d "restic copy to offsite failed. Local snapshot may still be fine." \
             "${ntfyUrl}" || true
         ''}
@@ -150,7 +149,8 @@ let
       if ! restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" \
            check --read-data-subset=${lib.escapeShellArg bkp.checkDataSubset}; then
         ${lib.optionalString ntfyEnabled ''
-          curl -s -H "Title: mediNix Backup Integrity FAILED" -H "Tags: skull,database" -H "Priority: 5" \
+          curl -s --unix-socket "${ntfy.uds_path}" \
+            -H "Title: mediNix Backup Integrity FAILED" -H "Tags: skull,database" -H "Priority: 5" \
             -d "Local restic repository check failed (data subset). Investigate immediately." \
             "${ntfyUrl}" || true
         ''}

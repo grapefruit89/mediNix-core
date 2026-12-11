@@ -30,9 +30,9 @@
 let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  # Get ntfy port from registry
-  ntfyPort = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy.port;
-  ntfy = "http://127.0.0.1:${toString ntfyPort}/mediNix-runtime";
+  # ntfy lauscht nur auf dem Unix-Socket (S-71); einen HTTP-Port gibt es nicht.
+  ntfy = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  ntfyUrl = "${ntfy.uds_url}/mediNix-runtime";
 
   registry = import ../50-core/500-framework.nix { inherit lib; };
   portsList = lib.mapAttrsToList (_: svc: toString svc.port) (
@@ -53,11 +53,12 @@ let
     ];
     text = ''
             set -euo pipefail
-            NTFY="${ntfy}"
+            NTFY="${ntfyUrl}"
+            NTFY_SOCK="${ntfy.uds_path}"
 
             alert() {
               local msg="$1"
-              if ! curl --fail --silent --show-error -d "$msg" "$NTFY"; then
+              if ! curl --fail --silent --show-error --unix-socket "$NTFY_SOCK" -d "$msg" "$NTFY"; then
                 echo "CRITICAL: notification failed: $msg" >&2
               fi
             }

@@ -157,6 +157,34 @@ in
               labels.type = "caddy";
             }
           ];
+          # Interne Netze werden nie gebannt (Nutzer-Vorgabe 2026-12-11,
+          # Vorbild Unraid: Parser-Whitelist in s02-enrich). Der Treffer
+          # verwirft die Logzeile, BEVOR ein Szenario sie sieht — es entsteht
+          # weder Alert noch Decision. Abgedeckt: Loopback, RFC1918,
+          # Link-Local, IPv6-ULA und CGNAT (dort liegt das WireGuard-Netz
+          # 100.64.0.0/10, siehe medinix.vpn.address).
+          parsers.s02Enrich = [
+            {
+              name = "mediNix/whitelist-internal";
+              description = "RFC1918, Loopback, Link-Local, ULA und VPN: den Betreiber nie aussperren";
+              whitelist = {
+                reason = "mediNix internal networks (LAN, VPN, host)";
+                ip = [ "::1" ];
+                cidr = [
+                  "127.0.0.0/8"
+                  "10.0.0.0/8"
+                  "172.16.0.0/12"
+                  "192.168.0.0/16"
+                  "169.254.0.0/16"
+                  "100.64.0.0/10"
+                  "fc00::/7"
+                  "fe80::/10"
+                ]
+                ++ cfg.vpn.address;
+              };
+            }
+          ];
+
           # Ohne Profil reagiert CrowdSec auf KEINE Entscheidung (Modulwarnung).
           profiles = [
             {
