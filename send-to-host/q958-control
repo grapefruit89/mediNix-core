@@ -19,13 +19,45 @@ if ! command -v kdialog >/dev/null 2>&1; then
   exit 1
 fi
 
+# Laufzeit-Ablage: nie im Repo, immer unter $XDG_RUNTIME_DIR oder /tmp.
+runtime_dir() {
+  local base="${XDG_RUNTIME_DIR:-/tmp}"
+  printf '%s/medinix-send-to-host' "$base"
+}
+
+# Der innere Ablauf laeuft im konsole-Fenster: Ausgabe mitschreiben, Exit-Code
+# auswerten, Ergebnis und Log-Pfad zeigen, Fenster bis Enter offen halten.
+# $1 = Befehl, $2 = Log-Datei, $3 = Titel
+INNER_SCRIPT=$(cat <<'INNER'
+set -o pipefail
+mkdir -p "$(dirname "$2")"
+{
+  echo "== $(date '+%Y-%m-%d %H:%M:%S')  $3"
+  echo "== Befehl: $1"
+  echo
+} | tee "$2"
+bash -c "$1" 2>&1 | tee -a "$2"
+rc=${PIPESTATUS[0]}
+echo
+if [ "$rc" -eq 0 ]; then
+  echo "== ERFOLGREICH (Exit 0)"
+else
+  echo "== FEHLGESCHLAGEN (Exit $rc)"
+fi
+echo "== Log: $2"
+echo
+read -r -p "Enter zum Schliessen..." _
+INNER
+)
+
 run_in_konsole() {
   local title="$1" command="$2"
+  local log
+  log="$(runtime_dir)/last-run.log"
   if command -v konsole >/dev/null 2>&1; then
-    konsole --title "$title" -e bash -c "$command; echo; read -r -p 'Enter zum Schliessen...' _" &
+    konsole --title "$title" -e bash -c "$INNER_SCRIPT" _ "$command" "$log" "$title" &
   else
-    bash -c "$command"
-    read -r -p "Enter zum Schliessen..." _
+    bash -c "$INNER_SCRIPT" _ "$command" "$log" "$title"
   fi
 }
 
