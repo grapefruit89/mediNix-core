@@ -47,7 +47,7 @@
     jellyfin = {
       enable = lib.mkDefault true;
       adminPasswordCredential = lib.mkDefault "/var/lib/credstore.encrypted/jellyfin-admin.cred";
-      # accel kommt aus examples/q958/gpu.nix (intel-legacy) — nicht doppelt setzen.
+      # accel kommt aus dem Profil (intel-legacy) — nicht doppelt setzen.
     };
     sonarr.enable = lib.mkDefault true;
     radarr.enable = lib.mkDefault true;

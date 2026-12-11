@@ -103,9 +103,9 @@ Zwei dokumentierte Ausnahmen (ebenfalls ohne Force):
 
 Die Vorlagen unter `examples/` sind genau das: `examples/host-template/host.nix`
 nutzt `nixosModules.hostTemplate`, `examples/q958/default.nix` nutzt
-`nixosModules.q958`. Die alten Bausteine (`examples/q958/hardware.nix`,
-`host-services.nix`, beide `gpu.nix`) sind leere Verweis-Module — ihr Inhalt
-ist in die Profile gewandert.
+`nixosModules.q958`. Die früheren Bausteine (`examples/q958/hardware.nix`,
+`host-services.nix`, beide `gpu.nix`) sind nach dem Umzug in die Profile
+entfernt — ihr Inhalt lebt in `504`/`505`.
 
 ## GPU-Erkennung (5 Zustände, rein deklarativ)
 

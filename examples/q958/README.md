@@ -13,8 +13,7 @@ Prüfling: `nix flake check` baut sie bei jedem Gate-Lauf
 | Datei | Inhalt |
 |---|---|
 | `default.nix` | Einstieg: bindet das Flake ein, setzt Host-Optionen, lädt `local.nix` falls vorhanden |
-| `hardware.nix` | Tiering (2× SSD A/B + 2× HDD C), mergerfs-Union, Kernel-Parameter, sysctl, zram, SSH-Policy **mit 8 Assertions** |
-| `gpu.nix` | pinnt den gemeinsamen GPU-Schalter (`../host-template/gpu.nix`) auf `intel-legacy` |
+| `nixosModules.q958` | Referenzprofil aus `5-medinix-core/50-core/505-profile-q958.nix`: Tiering (2× SSD A/B + 2× HDD C), mergerfs-Union, Kernel-Parameter, sysctl, zram, SSH-Policy **mit 8 Assertions**, GPU-Familie `intel-legacy`, chrony+NTS, nix.gc, Avahi, fstrim, journald, Blocky |
 | `local.nix.example` | Vorlage für die echten Werte (Disk-IDs, Domain, Keys, VPN) — nach `local.nix` kopieren |
 | `local.nix` | **nicht versioniert** (`.gitignore`), nur auf dem Zielrechner |
 
@@ -59,8 +58,8 @@ NTS-Zeitserver, `autoUpgrade.allowReboot = false`.
 
 ## Was hier absichtlich offen bleibt
 
-Diese Punkte sind im Vault **widersprüchlich oder unbelegt** — deshalb steht in
-`hardware.nix` ein Kommentar statt eines geratenen Wertes:
+Diese Punkte sind im Vault **widersprüchlich oder unbelegt** — deshalb steht im
+Profil (`505-profile-q958.nix`) ein Kommentar statt eines geratenen Wertes:
 
 | Punkt | Warum offen |
 |---|---|

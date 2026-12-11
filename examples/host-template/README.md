@@ -21,8 +21,7 @@ Host-Repo kopierst.
 ```bash
 mkdir -p machines/<host>
 cp examples/host-template/host.nix machines/<host>/default.nix
-cp examples/host-template/gpu.nix  machines/<host>/gpu.nix
-# REPLACE-ME-Markierungen ersetzen, dann:
+# REPLACE-ME-Markierungen ersetzen (GPU-Familie, Hostname, LAN, Keys), dann:
 nixos-rebuild build --flake .
 ```
 
@@ -61,20 +60,22 @@ die CPU zurück. Die Paketwahl ist deshalb **Host-Wissen**, dokumentiert in
 
 ## Abgeleitet, nicht doppelt gesetzt
 
-`gpu.nix` setzt `medinix.hardware.accel` selbst und exakt: `none` / `intel-legacy` /
-`intel-modern` / `amd` / `nvidia`. **Setze es nicht zusätzlich** in `host.nix` — zwei
-Definitionen brechen den Build mit einer Typ-Kollision, und das ist Absicht: eine Quelle,
-kein Nebeneinander.
+Der GPU-Schalter (`5-medinix-core/50-core/504-profile-blank.nix`) setzt
+`medinix.hardware.accel` selbst und exakt: `none` / `intel-legacy` / `intel-modern` /
+`amd` / `nvidia`. **Setze es nicht zusätzlich** in `host.nix` — zwei Definitionen
+brechen den Build mit einer Typ-Kollision, und das ist Absicht: eine Quelle, kein
+Nebeneinander.
 
 Umgebungsvariablen (`LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`, `LIBVA_DRIVERS_PATH`,
 `VDPAU_DRIVER`) stehen **nur** im Vendor-Record von `5-medinix-core/50-core/gpu.nix`; `551-jellyfin.nix`
 übernimmt sie automatisch. Eigene `systemd.services.jellyfin.environment`-Zuweisungen
 im Host wären eine zweite Quelle — und bei abweichendem Pfad ein stiller Fehler.
 
-Für die Intel-Zweige wird `hardware.graphics.extraPackages` per `lib.mkForce` gesetzt,
-weil `551-jellyfin.nix` den Vendor-Record per `lib.mkDefault` beiträgt. Listen würden
-sich bei gleicher Priorität addieren — Legacy- und Modern-Runtime gleichzeitig im
-ICD-Loader ist genau der Zustand, der auf Gen 9 den falschen Vendor wählt.
+Für die Intel-Zweige setzt das Profil `hardware.graphics.extraPackages` als **normale**
+Liste (Priorität 100): sie gewinnt gegen den `mkDefault`-Beitrag aus
+`551-jellyfin.nix`, statt sich mit ihm zu addieren — Legacy- und Modern-Runtime
+gleichzeitig im ICD-Loader ist genau der Zustand, der auf Gen 9 den falschen Vendor
+wählt. Kein `lib.mkForce`.
 
 ## Wird das Template geprüft?
 
