@@ -23,18 +23,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Domain-Ordner und Lib-Verzeichnisse
+# Domain-Ordner liegen seit 2026-12-11 unter 5-medinix-core/.
+DECADES_DIR = "5-medinix-core"
 SCAN_DIRS = [
-    "50-core",
-    "51-ingress",
-    "52-security",
-    "53-acquisition",
-    "54-processing",
-    "55-core",
-    "56-exposition",
-    "57-maintenance",
-    "58-observability",
-    "59-guardrails",
+    f"{DECADES_DIR}/{d}"
+    for d in (
+        "50-core",
+        "51-ingress",
+        "52-security",
+        "53-acquisition",
+        "54-processing",
+        "55-core",
+        "56-exposition",
+        "57-maintenance",
+        "58-observability",
+        "59-guardrails",
+    )
 ]
 
 # Ausnahmen / Allowlist für legitime Konstrukte (z. B. pure Bibliotheksfunktionen in 50-core/)
@@ -48,6 +52,9 @@ ALLOWLIST_ASSERT = {
 
 def audit_file(filepath: Path) -> list[tuple[str, str, int, str]]:
     rel_path = filepath.relative_to(ROOT).as_posix()
+    # Allowlist-Schluessel bleiben modul-relativ (`50-core/...`).
+    if rel_path.startswith(DECADES_DIR + "/"):
+        rel_path = rel_path[len(DECADES_DIR) + 1 :]
     findings = []
     
     with open(filepath, "r", encoding="utf-8") as f:

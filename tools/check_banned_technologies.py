@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verbotene Technologien als Check (Quelle: 50-core/BANNED_TECHNOLOGIES.md §1-§3).
+"""Verbotene Technologien als Check (Quelle: 5-medinix-core/50-core/BANNED_TECHNOLOGIES.md §1-§3).
 
 Geprueft werden **nur aktivierende Muster** - also Code, der die verbotene Technologie
 tatsaechlich einschaltet, nicht jede Erwaehnung:
@@ -277,11 +277,11 @@ def main() -> int:
     for hit in hits:
         print(f"FEHLER: {hit}")
     if hits:
-        print(f"\n{len(hits)} Verstoss/Verstoesse gegen 50-core/BANNED_TECHNOLOGIES.md "
+        print(f"\n{len(hits)} Verstoss/Verstoesse gegen 5-medinix-core/50-core/BANNED_TECHNOLOGIES.md "
               f"({checked} Code-Dateien geprueft).")
         return 1
     print(f"OK: keine aktivierte verbotene Technologie in {checked} Code-Dateien "
-          "(50-core/BANNED_TECHNOLOGIES.md §1-§3) und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2).")
+          "(5-medinix-core/50-core/BANNED_TECHNOLOGIES.md §1-§3) und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2).")
     return 0
 
 

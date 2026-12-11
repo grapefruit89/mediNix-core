@@ -26,7 +26,7 @@
 # OCL_ICD_VENDORS fuer die Jellyfin-Unit.
 #
 # Die Generationslogik bleibt Host-Wissen (Nix Drama/LEGACY-Q958-HARVEST §8.1);
-# der portable Flake-Default in 55-core/551-jellyfin.nix bleibt modern.
+# der portable Flake-Default in 5-medinix-core/55-core/551-jellyfin.nix bleibt modern.
 { ... }:
 {
   imports = [ ../host-template/gpu.nix ];

@@ -24,6 +24,10 @@ import re
 import sys
 
 BASELINE_FILE = "tools/sources-baseline.txt"
+# Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Baseline-Schluessel
+# bleiben modul-relativ (`53-acquisition/532-sonarr.nix`), damit die Liste lesbar
+# und unabhaengig von der Repo-Wurzel bleibt.
+DECADES_DIR = "5-medinix-core"
 SERVICE_FILE = re.compile(r"^\d{3}-.*\.nix$")
 REGISTER = re.compile(r"medinix\.manifest\.(?:[A-Za-z0-9_-]+|\"[A-Za-z0-9_-]+\")\s*=\s*\{")
 SOURCES_OPEN = re.compile(r"\bsources\s*=\s*\{")
@@ -34,13 +38,12 @@ FIELDS = {
 
 
 def service_modules():
-    """5xx-Dateien auf oberster NN-*-Ebene (kein Eingelagertes)."""
+    """5xx-Dateien auf oberster NN-*-Ebene unter 5-medinix-core/."""
+    base = os.path.join(os.getcwd(), DECADES_DIR)
     out = []
-    for dirpath, dirnames, filenames in os.walk(os.getcwd()):
+    for dirpath, dirnames, filenames in os.walk(base):
         dirnames[:] = [d for d in dirnames if d != ".git"]
-        rel = os.path.relpath(dirpath, os.getcwd())
-        if rel.startswith("docs/audit") or rel.startswith("docs/archive"):
-            continue
+        rel = os.path.relpath(dirpath, base)
         if not (rel == "." or re.match(r"^\d{2}-", rel)):
             continue
         out += [
@@ -49,6 +52,12 @@ def service_modules():
             if SERVICE_FILE.match(fn)
         ]
     return sorted(out)
+
+
+def module_key(path):
+    """Repo-relativer Pfad -> Baseline-Schluessel ohne 5-medinix-core/-Praefix."""
+    prefix = DECADES_DIR + "/"
+    return path[len(prefix) :] if path.startswith(prefix) else path
 
 
 def missing_of(path):
@@ -87,7 +96,7 @@ def main():
             fh.write(
                 "# sources-Ratsche: Dienst-Module ohne `sources.upstream` + `sources.repo`.\n"
                 "# Liste darf nur schrumpfen - konform gewordene Eintraege entfernen.\n"
-                + "".join(f"{p}\n" for p, _ in rows)
+                + "".join(f"{module_key(p)}\n" for p, _ in rows)
             )
         print(f"{BASELINE_FILE} geschrieben ({len(rows)} Eintraege)")
         return
@@ -95,11 +104,12 @@ def main():
     base = baseline()
     violations, backlog, stale = [], [], []
     for path in files:
+        key = module_key(path)
         miss = missing_of(path)
         if not miss:
-            if path in base:
+            if key in base:
                 stale.append(path)
-        elif path in base:
+        elif key in base:
             backlog.append((path, miss))
         else:
             violations.append((path, miss))

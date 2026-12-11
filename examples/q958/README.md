@@ -77,7 +77,7 @@ Echte Werte gehören in `local.nix`, nie ins Repo.
 ## Pool-Health
 
 Sobald `/mnt/storage` als `fuse.mergerfs` deklariert ist, erkennt
-`58-observability/582-gatus.nix` den Pool automatisch (aus `fileSystems` +
+`5-medinix-core/58-observability/582-gatus.nix` den Pool automatisch (aus `fileSystems` +
 `medinix.storage`, keine Pfadliste) und prüft im 5-Minuten-Timer:
 Pool gemountet? Alle Branches gemountet? Ergebnis geht per Push an einen
 Gatus-`external-endpoint`; ein weggebrochener Branch alarmiert über ntfy,

@@ -52,16 +52,18 @@ let
     };
 
   # Auto-import: every XX-domain/NNN-*.nix module (lib.pipe für Idiomatik)
+  decadesRoot = ./5-medinix-core;
+
   moduleFiles =
     let
-      entries = builtins.readDir ./.;
+      entries = builtins.readDir decadesRoot;
       isModuleDir = n: t: t == "directory" && builtins.match "^[0-9]{2}-.*" n != null;
       importFromDir =
         dir:
         let
-          files = builtins.readDir (./. + "/${dir}");
+          files = builtins.readDir (decadesRoot + "/${dir}");
         in
-        map (n: ./. + "/${dir}/${n}") (
+        map (n: decadesRoot + "/${dir}/${n}") (
           builtins.attrNames (
             lib.filterAttrs (
               n: t: t == "regular" && builtins.match "^[0-9]{3}-.*\\.nix$" n != null && !(lib.hasPrefix "_" n)
@@ -77,7 +79,7 @@ let
     ];
 in
 {
-  imports = moduleFiles ++ [ ./50-core/service-contract.nix ];
+  imports = moduleFiles ++ [ (decadesRoot + "/50-core/service-contract.nix") ];
 
   options.medinix = {
 
@@ -539,7 +541,7 @@ in
                 description = ''
                   Override the manifest's `accessGroup` for this vhost.
                   `null` (default) = the manifest decides. Resolved by
-                  `51-ingress/ingress-access.nix` (511, 513, 515, 518).
+                  `5-medinix-core/51-ingress/ingress-access.nix` (511, 513, 515, 518).
                 '';
               };
               customConfig = lib.mkOption {
@@ -593,7 +595,7 @@ in
                 type = lib.types.str;
                 default = "";
                 description = ''
-                  Sprite id in `50-core/icons.svg` for the 518 tile. Empty
+                  Sprite id in `5-medinix-core/50-core/icons.svg` for the 518 tile. Empty
                   (default) = the manifest's `ui.icon`, else the service name.
                 '';
               };
@@ -892,7 +894,7 @@ in
       default = { };
       internal = true;
       description = ''
-        Units actually created by 50-core/service-factory.nix, keyed by the real unit
+        Units actually created by 5-medinix-core/50-core/service-factory.nix, keyed by the real unit
         name. The ADR-5050 guardrail (591) verifies these — not the registry
         names, which would wrongly assume unit name == registry key (the
         standalone reverse proxy is `caddy-media`, not `caddy`).
@@ -1081,7 +1083,7 @@ in
         inherit default;
         description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-5043).";
       }
-    ) (import ./50-core/registry.nix { inherit lib; }).ports;
+    ) (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).ports;
 
     # --- Hardware ---
     hardware = {
@@ -1104,7 +1106,7 @@ in
         description = ''
           Hardwarebeschleunigung für Transkodierung. Eine Angabe → DeviceAllow,
           Pakete, Gruppen, ffmpeg-Methode und Umgebungsvariablen
-          (50-core/gpu.nix, fuenf Zustaende).
+          (5-medinix-core/50-core/gpu.nix, fuenf Zustaende).
 
           "auto"         leitet den Zustand rein deklarativ aus der Host-Config
                          ab (services.xserver.videoDrivers, hardware.nvidia.*,
@@ -1495,7 +1497,9 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ./packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (import ./50-core/registry.nix { inherit lib; }).services;
+        registryJson =
+          builtins.toJSON
+            (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).services;
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

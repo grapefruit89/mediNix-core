@@ -15,12 +15,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / "50-core/registry.nix"
+# Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
+DECADES = ROOT / "5-medinix-core"
+REGISTRY = DECADES / "50-core/registry.nix"
 ALLOWLIST = ROOT / "tools/manifest-edge-allowlist.txt"
 ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
 MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
 COMMENT = re.compile(r"(?m)^\s*#.*$")
-ARR_FACTORY = ROOT / "53-acquisition/arr-module.nix"
+ARR_FACTORY = DECADES / "53-acquisition/arr-module.nix"
 ARR_FACTORY_MANIFEST = re.compile(r'medinix\.manifest\.(?:\$\{name\}|"\$\{name\}")\s*=')
 ARR_FACTORY_CALL = re.compile(r"\./arr-module\.nix\b")
 ARR_NAME = re.compile(r'^\s*name\s*=\s*"([a-zA-Z0-9_-]+)"\s*;', re.M)
@@ -57,7 +59,7 @@ def main() -> int:
     # Nur MODULE zaehlen: Pruefkonfigurationen in flake.nix deklarieren bewusst
     # synthetische Dienste (medinix.manifest.probe) - die sind kein Registry-Dienst.
     declared = set()
-    candidates = list(ROOT.glob("*/[0-9][0-9][0-9]-*.nix")) + list((ROOT / "lib").glob("**/*.nix"))
+    candidates = list(DECADES.glob("*/[0-9][0-9][0-9]-*.nix")) + list((DECADES / "lib").glob("**/*.nix"))
     arr_factory_declares = (
         ARR_FACTORY.is_file()
         and ARR_FACTORY_MANIFEST.search(COMMENT.sub("", ARR_FACTORY.read_text(encoding="utf-8"))) is not None

@@ -17,7 +17,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 |---|---|---|
 | Wie lege ich einen Dienst / Ingress / Credential an? | [`NAVIGATION.md`](NAVIGATION.md) — Aufgabe → Lese-Reihenfolge | Mensch |
 | Was ist als Nächstes zu tun? | [`archive/todo/tasks.json`](archive/todo/tasks.json) — via `medinix` / SSoT | Mensch |
-| Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `50-core/registry.nix`) | Mensch |
+| Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `5-medinix-core/50-core/registry.nix`) | Mensch |
 | Was war der Befund vom `<Datum>`? | [Obsidian-Archiv](file:///home/moritz/Obsidian/Nix%20Drama/audit-archive/) — Historischer Lernweg | Archiv |
 
 ### Regeln
@@ -44,7 +44,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 
 ## 🗺 Service Map
 
-Aus [`50-core/registry.nix`](../50-core/registry.nix) (SSoT) — live abrufbar via `medinix ids`.
+Aus [`5-medinix-core/50-core/registry.nix`](../5-medinix-core/50-core/registry.nix) (SSoT) — live abrufbar via `medinix ids`.
 
 | Dienst | Unit | Num | Port | UID | Primär-GID (UPG) | Profil | caddyClass |
 |---|---|---|---|---|---|---|---|

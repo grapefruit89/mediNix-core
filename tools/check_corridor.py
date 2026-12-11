@@ -21,6 +21,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWLIST = ROOT / "tools/corridor-allowlist.txt"
+# Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Allowlist-Schluessel
+# bleiben modul-relativ (`55-core/551-jellyfin.nix`), damit die Begruendungen
+# nicht bei jeder Layout-Aenderung mitwandern muessen.
+DECADES_DIR = "5-medinix-core"
 PATTERNS = {
     "dynamicuser": re.compile(r"DynamicUser\s*=\s*true"),
     "media-primaergruppe": re.compile(r"\bGroup\s*=\s*\"media\""),
@@ -68,18 +72,20 @@ def main() -> int:
     allowed = allowlist()
     ignored = ignored_files()
     errors, hints, used = [], [], set()
+    prefix = DECADES_DIR + "/"
     for nix in sorted(ROOT.glob("**/*.nix")):
         if ".git" in nix.parts:
             continue
         rel = str(nix.relative_to(ROOT))
         if rel in ignored:
             continue
+        key = rel[len(prefix) :] if rel.startswith(prefix) else rel
         code = COMMENT.sub("", nix.read_text(encoding="utf-8"))
         for name, pattern in PATTERNS.items():
             for match in pattern.finditer(code):
                 line = code[: match.start()].count("\n") + 1
-                if (name, rel) in allowed:
-                    used.add((name, rel))
+                if (name, key) in allowed:
+                    used.add((name, key))
                     hints.append(f"{rel}:{line}: {name} (Ausnahme)")
                 else:
                     errors.append(f"{rel}:{line}: {name} -> '{match.group(0).strip()}'")

@@ -23,18 +23,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Relevante Produktions-Verzeichnisse
-TARGET_DIRS = (
-    "50-core",
-    "51-ingress",
-    "52-security",
-    "53-acquisition",
-    "54-processing",
-    "55-core",
-    "56-exposition",
-    "57-maintenance",
-    "58-observability",
-    "59-guardrails",
+# Relevante Produktions-Verzeichnisse. Die Dekadenordner liegen seit
+# 2026-12-11 unter 5-medinix-core/ (ADR-0000 Art. 4 Abs. 4).
+DECADES_DIR = "5-medinix-core"
+TARGET_DIRS = tuple(
+    f"{DECADES_DIR}/{d}"
+    for d in (
+        "50-core",
+        "51-ingress",
+        "52-security",
+        "53-acquisition",
+        "54-processing",
+        "55-core",
+        "56-exposition",
+        "57-maintenance",
+        "58-observability",
+        "59-guardrails",
+    )
+) + (
     "packages",
     "scripts",
 )
@@ -140,7 +146,12 @@ def main() -> int:
                 continue
 
             rel_path = path.relative_to(ROOT).as_posix()
-            if rel_path in ALLOWLIST:
+            allow_key = (
+                rel_path[len(DECADES_DIR) + 1 :]
+                if rel_path.startswith(DECADES_DIR + "/")
+                else rel_path
+            )
+            if allow_key in ALLOWLIST:
                 continue
 
             checked_count += 1

@@ -22,7 +22,9 @@ let
   flagFile = "/var/lib/mediNix-state/provisioned";
   manifest = config.medinix.manifest or { };
   registry = (import ../50-core/registry.nix { inherit lib; }).services;
-  arrProv = pkgs.callPackage ../packages/arr-provision { };
+  # packages/ bleibt auf Repo-Wurzel-Ebene (ADR-0000 Art. 4 Abs. 4):
+  # von 5-medinix-core/53-acquisition/ sind das zwei Aufstiege.
+  arrProv = pkgs.callPackage ../../packages/arr-provision { };
   cred = name: src: "${name}:${src}";
   credPath = name: "/run/credentials/mediNix-provision.service/${name}";
 

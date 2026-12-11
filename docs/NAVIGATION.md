@@ -22,13 +22,13 @@ weil mkdocs sie sonst nicht auflöst.
 **Reihenfolge** — jede Zeile nennt, was du dort holst, nicht was drinsteht:
 
 1. `/home/moritz/repos/mediNix-core/docs/adr/ADR-0000-dezimalrahmen-verfassung.md` — Slot 0 ist reserviert, Dekaden, Formel
-2. `/home/moritz/repos/mediNix-core/50-core/derive.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
-3. `/home/moritz/repos/mediNix-core/50-core/registry.nix` — der SSoT-Eintrag (genau eine Zeile)
-4. `/home/moritz/repos/mediNix-core/50-core/service-contract.nix` — Manifest-Schema und die Assertions
-5. `/home/moritz/repos/mediNix-core/50-core/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
-6. `/home/moritz/repos/mediNix-core/50-core/service-factory.nix` — Unit-Gerüst, `ownsAccount`
-7. `/home/moritz/repos/mediNix-core/50-core/hardening-profiles.nix` — erlaubte Profilnamen
-8. `/home/moritz/repos/mediNix-core/58-observability/581-ntfy.nix` — **das vollständige Muster**: Factory + Manifest + Registry in einer Datei
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/derive.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
+3. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/registry.nix` — der SSoT-Eintrag (genau eine Zeile)
+4. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-contract.nix` — Manifest-Schema und die Assertions
+5. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
+6. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-factory.nix` — Unit-Gerüst, `ownsAccount`
+7. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/hardening-profiles.nix` — erlaubte Profilnamen
+8. `/home/moritz/repos/mediNix-core/5-medinix-core/58-observability/581-ntfy.nix` — **das vollständige Muster**: Factory + Manifest + Registry in einer Datei
 9. `/home/moritz/repos/mediNix-core/docs/adr/ADR-00-nixmeta-v3-header.md` — Pflichtfelder des Headers
 10. `/home/moritz/repos/mediNix-core/default.nix` — der Auto-Import: **keine** Importliste pflegen
 
@@ -65,9 +65,9 @@ Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anha
 
 **Reihenfolge:**
 
-1. `/home/moritz/repos/mediNix-core/51-ingress/ingress-access.nix` — die Auflösung: Vhost-Override gewinnt, sonst Manifest
-2. `/home/moritz/repos/mediNix-core/51-ingress/511-caddy.nix` — wer den vHost rendert (managed vs. dediziert)
-3. `/home/moritz/repos/mediNix-core/51-ingress/AGENTS.md` — Rolle der Domäne, bekannte Klemmen
+1. `/home/moritz/repos/mediNix-core/5-medinix-core/51-ingress/ingress-access.nix` — die Auflösung: Vhost-Override gewinnt, sonst Manifest
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/51-ingress/511-caddy.nix` — wer den vHost rendert (managed vs. dediziert)
+3. `/home/moritz/repos/mediNix-core/5-medinix-core/51-ingress/AGENTS.md` — Rolle der Domäne, bekannte Klemmen
 
 **Falle:** `accessGroup` hat den Default `null`. Ein Vhost-Eintrag ohne `accessGroup`
 (z. B. nur `landing = true`) ist deshalb **kein** Override — er fällt auf das Manifest zurück
@@ -81,10 +81,10 @@ Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anha
 
 **Reihenfolge:**
 
-1. `/home/moritz/repos/mediNix-core/52-security/creds.nix` — der Pfad-Vertrag (`systemd-creds`)
-2. `/home/moritz/repos/mediNix-core/52-security/521-creds.nix` — die Optionen und der `sealed`-Helper
+1. `/home/moritz/repos/mediNix-core/5-medinix-core/52-security/creds.nix` — der Pfad-Vertrag (`systemd-creds`)
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/52-security/521-creds.nix` — die Optionen und der `sealed`-Helper
 3. `/home/moritz/repos/mediNix-core/tools/medinix-seal-secret.sh` — wie versiegelt wird
-4. `/home/moritz/repos/mediNix-core/53-acquisition/arr-key-sync.nix` — **das Muster für den Verbraucher** (`ExecStartPre` schreibt den Klartext dorthin, wo die App ihn liest)
+4. `/home/moritz/repos/mediNix-core/5-medinix-core/53-acquisition/arr-key-sync.nix` — **das Muster für den Verbraucher** (`ExecStartPre` schreibt den Klartext dorthin, wo die App ihn liest)
 5. `/home/moritz/repos/mediNix-core/docs/AUDIT-LEDGER.md` — L-051: warum `*_FILE` nicht greift
 
 **Falle:** `*_FILE` ist eine Docker-Entrypoint-Konvention. Das NixOS-Paket startet das

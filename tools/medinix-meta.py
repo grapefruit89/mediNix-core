@@ -11,6 +11,10 @@ from pathlib import Path
 
 # --- GLOBAL SETTINGS ---
 SCRIPT_DIR = Path(__file__).parent
+# Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/ (ADR-0000
+# Art. 4 Abs. 4). Metadaten bleiben modul-relativ; nur die Pfadaufloesung
+# auf der Platte braucht den Praefix.
+DECADES_DIR = "5-medinix-core"
 DB_PATH = SCRIPT_DIR / "second-brain.sqlite"
 LOG_FILE = SCRIPT_DIR / "mcp_server.log"
 
@@ -273,7 +277,8 @@ def generate_docs(check_only=False):
     errors = 0
     
     for folder_name, modules in folders.items():
-        if not re.match(r'^[0-9]{2}-', str(folder_name)):
+        # Ordnername = letzte Pfadkomponente (seit dem Umzug `5-medinix-core/50-core`).
+        if not re.match(r'^[0-9]{2}-', Path(str(folder_name)).name):
             continue
             
         agent_md_path = repo_root / folder_name / "AGENTS.md"
@@ -320,8 +325,9 @@ def generate_docs(check_only=False):
             """Best effort: verlinkt eine Requires-Angabe auf ihre Quelldatei."""
             candidates = []
             if req.startswith("50-core/"):
-                path = f"50-core/{req.removeprefix('50-core/')}.nix"
-                candidates.append((path, f"../{path}"))
+                # Existenzpfad mit Dekaden-Praefix, Link relativ zum Modulordner.
+                path = f"{DECADES_DIR}/{req}.nix"
+                candidates.append((path, f"../{req}.nix"))
             # `lib/` gibt es seit dem 2026-11-04 abgeschlossenen Umzug nicht mehr
             # (ADR-0000 §14.7: lib/decimal-framework.nix -> 50-core/501-decimal-engine.nix
             # + 50-core/derive.nix, alle anderen lib/* -> 50-core/*). Der frueher hier
@@ -329,8 +335,7 @@ def generate_docs(check_only=False):
             # 50-core/-Zweig darueber. Alte `requires: ["lib/..."]` stehen nur noch in
             # docs/audit/** und werden von nixmeta nicht mehr gegated.
             if re.match(r"^[0-9]{2}-[a-z]+/", req):
-                path = f"{req}.nix"
-                candidates.append((path, f"../{path}"))
+                candidates.append((f"{DECADES_DIR}/{req}.nix", f"../{req}.nix"))
             if re.match(r"^[0-9]{3}-", req):
                 same_folder = f"{folder_name}/{req}.nix"
                 candidates.append((same_folder, f"{req}.nix"))

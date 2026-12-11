@@ -20,7 +20,7 @@
 #   /etc/nixos/40-observability/journald.nix -> SystemMaxUse = 1G
 #
 # Sie gehoeren NICHT ins portable Flake: mediNix kennt nur journald-Limits
-# (50-core/500-host-baseline.nix, 500 M) und verbietet mDNS als Web-Endpunkt
+# (5-medinix-core/50-core/500-host-baseline.nix, 500 M) und verbietet mDNS als Web-Endpunkt
 # (A-11). Avahi fuer reine Geraete-Discovery ist die dort genannte Ausnahme.
 _: {
   # ── Host-Grundlagen: Sprache, Tastatur, Zeitzone, IPv6 ─────────────────

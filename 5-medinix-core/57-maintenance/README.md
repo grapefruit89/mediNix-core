@@ -28,10 +28,10 @@ These tasks typically do not serve users or acquire media directly; instead, the
 
 | ID  | Module / Service | Port/UID | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **570** | [storage](570-storage.nix) <br> [ADR-570](../docs/adr/ADR-570-storage-tiering-mergerfs.md) | N/A | **Storage & Spindown Zentrum**. Tiering, SetGID, Spindown-Timer, Power-Logging & Piggyback-Mover. |
-| **571** | [sqlite-wal](571-sqlite-wal.nix) <br> [ADR-571](../docs/adr/ADR-571-sqlite.md) | N/A | **Database Optimizer**. Enforces WAL and periodically runs `VACUUM`/`ANALYZE` on dynamic service DBs. |
+| **570** | [storage](570-storage.nix) <br> [ADR-570](../../docs/adr/ADR-570-storage-tiering-mergerfs.md) | N/A | **Storage & Spindown Zentrum**. Tiering, SetGID, Spindown-Timer, Power-Logging & Piggyback-Mover. |
+| **571** | [sqlite-wal](571-sqlite-wal.nix) <br> [ADR-571](../../docs/adr/ADR-571-sqlite.md) | N/A | **Database Optimizer**. Enforces WAL and periodically runs `VACUUM`/`ANALYZE` on dynamic service DBs. |
 | **575** | [update-notifier](575-update-notifier.nix) | N/A | **Update-Benachrichtigung**. Informiert ueber anstehende Flake-Updates via ntfy. |
-| **576** | [backup](576-backup.nix) <br> [ADR-576](../docs/adr/ADR-576-backup-classification.md) | N/A | **Kanonisches Backup**. Restic-Snapshots fuer State (Klasse A) mit DB-Safe Stop/Start & SSH-Pull. |
+| **576** | [backup](576-backup.nix) <br> [ADR-576](../../docs/adr/ADR-576-backup-classification.md) | N/A | **Kanonisches Backup**. Restic-Snapshots fuer State (Klasse A) mit DB-Safe Stop/Start & SSH-Pull. |
 | **577** | [hygiene](577-hygiene.nix) | N/A | **System-Hygiene**. Drift-Detection und naechtlicher Orphan-Cleanup verwaister Daten. |
 
 ## 🛡️ Key Architecture Decisions

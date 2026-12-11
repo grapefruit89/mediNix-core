@@ -48,7 +48,7 @@ lspci -nn -d ::0300        # Vendor:Device-ID der VGA-Controller
 
 **Falle `hardware.nvidia.modesetting.enable`:** nixpkgs setzt den Default auf
 `package.version >= 535` — und `hardware.nvidia.package` hat immer einen Wert. Der
-Default ist damit auf jedem Host `true`, auch ohne NVIDIA-Karte. `50-core/gpu.nix`
+Default ist damit auf jedem Host `true`, auch ohne NVIDIA-Karte. `5-medinix-core/50-core/gpu.nix`
 wertet ihn deshalb **nicht** als Signal, sondern nur `videoDrivers`, Container-Toolkit
 und Prime-/Datacenter-Funktionen (gemessen 2026-12-11: der naive Wert machte jeden Host
 zu `nvidia`).
@@ -67,7 +67,7 @@ Definitionen brechen den Build mit einer Typ-Kollision, und das ist Absicht: ein
 kein Nebeneinander.
 
 Umgebungsvariablen (`LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`, `LIBVA_DRIVERS_PATH`,
-`VDPAU_DRIVER`) stehen **nur** im Vendor-Record von `50-core/gpu.nix`; `551-jellyfin.nix`
+`VDPAU_DRIVER`) stehen **nur** im Vendor-Record von `5-medinix-core/50-core/gpu.nix`; `551-jellyfin.nix`
 übernimmt sie automatisch. Eigene `systemd.services.jellyfin.environment`-Zuweisungen
 im Host wären eine zweite Quelle — und bei abweichendem Pfad ein stiller Fehler.
 

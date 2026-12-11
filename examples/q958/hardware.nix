@@ -247,7 +247,7 @@ in
       }
       # HDD-Tiering: Dentry/Inode-Cache moeglichst lange im RAM halten, damit
       # Library-Browsing die kalten Platten nicht aufweckt. Der Wert stand bis
-      # 2026-12-11 in 57-maintenance/570-storage.nix — Kernel-Sysctls gehoeren
+      # 2026-12-11 in 5-medinix-core/57-maintenance/570-storage.nix — Kernel-Sysctls gehoeren
       # in den Host, nicht ins portable Flake.
       (lib.mkIf config.q958Example.tiering.enable {
         "vm.vfs_cache_pressure" = lib.mkDefault 10;

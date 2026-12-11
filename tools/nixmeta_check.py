@@ -48,6 +48,11 @@ FENCE = "# ---"
 # Reihenfolge ist bindend: explizite Listen VOR den Mustern, weil
 # `50-core/501-decimal-engine.nix` Engine- UND Modulform erfuellt und
 # `50-core/repl.nix` Tooling- UND Libraryform (ADR-0000 §14.4.1).
+# Seit 2026-12-11 liegen die Dekadenordner unter `5-medinix-core/`
+# (ADR-0000 Art. 4 Abs. 4). Klassifikation und explizite Dateilisten beziehen
+# sich weiterhin auf den Pfad RELATIV zur Dekaden-Wurzel.
+DECADES_DIR = "5-medinix-core"
+
 ROOT_FILES = {"flake.nix", "default.nix"}
 ENGINE_FILES = {"50-core/501-decimal-engine.nix", "50-core/service-contract.nix"}
 TOOLING_FILES = {"50-core/repl.nix"}
@@ -74,9 +79,16 @@ KIND_OF = {
 }
 
 
+def module_path(path):
+    """Pfad relativ zur Dekaden-Wurzel (`5-medinix-core/`), sonst unveraendert."""
+    p = path.replace("\\", "/")
+    prefix = DECADES_DIR + "/"
+    return p[len(prefix) :] if p.startswith(prefix) else p
+
+
 def classify(path):
     """Liefert die §14-Kategorie: eine von sieben, `zone:<status>` oder `unklassifiziert`."""
-    p = path.replace("\\", "/")
+    p = module_path(path)
     if p in ROOT_FILES:
         return "root-config"
     if p in ENGINE_FILES:
@@ -272,9 +284,14 @@ def check(path):
     # ADR-0000 §14.4.4: `folder:` == Verzeichnis relativ zur Wurzel — fuer ALLE
     # Dateien. NNN-Module sind oben schon geprueft (dort genuegt der Ordnername,
     # weil sie immer auf Ebene 1 liegen); hier die uebrigen.
+    #
+    # Seit dem Umzug 2026-12-11 liegt die Wurzel der Module in `5-medinix-core/`.
+    # `folder:` bleibt deshalb relativ zur MODUL-Wurzel (`50-core`), nicht relativ
+    # zum Repo — sonst muesste jeder der ~80 Header nur wegen des Layouts
+    # umgeschrieben werden, ohne dass sich die Aussage aendert.
     if not re.match(r"^\d{3}-", stem):
         folder = data.get("folder")
-        rel_dir = os.path.dirname(path) or "."
+        rel_dir = module_path(os.path.dirname(path)) or "."
         if folder in (None, ""):
             bad.append("§14.4: Pflichtfeld `folder:` fehlt")
         elif str(folder).strip() != rel_dir:

@@ -84,7 +84,7 @@
       "steps_done": [
         {
           "date": "2026-11-05",
-          "what": "50-core/manifest.nix existiert mit Schema-Versionierung und mkManifestEntry"
+          "what": "5-medinix-core/50-core/manifest.nix existiert mit Schema-Versionierung und mkManifestEntry"
         }
       ],
       "notes": "Legacy-Extrakt aus Chat-Block 17-manifest-service-contract. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - check_manifest_edge gruen",
@@ -114,7 +114,7 @@
       "steps_done": [
         {
           "date": "2026-11-05",
-          "what": "50-core/BANNED_TECHNOLOGIES.md nennt Tarpit/Defender/Cerberus"
+          "what": "5-medinix-core/50-core/BANNED_TECHNOLOGIES.md nennt Tarpit/Defender/Cerberus"
         }
       ],
       "notes": "Legacy-Extrakt aus Chat-Block 27-caddy-plugin-replacements. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - 3 Treffer",
@@ -993,7 +993,7 @@
       "steps_done": [
         {
           "date": "2026-11-05",
-          "what": "58-observability/582-gatus.nix:35 liest config.medinix.manifest"
+          "what": "5-medinix-core/58-observability/582-gatus.nix:35 liest config.medinix.manifest"
         }
       ],
       "notes": "Legacy-Extrakt aus Chat-Block 21-observability-automation. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - Healthchecks werden aus dem Manifest erzeugt",
@@ -1023,7 +1023,7 @@
       "steps_done": [
         {
           "date": "2026-11-05",
-          "what": "58-observability/586-vpn-selftest.nix existiert"
+          "what": "5-medinix-core/58-observability/586-vpn-selftest.nix existiert"
         }
       ],
       "notes": "Legacy-Extrakt aus Chat-Block 21-observability-automation. Status ungeprueft (vor 2026-11-04). | Triage 2026-11-05: erledigt - in der Voll-Stack-Belegung enthalten",
@@ -2524,7 +2524,7 @@
       "research": [
         {
           "type": "internal",
-          "ref": "52-security/520-core-security.nix",
+          "ref": "5-medinix-core/52-security/520-core-security.nix",
           "note": "Quelle der Regeln"
         },
         {
@@ -2655,7 +2655,7 @@
       "research": [
         {
           "type": "internal",
-          "ref": "51-ingress/515-blocky.nix",
+          "ref": "5-medinix-core/51-ingress/515-blocky.nix",
           "note": "heutiger DoH-Upstream"
         },
         {
@@ -2711,7 +2711,7 @@
         },
         {
           "type": "internal",
-          "ref": "53-acquisition/532-sonarr.nix",
+          "ref": "5-medinix-core/53-acquisition/532-sonarr.nix",
           "note": "erwartet sonarr-api-key"
         }
       ]
@@ -2725,7 +2725,7 @@
       "legacy": false,
       "source": {
         "type": "host-build",
-        "ref": "53-acquisition/532-sonarr.nix",
+        "ref": "5-medinix-core/53-acquisition/532-sonarr.nix",
         "date": "2026-11-07",
         "evidence": [
           "Unit setzt SONARR_API_KEY_FILE=/run/credentials/sonarr.service/sonarr-api-key",
@@ -2759,12 +2759,12 @@
       "research": [
         {
           "type": "internal",
-          "ref": "53-acquisition/532-sonarr.nix",
+          "ref": "5-medinix-core/53-acquisition/532-sonarr.nix",
           "note": "setzt SONARR_API_KEY_FILE"
         },
         {
           "type": "internal",
-          "ref": "58-observability/585-exporters.nix",
+          "ref": "5-medinix-core/58-observability/585-exporters.nix",
           "note": "exportarr --api-key-file"
         }
       ]
@@ -2827,7 +2827,7 @@
       "legacy": false,
       "source": {
         "type": "review",
-        "ref": "50-core/manifest.nix:67",
+        "ref": "5-medinix-core/50-core/manifest.nix:67",
         "date": "2026-11-13",
         "evidence": [
           "`grep -rn mkManifestEntry --include=*.nix` liefert nur Treffer innerhalb von 50-core/manifest.nix (Kommentar :16, Definition :67, Assertions :91/:95/:98, Export :173)",
@@ -2845,7 +2845,7 @@
       "notes": "Aufwand S. Kein Build-Impact heute: der Helper ist unbenutzt, aber exportiert.",
       "depends_on": [],
       "links": [
-        "50-core/manifest.nix",
+        "5-medinix-core/50-core/manifest.nix",
         "docs/NAVIGATION.md"
       ],
       "wave": 3,
@@ -2857,11 +2857,11 @@
       "research": [
         {
           "type": "internal",
-          "ref": "50-core/manifest.nix"
+          "ref": "5-medinix-core/50-core/manifest.nix"
         },
         {
           "type": "internal",
-          "ref": "50-core/service-contract.nix"
+          "ref": "5-medinix-core/50-core/service-contract.nix"
         }
       ]
     },
@@ -2963,8 +2963,8 @@
         "date": "2026-12-01",
         "evidence": [
           "SCRATCHBOARD S-122",
-          "50-core/registry.nix:86",
-          "50-core/derive.nix:29"
+          "5-medinix-core/50-core/registry.nix:86",
+          "5-medinix-core/50-core/derive.nix:29"
         ]
       },
       "why": "Der Eigentuemer hat entschieden, dass Dekade 55 der Kern des Systems ist: drei Wiedergaben (551 Jellyfin, 552 Audiobookshelf, 553 Navidrome) und drei Anfragen (554 Seerr, 555 ReadMeABook, 556 DroppedNeedle), paarweise. Der Ordner heisst darum 55-core; 56-exposition bleibt als leerer Reserve-Ordner. Seerr zieht von 561 auf 554, seine Optionspfade bleiben unveraendert (Host-Vertrag). ReadMeABook und DroppedNeedle sind nicht in nixpkgs und brauchen eigene Derivationen unter packages/.",
@@ -3020,7 +3020,7 @@
       "research": [
         {
           "type": "internal",
-          "ref": "50-core/registry.nix",
+          "ref": "5-medinix-core/50-core/registry.nix",
           "note": "SSoT fuer Nummer/Port/UID"
         },
         {

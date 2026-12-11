@@ -16,6 +16,8 @@
 
 ## 2. Dekaden-Inventar (Dezimalrahmen, ADR-0000)
 
+Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
+
 | Ordner / Datei | Rolle | Kerninhalt |
 |---|---|---|
 | `50-core/` | Foundation | `501-decimal-engine.nix`+`derive.nix` (UID/GID/StateDirectory), `502-host.nix`, `service-factory.nix`, `service-contract.nix`, `hardening-profiles.nix`, `registry.nix` (SSoT), `BANNED_TECHNOLOGIES.md` |

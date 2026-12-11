@@ -23,7 +23,7 @@
 #   3. services.xserver.videoDrivers / hardware.nvidia — nur NVIDIA
 #
 # KEINE eigenen systemd-Environment-Zuweisungen hier: die Variablen stehen im
-# Vendor-Record von 50-core/gpu.nix. Zwei Quellen fuer OCL_ICD_VENDORS waeren
+# Vendor-Record von 5-medinix-core/50-core/gpu.nix. Zwei Quellen fuer OCL_ICD_VENDORS waeren
 # eine Definitions-Kollision (oder schlimmer: zwei verschiedene Pfade).
 #
 # Bewusst KEINE Laufzeit-Erkennung (/sys, lspci, dmidecode): ein Host, der
@@ -31,7 +31,7 @@
 # Transcode-Pipeline zu fahren. Die Erkenntnis "Intel Gen 9 braucht
 # intel-compute-runtime-legacy1" ist Host-Wissen (siehe
 # Nix Drama/LEGACY-Q958-HARVEST.md §8.1) — nicht Flake-Wissen. Deshalb steht
-# die Paketwahl hier im Host-Template und nicht in 55-core/551-jellyfin.nix.
+# die Paketwahl hier im Host-Template und nicht in 5-medinix-core/55-core/551-jellyfin.nix.
 {
   lib,
   pkgs,

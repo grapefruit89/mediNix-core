@@ -35,7 +35,9 @@
     let
       overlay = _: _: { }; # Zukünftige Pakete hier
       # Registry als JSON für Build-Zeit-Embedding (CLI-Tool)
-      registryJson = builtins.toJSON (import ./50-core/registry.nix { inherit (nixpkgs) lib; }).services;
+      registryJson =
+        builtins.toJSON
+          (import ./5-medinix-core/50-core/registry.nix { inherit (nixpkgs) lib; }).services;
 
     in
     {
@@ -320,7 +322,7 @@
             cloudflareTokenCredential = "/var/lib/credstore.encrypted/cf-ddns.cred";
           };
           # First-Run-Acks: dieser Check prueft das Eigentum an users.users.<dienst>,
-          # nicht die Inbetriebnahme (Muster wie 50-core/vm-smoke-test.nix).
+          # nicht die Inbetriebnahme (Muster wie 5-medinix-core/50-core/vm-smoke-test.nix).
           medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
           medinix.navidrome.setupCompleted = true;
           medinix.audiobookshelf.setupCompleted = true;
@@ -414,7 +416,7 @@
 
         checks.nixos-check = nixosConfigurations.check.config.system.build.toplevel;
         checks."hosts/check" = nixosConfigurations.check.config.system.build.toplevel;
-        checks.smoke-test = import ./50-core/vm-smoke-test.nix {
+        checks.smoke-test = import ./5-medinix-core/50-core/vm-smoke-test.nix {
           inherit pkgs;
           inputs = { inherit self; };
         };
@@ -479,7 +481,7 @@
                 # Option dort gesetzt wird, prueft der Modultyp beim Evaluieren
                 # von gpu.nix; hier genuegt der Treibername als Beweis.
                 nvidiaDriver = builtins.elem "nvidia" (c.services.xserver.videoDrivers or [ ]);
-                # Die Env-Variablen kommen aus dem Vendor-Record (50-core/gpu.nix)
+                # Die Env-Variablen kommen aus dem Vendor-Record (5-medinix-core/50-core/gpu.nix)
                 # und landen ueber 551 in der Unit. Der Pfad ist der Beweis,
                 # dass die Vendor-Wahl wirklich bis ins systemd-Environment
                 # durchgereicht wird (Legacy-NEO vs. NEO zeigen verschiedene
@@ -497,7 +499,7 @@
         # die falsche Transcode-Pipeline zu waehlen.
         checks."mediNix-gpu-detect" =
           let
-            gpuLib = import ./50-core/gpu.nix { inherit lib pkgs; };
+            gpuLib = import ./5-medinix-core/50-core/gpu.nix { inherit lib pkgs; };
             # `config` = reine Host-Deklaration, `options` = was ein Modul
             # tatsaechlich gesetzt hat (nur dort ist `isDefined` verfuegbar).
             cases = [
@@ -603,7 +605,7 @@
         # ── Voll-Stack-Ratsche: aktiviert jeden Dienst gleichzeitig und erzwingt
         # den toplevel. Deckt Faelle auf, die Einzel-Checks verpassen, weil sie
         # users.users.* nie forcieren (z. B. paralleles Eigentum an
-        # users.users.<dienst> durch Service-Engine und 50-core/service-factory.nix).
+        # users.users.<dienst> durch Service-Engine und 5-medinix-core/50-core/service-factory.nix).
 
         checks.mediNix-stack-eval = stackNixos.config.system.build.toplevel;
 
@@ -707,7 +709,7 @@
         #   2. nixpkgs-Module, die wirklich AKTIV sind (services.pocket-id,
         #      services.sabnzbd) — nicht die Defaults ungenutzter Module
         #      (sonst meldet z. B. services.sonarr den nixpkgs-Default 8989,
-        #      obwohl 53-acquisition/532-sonarr.nix eine eigene Unit baut).
+        #      obwohl 5-medinix-core/53-acquisition/532-sonarr.nix eine eigene Unit baut).
         # Dienste ohne eval-sichtbaren Traeger (Datei-basiert: gatus, jellyfin;
         # Socket-basiert: ntfy) werden im Ergebnis AUSGEWIESEN, damit
         # die Luecke sichtbar ist statt still.
@@ -739,7 +741,7 @@
             #
             # ntfy gehoert NICHT hierher: seit fb42166 ("feat(ingress): ntfy on
             # unix socket") laeuft der Dienst auf einem Unix-Socket
-            # (58-observability/581-ntfy.nix: listen-http = "-",
+            # (5-medinix-core/58-observability/581-ntfy.nix: listen-http = "-",
             # listen-unix = reg.uds_path). Ein Port-grep auf 5810 kann dort nie
             # greifen. Der Check prueft fuer ntfy stattdessen die
             # Socket-Verdrahtung (Block weiter unten) und weist ntfy damit
@@ -749,7 +751,7 @@
             };
             # UDS-Dienst: Pfad aus der Registry (SSoT), nicht als Literal gepflegt.
             # mkUdsService setzt uds_path = "/run/<name>/<name>.sock".
-            ntfyUds = (import ./50-core/registry.nix { inherit lib; }).services.ntfy.uds_path;
+            ntfyUds = (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).services.ntfy.uds_path;
             ntfyConfig = c.environment.etc."ntfy/server.yml".source or null;
             uncovered = builtins.filter (name: wiredOf name == [ ] && !(filePorts ? ${name})) names;
             covered = builtins.filter (name: wiredOf name != [ ]) names;
@@ -807,11 +809,11 @@
               }
 
               # jellyfin: der Port steckt im Seed-Template (@JELLYFIN_PORT@).
-              grep -q '@JELLYFIN_PORT@' ${self}/55-core/data/jellyfin-network.xml || {
+              grep -q '@JELLYFIN_PORT@' ${self}/5-medinix-core/55-core/data/jellyfin-network.xml || {
                 echo "FAIL: jellyfin: Platzhalter @JELLYFIN_PORT@ fehlt im Seed-Template";
                 exit 1;
               }
-              grep -q 'JELLYFIN_PORT' ${self}/55-core/551-jellyfin.nix || {
+              grep -q 'JELLYFIN_PORT' ${self}/5-medinix-core/55-core/551-jellyfin.nix || {
                 echo "FAIL: jellyfin: 551-jellyfin.nix substituiert @JELLYFIN_PORT@ nicht mehr";
                 exit 1;
               }
@@ -1584,7 +1586,7 @@
                   medinix.sabnzbd.enable = true;
                 };
               }).config;
-            registry = (import ./50-core/registry.nix { inherit lib; }).services;
+            registry = (import ./5-medinix-core/50-core/registry.nix { inherit lib; }).services;
             wantOf = u: if (u.stateDir or null) == null then null else lib.removePrefix "/var/lib/" u.stateDir;
             badFactory = lib.flatten (
               lib.mapAttrsToList (
@@ -1664,7 +1666,7 @@
             inherit system;
             modules = [
               self.nixosModules.default
-              ./50-core/smoke-test.nix
+              ./5-medinix-core/50-core/smoke-test.nix
               {
                 medinix.enable = true;
                 boot.loader.grub.enable = false;
@@ -1687,15 +1689,15 @@
         # gehoert in einen check, nicht in eine Assertion (Assertions laufen
         # waehrend der Config-Auswertung und lesen nur Quellen). Als Assertion
         # scheiterte jede Konfiguration mit synthetischem Manifest-Dienst.
-        # Legitim sind Konten aus der statischen SSoT (50-core/registry.nix), der
+        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/registry.nix), der
         # Fabrik-/Exporter-Absicht (medinix.factoryUnits/exporters) und den
         # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie ab.
         checks.mediNix-frameband-fremdkonten =
           let
-            bandDf = import ./50-core/derive.nix;
+            bandDf = import ./5-medinix-core/50-core/derive.nix;
             bandLo = bandDf.projectDigit * 1000;
             bandHi = bandLo + 999;
-            ssot = import ./50-core/registry.nix { inherit lib; };
+            ssot = import ./5-medinix-core/50-core/registry.nix { inherit lib; };
             foreignOf =
               c:
               let

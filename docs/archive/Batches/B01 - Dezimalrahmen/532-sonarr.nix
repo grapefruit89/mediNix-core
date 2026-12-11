@@ -1,1 +1,1 @@
-../../../../53-acquisition/532-sonarr.nix
+../../../../5-medinix-core/53-acquisition/532-sonarr.nix
