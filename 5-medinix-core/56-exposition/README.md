@@ -55,4 +55,4 @@ nicht den Vertrag mit der Host-Config.
    eine Datei pro Programm, keine Sammeldatei.
 3. ADR `docs/adr/ADR-<nnn>-<slug>.md` schreiben und in `docs/adr/llm-index.json` registrieren.
 4. `docs/UPSTREAM-SOURCES.md` um die Upstream-Quelle ergänzen.
-5. `python3 tools/medinix-meta.py generate-docs` laufen lassen; `verify.sh` muss grün sein.
+5. `python3 tools/medinix-cli.py meta generate-docs` laufen lassen; `verify.sh` muss grün sein.

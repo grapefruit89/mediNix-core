@@ -124,7 +124,7 @@ Notes:
 
 - **H18 — docs drift gate in CI** `OPEN`
   - Dateien: `.github/workflows/flake-check.yml` (runs only `nix flake check`).
-  - Evidence: `medinix-meta.py check-docs` exists, exits non-zero on drift, but is
+  - Evidence: `medinix-cli.py meta check-docs` exists, exits non-zero on drift, but is
     not wired into CI.
   - Endstatus target: `FIXED`.
 

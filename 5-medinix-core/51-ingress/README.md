@@ -149,7 +149,7 @@ There are two deliberately different graphs.
 NIXMETA headers declare `requires` and `provides`.
 
 ```text
-python3 tools/medinix-meta.py generate-docs
+python3 tools/medinix-cli.py meta generate-docs
         │
         ▼
      AGENTS.md

@@ -23,4 +23,4 @@ graph TD
 
 
 ---
-*Generiert durch `medinix-meta.py generate-docs`*
+*Generiert durch `medinix-cli.py meta generate-docs`*

@@ -116,7 +116,7 @@ run "check_dendritic"           "${CLI[@]}" dendritic
 run "check_skills"              "${CLI[@]}" skills
 run "check_tasks"               "${CLI[@]}" tasks
 run "check_adrs"                "${CLI[@]}" adrs
-run "medinix-meta check-docs"   "${CLI[@]}" docs
+run "meta check-docs"           "${CLI[@]}" docs
 run "check-nixmap"              "${CLI[@]}" nixmap
 run "check_manifest_edge"       "${CLI[@]}" manifest
 run "check_sources"             "${CLI[@]}" sources

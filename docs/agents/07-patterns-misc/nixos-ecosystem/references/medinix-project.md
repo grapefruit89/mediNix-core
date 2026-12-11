@@ -56,8 +56,8 @@ Prüfskripte aus `scripts/`, die bei jeder Arbeit am Repository ausgeführt werd
 | Befehl | Arbeitsverzeichnis | Prüft was | Exit 0 bedeutet |
 |---|---|---|---|
 | `python3 scripts/nixmeta_check.py` | Repo-Root | YAML-Header (`id = Dateiname`, `folder = Ordnername`, Pflichtfelder) | Alle `.nix`-Header konform (0 Fehler) |
-| `python3 scripts/medinix-meta.py check-docs` | Repo-Root | Ordner-`AGENTS.md`-Tabellen und Mermaids gegen Realität | Alle 10 `AGENTS.md` up-to-date |
-| `python3 scripts/medinix-meta.py generate-docs` | Repo-Root | Schreibt `AGENTS.md`-Tabellen neu aus NIXMETA-Headern | Generator (schreibt 10 `AGENTS.md`) |
+| `python3 tools/medinix-cli.py meta check-docs` | Repo-Root | Ordner-`AGENTS.md`-Tabellen und Mermaids gegen Realität | Alle 10 `AGENTS.md` up-to-date |
+| `python3 tools/medinix-cli.py meta generate-docs` | Repo-Root | Schreibt `AGENTS.md`-Tabellen neu aus NIXMETA-Headern | Generator (schreibt 10 `AGENTS.md`) |
 | `python3 scripts/check-nixmap.py` | Repo-Root | Modul-Abhängigkeiten, Import-Validität, UPG-Konformität | Keine unzulässigen Importe oder AST-Befunde |
 | `python3 scripts/check_manifest_edge.py` | Repo-Root | Konsistenz zwischen `registry.nix` und `manifest` | 0 Fehler, Übereinstimmung Port/Dienst |
 | `python3 scripts/gen_runbook.py --check` | Repo-Root | Prüft ob `RUNBOOK.md` synchron mit Modulen/Playbooks ist | `RUNBOOK.md` aktuell |

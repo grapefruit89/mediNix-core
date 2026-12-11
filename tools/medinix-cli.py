@@ -41,7 +41,7 @@ CHECKS: dict[str, tuple[str, list[str]]] = {
     "skills": ("governance", ["skills"]),
     "tasks": ("governance", ["tasks"]),
     "sources": ("governance", ["sources"]),
-    "corridor": ("governance", ["corridor"]),
+    "corridor": ("security", ["corridor"]),
     "nixmap": ("governance", ["nixmap"]),
     "anchors": ("governance", ["anchors"]),
     "cockpit": ("governance", ["cockpit"]),

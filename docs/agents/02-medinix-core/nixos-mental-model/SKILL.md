@@ -26,7 +26,7 @@ Ableitung.
 
 ## Halt-Reflexe (wenn du das bei dir bemerkst: stoppen)
 
-- Du editierst strukturierte Daten (`*.json`, Korridor) per `sed`/Textersetzung → **AB-037**: Werkzeug (`scripts/agent-state-edit.py`) oder Bibliothek.
+- Du editierst strukturierte Daten (`*.json`, Korridor) per `sed`/Textersetzung → **AB-037**: Werkzeug oder Bibliothek (z. B. `jq`/`python3 -c`), nie `sed`.
 - Du ersetzt ein systemd-Primitiv durch einen eigenen Watcher → **AB-034**.
 - Du baust eine dritte Ablage für dieselbe Information → **AB-039/AB-031** (Ableitung statt Pflege).
 - Du schreibst „mal eben" etwas nach `/etc` → im nächsten Rebuild weg.

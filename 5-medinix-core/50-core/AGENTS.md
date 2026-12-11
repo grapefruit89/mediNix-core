@@ -15,7 +15,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - `hostIntegration` — `firewall` / `nftables` / `reverseProxy` je `managed|external` (503)
 - `repl.nix` — Foundation-Tooling (Nix-REPL mit gepinnten nixpkgs, kein Modul im Auto-Import)
 - Verbotsliste `BANNED_TECHNOLOGIES.md` (maschinell: `tools/checks/security.py`)
-- Generator **aller** Ordner-`AGENTS.md`: `medinix-meta.py generate-docs` / `check-docs`
+- Generator **aller** Ordner-`AGENTS.md`: `medinix-cli.py meta generate-docs` / `check-docs`
 
 **Nicht verantwortlich für:**
 - Dienste, Ports, Units → die `5X-*`-Domänen

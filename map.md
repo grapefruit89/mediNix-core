@@ -30,7 +30,7 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 | `57-maintenance/` | Maintenance | 570 Storage/Tiering/Mover · 571 SQLite-WAL · 575 Update-Notifier · 576 Backup/SSH · 577 Hygiene |
 | `58-observability/` | Observability | 581 ntfy · 582 Gatus · 583 Runtime-Guard · 584 Boot-Watchdog · 585 Exporter · 586 VPN-Selftest · 587 Disk-Health |
 | `59-guardrails/` | Guardrails | 591 Cross-Domain · 592 Architektur-Guardrails |
-| `tools/` | Werkzeuge | `verify.sh` (Leiter) · `check_*.py` (Gates) · `medinix-meta.py` · `nixmeta_check.py` · `link-skills.sh` |
+| `tools/` | Werkzeuge | `medinix-cli.py` (gate/meta/audit/bundle) · `checks/` (5 Module) · `gate-policy.json` · `verify.sh` · `setup-dev.sh` |
 | `docs/adr/` | Entscheidungen | `ADR-0000` (Verfassung) · `ADR-00-nixmeta-v3` (Header) · Manifest `ADR-0003` · Index `llm-index.json` |
 | `docs/` | Wissensbasis | `NAVIGATION.md`, `RUNBOOK.md`, `CONVENTIONS.md`, `TERMINOLOGY.md`, `NIXOS-ANCHORS.md`, `modules/<id>-<dienst>.md`, `AUDIT-LEDGER.md` |
 | `docs/archive/todo/` | Arbeit | `tasks.json` (Handquelle) · Altstände in Obsidian |
@@ -62,6 +62,6 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 ## 4. Gates & Budgets
 
 - Verifikation: `bash tools/verify.sh` (14 Prüfungen, mit Builds); `--fast` ist **nicht** commit-fähig.
-- Generierte Sichten: `*/AGENTS.md` (via medinix-meta) — nie von Hand editieren.
+- Generierte Sichten: `*/AGENTS.md` (via medinix-cli meta) — nie von Hand editieren.
 - Cockpit-Budget: `AGENTS.md` ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B., `map.md` ≤ 100 Z. / ≤ 700 W. / ≤ 5500 B. (`tools/check_ai_cockpit.py`).
 - Verbindlich: reine lokale Entwicklung, Dezimalrahmen/UPG, systemd-first, Zero Docker, fail-closed.

@@ -95,7 +95,7 @@ precision.
   `zone`) or should they also live under `domain`?
 
 - **H18 = REAL / CI-GAP** (repo/agent infrastructure, not 51-ingress): the guard
-  (`medinix-meta.py check-docs`, exits non-zero on drift/missing) exists but is
+  (`medinix-cli.py meta check-docs`, exits non-zero on drift/missing) exists but is
   **not** referenced in `.github/workflows/flake-check.yml`.
 
 - **H12** is an **implication**, not `global XOR standalone`: `auto + caddy.enable`

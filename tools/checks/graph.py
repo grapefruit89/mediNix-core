@@ -71,13 +71,14 @@ def run_docs(argv=None):
     from pathlib import Path
 
     # --- GLOBAL SETTINGS ---
-    SCRIPT_DIR = _runtime_dir()
+    SCRIPT_DIR = _THIS_FILE.parents[1]  # tools/ — repo_root = SCRIPT_DIR.parent
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/ (ADR-0000
     # Art. 4 Abs. 4). Metadaten bleiben modul-relativ; nur die Pfadaufloesung
     # auf der Platte braucht den Praefix.
     DECADES_DIR = "5-medinix-core"
-    DB_PATH = SCRIPT_DIR / "second-brain.sqlite"
-    LOG_FILE = SCRIPT_DIR / "mcp_server.log"
+    _RUNTIME = _runtime_dir()
+    DB_PATH = _RUNTIME / "second-brain.sqlite"
+    LOG_FILE = _RUNTIME / "mcp_server.log"
 
     # --- LOGGING SETUP ---
     def setup_logger(is_mcp=False):
@@ -358,7 +359,7 @@ def run_docs(argv=None):
             lines.append("\n\n<!-- AUTO-GENERATED, DO NOT EDIT BELOW -->\n")
             lines.append(
                 "> ⚙️ **Maschinell erzeugt** aus den NIXMETA-Headern der Module "
-                "(`python3 tools/medinix-meta.py generate-docs`).\n"
+                "(`python3 tools/medinix-cli.py meta generate-docs`).\n"
                 "> **Nicht von Hand aendern** — handgepflegt ist nur der Teil **ueber** der Markierung; "
                 "die Wahrheit steht in den unten verlinkten `.nix`-Dateien (`docs/CONVENTIONS.md` §1).\n"
             )
@@ -426,7 +427,7 @@ def run_docs(argv=None):
             lines.append("```\n")
 
             lines.append(
-                "\n---\n*Maschinell erzeugt durch `python3 tools/medinix-meta.py generate-docs` "
+                "\n---\n*Maschinell erzeugt durch `python3 tools/medinix-cli.py meta generate-docs` "
                 "aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. "
                 "Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*"
             )
@@ -441,7 +442,7 @@ def run_docs(argv=None):
                     with open(agent_md_path, "r", encoding="utf-8") as f:
                         current = f.read()
                     if current != new_text:
-                        logger.error(f"Stale AGENTS.md in {folder_name}. Bitte 'python medinix-meta.py generate-docs' ausfuehren.")
+                        logger.error(f"Stale AGENTS.md in {folder_name}. Bitte 'python3 tools/medinix-cli.py meta generate-docs' ausfuehren.")
                         errors += 1
             else:
                 with open(agent_md_path, "w", encoding="utf-8", newline='\n') as f:
@@ -559,7 +560,7 @@ def run_docs(argv=None):
                             row = cur.fetchone()
                             result_text = row[0] if row else "Not found"
                         elif name == "check_metadata":
-                            result_text = "Check muss lokal über die CLI aufgerufen werden, da er sys.exit wirft. Bitte `python medinix-meta.py check` nutzen."
+                            result_text = "Check muss lokal über die CLI aufgerufen werden, da er sys.exit wirft. Bitte `python3 tools/medinix-cli.py meta check` nutzen."
                         else:
                             result_text = f"Unknown tool: {name}"
                         conn.close()

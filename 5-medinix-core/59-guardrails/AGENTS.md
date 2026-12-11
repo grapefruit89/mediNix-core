@@ -7,7 +7,7 @@
 - Invariant Enforcement: `Poka-Yoke` · `Fail-Closed` (Impermissible architectural combinations abort `nixos-rebuild` immediately)
 
 Alles **unterhalb der AUTO-GENERATED-Markierung** stammt aus den NIXMETA-Headern
-(`python3 tools/medinix-meta.py generate-docs`) — **nie** von Hand ändern, sonst
+(`python3 tools/medinix-cli.py meta generate-docs`) — **nie** von Hand ändern, sonst
 wird `check-docs` rot. Dieser manuelle Teil bleibt erhalten (den Marker-String
 nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
@@ -28,7 +28,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->
 
-> ⚙️ **Maschinell erzeugt** aus den NIXMETA-Headern der Module (`python3 tools/medinix-meta.py generate-docs`).
+> ⚙️ **Maschinell erzeugt** aus den NIXMETA-Headern der Module (`python3 tools/medinix-cli.py meta generate-docs`).
 > **Nicht von Hand aendern** — handgepflegt ist nur der Teil **ueber** der Markierung; die Wahrheit steht in den unten verlinkten `.nix`-Dateien (`docs/CONVENTIONS.md` §1).
 
 ## Module Map
@@ -58,4 +58,4 @@ graph TD
 
 
 ---
-*Maschinell erzeugt durch `python3 tools/medinix-meta.py generate-docs` aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*
+*Maschinell erzeugt durch `python3 tools/medinix-cli.py meta generate-docs` aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*
