@@ -17,8 +17,8 @@
 - Ideen/Erweiterungen gehören ins Feld `why` — nie spekulativ in den Code.
 
 ## 3. Verifikations-Leiter (vor jedem Commit)
-- Standard: `bash tools/verify.sh` — schnell (nixfmt, `nix flake check --no-build`, 17 Gates; ~5–10 s).
-- `--full` nur bei flake-/Paket-Änderungen oder auf Zuruf; `--rebuild` im Alltag tabu.
+- Standard: `bash tools/verify.sh` — nixfmt, Eval von `mediNix-stack-eval` + `mediNix-example-q958`, 17 Gates; ~5–8 s.
+- `--full` = kompletter `nix flake check` mit Builds/VM-Tests; nur bei flake-/Paket-Änderungen oder auf Zuruf. `--rebuild` im Alltag tabu.
 - Rotes Gate = Ursache beheben, nie umgehen.
 - CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha`.
 

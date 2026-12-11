@@ -27,14 +27,22 @@
 #   dem falschen Grund ab. Deshalb wird die Dateiliste explizit uebergeben — genau
 #   wie `checks.nixfmt-check` in flake.nix es tut.
 #
-# Aufruf:  bash tools/verify.sh                 # Standard: Auswertung + Gates (~5-10 s)
-#          bash tools/verify.sh --full          # zusaetzlich alle Builds/VM-Tests (~5-10 min;
-#                                               # nur bei Paket-/Flake-Aenderungen oder auf Zuruf)
+# Aufruf:  bash tools/verify.sh                 # Standard: Format + Eval + Gates (~5-8 s)
+#          bash tools/verify.sh --full          # kompletter `nix flake check` MIT Builds/VM-Tests
+#                                               # (~5-10 min; nur bei Paket-/Flake-Aenderungen
+#                                               # oder auf Zuruf)
 #          bash tools/verify.sh --secrets-only  # nur der Secret-Scan (pre-push, CI)
 #
-# Der Standard ist absichtlich schnell: die 17 Repo-Gates und `nix flake check
-# --no-build` fangen Format-, Eval- und Vertragsfehler in Sekunden. Die
-# Builds laufen nur mit --full, weil sie den Agenten-Alltag dominieren.
+# Warum der Standard NICHT `nix flake check --no-build` ruft: dieser Befehl
+# evaluiert ALLE Checks (ueber 40 NixOS-Konfigurationen, negative Assertion-
+# Fixtures, Beispiele). Auf einem 8-Kern-Rechner sind das kalt ~25 s — fuer
+# eine Leiter, die vor jedem Commit laeuft, zu teuer. Der Standard evaluiert
+# stattdessen die zwei repraesentativen Toplevel:
+#   * checks.mediNix-stack-eval    — alle Dienste, Ports, Manifest, Units
+#   * checks.mediNix-example-q958  — reale Host-Integration (Zonen, VPN, SSH)
+# Das faengt Modul-, Options- und Assertion-Fehler kalt in ~6 s. Die uebrigen
+# Checks (negative Fixtures, einfache Beispiele, statix/deadnix-Derivations)
+# laufen mit --full und in der CI.
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -106,11 +114,26 @@ printf '  (%d .nix-Dateien)\n' "${#nixfiles[@]}"
 run "nixfmt --check" nix fmt -- --check "${nixfiles[@]}"
 
 echo "== Stufe 2: Flake ===================================================="
+
+# Zwei repraesentative Toplevel statt aller Checks (siehe Kopf). `drvPath`
+# erzwingt die vollstaendige Auswertung inklusive aller Assertions.
+eval_representative() {
+  local attr rc=0
+  for attr in mediNix-stack-eval mediNix-example-q958; do
+    if ! nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" >/dev/null 2>&1; then
+      echo "Eval fehlgeschlagen: checks.$attr"
+      nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" 2>&1 | tail -12
+      rc=1
+    fi
+  done
+  return "$rc"
+}
+
 if [ "$FULL" -eq 1 ]; then
   run "nix flake check (mit Builds)" nix flake check --print-build-logs
 else
-  echo "  (schnell: --no-build; Builds/VM-Tests nur mit --full)"
-  run "nix flake check --no-build" nix flake check --no-build
+  echo "  (schnell: stack + q958; alle Checks/Builds nur mit --full)"
+  run "flake-eval (stack + q958)" eval_representative
 fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
