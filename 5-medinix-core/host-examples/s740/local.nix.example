@@ -18,6 +18,9 @@
     playerLanIp = "192.168.2.164";
   };
 
+  # Nur DHCP-Angebote aus dem Heim-Subnetz akzeptieren (z. B. Speedport).
+  medinix.host.allowedDhcpServers = [ "192.168.2.1" ];
+
   # WLAN primaer: PSK liegt ausserhalb des Nix-Stores (root:wpa_supplicant 0640).
   networking.wireless = {
     enable = true;

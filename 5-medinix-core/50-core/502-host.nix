@@ -109,6 +109,13 @@ in
       default = [ ];
       description = "DNS-Server für statische LAN-Konfiguration.";
     };
+
+    allowedDhcpServers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "192.168.2.1" ];
+      description = "Optionale Allowlist erlaubter DHCPv4-Server (leer = alle); verhindert Lease aus fremdem Subnetz.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

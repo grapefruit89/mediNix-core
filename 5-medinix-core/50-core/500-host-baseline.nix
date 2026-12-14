@@ -208,10 +208,15 @@ in
                 DHCP = "yes";
                 IPv6AcceptRA = true;
               };
-          dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") {
-            RouteMetric = 100;
-            SendRelease = false;
-          };
+          dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") (
+            {
+              RouteMetric = 100;
+              SendRelease = false;
+            }
+            // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
+              AllowList = cfg.host.allowedDhcpServers;
+            }
+          );
           linkConfig.RequiredForOnline = "no";
         };
         "20-wlan-hotplug" = {
@@ -220,7 +225,12 @@ in
             DHCP = "yes";
             IPv6AcceptRA = true;
           };
-          dhcpV4Config.RouteMetric = 200;
+          dhcpV4Config = {
+            RouteMetric = 200;
+          }
+          // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
+            AllowList = cfg.host.allowedDhcpServers;
+          };
           linkConfig.RequiredForOnline = "no";
         };
       };
