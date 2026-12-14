@@ -225,53 +225,17 @@ in
         };
       };
 
-      # USB-WLAN-Stick: portunabhaengig an wlan0 binden + Hotplug-Start.
+      # USB-WLAN-Stick optional portunabhaengig auf wlan0 pinnen.
       systemd.network.links."10-usb-wifi" = lib.mkIf (cfg.host.wifiMacAddress != null) {
         matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
         linkConfig.Name = "wlan0";
       };
-      networking.wireless.interfaces = lib.mkIf (cfg.host.wifiMacAddress != null) (
-        lib.mkDefault [ "wlan0" ]
-      );
-      networking.wireless.autoDetectInterfaces = lib.mkIf (cfg.host.wifiMacAddress == null) (
-        lib.mkDefault false
-      );
-      services.udev.extraRules =
-        lib.optionalString (cfg.host.wifiMacAddress != null) ''
-          ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="${lib.toLower cfg.host.wifiMacAddress}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant-wlan0.service wlan-powersave-off.service"
-        ''
-        # Ohne MAC: generischer Hotplug fuer jedes wl*-Interface via udev-Template.
-        +
-          lib.optionalString (cfg.host.wifiMacAddress == null && (config.networking.wireless.enable or false))
-            ''
-              ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant@%k.service"
-              ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
-            '';
-      systemd.services."wpa_supplicant@" =
-        lib.mkIf (cfg.host.wifiMacAddress == null && (config.networking.wireless.enable or false))
-          {
-            description = "WPA Supplicant Hotplug (%i)";
-            after = [ "sys-subsystem-net-devices-%i.device" ];
-            bindsTo = [ "sys-subsystem-net-devices-%i.device" ];
-            serviceConfig = {
-              Type = "simple";
-              RuntimeDirectory = "wpa_supplicant";
-              ExecStart = "${pkgs.wpa_supplicant}/bin/wpa_supplicant -s -u -Dnl80211,wext -i %i -c /etc/wpa_supplicant/nixos.conf";
-              Restart = "always";
-              RestartSec = 2;
-            };
-          };
-      systemd.services."wlan-powersave-off" = lib.mkIf (cfg.host.wifiMacAddress != null) {
-        description = "WLAN-Energiesparmodus aus (Hotplug)";
-        after = [ "wpa_supplicant-wlan0.service" ];
-        bindsTo = [ "wpa_supplicant-wlan0.service" ];
-        wantedBy = [ "multi-user.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        script = "${pkgs.iw}/bin/iw dev wlan0 set power_save off || true";
-      };
+      # Natives NixOS-Wireless-Hotplug: keine festen interfaces, Auto-Detect an.
+      networking.wireless.autoDetectInterfaces = lib.mkDefault true;
+      # WLAN-Powersave bei Hotplug aus (verursacht sonst Abbrueche).
+      services.udev.extraRules = lib.optionalString (config.networking.wireless.enable or false) ''
+        ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+      '';
     }
 
     (lib.mkIf cfg.enable {
