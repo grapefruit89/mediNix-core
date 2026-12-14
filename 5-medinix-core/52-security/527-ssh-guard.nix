@@ -114,12 +114,12 @@ let
       # 4) Die effektive Policy ist passwortlos.
       effective="$(sshd -T 2>/dev/null || true)"
       for want in "passwordauthentication no" "kbdinteractiveauthentication no"; do
-        if ! printf '%s\n' "$effective" | grep -qx "$want"; then
+        if ! printf '%s\n' "$effective" | grep -qix "$want"; then
           echo "FAIL: effektive sshd-Policy verletzt: $want" >&2
           fail=1
         fi
       done
-      if printf '%s\n' "$effective" | grep -qx "permitrootlogin yes"; then
+      if printf '%s\n' "$effective" | grep -qix "permitrootlogin yes"; then
         echo "FAIL: PermitRootLogin=yes ist verboten" >&2
         fail=1
       fi
