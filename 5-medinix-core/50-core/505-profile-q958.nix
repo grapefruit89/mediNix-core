@@ -384,7 +384,6 @@ in
     # nur customDNS mergen. Ohne diesen Block wuerde 515 einen eigenen
     # Listener auf 0.0.0.0:53 bauen und die Blocklisten verlieren.
     medinix.blocky.mode = lib.mkDefault "external";
-    services.resolved.enable = lib.mkForce false;
     services.blocky = {
       enable = lib.mkDefault true;
       settings = {

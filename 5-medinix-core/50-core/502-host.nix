@@ -79,7 +79,7 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "aa:bb:cc:dd:ee:ff";
-      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wlan0 und aktiviert WLAN-Hotplug.";
+      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wlan0. null = generischer wl*-Hotplug per udev-Template.";
     };
 
     networkMode = lib.mkOption {

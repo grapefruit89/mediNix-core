@@ -33,6 +33,32 @@
 let
   # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
   sab = (import ../50-core/500-framework.nix { inherit lib; }).services.sabnzbd;
+
+  # Host-Beispiele duerfen keine eigenen Netzwerk-Hacks definieren.
+  collectHostFiles =
+    dir:
+    let
+      entries = builtins.readDir dir;
+    in
+    lib.concatMap (
+      name:
+      let
+        path = dir + "/${name}";
+      in
+      if entries.${name} == "directory" then
+        collectHostFiles path
+      else
+        lib.optional (lib.hasSuffix ".nix" name || lib.hasSuffix ".example" name) path
+    ) (builtins.attrNames entries);
+  hostFiles = collectHostFiles ../host-examples;
+  hasHostHack =
+    content:
+    lib.any (pat: lib.hasInfix pat content) [
+      "systemd.network.networks"
+      "networking.wireless.interfaces"
+      "wpa_supplicant-"
+      "wpa_supplicant@"
+    ];
 in
 {
   assertions = [
@@ -130,6 +156,10 @@ in
         net: builtins.match ".*u[0-9]+.*" (toString (net.matchConfig.Name or "")) == null
       ) (lib.attrValues (config.systemd.network.networks or { }));
       message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
+    }
+    {
+      assertion = lib.all (file: !(hasHostHack (builtins.readFile file))) hostFiles;
+      message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
     }
   ];
 }

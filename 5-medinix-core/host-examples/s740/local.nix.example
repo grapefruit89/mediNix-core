@@ -35,4 +35,9 @@
       "ssh-ed25519 AAAA...REPLACE...DEIN_KEY benutzer@host"
     ];
   };
+
+  # Hardware-Quirk: USB-Autosuspend fuer den WLAN-Stick aus.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8179", TEST=="power/control", ATTR{power/control}="on"
+  '';
 }

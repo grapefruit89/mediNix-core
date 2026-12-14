@@ -178,6 +178,8 @@ in
       # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
       systemd.network.wait-online.enable = lib.mkForce false;
       boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
+      # resolved aus: kollidiert sonst mit networkd-Default (mkDefault true).
+      services.resolved.enable = lib.mkOverride 900 false;
 
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
       systemd.network.enable = lib.mkDefault true;
@@ -231,9 +233,34 @@ in
       networking.wireless.interfaces = lib.mkIf (cfg.host.wifiMacAddress != null) (
         lib.mkDefault [ "wlan0" ]
       );
-      services.udev.extraRules = lib.mkIf (cfg.host.wifiMacAddress != null) ''
-        ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="${lib.toLower cfg.host.wifiMacAddress}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant-wlan0.service wlan-powersave-off.service"
-      '';
+      networking.wireless.autoDetectInterfaces = lib.mkIf (cfg.host.wifiMacAddress == null) (
+        lib.mkDefault false
+      );
+      services.udev.extraRules =
+        lib.optionalString (cfg.host.wifiMacAddress != null) ''
+          ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="${lib.toLower cfg.host.wifiMacAddress}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant-wlan0.service wlan-powersave-off.service"
+        ''
+        # Ohne MAC: generischer Hotplug fuer jedes wl*-Interface via udev-Template.
+        +
+          lib.optionalString (cfg.host.wifiMacAddress == null && (config.networking.wireless.enable or false))
+            ''
+              ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant@%k.service"
+              ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+            '';
+      systemd.services."wpa_supplicant@" =
+        lib.mkIf (cfg.host.wifiMacAddress == null && (config.networking.wireless.enable or false))
+          {
+            description = "WPA Supplicant Hotplug (%i)";
+            after = [ "sys-subsystem-net-devices-%i.device" ];
+            bindsTo = [ "sys-subsystem-net-devices-%i.device" ];
+            serviceConfig = {
+              Type = "simple";
+              RuntimeDirectory = "wpa_supplicant";
+              ExecStart = "${pkgs.wpa_supplicant}/bin/wpa_supplicant -s -u -Dnl80211,wext -i %i -c /etc/wpa_supplicant/nixos.conf";
+              Restart = "always";
+              RestartSec = 2;
+            };
+          };
       systemd.services."wlan-powersave-off" = lib.mkIf (cfg.host.wifiMacAddress != null) {
         description = "WLAN-Energiesparmodus aus (Hotplug)";
         after = [ "wpa_supplicant-wlan0.service" ];

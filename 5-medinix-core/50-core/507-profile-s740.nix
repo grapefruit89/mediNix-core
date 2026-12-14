@@ -169,21 +169,18 @@ in
       '';
     };
 
-    # --- Netzwerk: genau EIN DHCP-Client (systemd-networkd) ---------------
-    networking.useDHCP = false;
+    # --- Netzwerk: Cluster-Namen (Hotplug/networkd kommt aus der Basis) ---
     networking.extraHosts = ''
       ${cfg.cluster.serverLanIp} ${cfg.cluster.jellyfinDomain} ${cfg.cluster.idDomain}
     '';
-    systemd.network.enable = true;
 
     networking.wireless = {
       enable = lib.mkDefault true;
       secretsFile = lib.mkDefault profile.secretsFile;
     };
 
-    # --- udev: USB-Autosuspend fuer den WLAN-Stick verbieten + SATA-ALPM --
+    # --- udev: SATA-ALPM + OSMC-Remote (Host-Quirks in local.nix) --------
     services.udev.extraRules = ''
-      ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", ATTR{idProduct}=="8179", TEST=="power/control", ATTR{power/control}="on"
       ACTION=="add", SUBSYSTEM=="scsi_host", KERNEL=="host*", ATTR{link_power_management_policy}="med_power_with_dipm"
       # S3-Wakeup: OSMC-Remote (2017:1688) + Eltern-Hub + Root-Hub freigeben
       ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2017", ATTR{idProduct}=="1688", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
