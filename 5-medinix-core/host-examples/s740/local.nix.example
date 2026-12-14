@@ -1,0 +1,38 @@
+# 5-medinix-core/host-examples/s740/local.nix.example
+#
+# Vorlage/Referenz fuer neue S740-Instanzen. Die echten Dateien local.nix und
+# hardware-configuration.nix liegen ausschliesslich hier in diesem Ordner,
+# sind aber per .gitignore von der Versionierung ausgeschlossen.
+{ lib, ... }:
+{
+  networking.hostName = "s740";
+
+  # Host-spezifische Schnittstellen (WLAN primaer, LAN-Fallback).
+  medinix.hostProfiles.s740 = {
+    wifiInterface = "wlan0";
+    ethernetInterface = "eth0";
+    secretsFile = "/var/lib/medinix/wireless.env";
+  };
+  medinix.cluster = {
+    serverLanIp = "192.168.2.250";
+    playerLanIp = "192.168.2.164";
+  };
+
+  # WLAN primaer: PSK liegt ausserhalb des Nix-Stores (root:wpa_supplicant 0640).
+  networking.wireless = {
+    enable = true;
+    networks."EXAMPLE-SSID".pskRaw = "ext:psk_home";
+  };
+
+  # Genau EIN Admin-User, kein Root-Login.
+  medinix.security.loginKeys = [ ];
+  users.users.medinix = {
+    isNormalUser = true;
+    uid = 1000;
+    hashedPassword = "!";
+    extraGroups = [ "wheel" "audio" "video" "input" "render" ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAA...REPLACE...DEIN_KEY benutzer@host"
+    ];
+  };
+}

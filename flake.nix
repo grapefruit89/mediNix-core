@@ -72,7 +72,27 @@
         ];
       };
 
+      nixosModules.s740 = {
+        imports = [
+          ./5-medinix-core
+          { medinix.hostProfiles.s740.enable = true; }
+        ];
+      };
+
       overlays.default = overlay;
+    }
+    # Deploy-Target fuer den S740: nur wenn die lokale local.nix existiert
+    # (path:-Flake). Im Git-Flake/CI fehlt sie -> kein Output, kein Check-Bruch.
+    // nixpkgs.lib.optionalAttrs (builtins.pathExists ./5-medinix-core/host-examples/s740/local.nix) {
+      nixosConfigurations.s740 = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        specialArgs = {
+          inputs = {
+            mediNix-core = self;
+          };
+        };
+        modules = [ ./5-medinix-core/host-examples/s740/default.nix ];
+      };
     }
     // flake-utils.lib.eachDefaultSystem (
       system:
@@ -184,10 +204,11 @@
         # (z. B. eine andere GPU-Vendor) ohne eine zweite Beispieldatei.
         exampleBase = {
           boot.loader.grub.enable = false;
-          fileSystems."/" = {
+          fileSystems."/" = nixpkgs.lib.mkDefault {
             device = "none";
             fsType = "tmpfs";
           };
+          swapDevices = nixpkgs.lib.mkDefault [ ];
           system.stateVersion = "24.11";
           nixpkgs.config.allowUnfree = true;
         };
@@ -471,6 +492,53 @@
               "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
             ];
           }).config.system.build.toplevel;
+
+        # S740 Living Example: Media-Player (cage + jellyfin-desktop).
+        # Host-Werte liegen versioniert in host-examples/s740/local.nix und
+        # hardware-configuration.nix; der Check injiziert zusaetzlich einen
+        # synthetischen SSH-Key.
+        checks."mediNix-example-s740" =
+          (mkExampleSystem ./5-medinix-core/host-examples/s740/default.nix {
+            users.users.medinix.openssh.authorizedKeys.keys = [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyNichtEchtGenutzt s740-check@mediNix"
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyZweiNichtEchtGenutzt s740-check2@mediNix"
+            ];
+          }).config.system.build.toplevel;
+
+        # Cluster-Vertrag: Server- und Player-Host muessen dieselbe
+        # Jellyfin-Domain und Server-LAN-IP deklarieren.
+        checks."mediNix-cluster-sync" =
+          let
+            q958Cluster =
+              (mkExampleSystem ./5-medinix-core/host-examples/q958/default.nix {
+                medinix.security.loginKeys = [
+                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
+                ];
+              }).config.medinix.cluster;
+            s740Cluster =
+              (mkExampleSystem ./5-medinix-core/host-examples/s740/default.nix {
+                users.users.medinix.openssh.authorizedKeys.keys = [
+                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyNichtEchtGenutzt s740-check@mediNix"
+                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyZweiNichtEchtGenutzt s740-check2@mediNix"
+                ];
+              }).config.medinix.cluster;
+            errors =
+              lib.optional (
+                q958Cluster.jellyfinDomain != s740Cluster.jellyfinDomain
+              ) "jellyfinDomain: q958=${q958Cluster.jellyfinDomain} != s740=${s740Cluster.jellyfinDomain}"
+              ++ lib.optional (
+                q958Cluster.serverLanIp != s740Cluster.serverLanIp
+              ) "serverLanIp: q958=${q958Cluster.serverLanIp} != s740=${s740Cluster.serverLanIp}";
+          in
+          if errors == [ ] then
+            pkgs.runCommand "cluster-sync-ok" { } ''
+              echo 'ok: mediNix Cluster-Vertrag synchron (${q958Cluster.jellyfinDomain}, ${q958Cluster.serverLanIp})' > $out
+            ''
+          else
+            throw (
+              "mediNix Cluster-Vertrag (mediNix-cluster-sync) fehlgeschlagen:\n  "
+              + lib.concatStringsSep "\n  " errors
+            );
 
         # GPU-Schalter-Matrix: erzwingt ALLE fuenf Vendor-Zweige und liest die
         # abgeleiteten Werte aus. Kein Build (writeText), aber volle
@@ -1858,6 +1926,13 @@
           type = "app";
           program = "${pkgs.writeShellScript "show-manifest-json" ''
             cat ${manifestJson}
+          ''}";
+        };
+
+        apps.deploy-s740 = {
+          type = "app";
+          program = "${pkgs.writeShellScript "deploy-s740" ''
+            exec nixos-rebuild switch --flake "path:$PWD#s740" --target-host medinix@192.168.2.162 --use-remote-sudo
           ''}";
         };
 

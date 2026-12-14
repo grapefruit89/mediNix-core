@@ -79,6 +79,8 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `504-profile-blank` | [`504-profile-blank.nix`](504-profile-blank.nix) | active | 3/5 | - |
 | `505-profile-q958` | [`505-profile-q958.nix`](505-profile-q958.nix) | active | 4/5 | - |
 | `506-smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | 3/5 | - |
+| `507-profile-s740` | [`507-profile-s740.nix`](507-profile-s740.nix) | active | 4/5 | - |
+| `508-cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | 2/5 | - |
 | `repl` | [`repl.nix`](repl.nix) | active | 1/5 | - |
 | `service-contract` | [`service-contract.nix`](service-contract.nix) | active | 4/5 | - |
 | `service-factory` | [`service-factory.nix`](service-factory.nix) | active | 4/5 | - |
@@ -101,6 +103,8 @@ graph TD
   504_profile_blank["504-profile-blank"]
   505_profile_q958["505-profile-q958"]
   506_smoke_tests["506-smoke-tests"]
+  507_profile_s740["507-profile-s740"]
+  508_cluster_contract["508-cluster-contract"]
   repl["repl"]
   service_contract["service-contract"]
   service_factory["service-factory"]
