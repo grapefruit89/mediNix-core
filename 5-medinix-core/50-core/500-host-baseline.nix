@@ -246,6 +246,37 @@ in
       services.udev.extraRules = lib.optionalString (config.networking.wireless.enable or false) ''
         ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
       '';
+      # Sanfter WLAN-Selbstheiler: nur bei vorhandenem wl*-Interface,
+      # kein Reboot, keine Aktion wenn der Stick abgezogen ist.
+      systemd.services."medinix-wifi-selfheal" = lib.mkIf (config.networking.wireless.enable or false) {
+        description = "Sanfter WLAN-Selbstheilungs-Check (ohne Reboot)";
+        path = with pkgs; [
+          iproute2
+          iputils
+          systemd
+          coreutils
+          gawk
+        ];
+        serviceConfig.Type = "oneshot";
+        script = ''
+          iface=$(ip -br link | awk '$1 ~ /^wl/ {print $1; exit}')
+          [ -n "$iface" ] || exit 0
+          gw=$(ip -4 route show default dev "$iface" | awk '{print $3; exit}')
+          if [ -n "$gw" ] && ping -I "$iface" -c 1 -W 2 "$gw" >/dev/null 2>&1; then
+            exit 0
+          fi
+          echo "WLAN $iface ohne erreichbares Gateway - Reset ohne Reboot"
+          systemctl try-restart wpa_supplicant.service || true
+          networkctl reconfigure "$iface" || true
+        '';
+      };
+      systemd.timers."medinix-wifi-selfheal" = lib.mkIf (config.networking.wireless.enable or false) {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "45s";
+          OnUnitActiveSec = "60s";
+        };
+      };
     }
 
     (lib.mkIf cfg.enable {

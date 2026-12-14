@@ -193,54 +193,11 @@ in
     # Nach S3-Resume: WLAN-Powersave aus + wpa_supplicant/networkd sauber neu.
     powerManagement.resumeCommands = ''
       ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
-      systemctl restart wpa_supplicant-${profile.wifiInterface}.service systemd-networkd.service
+      systemctl try-restart wpa_supplicant.service || true
+      systemctl restart systemd-networkd.service || true
       ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
       ( ${pkgs.curl}/bin/curl -fsS --max-time 2 "https://${cfg.cluster.jellyfinDomain}/System/Ping" >/dev/null 2>&1 || true ) &
     '';
-
-    # --- WiFi-Watchdog (nicht loopend): 2x Dienst-Neustart, Reboot max 1/30min
-    systemd.services.medinix-wifi-watchdog = {
-      description = "Self-healing WiFi watchdog (headless media player)";
-      path = with pkgs; [
-        iproute2
-        iputils
-        systemd
-        coreutils
-        gawk
-      ];
-      serviceConfig.Type = "oneshot";
-      script = ''
-        GW=$(ip route show default | awk '/default/ {print $3; exit}')
-        if [ -n "$GW" ] && ping -c 2 -W 3 "$GW" >/dev/null 2>&1; then
-          rm -f /run/medinix-wifi-fails
-          exit 0
-        fi
-
-        FAILS=$(cat /run/medinix-wifi-fails 2>/dev/null || echo 0)
-        FAILS=$((FAILS + 1))
-        echo "$FAILS" > /run/medinix-wifi-fails
-
-        if [ "$FAILS" -eq 2 ]; then
-          systemctl restart "wpa_supplicant-${profile.wifiInterface}.service" systemd-networkd.service
-        elif [ "$FAILS" -ge 4 ]; then
-          NOW=$(date +%s)
-          LAST=$(cat /var/lib/medinix/last-watchdog-reboot 2>/dev/null || echo 0)
-          if [ $((NOW - LAST)) -gt 1800 ]; then
-            mkdir -p /var/lib/medinix
-            echo "$NOW" > /var/lib/medinix/last-watchdog-reboot
-            systemctl reboot
-          fi
-        fi
-      '';
-    };
-
-    systemd.timers.medinix-wifi-watchdog = {
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnBootSec = "2min";
-        OnUnitActiveSec = "90s";
-      };
-    };
 
     # --- Strom sparen (nur gemessen/belegt) -------------------------------
     powerManagement.cpuFreqGovernor = "powersave";
