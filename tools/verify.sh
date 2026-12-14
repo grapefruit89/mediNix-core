@@ -99,6 +99,18 @@ check_secrets() {
   return "$rc"
 }
 
+# Kein C/C++-Upstream-Quellcode, Header oder CMakeLists.txt im Repo (2026-12-14).
+check_no_c_sources() {
+  local hits
+  hits="$(find 5-medinix-core -maxdepth 4 \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name 'CMakeLists.txt' \) -print 2>/dev/null)"
+  if [ -n "$hits" ]; then
+    echo "FAIL: C/C++-Quellcode, Header oder CMakeLists.txt in 5-medinix-core gefunden:"
+    printf '%s\n' "$hits"
+    return 1
+  fi
+  echo "OK: Keine C/C++-Quellen, Header oder CMakeLists.txt in 5-medinix-core."
+}
+
 if [ "$SECRETS_ONLY" -eq 1 ]; then
   check_secrets
   exit $?
@@ -150,6 +162,7 @@ run "sources"             "${CLI[@]}" sources
 run "corridor"            "${CLI[@]}" corridor
 run "anchors"       "${CLI[@]}" anchors
 run "banned" "${CLI[@]}" banned
+run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
 run "systemd"    "${CLI[@]}" systemd
 run "idioms --p0"    "${CLI[@]}" idioms

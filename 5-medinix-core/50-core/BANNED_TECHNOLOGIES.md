@@ -5,7 +5,7 @@ domain: 50
 folder: 50-core
 status: active
 complexity: 1
-last_reviewed: 2026-10-16
+last_reviewed: 2026-12-14
 links: {}
 sections: [core-philosophy-the-native-whitelist, 1-banned-technologies-legacy-bloat, 2-identity-provider-idp, 3-forward-auth-proxys, 2-banned-paradigms-anti-patterns]
 ---
@@ -57,6 +57,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **SIEM-Plattformen** — `wazuh`, `graylog`, `elasticsearch`/`opensearch`, `kibana`, `logstash`, `splunk` | Kernel-Audit + `journald` + `CrowdSec` (58-observability) | Banned: Ressourcen und Betrieb stehen in keinem Verhältnis zu einem einzelnen Host. Wazuh nennt selbst 2 GB für den Manager und je 4 GB für Indexer und Dashboard; ein ELK-Stack wäre der größte Einzelverbraucher im Homelab — für Logs, die in `journald` bereits liegen. Ein Host-SIEM ist eine Ereigniskette, keine Plattform. |
 | **`speedtest-tracker`** | `Gatus` (Go, bereits im Stack) | Banned (Anti-Pattern A-91): Ein PHP/Laravel-Stack samt eigener Datenbank für eine Aufgabe, die ein Go-Binary im laufenden Monitoring-Stack erledigt. Zusätzlicher Paketbaum, zusätzlicher Update-Strang, zusätzliche CVE-Fläche. Bandbreiten-Messung ist ein Gatus-Endpoint, kein eigener Dienst. |
 | **`agent-zero`** | native CLI-Werkzeuge / Agent im Terminal | Banned (Anti-Pattern A-91): Python-Weboberfläche als zweiter Agenten-Laufzeitstack. Der Host hat keine Oberfläche, die ein Browser-Agent bedienen müsste; Aufgaben laufen als Kommando. Gleiche Eject-Logik wie bei PHP-Monitoren. |
+| **Eigenes Kompilieren von C/C++-Upstream-Quellen oder Inline-C-Wrapper in Nix-Modulen** | `nixpkgs` Binary-Cache-Pakete und kleine Python/Shell-Admin-Skripte | Strikt verboten (2026-12-14): Eigenes Kompilieren von C/C++-Upstream-Quellen oder Inline-C-Wrapper in Nix-Modulen — ausschließlich fertige `nixpkgs` Binary-Cache-Pakete und kleine Python/Shell-Admin-Skripte erlaubt. |
 
 ## 2. Identity Provider (IdP)
 
