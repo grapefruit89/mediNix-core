@@ -49,10 +49,12 @@ let
   tiering = config.q958Example.tiering;
 
   # Ein Login-Weg: Keys koennen direkt oder per keyFiles (authorized_keys.d)
-  # kommen — beides zaehlt.
+  # kommen — beides zaehlt. root zaehlt nur, wenn PermitRootLogin es erlaubt.
+  rootAllowed = (config.services.openssh.settings.PermitRootLogin or "no") != "no";
   usersWithKeys = lib.filterAttrs (
-    _: u:
-    (u.openssh.authorizedKeys.keys or [ ]) != [ ] || (u.openssh.authorizedKeys.keyFiles or [ ]) != [ ]
+    name: u:
+    ((u.openssh.authorizedKeys.keys or [ ]) != [ ] || (u.openssh.authorizedKeys.keyFiles or [ ]) != [ ])
+    && (name != "root" || rootAllowed)
   ) config.users.users;
   keyUserNames = builtins.attrNames usersWithKeys;
   allKeys = lib.concatMap (u: (u.openssh.authorizedKeys.keys or [ ])) (
