@@ -42,6 +42,13 @@
     # Platzhalter-Domain (RFC 2606); local.nix ueberschreibt sie.
     domain = lib.mkDefault "media.example.com";
 
+    cluster = {
+      serverLanIp = lib.mkDefault "192.0.2.10";
+      playerLanIp = lib.mkDefault "192.0.2.20";
+      jellyfinDomain = lib.mkDefault "jellyfin.m7c5.de";
+      idDomain = lib.mkDefault "id.m7c5.de";
+    };
+
     # Media-Kern. Jellyfin braucht ein Credential (fail-closed), sonst bricht
     # der Build: systemd-creds encrypt --name=jellyfin-admin --with-key=host+tpm2
     jellyfin = {

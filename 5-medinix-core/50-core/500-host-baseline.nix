@@ -13,6 +13,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }@args:
 
@@ -172,6 +173,79 @@ in
         RateLimitBurst=10000
       '';
     })
+
+    {
+      # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
+      systemd.network.wait-online.enable = lib.mkForce false;
+      boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
+
+      # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
+      systemd.network.enable = lib.mkDefault true;
+      networking.networkmanager.enable = lib.mkDefault false;
+      networking.useDHCP = lib.mkDefault false;
+
+      systemd.network.networks = {
+        "10-lan-hotplug" = {
+          matchConfig.Name = "en*";
+          networkConfig =
+            if cfg.host.networkMode == "static" then
+              (
+                {
+                  Address = [ "${cfg.host.lanIp}/${toString cfg.host.lanPrefixLength}" ];
+                  IPv6AcceptRA = false;
+                }
+                // lib.optionalAttrs (cfg.host.lanGateway != null) {
+                  Gateway = cfg.host.lanGateway;
+                }
+                // lib.optionalAttrs (cfg.host.lanNameservers != [ ]) {
+                  DNS = cfg.host.lanNameservers;
+                }
+              )
+            else
+              {
+                DHCP = "yes";
+                IPv6AcceptRA = true;
+              };
+          dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") {
+            RouteMetric = 100;
+            SendRelease = false;
+          };
+          linkConfig.RequiredForOnline = "no";
+        };
+        "20-wlan-hotplug" = {
+          matchConfig.Name = "wl*";
+          networkConfig = {
+            DHCP = "yes";
+            IPv6AcceptRA = true;
+          };
+          dhcpV4Config.RouteMetric = 200;
+          linkConfig.RequiredForOnline = "no";
+        };
+      };
+
+      # USB-WLAN-Stick: portunabhaengig an wlan0 binden + Hotplug-Start.
+      systemd.network.links."10-usb-wifi" = lib.mkIf (cfg.host.wifiMacAddress != null) {
+        matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
+        linkConfig.Name = "wlan0";
+      };
+      networking.wireless.interfaces = lib.mkIf (cfg.host.wifiMacAddress != null) (
+        lib.mkDefault [ "wlan0" ]
+      );
+      services.udev.extraRules = lib.mkIf (cfg.host.wifiMacAddress != null) ''
+        ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="${lib.toLower cfg.host.wifiMacAddress}", TAG+="systemd", ENV{SYSTEMD_WANTS}+="wpa_supplicant-wlan0.service wlan-powersave-off.service"
+      '';
+      systemd.services."wlan-powersave-off" = lib.mkIf (cfg.host.wifiMacAddress != null) {
+        description = "WLAN-Energiesparmodus aus (Hotplug)";
+        after = [ "wpa_supplicant-wlan0.service" ];
+        bindsTo = [ "wpa_supplicant-wlan0.service" ];
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = "${pkgs.iw}/bin/iw dev wlan0 set power_save off || true";
+      };
+    }
 
     (lib.mkIf cfg.enable {
       # ── systemd-oomd: die Bruecke von Direktive zu Wirkung ───────────────

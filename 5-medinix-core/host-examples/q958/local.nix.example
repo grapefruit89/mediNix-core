@@ -77,6 +77,10 @@
   # ── mediNix-Ist-Werte ──────────────────────────────────────────────────
   medinix = {
     host.lanIp = "192.0.2.10";
+    cluster = {
+      serverLanIp = "192.168.2.250";
+      playerLanIp = "192.168.2.164";
+    };
     storage = {
       mediaRoot = "/data/media";
       downloadDir = "/var/cache/downloads";

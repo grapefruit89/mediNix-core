@@ -74,6 +74,41 @@ in
       example = "192.168.2.73";
       description = "Primäre LAN-IPv4 des Hosts für Ingress- und Split-DNS-Clients.";
     };
+
+    wifiMacAddress = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "aa:bb:cc:dd:ee:ff";
+      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wlan0 und aktiviert WLAN-Hotplug.";
+    };
+
+    networkMode = lib.mkOption {
+      type = lib.types.enum [
+        "dhcp"
+        "static"
+      ];
+      default = "dhcp";
+      description = "Adressierung der LAN-Hotplug-Schnittstelle (en*): dhcp oder static (lanIp/lanPrefixLength/lanGateway).";
+    };
+
+    lanPrefixLength = lib.mkOption {
+      type = lib.types.int;
+      default = 24;
+      description = "Präfixlänge für statische LAN-Konfiguration.";
+    };
+
+    lanGateway = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "192.168.2.1";
+      description = "IPv4-Gateway für statische LAN-Konfiguration.";
+    };
+
+    lanNameservers = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "DNS-Server für statische LAN-Konfiguration.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

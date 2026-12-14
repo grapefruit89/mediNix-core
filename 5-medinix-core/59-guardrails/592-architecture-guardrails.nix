@@ -115,5 +115,21 @@ in
         );
       message = "[mediNix/storage] Das Download-Verzeichnis darf kein Teil des HDD-Archivs (mediaRoot) sein.";
     }
+    {
+      assertion = !(config.systemd.network.wait-online.enable or false);
+      message = "[mediNix/architecture] systemd-networkd-wait-online darf den Boot nicht blockieren (systemd.network.wait-online.enable muss false sein).";
+    }
+    {
+      assertion = lib.all (n: builtins.match ".*u[0-9]+.*" n == null) (
+        config.networking.wireless.interfaces or [ ]
+      );
+      message = "[mediNix/architecture] USB-portabhaengiger Interface-Name (z. B. wlp...u...) ist in networking.wireless.interfaces verboten: MAC-Link auf wlan0 nutzen.";
+    }
+    {
+      assertion = lib.all (
+        net: builtins.match ".*u[0-9]+.*" (toString (net.matchConfig.Name or "")) == null
+      ) (lib.attrValues (config.systemd.network.networks or { }));
+      message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
+    }
   ];
 }
