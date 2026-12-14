@@ -99,10 +99,9 @@ in
     medinix.host.gpu.vendor = lib.mkDefault "intel-legacy";
 
     # ── Bootloader ──────────────────────────────────────────────────────
-    # Gemessen: systemd-boot, UEFI, Generationenlimit 10.
+    # Gemessen: systemd-boot, UEFI; Generationenlimit kommt aus der Basis.
     boot.loader.systemd-boot = {
       enable = lib.mkDefault true;
-      configurationLimit = lib.mkDefault 10;
     };
     boot.loader.efi.canTouchEfiVariables = lib.mkDefault true;
 
@@ -339,13 +338,8 @@ in
       '';
     };
 
-    # ── Nix: Store optimieren + automatisches Aufraeumen ────────────────
+    # ── Nix: Store optimieren; GC-Defaults kommen aus der Basis ─────────
     nix.settings.auto-optimise-store = lib.mkDefault true;
-    nix.gc = {
-      automatic = lib.mkDefault true;
-      dates = lib.mkDefault "weekly";
-      options = lib.mkDefault "--delete-older-than 14d";
-    };
     # Ohne diese zwei Features ist `nix` auf dem Host blind: kein `nix build`,
     # kein Flake-Update. Gemessen: /etc/nix/nix.conf = "nix-command flakes".
     nix.settings.experimental-features = [

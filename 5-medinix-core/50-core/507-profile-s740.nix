@@ -200,7 +200,6 @@ in
     '';
 
     # --- Strom sparen (nur gemessen/belegt) -------------------------------
-    powerManagement.cpuFreqGovernor = "powersave";
     boot.kernelParams = [
       "nowatchdog"
       "quiet"
@@ -263,6 +262,7 @@ in
       git
       efibootmgr
       iw
+      wlopm
       (pkgs.callPackage ../packages/learn-remote { })
     ];
     documentation.enable = false;
@@ -277,11 +277,6 @@ in
       "root"
       "medinix"
     ];
-    nix.gc = lib.mkDefault {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 30d";
-    };
     nix.optimise.automatic = lib.mkDefault true;
 
     # --- Fail-Closed ------------------------------------------------------
