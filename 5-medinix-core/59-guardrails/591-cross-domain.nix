@@ -1,16 +1,10 @@
 # ---
-# id: "591-cross-domain"
+# id: "cross-domain"
+# num: 591
 # title: "Fail-closed assertions across domains"
-# domain: 59
-# folder: 59-guardrails
 # status: active
-# complexity: 3
-# last_reviewed: 2026-09-02
 # anchors: ["design-by-contract", "poka-yoke"]
-# links:
-#   adr: ADR-50
-# provides: ["guardrails"]
-# requires: ["50-core/500-framework", "526-vpn-killswitch", "511-caddy"]
+# upstream: "intern"
 # ---
 { config, lib, ... }:
 

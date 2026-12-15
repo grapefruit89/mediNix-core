@@ -1,15 +1,14 @@
 # ---
-# id: "541-sabnzbd"
+# id: "sabnzbd"
+# num: 541
 # title: "SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)"
-# domain: 54
-# folder: 54-processing
 # status: active
-# complexity: 2
-# last_reviewed: 2026-09-07
 # anchors: ["bulkhead", "defense-in-depth", "least-privilege"]
-# links:
-#   adr: ADR-52
-# requires: ["50-core/503-policies", "52-security/creds"]
+# upstream: "github:sabnzbd/sabnzbd"
+# changelog: "https://github.com/sabnzbd/sabnzbd/releases"
+# version_source: "nixpkgs"
+# provides: ["sabnzbd"]
+# package: "sabnzbd"
 # ---
 # Writes: state + mediaRoot/downloads + tmpfs. Not the library tree.
 # Secrets are LoadCredentialEncrypted, never files under mediaRoot.

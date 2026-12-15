@@ -1,16 +1,10 @@
 # ---
-# id: "592-architecture-guardrails"
+# id: "architecture-guardrails"
+# num: 592
 # title: "Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot"
-# domain: 59
-# folder: "59-guardrails"
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-0000, ADR-0003
-# anchors: ["fail-closed", "defense-in-depth", "least-privilege"]
-# provides: []
-# requires: ["50-core/500-framework"]
+# anchors: ["defense-in-depth", "least-privilege"]
+# upstream: "intern"
 # ---
 # 59-guardrails/592-architecture-guardrails.nix — die harten Architektur-Grenzen.
 #
