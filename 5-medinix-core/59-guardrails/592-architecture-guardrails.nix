@@ -89,6 +89,11 @@ let
       "services\\.ntp\\.enable[[:space:]]*=[[:space:]]*true"
       "services\\.openntpd\\.enable[[:space:]]*=[[:space:]]*true"
       "UseNTP[[:space:]]*=[[:space:]]*true"
+      "UseDNS[[:space:]]*=[[:space:]]*true"
+      "DNSOverTLS[[:space:]]*=[[:space:]]*\"opportunistic\""
+      "dnsovertls[[:space:]]*=[[:space:]]*\"opportunistic\""
+      "FallbackDNS.*[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+"
+      "(udp|tcp):[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+:53"
     ]
     ||
       builtins.match "(.*[^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_].*|$)" line

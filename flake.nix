@@ -1851,6 +1851,9 @@
               ++ lib.optionals (wc.networking.nftables.enable != bc.networking.nftables.enable) [
                 "networking.nftables.enable != bare"
               ]
+              ++ lib.optionals ((wc.networking.nftables.tables or { }) ? medinix-dns-egress) [
+                "networking.nftables.tables.medinix-dns-egress present with role none"
+              ]
               ++ lib.optionals (wc.nix.gc.automatic != false) [
                 "nix.gc.automatic != false"
               ]
@@ -1887,6 +1890,24 @@
           expectMinimalAssertion "chrony-no-nts" "[mediNix/nts] Unauthentifiziertes NTP"
             {
               services.chrony.enableNTS = false;
+            };
+        checks.mediNix-negative-dns-plaintext =
+          expectMinimalAssertion "dns-plaintext"
+            "[mediNix/dns] Veraltet & unsicher — nur DNS-over-TLS (DoT) erlaubt"
+            {
+              networking.nameservers = lib.mkForce [ "1.1.1.1" ];
+            };
+        checks.mediNix-negative-dns-opportunistic =
+          expectMinimalAssertion "dns-opportunistic"
+            "[mediNix/dns] Veraltet & unsicher — nur DNS-over-TLS (DoT) erlaubt"
+            {
+              services.resolved.settings = lib.mkForce {
+                Resolve = {
+                  DNSOverTLS = "opportunistic";
+                  DNS = [ "9.9.9.9#dns.quad9.net" ];
+                  FallbackDNS = [ ];
+                };
+              };
             };
 
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────

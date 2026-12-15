@@ -155,7 +155,10 @@ in
             dns = "0.0.0.0:53";
             http = "127.0.0.1:5150";
           };
-          upstreams.groups.default = [ "https://1.1.1.1/dns-query" ];
+          upstreams.groups.default = [
+            "tcp-tls:1.1.1.1:853"
+            "tcp-tls:1.0.0.1:853"
+          ];
           customDNS = {
             customTTL = "1h";
             filterUnmappedTypes = true;

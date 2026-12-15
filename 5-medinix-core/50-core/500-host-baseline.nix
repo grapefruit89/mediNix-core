@@ -23,6 +23,8 @@ let
   # Legacy-Übergang bis Schritt 7
   baselineActive = cfg.baseline.enable || cfg.enable;
   hotplugActive = cfg.network.hotplug.enable;
+  isLoopbackDns = s: s == "127.0.0.1" || s == "::1";
+  hasSni = s: lib.hasInfix "#" s && builtins.match ".*#.+" s != null;
 in
 {
   options.medinix.hostHygiene = {
@@ -182,45 +184,115 @@ in
       '';
     })
 
-    (lib.mkIf baselineActive {
-      # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
-      systemd.network.wait-online.enable = lib.mkForce false;
-      boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
-      # resolved aus: kollidiert sonst mit networkd-Default (mkDefault true).
-      services.resolved.enable = lib.mkOverride 900 false;
-      # NTS-only Baseline: systemd-timesyncd ist unauthentifiziert und unsicher;
-      # chrony mit NTS (RFC 8915) ist Pflicht fuer alle Rollen != none.
-      services.timesyncd.enable = lib.mkDefault false;
-      services.chrony = {
-        enable = lib.mkDefault true;
-        enableNTS = lib.mkDefault true;
-        servers = lib.mkDefault [
-          "ptbtime1.ptb.de"
-          "ptbtime2.ptb.de"
-          "ptbtime3.ptb.de"
-          "nts.netnod.se"
-          "time.cloudflare.com"
+    (lib.mkIf baselineActive (
+      let
+        blockyActive = cfg.enable && (config.services.blocky.enable or false);
+        dotUpstreams = [
+          "9.9.9.9#dns.quad9.net"
+          "149.112.112.112#dns.quad9.net"
+          "1.1.1.1#cloudflare-dns.com"
+          "1.0.0.1#cloudflare-dns.com"
         ];
-        extraConfig = lib.mkAfter ''
-          authselectmode require
-          ntsdumpdir /var/lib/chrony
-          makestep 1.0 3
-        '';
-      };
-      # Natives nftables statt Legacy-iptables fuer alle Rollen.
-      networking.nftables.enable = lib.mkDefault true;
+        resolve = config.services.resolved.settings.Resolve or { };
+        resolvedDns = resolve.DNS or [ ];
+        fallbackDns = resolve.FallbackDNS or [ ];
+        fallbackEmpty =
+          fallbackDns == [ ] || (lib.isList fallbackDns && lib.all (s: toString s == "") fallbackDns);
+        nameservers = config.networking.nameservers or [ ];
+        blockyUpstreams = config.services.blocky.settings.upstreams.groups.default or [ ];
+        blockyOk =
+          blockyUpstreams != [ ] && lib.all (u: lib.hasPrefix "tcp-tls:" (toString u)) blockyUpstreams;
+        networks = lib.attrValues (config.systemd.network.networks or { });
+        badUseDns = lib.any (
+          n: (n.dhcpV4Config.UseDNS or false) == true || (n.dhcpV6Config.UseDNS or false) == true
+        ) networks;
+        resolvedOk =
+          (config.services.resolved.enable or false)
+          && (resolve.DNSOverTLS or null) == "yes"
+          && fallbackEmpty
+          && resolvedDns != [ ]
+          && lib.all (s: hasSni (toString s)) resolvedDns
+          && lib.all (s: isLoopbackDns (toString s) || hasSni (toString s)) nameservers;
+        blockyModeOk =
+          !(config.services.resolved.enable or false)
+          && lib.all (s: isLoopbackDns (toString s)) nameservers
+          && blockyOk;
+      in
+      {
+        assertions = [
+          {
+            assertion = if blockyActive then blockyModeOk else resolvedOk;
+            message = "[mediNix/dns] Veraltet & unsicher — nur DNS-over-TLS (DoT) erlaubt. Erwartet: striktes DoT (DNSOverTLS=yes), leerer Fallback, SNI-gepinnte Upstreams und keine LAN-DHCP-DNS — ODER aktives Blocky mit ausschließlich tcp-tls:-Upstreams und Loopback-Nameserver.";
+          }
+          {
+            assertion = !badUseDns;
+            message = "[mediNix/dns] Veraltet & unsicher — nur DNS-over-TLS (DoT) erlaubt. systemd-networkd darf kein DHCP-DNS übernehmen (UseDNS darf nicht aktiv sein).";
+          }
+        ];
 
-      # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
-      boot.loader.systemd-boot.configurationLimit = lib.mkDefault 8;
-      nix.gc.automatic = lib.mkDefault true;
-      nix.gc.dates = lib.mkDefault "weekly";
-      nix.gc.options = lib.mkDefault "--delete-older-than 14d";
-      nix.settings.auto-optimise-store = lib.mkDefault false;
-      nix.settings.connect-timeout = lib.mkDefault 5;
-      nix.optimise.automatic = lib.mkDefault true;
-      nix.optimise.dates = lib.mkDefault "weekly";
-      powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
-    })
+        # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
+        systemd.network.wait-online.enable = lib.mkForce false;
+        boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
+
+        services.resolved = lib.mkMerge [
+          (lib.mkIf (!blockyActive) {
+            enable = lib.mkOverride 900 true;
+            settings.Resolve = {
+              DNSOverTLS = "yes";
+              DNS = dotUpstreams;
+              FallbackDNS = [ ];
+            };
+          })
+          (lib.mkIf blockyActive {
+            enable = lib.mkOverride 900 false;
+          })
+        ];
+        networking.nameservers = lib.mkDefault (if blockyActive then [ "127.0.0.1" ] else dotUpstreams);
+
+        # Port-53-Egress-Sperre: Klartext-DNS verlaesst den Host nie.
+        networking.nftables.tables.medinix-dns-egress = {
+          family = "inet";
+          content = ''
+            chain output {
+              type filter hook output priority 0; policy accept;
+              oifname != "lo" meta l4proto { tcp, udp } th dport 53 reject
+            }
+          '';
+        };
+        # NTS-only Baseline: systemd-timesyncd ist unauthentifiziert und unsicher;
+        # chrony mit NTS (RFC 8915) ist Pflicht fuer alle Rollen != none.
+        services.timesyncd.enable = lib.mkDefault false;
+        services.chrony = {
+          enable = lib.mkDefault true;
+          enableNTS = lib.mkDefault true;
+          servers = lib.mkDefault [
+            "ptbtime1.ptb.de"
+            "ptbtime2.ptb.de"
+            "ptbtime3.ptb.de"
+            "nts.netnod.se"
+            "time.cloudflare.com"
+          ];
+          extraConfig = lib.mkAfter ''
+            authselectmode require
+            ntsdumpdir /var/lib/chrony
+            makestep 1.0 3
+          '';
+        };
+        # Natives nftables statt Legacy-iptables fuer alle Rollen.
+        networking.nftables.enable = lib.mkDefault true;
+
+        # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
+        boot.loader.systemd-boot.configurationLimit = lib.mkDefault 8;
+        nix.gc.automatic = lib.mkDefault true;
+        nix.gc.dates = lib.mkDefault "weekly";
+        nix.gc.options = lib.mkDefault "--delete-older-than 14d";
+        nix.settings.auto-optimise-store = lib.mkDefault false;
+        nix.settings.connect-timeout = lib.mkDefault 5;
+        nix.optimise.automatic = lib.mkDefault true;
+        nix.optimise.dates = lib.mkDefault "weekly";
+        powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
+      }
+    ))
 
     (lib.mkIf hotplugActive {
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
@@ -262,6 +334,8 @@ in
               RouteMetric = 100;
               SendRelease = false;
               UseNTP = false;
+              UseDNS = false;
+              UseDomains = false;
             }
             // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
               AllowList = cfg.host.allowedDhcpServers;
@@ -269,6 +343,8 @@ in
           );
           dhcpV6Config = {
             UseNTP = false;
+            UseDNS = false;
+            UseDomains = false;
           };
           linkConfig = {
             ActivationPolicy = "up";
@@ -286,12 +362,16 @@ in
           dhcpV4Config = {
             RouteMetric = 600;
             UseNTP = false;
+            UseDNS = false;
+            UseDomains = false;
           }
           // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
             AllowList = cfg.host.allowedDhcpServers;
           };
           dhcpV6Config = {
             UseNTP = false;
+            UseDNS = false;
+            UseDomains = false;
           };
           linkConfig.RequiredForOnline = "no";
         };
