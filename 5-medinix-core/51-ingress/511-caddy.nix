@@ -210,6 +210,13 @@ let
       # (Deadlock: ohne Login kein /oauth2/*, ohne /oauth2/* kein Login).
       # Caddy sortiert `handle` vor `route` ein; der Pfad wird NICHT gestrippt -
       # oauth2-proxy erwartet seinen eigenen `proxyPrefix` (/oauth2).
+      # Overlook: /apple-touch-icon.png ohne Auth fuer iOS-Homescreen-Bookmarks;
+      # alle anderen Pfade bleiben strikt hinter route { lanAbort; authBlock; }.
+      overlookIconBlock = lib.optionalString (name == "overlook") ''
+        handle /apple-touch-icon.png {
+          reverse_proxy ${upstream}
+        }
+      '';
       oauth2Block = lib.optionalString (needsAuth && ing.auth.forwardAuthUpstream != "") ''
         handle /oauth2/* {
           reverse_proxy ${ing.auth.forwardAuthUpstream}
@@ -242,6 +249,7 @@ let
     ''
       ${lib.optionalString (!isStream) "encode zstd gzip"}
       ${oauth2Block}
+      ${overlookIconBlock}
       route {
         ${stripAuthHeaders}
         ${lib.optionalString isLocal lanAbort}

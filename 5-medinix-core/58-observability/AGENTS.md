@@ -49,7 +49,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `586-vpn-selftest` | [`586-vpn-selftest.nix`](586-vpn-selftest.nix) | active | 2/5 | - |
 | `587-disk-health` | [`587-disk-health.nix`](587-disk-health.nix) | active | 2/5 | - |
 | `588-audit-policy` | [`588-audit-policy.nix`](588-audit-policy.nix) | active | 2/5 | - |
-| `589-overlook` | [`589-overlook.nix`](589-overlook.nix) | active | 2/5 | - |
+| `589-overlook` | [`589-overlook.nix`](589-overlook.nix) | active | 3/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 

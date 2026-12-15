@@ -90,7 +90,34 @@ let
     };
   }) (lib.filterAttrs (_: m: m.monitoring.type == "tcp") activeServices);
 
-  allEndpoints = httpEndpoints ++ tcpEndpoints;
+  overlookEndpoints = lib.optionals (svc.overlook.enable or false) [
+    {
+      name = "Overlook Sources";
+      group = "Observability";
+      url = "http://127.0.0.1:${toString svcRegistry.overlook.port}/checks/sources";
+      interval = "30s";
+      conditions = [
+        "[STATUS] == 200"
+      ];
+      alerts = lib.optional ntfyEnabled {
+        type = "ntfy";
+      };
+    }
+    {
+      name = "Storage Runway";
+      group = "Storage";
+      url = "http://127.0.0.1:${toString svcRegistry.overlook.port}/checks/room?days=14";
+      interval = "5m";
+      conditions = [
+        "[STATUS] == 200"
+      ];
+      alerts = lib.optional ntfyEnabled {
+        type = "ntfy";
+      };
+    }
+  ];
+
+  allEndpoints = httpEndpoints ++ tcpEndpoints ++ overlookEndpoints;
 
   # ── mergerfs-Pool-Health (ADR-57) ──────────────────────────────────────
   # Ein Pool, der gemountet ist, aber einen Branch verloren hat, sieht fuer
