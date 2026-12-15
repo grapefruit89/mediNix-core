@@ -26,6 +26,7 @@
 - **systemd-first:** journald, systemd.timer/-tmpfiles/-creds/-resolved, Socket-Activation, cgroup v2, nftables, oomd, `WatchdogSec`. Kein Wrapper wo systemd reicht.
 - **Zero Docker:** keine Container, kein `netns`. VPN-Confinement via `meta skuid` + Policy-Routing. Backends an `127.0.0.1`.
 - **Fail-closed:** Assertions brechen Build ab (`throw`), nie stille Warnungen.
+- **1-SSoT-Ratsche:** `5-medinix-core/50-core/banned-ratchet.json` + `BANNED_TECHNOLOGIES.md` + `docs/LASTEN-PFLICHTENHEFT.md` (0 Allowlist; `592` & `verify.sh`).
 - **Keine Inline-Secrets:** nur `LoadCredentialEncrypted` oder `EnvironmentFile`.
 - **Chameleon Caddy:** globales Caddy aktiv → inject; sonst `caddy-media`.
 - **Zugangsmodell:** Hauptbenutzer `medinix`: passwordless sudo, kein Root-SSH, TTY-Autologin. Konten-Assertion bricht Build ab.
@@ -35,16 +36,15 @@
 - **Deklariert ≠ wirkt:** jede Option braucht einen Leser.
 - **Maschinenlesbar:** NixOS-Optionen via `nix eval`, Units via `systemctl show`/`busctl`.
 - **Finden statt Suchen:** gezielt lesen; `grep`/`find` nie ungerichtet über `/`, nach 3 Calls stoppen/fragen.
-- **Keine eigenmächtigen Ausnahmen:** „alle Hosts“ heißt alle — nie still Opt-out-Flags (`enable = false`) je Host einbauen.
-- **Stop-on-First-Miss:** nach 1 Ping/SSH-Fehlschlag sofort Router-Leases/ARP prüfen; max. 3 Calls.
-- **Scope-Lock:** nur aktuelle Aufgabe; Altlasten ignorieren.
-- **Begriffe:** Semantic Anchors aus `docs/TERMINOLOGY.md`/`docs/NIXOS-ANCHORS.md`.
-- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `medinix-cli.py gate nixmeta` erzwingt.
+- **Keine eigenmächtigen Ausnahmen:** „alle Hosts“ heißt alle — keine stillen Opt-out-Flags je Host.
+- **Stop-on-First-Miss:** nach 1 Ping/SSH-Miss sofort Router-Leases/ARP prüfen; max. 3 Calls.
+- **Scope-Lock:** nur aktuelle Aufgabe. **Begriffe:** `docs/TERMINOLOGY.md`/`docs/NIXOS-ANCHORS.md`.
+- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `gate nixmeta`.
 
 ## 6. VERBOT: Upstream-Code-Analyse & Reverse-Engineering
-- **STRIKT VERBOTEN:** Upstream-Quellcode (C/C++/C#/JS/TS/QML) oder binäre DBs (LevelDB, SQLite-Interna) externer Projekte (`jellyfin*`, `nixpkgs`) laden/entpacken/lesen/analysieren.
-- **ERLAUBT:** NixOS-Optionen, CLI-Flags (`--help`), Konfigdateien (`.nix`,`.json`,`.conf`,`.xml`), eigene Repo-Dateien.
-- **ESKALATION:** Ohne dokumentierte Option steuerbar? **Sofort abbrechen**, UI-Einstellung/Workaround vorschlagen – nie Upstream-Code analysieren.
+- **VERBOTEN:** Upstream-Quellcode (C/C++/C#/JS/TS/QML) oder binäre DBs externer Projekte laden/lesen/analysieren.
+- **ERLAUBT:** NixOS-Optionen, `--help`, Konfigdateien (`.nix`/`.json`/`.conf`/`.xml`), eigene Repo-Dateien.
+- **ESKALATION:** Ohne Option steuerbar? **Sofort abbrechen**, nie Upstream-Code analysieren.
 
 ## 7. Abschluss
 `RECHERCHE-CALLS: n | EXTERN: n`; fertig = jedes Teilziel belegt, Teillücken nennen.

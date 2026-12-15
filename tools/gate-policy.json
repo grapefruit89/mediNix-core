@@ -74,11 +74,6 @@
       "pattern": "dynamicuser",
       "path": "51-ingress/513-fritzbox-reconnect.nix",
       "reason": "Stateless Oneshot-Wartungsdienst fuer FritzBox-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
-    },
-    {
-      "pattern": "uid-hartkodiert",
-      "path": "50-core/507-profile-s740.nix",
-      "reason": "Hauptbenutzer medinix ist das Host-Login-Konto (kein Dienstkonto der Decimal-Engine); UID 1000 ist bewusst fest verdrahtet und wird per Fail-Closed-Assertion erzwungen (vgl. host-examples/*/local.nix)."
     }
   ],
   "manifest_edge_allowlist": {

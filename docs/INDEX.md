@@ -24,7 +24,8 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 
 | Frage | Ort | Gepflegt von |
 |---|---|---|
-| Darf ich das überhaupt? Was ist verboten? | [`../AGENTS.md`](../AGENTS.md), [`CONVENTIONS.md`](CONVENTIONS.md) | Mensch |
+| Darf ich das überhaupt? Was ist verboten? | [`../AGENTS.md`](../AGENTS.md), [`CONVENTIONS.md`](CONVENTIONS.md), [`LASTEN-PFLICHTENHEFT.md`](LASTEN-PFLICHTENHEFT.md) | Mensch |
+| **Verworfen bleibt verworfen (1-SSoT-Ratsche)** | [`../5-medinix-core/50-core/banned-ratchet.json`](../5-medinix-core/50-core/banned-ratchet.json) + [`../5-medinix-core/50-core/BANNED_TECHNOLOGIES.md`](../5-medinix-core/50-core/BANNED_TECHNOLOGIES.md) (erzwungen durch `592` & `verify.sh`) | Mensch (append-only) |
 | Warum ist etwas so entschieden? | [`adr/`](adr/) — `ADR-<id>-<slug>.md` | Mensch, unveränderlich |
 
 ### Referenz (nachschlagen, generiert oder extern)

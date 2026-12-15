@@ -18,8 +18,7 @@ This file serves as absolute law for all AI agents and human contributors. The t
 
 We adhere to a strict **Whitelist Philosophy**: If a problem can be solved by native `systemd` features, `nftables`, or native `nixpkgs` modules, we **must** use those. We do not introduce abstraction layers, third-party Daemons, or legacy tools.
 
-Maschinell geprueft: `tools/checks/security.py` (order-lint, Label
-"Verbotene Technologien?"). Geprueft werden **nur aktivierende Muster** - eine verbietende
+Maschinell geprueft über die **eine maschinenlesbare 1-SSoT-Ratsche** [`banned-ratchet.json`](banned-ratchet.json) — eingelesen sowohl von `59-guardrails/592-architecture-guardrails.nix` (Nix-Eval) als auch von `tools/checks/security.py` (`gate banned` in `verify.sh`, inkl. Doku-Sync-Pruefung und Null-Allowlist). Geprueft werden **nur aktivierende Muster** - eine verbietende
 Assertion (`!(config.services.logrotate.enable or false)`) oder ein Guard-Name (`nginx = { … }`)
 ist erlaubt. Bedingte Regeln dieser Datei (Postgres/MySQL "als Default", Auto-Updater,
 unbeschraenktes `sudo`) bleiben manuelle Pruefung.
@@ -39,7 +38,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **`iptables`** | `nftables` | iptables is legacy, inefficient, and abstract. We use modern, declarative nftables rulesets. |
 | **`cron` / `crond` / `anacron`** | `systemd.timers` | cron lacks centralized logging, dependency tracking, and atomic execution. systemd.timers provide native journald integration and predictable execution constraints. |
 | **Unauthentifiziertes NTP** (`systemd-timesyncd`, `services.ntp`, `services.openntpd`, `FallbackNTP`, `pool.ntp.org`, `UseNTP = true`) | `chrony` + NTS (RFC 8915, `enableNTS = true`, `authselectmode require`) | Unauthentifiziertes NTP ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt. Kein `pool.ntp.org`, keine Router-NTP per DHCP (`UseNTP = false`). |
-| **Docker / Podman / LXC** | Native `systemd.services` (DynamicUser, RootImage) | The Zero-Container rule (enforced in `592-environment.nix`). We build software natively from `nixpkgs` and isolate it using systemd's built-in sandboxing (RestrictAddressFamilies, PrivateTmp). |
+| **Docker / Podman / LXC / `oci-containers`** | Native `systemd.services` (DynamicUser, RootImage) | The Zero-Container rule (enforced in `592-architecture-guardrails.nix` & `banned-ratchet.json`). We build software natively from `nixpkgs` and isolate it using systemd's built-in sandboxing (RestrictAddressFamilies, PrivateTmp). |
 | **Unrestricted `sudo`** | Whitelisted `sudo` rules | We DO use `sudo`, but only strictly for whitelisted commands (e.g., `media-admin` restart scripts). Passwordless full-root `sudo ALL=(ALL) NOPASSWD: ALL` is strictly banned. |
 | **Plex Media Server** | `Jellyfin` | Plex relies on cloud-relays, forces account logins for local playback, includes telemetry, and contradicts our Zero-Trust Localhost and no-silent-phone-home philosophy. |
 | **`supervisord` / `PM2`** | `systemd.services` | Do not use internal process managers (Anti-Docker reflex). Use native systemd for lifecycle management. |
@@ -64,7 +63,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **`authelia` / `maroka-chan`** | Pocket ID + `oauth2-proxy` / Caddy `forward_auth` | Verboten (Ingress/Auth): kein Fremd-IdP oder zusaetzlicher Auth-Proxy ausserhalb der Whitelist. |
 | **`tailscale`** | natives WireGuard + UID-`nftables`-Routing | Verboten (VPN/Netz): kein Overlay-Daemon und keine zweite Mesh-/Routing-Ebene. |
 | **`ip netns` / Network-Namespace-Isolation (`PrivateNetwork`, `NetworkNamespacePath`, `JoinsNamespaceOf`)** | UID-`nftables`-Routing, native systemd-Services | Verboten (VPN/Netz): keine Network-Namespaces, weder global noch pro Dienst/Interface. |
-| **`hd-idle` / ZFS (`boot.supportedFilesystems` mit `zfs`, `services.zfs.autoScrub`)** | native Disk-Power-Policy + ext4/SQLite | Verboten (Storage): kein externer Spindown-Daemon und kein ZFS in Core-Rollen. |
+| **`hd-idle` / ZFS (`boot.supportedFilesystems` mit `zfs`, `services.zfs.autoScrub`) / aktives `mergerfs` im Core** | native Disk-Power-Policy + direkte ext4/XFS-Mounts + Atomic-Move | Verboten (Storage): kein externer Spindown-Daemon, kein ZFS in Core-Rollen und kein aktives `mergerfs`-Mounting im Core (weckt alle HDDs; nur optional host-seitig). |
 | **SSH-Passwort-/Root-Login (`PermitRootLogin = "yes"`/`"prohibit-password"`, `PasswordAuthentication = true`, `KbdInteractiveAuthentication = true`)** | Key-only ed25519, `PermitRootLogin = "no"`, Passwort-Auth deaktiviert | Verboten (SSH): Passwort- und interaktive Authentifizierung sind aus, Root-Login per SSH ist aus. |
 
 ## 2. Identity Provider (IdP)

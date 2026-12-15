@@ -473,11 +473,8 @@ in
         {
           assertion =
             !(config.services.openssh.enable or false)
-            || lib.elem (config.services.openssh.settings.PermitRootLogin or "no") [
-              "no"
-              "prohibit-password"
-            ];
-          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-Root-Login mit Passwort/ohne Keys ist verboten; PermitRootLogin darf nur \"no\" oder \"prohibit-password\" (Key-only) sein.";
+            || (config.services.openssh.settings.PermitRootLogin or "no") == "no";
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-Root-Login ist strikt verboten; PermitRootLogin muss \"no\" sein (kein yes, kein prohibit-password).";
         }
         {
           assertion =

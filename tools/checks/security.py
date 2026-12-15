@@ -292,24 +292,118 @@ def run_banned(argv=None):
         return dict(_policy("banned_allowlist", {}))
 
 
+    RATCHET_FILE = ROOT / "5-medinix-core/50-core/banned-ratchet.json"
+    BANNED_DOC = ROOT / "5-medinix-core/50-core/BANNED_TECHNOLOGIES.md"
+    PCRE_FORBIDDEN = re.compile(r"(?<!\\)\\[sdwbSDWB]|\(\?:")
+
+    def posix_ere_to_py(pattern: str) -> str:
+        """Deterministische Uebersetzung von reinem POSIX-ERE nach Python-re."""
+        return (
+            pattern.replace("[[:space:]]", r"[ \t\r\n\f\v]")
+            .replace("[[:blank:]]", r"[ \t]")
+            .replace("[[:digit:]]", "[0-9]")
+            .replace("[[:alnum:]]", "[A-Za-z0-9]")
+            .replace("[[:alpha:]]", "[A-Za-z]")
+        )
+
+    def load_ratchet() -> tuple[list[tuple[str, re.Pattern, str, bool, str]], list[str]]:
+        """Laedt 50-core/banned-ratchet.json, prueft POSIX-ERE-Reinheit und Doku-Sync."""
+        errs: list[str] = []
+        rules: list[tuple[str, re.Pattern, str, bool, str]] = []
+        if not RATCHET_FILE.is_file():
+            return [], [f"1-SSoT-Ratsche fehlt: {RATCHET_FILE.relative_to(ROOT)}"]
+        data = json.loads(RATCHET_FILE.read_text(encoding="utf-8"))
+        doc_text = BANNED_DOC.read_text(encoding="utf-8", errors="replace").lower() if BANNED_DOC.is_file() else ""
+        for entry in data.get("entries", []):
+            eid = entry.get("id", "?")
+            pat = entry.get("pattern", "")
+            tok = entry.get("docToken", "")
+            if PCRE_FORBIDDEN.search(pat):
+                errs.append(
+                    f"banned-ratchet.json [{eid}]: PCRE-Syntax verboten (nur reines POSIX-ERE erlaubt): {pat}"
+                )
+                continue
+            try:
+                compiled = re.compile(posix_ere_to_py(pat))
+            except re.error as exc:
+                errs.append(f"banned-ratchet.json [{eid}]: Regex-Fehler nach POSIX-ERE-Uebersetzung: {exc}")
+                continue
+            if not tok or tok.lower() not in doc_text:
+                errs.append(
+                    f"banned-ratchet.json [{eid}]: docToken '{tok}' fehlt in 5-medinix-core/50-core/BANNED_TECHNOLOGIES.md"
+                )
+            label = f"ratchet:{eid} ({entry.get('category', 'policy')})"
+            rules.append(
+                (
+                    label,
+                    compiled,
+                    entry.get("replacement", "siehe BANNED_TECHNOLOGIES.md"),
+                    bool(entry.get("rawString", False)),
+                    entry.get("scope", "all"),
+                )
+            )
+        return rules, errs
+
+    def strip_flake_negative_checks(rel: str, text: str) -> str:
+        """Blendet in flake.nix ausschliesslich bewusste checks.mediNix-negative-* Fixtures aus."""
+        if rel != "flake.nix":
+            return text
+        lines = text.splitlines(keepends=True)
+        out: list[str] = []
+        in_neg = False
+        neg_indent = 0
+        for line in lines:
+            m = re.match(r"^(\s*)checks\.mediNix-negative-[A-Za-z0-9_-]+\s*=", line)
+            if m:
+                in_neg = True
+                neg_indent = len(m.group(1))
+            elif in_neg:
+                stripped = line.lstrip(" ")
+                indent = len(line) - len(stripped)
+                if stripped and indent <= neg_indent and (
+                    stripped.startswith("checks.")
+                    or stripped.startswith("# ──")
+                    or stripped.startswith("};")
+                ) and not stripped.startswith("checks.mediNix-negative-"):
+                    in_neg = False
+            out.append("\n" if in_neg else line)
+        return "".join(out)
+
     def main_banned() -> int:
         hits: list[str] = []
         checked = 0
         allowed = allowlist()
+        if allowed:
+            for rel_a, why_a in allowed.items():
+                hits.append(
+                    f"tools/gate-policy.json: banned_allowlist muss leer sein (Zero-Exception), gefunden: {rel_a} ({why_a})"
+                )
+        ratchet_rules, ratchet_errs = load_ratchet()
+        hits.extend(ratchet_errs)
+
+        all_rules: list[tuple[str, re.Pattern, str, bool, str]] = (
+            [(n, p, a, False, "all") for n, p, a in BANS]
+            + [(n, p, a, True, "all") for n, p, a in RAW_BANS]
+            + ratchet_rules
+        )
+
         for path in sorted(ROOT.glob("**/*")):
             if ".git" in path.parts or not path.is_file() or path.suffix not in SUFFIXES:
                 continue
             if path.resolve() == _THIS_FILE:
                 continue
             rel = path.relative_to(ROOT).as_posix()
-            if rel in allowed:
-                print(f"HINWEIS: {rel}: uebersprungen (Allowlist: {allowed[rel]})")
+            if rel.startswith("5-medinix-core/59-guardrails/"):
                 continue
             checked += 1
-            code = code_only(path.read_text(encoding="utf-8", errors="replace"))
-            raw = raw_code(path.read_text(encoding="utf-8", errors="replace"))
-            for name, pattern, alternative in BANS + RAW_BANS:
-                source = raw if (name, pattern, alternative) in RAW_BANS else code
+            raw_text = strip_flake_negative_checks(rel, path.read_text(encoding="utf-8", errors="replace"))
+            code = code_only(raw_text)
+            raw = raw_code(raw_text)
+            is_core = bool(re.match(r"^5-medinix-core/5[0-8]-", rel))
+            for name, pattern, alternative, is_raw, scope in all_rules:
+                if scope == "core" and not is_core:
+                    continue
+                source = raw if is_raw else code
                 for match in pattern.finditer(source):
                     line = source[: match.start()].count("\n") + 1
                     hits.append(
@@ -317,7 +411,7 @@ def run_banned(argv=None):
                         f" | Nativ statt dessen: {alternative}"
                     )
             if path.suffix == ".nix":
-                nix = nix_code_only(path.read_text(encoding="utf-8", errors="replace"))
+                nix = nix_code_only(raw_text)
                 for name, pattern in IMPURE:
                     for match in pattern.finditer(nix):
                         line = nix[: match.start()].count("\n") + 1
@@ -328,11 +422,12 @@ def run_banned(argv=None):
         for hit in hits:
             print(f"FEHLER: {hit}")
         if hits:
-            print(f"\n{len(hits)} Verstoss/Verstoesse gegen 5-medinix-core/50-core/BANNED_TECHNOLOGIES.md "
+            print(f"\n{len(hits)} Verstoss/Verstoesse gegen 1-SSoT-Ratsche (banned-ratchet.json / BANNED_TECHNOLOGIES.md) "
                   f"({checked} Code-Dateien geprueft).")
             return 1
         print(f"OK: keine aktivierte verbotene Technologie in {checked} Code-Dateien "
-              "(5-medinix-core/50-core/BANNED_TECHNOLOGIES.md §1-§3) und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2).")
+              f"({len(ratchet_rules)} 1-SSoT-Ratschen-Regeln + Basis-Checks, Doku-Sync & 0 Allowlist OK) "
+              "und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2).")
         return 0
     return _with_argv("banned", argv, main_banned)
 

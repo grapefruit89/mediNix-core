@@ -19,10 +19,17 @@
   networking.hostName = "medinix-server";
 
   services.openssh.enable = true;
+  users.users.medinix = {
+    isNormalUser = true;
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0serverExampleKeyNichtEchtGenutzt server-check@mediNix"
+    ];
+  };
   services.openssh.settings = {
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
-    PermitRootLogin = "prohibit-password";
+    PermitRootLogin = "no";
   };
 
   medinix = {

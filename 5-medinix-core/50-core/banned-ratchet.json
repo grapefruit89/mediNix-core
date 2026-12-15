@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "policy": "Verworfen bleibt verworfen — append-only 1-SSoT-Ratsche (Zero-Exception, banned_allowlist bleibt leer)",
+  "syntax": "POSIX-ERE (direkt in Nix builtins.match, deterministisch uebersetzt in tools/checks/security.py)",
+  "entries": [
+    {
+      "id": "ntp-timesyncd",
+      "category": "time",
+      "docToken": "systemd-timesyncd",
+      "pattern": "services\\.timesyncd\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Unauthentifiziertes NTP ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.",
+      "replacement": "services.chrony (enableNTS = true, authselectmode require)"
+    },
+    {
+      "id": "ntp-ntpd",
+      "category": "time",
+      "docToken": "services.ntp",
+      "pattern": "services\\.ntp\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Unauthentifiziertes ntpd ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.",
+      "replacement": "services.chrony (enableNTS = true, authselectmode require)"
+    },
+    {
+      "id": "ntp-openntpd",
+      "category": "time",
+      "docToken": "openntpd",
+      "pattern": "services\\.openntpd\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Unauthentifiziertes openntpd ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.",
+      "replacement": "services.chrony (enableNTS = true, authselectmode require)"
+    },
+    {
+      "id": "ntp-fallback",
+      "category": "time",
+      "docToken": "FallbackNTP",
+      "pattern": "FallbackNTP",
+      "rawString": true,
+      "scope": "all",
+      "reason": "FallbackNTP erzwingt unauthentifiziertes Klartext-NTP — verboten.",
+      "replacement": "services.chrony mit reiner NTS-Serverliste"
+    },
+    {
+      "id": "ntp-pool",
+      "category": "time",
+      "docToken": "pool.ntp.org",
+      "pattern": "pool\\.ntp\\.org",
+      "rawString": true,
+      "scope": "all",
+      "reason": "pool.ntp.org bietet kein NTS — unauthentifiziertes NTP ist verboten.",
+      "replacement": "PTB / Netnod / Cloudflare NTS-Server"
+    },
+    {
+      "id": "ntp-dhcp-usentp",
+      "category": "time",
+      "docToken": "UseNTP",
+      "pattern": "UseNTP[[:space:]]*=[[:space:]]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "DHCP Option 42 darf kein unauthentifiziertes Router-NTP unterschieben.",
+      "replacement": "UseNTP = false"
+    },
+    {
+      "id": "ntp-chrony-no-nts",
+      "category": "time",
+      "docToken": "enableNTS",
+      "pattern": "enableNTS[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?false",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Chrony ohne NTS ist unauthentifiziertes NTP — verboten.",
+      "replacement": "services.chrony.enableNTS = true"
+    },
+    {
+      "id": "dns-dhcp-usedns",
+      "category": "dns",
+      "docToken": "UseDNS",
+      "pattern": "UseDNS[[:space:]]*=[[:space:]]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "DHCP/IPv6-RA darf keine Klartext-DNS-Server unterschieben.",
+      "replacement": "UseDNS = false + striktes DoT oder Blocky"
+    },
+    {
+      "id": "dns-dot-weak",
+      "category": "dns",
+      "docToken": "opportunistic",
+      "pattern": "(DNSOverTLS|dnsovertls)[[:space:]]*=[[:space:]]*\"(opportunistic|no|false)\"",
+      "rawString": true,
+      "scope": "all",
+      "reason": "DNSOverTLS=opportunistic/no/false erlaubt stilles Klartext-DNS-Downgrade.",
+      "replacement": "DNSOverTLS = \"yes\" mit SNI-gepinnten Upstreams"
+    },
+    {
+      "id": "dns-fallback-ip",
+      "category": "dns",
+      "docToken": "FallbackDNS",
+      "pattern": "FallbackDNS.*[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Nicht-leeres FallbackDNS umgeht striktes DoT.",
+      "replacement": "FallbackDNS = [ ]"
+    },
+    {
+      "id": "dns-plaintext-port53",
+      "category": "dns",
+      "docToken": "Klartext-DNS",
+      "pattern": "(udp|tcp):[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+:53",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Klartext-Port-53-DNS-Upstreams nach aussen sind strikt verboten.",
+      "replacement": "tcp-tls:<ip>:853 (DoT)"
+    },
+    {
+      "id": "dns-doh-upstream",
+      "category": "dns",
+      "docToken": "tcp-tls:",
+      "pattern": "https://[A-Za-z0-9.-]+/dns-query",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Nur DNS-over-TLS (tcp-tls:, Port 853) ist als Upstream zugelassen.",
+      "replacement": "tcp-tls:<ip>:853 (DoT)"
+    },
+    {
+      "id": "fw-iptables",
+      "category": "firewall",
+      "docToken": "iptables",
+      "pattern": "services\\.(ufw|firewalld)\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.(iptables|ip6tables|ufw|firewalld)([^A-Za-z0-9_]|$)|networking\\.firewall\\.extraCommands[[:space:]]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Legacy iptables/ufw/firewalld sind verboten — nur deklaratives nftables.",
+      "replacement": "networking.nftables.enable = true"
+    },
+    {
+      "id": "sched-cron",
+      "category": "scheduler",
+      "docToken": "cron",
+      "pattern": "services\\.(cron|cronie|anacron|fcron)\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.(cron|cronie|anacron|fcron)([^A-Za-z0-9_]|$)|([^A-Za-z0-9_]|^)(anacron|fcron)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "cron/anacron/fcron sind Altlasten — nur systemd.timers erlaubt.",
+      "replacement": "systemd.timers"
+    },
+    {
+      "id": "ctr-docker-podman-lxc",
+      "category": "containers",
+      "docToken": "Docker",
+      "pattern": "virtualisation\\.(docker|podman|lxc)\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.(docker|podman|lxc)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Zero-Container-Prinzip: Docker/Podman/LXC sind strikt verboten.",
+      "replacement": "native systemd-Services (NixOS-Module)"
+    },
+    {
+      "id": "ctr-oci",
+      "category": "containers",
+      "docToken": "oci-containers",
+      "pattern": "virtualisation\\.oci-containers\\.containers[[:space:]]*=[[:space:]]*\\{[[:space:]]*[^}]",
+      "rawString": false,
+      "scope": "all",
+      "reason": "OCI-Container widersprechen dem Zero-Container-Prinzip.",
+      "replacement": "native systemd-Services (NixOS-Module)"
+    },
+    {
+      "id": "sec-agenix-sops",
+      "category": "secrets",
+      "docToken": "sops-nix",
+      "pattern": "([^A-Za-z0-9_]|^)(agenix|sops-nix|sopsFile)([^A-Za-z0-9_]|$)|(sops|age)\\.secrets([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Drittanbieter-Secretmanager (agenix/sops-nix) sind verboten.",
+      "replacement": "systemd-creds (LoadCredentialEncrypted)"
+    },
+    {
+      "id": "net-tailscale",
+      "category": "vpn-net",
+      "docToken": "tailscale",
+      "pattern": "services\\.tailscale\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.tailscale([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Tailscale als Drittanbieter-Mesh ist verboten.",
+      "replacement": "natives WireGuard + UID-nftables"
+    },
+    {
+      "id": "net-maroka-netns",
+      "category": "vpn-net",
+      "docToken": "ip netns",
+      "pattern": "maroka-chan|ip[[:space:]]+netns",
+      "rawString": true,
+      "scope": "all",
+      "reason": "maroka-chan und imperative Network-Namespaces (ip netns) sind verboten.",
+      "replacement": "UID-nftables-Routing (ADR-0011)"
+    },
+    {
+      "id": "stor-hd-idle",
+      "category": "storage",
+      "docToken": "hd-idle",
+      "pattern": "services\\.hd-idle\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.hd-idle([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "hd-idle ist als externer Spindown-Daemon verboten.",
+      "replacement": "native Disk-Power-Policy / smartd -n standby,q"
+    },
+    {
+      "id": "stor-zfs",
+      "category": "storage",
+      "docToken": "ZFS",
+      "pattern": "services\\.zfs\\.autoScrub\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.zfs([^A-Za-z0-9_]|$)|boot\\.supportedFilesystems[[:space:]]*=[[:space:]]*\\[[^]]*\"zfs\"",
+      "rawString": true,
+      "scope": "all",
+      "reason": "ZFS ist in mediNix-Core-Rollen verboten.",
+      "replacement": "ext4 / XFS"
+    },
+    {
+      "id": "stor-mergerfs-active",
+      "category": "storage",
+      "docToken": "mergerfs",
+      "pattern": "fileSystems\\.[^=]+=[[:space:]]*\\{[^}]*mergerfs|fsType[[:space:]]*=[[:space:]]*\"fuse\\.mergerfs\"|pkgs\\.mergerfs([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Aktives mergerfs-Mounting ist im Core verboten (weckt alle HDDs; nur optional host-seitig).",
+      "replacement": "direkte ext4/XFS-Mounts + Atomic-Move"
+    },
+    {
+      "id": "ing-nginx-traefik",
+      "category": "ingress-auth",
+      "docToken": "nginx",
+      "pattern": "services\\.(nginx|traefik)\\.enable[[:space:]]*=[[:space:]]*(lib\\.mkForce[[:space:]]+)?true|pkgs\\.(nginx|traefik)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Kein zweiter Reverse-Proxy neben Caddy.",
+      "replacement": "Caddy (51-ingress/511-caddy.nix)"
+    },
+    {
+      "id": "auth-authelia-caddysec",
+      "category": "ingress-auth",
+      "docToken": "Authelia",
+      "pattern": "([^A-Za-z0-9_]|^)authelia([^A-Za-z0-9_]|$)|caddy[-_]security",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Fremd-IdP/Forward-Auth (Authelia, caddy-security) sind verboten.",
+      "replacement": "Pocket ID + oauth2-proxy"
+    },
+    {
+      "id": "ssh-root-login",
+      "category": "ssh",
+      "docToken": "PermitRootLogin",
+      "pattern": "PermitRootLogin[[:space:]]*=[[:space:]]*\"(yes|prohibit-password)\"",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Root-SSH-Login (yes oder prohibit-password) ist strikt verboten.",
+      "replacement": "PermitRootLogin = \"no\" (User medinix + sudo)"
+    },
+    {
+      "id": "ssh-password-auth",
+      "category": "ssh",
+      "docToken": "PasswordAuthentication",
+      "pattern": "(PasswordAuthentication|KbdInteractiveAuthentication)[[:space:]]*=[[:space:]]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Passwort- und Keyboard-Interactive-SSH-Auth sind strikt verboten.",
+      "replacement": "PasswordAuthentication = false; KbdInteractiveAuthentication = false"
+    }
+  ]
+}
