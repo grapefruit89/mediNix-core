@@ -179,7 +179,7 @@ in
       "L+ ${profileDir}/inputmaps - - - - ../../inputmaps"
     ]
     ++ lib.optionals (p.inputMapFile != null) [
-      "L+ ${inputmapsDir}/${baseNameOf (toString p.inputMapFile)} - - - - ${toString p.inputMapFile}"
+      "L+ ${inputmapsDir}/${baseNameOf (toString p.inputMapFile)} - - - - ${p.inputMapFile}"
     ];
 
     system.activationScripts."medinix-player-seed" = {
