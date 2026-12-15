@@ -293,7 +293,6 @@ in
                 if [ "$tries" -le 2 ]; then
                   ${pkgs.iproute2}/bin/ip link set "$iface" down || true
                   ${pkgs.iproute2}/bin/ip link set "$iface" up || true
-                  ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
                 else
                   usb_if=$(${pkgs.coreutils}/bin/readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
                   if [ -n "$usb_if" ]; then
@@ -306,6 +305,10 @@ in
                     fi
                   fi
                 fi
+                ${pkgs.systemd}/bin/systemctl reset-failed wpa_supplicant.service || true
+                ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
+                ${pkgs.systemd}/bin/systemctl is-active --quiet wpa_supplicant.service ||
+                  ${pkgs.systemd}/bin/systemctl start wpa_supplicant.service || true
                 ;;
             esac
           '';
@@ -322,6 +325,9 @@ in
             esac
           '';
         };
+      };
+      systemd.services.wpa_supplicant = lib.mkIf (config.networking.wireless.enable or false) {
+        unitConfig.StartLimitIntervalSec = 0;
       };
     }
 
