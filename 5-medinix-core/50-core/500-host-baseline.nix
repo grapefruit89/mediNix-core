@@ -280,12 +280,32 @@ in
             iface="''${IFACE:-$1}"
             case "$iface" in
               wl*)
-                marker="/run/medinix-wlan-reset-$iface"
-                [ -e "$marker" ] && exit 0
-                : > "$marker"
-                ${pkgs.iproute2}/bin/ip link set "$iface" down || true
-                ${pkgs.iproute2}/bin/ip link set "$iface" up || true
-                ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
+                counter="/run/medinix-wlan-reset-$iface.count"
+                tries=0
+                if [ -f "$counter" ]; then
+                  tries=$(${pkgs.coreutils}/bin/cat "$counter")
+                fi
+                tries=$((tries + 1))
+                echo "$tries" > "$counter"
+                if [ "$tries" -gt 3 ]; then
+                  exit 0
+                fi
+                if [ "$tries" -le 2 ]; then
+                  ${pkgs.iproute2}/bin/ip link set "$iface" down || true
+                  ${pkgs.iproute2}/bin/ip link set "$iface" up || true
+                  ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
+                else
+                  usb_if=$(${pkgs.coreutils}/bin/readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
+                  if [ -n "$usb_if" ]; then
+                    usb_dev=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$usb_if")")
+                    vendor=$(${pkgs.coreutils}/bin/cat "/sys/bus/usb/devices/$usb_dev/idVendor" 2>/dev/null || true)
+                    product=$(${pkgs.coreutils}/bin/cat "/sys/bus/usb/devices/$usb_dev/idProduct" 2>/dev/null || true)
+                    if [ "$vendor" = "0bda" ] && [ "$product" = "8179" ]; then
+                      echo "$usb_dev" > /sys/bus/usb/drivers/usb/unbind || true
+                      echo "$usb_dev" > /sys/bus/usb/drivers/usb/bind || true
+                    fi
+                  fi
+                fi
                 ;;
             esac
           '';
@@ -298,7 +318,7 @@ in
           script = ''
             iface="''${IFACE:-$1}"
             case "$iface" in
-              wl*) rm -f "/run/medinix-wlan-reset-$iface" ;;
+              wl*) ${pkgs.coreutils}/bin/rm -f "/run/medinix-wlan-reset-$iface" "/run/medinix-wlan-reset-$iface.count" ;;
             esac
           '';
         };
