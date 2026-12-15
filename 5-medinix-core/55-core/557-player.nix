@@ -1,0 +1,212 @@
+# ---
+# id: "557-player"
+# title: "Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop)"
+# domain: 55
+# folder: "55-core"
+# status: active
+# complexity: 3
+# last_reviewed: 2026-12-15
+# links:
+#   adr: ADR-0000, ADR-55
+# anchors: ["least-privilege", "declarative", "fail-closed", "single-source-of-truth"]
+# provides: ["options.medinix.player"]
+# requires: ["50-core/gpu"]
+# ---
+# 55-core/557-player.nix — hardwareunabhaengiger TV-Kiosk-Player.
+#
+# Ein GUI-Dienst (cage auf tty1 + jellyfin-desktop), kein X11/Desktop, kein
+# Server-Stack. Der Host liefert die GPU-Familie ueber
+# `medinix.host.gpu.vendor`; die passenden VA-API-/OpenCL-Variablen kommen aus
+# `50-core/gpu.nix` und werden hier nicht dupliziert oder hartkodiert.
+#
+# Nur bei `medinix.player.enable = true` aktiv (Zero-Side-Effect fuer
+# `nixosModules.default`). Das persistente Profil-/Token-Verzeichnis wird
+# nicht-destruktiv geseedet: bestehende Dateien bleiben unberuehrt.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.medinix;
+  p = cfg.player;
+
+  gpuLib = import ../50-core/gpu.nix { inherit lib pkgs; };
+  gpuConfig = gpuLib.resolve cfg.host.gpu.vendor;
+
+  jellyfinProfileId = "0123456789abcdef0123456789abcdef";
+
+  jellyfinKiosk = pkgs.writeShellScriptBin "jellyfin-kiosk" ''
+    exec ${pkgs.jellyfin-desktop}/bin/jellyfin-desktop \
+      --fullscreen --tv --config-dir ${lib.escapeShellArg p.configDir}
+  '';
+
+  jellyfinProfilesJson = pkgs.writeText "jellyfin-profiles.json" (
+    builtins.toJSON {
+      defaultProfile = jellyfinProfileId;
+    }
+  );
+
+  jellyfinProfileJson = pkgs.writeText "jellyfin-profile.json" (
+    builtins.toJSON {
+      name = "Default";
+    }
+  );
+
+  jellyfinDesktopConf = pkgs.writeText "jellyfin-desktop.conf" (
+    builtins.toJSON {
+      sections.path.startupurl_desktop = p.upstreamUrl;
+      sections.path.startupurl_extension = "bundled";
+      version = 7;
+    }
+  );
+
+  profileDir = "${p.configDir}/profiles/${jellyfinProfileId}";
+  logsDir = "${profileDir}/logs";
+  inputmapsDir = "${p.configDir}/inputmaps";
+in
+{
+  options.medinix.player = {
+    enable = lib.mkEnableOption "Blechfreier TV-Kiosk-Player (cage + jellyfin-desktop)";
+
+    user = lib.mkOption {
+      type = lib.types.str;
+      default = "medinix";
+      description = "Kiosk-Ausfuehrungsnutzer (unprivilegiert, Wayland-Sitzung).";
+    };
+
+    configDir = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/medinix/jellyfin-desktop";
+      description = "Persistentes Profil-/Token-Verzeichnis fuer jellyfin-desktop.";
+    };
+
+    upstreamUrl = lib.mkOption {
+      type = lib.types.str;
+      default = "https://${cfg.cluster.jellyfinDomain}/";
+      description = ''
+        Start-Webadresse der Jellyfin-Instanz (z. B. Cluster-Domain oder
+        `http://127.0.0.1:<port>` fuer ein lokales mTLS-Dock). Kein
+        Schema-Zwang.
+      '';
+    };
+
+    inputMapFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = ''
+        SSoT-Pfad einer deklarativen Remote-Inputmap (JSON), die nach
+        `<configDir>/inputmaps/` verlinkt wird. null = keine Inputmap.
+      '';
+    };
+
+    extraPackages = lib.mkOption {
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      description = "Zusaetzliche Pakete fuer die Player-Sitzung (System-Pakete).";
+    };
+  };
+
+  config = lib.mkIf p.enable {
+    assertions = [
+      {
+        assertion = cfg.host.gpu.vendor != "none";
+        tag = "mediNix-player-557";
+        message = ''
+          [mediNix/55-core] medinix.player.enable = true verlangt eine
+          explizite GPU-Familie (medinix.host.gpu.vendor != "none").
+          Kein stiller CPU-Fallback im Kiosk-Player.
+        '';
+      }
+      {
+        assertion = config.users.users ? ${p.user};
+        tag = "mediNix-player-557";
+        message = ''
+          [mediNix/55-core] medinix.player.user = "${p.user}" existiert nicht
+          in users.users. Entweder den Nutzer anlegen oder "medinix" nutzen.
+        '';
+      }
+      {
+        assertion = p.upstreamUrl != "";
+        tag = "mediNix-player-557";
+        message = ''
+          [mediNix/55-core] medinix.player.upstreamUrl darf nicht leer sein.
+        '';
+      }
+    ];
+
+    # ── Selbsttragender Default-User (ohne feste UID, ohne media) ────────
+    users.users.medinix = lib.mkIf (p.user == "medinix") {
+      isNormalUser = lib.mkDefault true;
+      hashedPassword = lib.mkDefault "!";
+      extraGroups = [
+        "audio"
+        "video"
+        "input"
+        "render"
+      ];
+    };
+
+    environment.systemPackages = p.extraPackages;
+
+    # ── Wayland-Kiosk: EIN GUI-Dienst, kein X11/DE ───────────────────────
+    services.cage = {
+      enable = true;
+      user = p.user;
+      program = "${jellyfinKiosk}/bin/jellyfin-kiosk";
+      environment = {
+        QT_QPA_PLATFORM = "wayland";
+      }
+      // gpuConfig.env;
+    };
+
+    systemd.services."cage-tty1".after = [ "network-online.target" ];
+    systemd.services."cage-tty1".wants = [ "network-online.target" ];
+
+    systemd.services."getty@tty1".enable = false;
+    systemd.services."autovt@tty1".enable = false;
+
+    # ── Deklaratives Config-Seeding (tmpfiles + nicht-destruktiv) ────────
+    systemd.tmpfiles.rules = [
+      "d /var/lib/medinix 0755 root root -"
+      "d ${p.configDir} 0750 ${p.user} users -"
+      "d ${p.configDir}/profiles 0750 ${p.user} users -"
+      "d ${profileDir} 0750 ${p.user} users -"
+      "d ${logsDir} 0750 ${p.user} users -"
+      "d ${inputmapsDir} 0750 ${p.user} users -"
+      "L+ ${profileDir}/inputmaps - - - - ../../inputmaps"
+    ]
+    ++ lib.optionals (p.inputMapFile != null) [
+      "L+ ${inputmapsDir}/${baseNameOf (toString p.inputMapFile)} - - - - ${toString p.inputMapFile}"
+    ];
+
+    system.activationScripts."medinix-player-seed" = {
+      deps = [ "users" ];
+      text = ''
+        ${pkgs.coreutils}/bin/install -d -m 0755 /var/lib/medinix
+        ${pkgs.coreutils}/bin/install -d -o ${p.user} -g users -m 0750 ${lib.escapeShellArg p.configDir}
+        ${pkgs.coreutils}/bin/install -d -o ${p.user} -g users -m 0750 ${lib.escapeShellArg "${p.configDir}/profiles"}
+        ${pkgs.coreutils}/bin/install -d -o ${p.user} -g users -m 0750 ${lib.escapeShellArg profileDir}
+        ${pkgs.coreutils}/bin/install -d -o ${p.user} -g users -m 0750 ${lib.escapeShellArg logsDir}
+        ${pkgs.coreutils}/bin/install -d -o ${p.user} -g users -m 0750 ${lib.escapeShellArg inputmapsDir}
+
+        if [ ! -f ${lib.escapeShellArg "${p.configDir}/profiles.json"} ]; then
+          ${pkgs.coreutils}/bin/install -o ${p.user} -g users -m 0640 ${jellyfinProfilesJson} ${lib.escapeShellArg "${p.configDir}/profiles.json"}
+        fi
+        if [ ! -f ${lib.escapeShellArg "${profileDir}/profile.json"} ]; then
+          ${pkgs.coreutils}/bin/install -o ${p.user} -g users -m 0640 ${jellyfinProfileJson} ${lib.escapeShellArg "${profileDir}/profile.json"}
+        fi
+        if [ ! -f ${lib.escapeShellArg "${profileDir}/jellyfin-desktop.conf"} ]; then
+          ${pkgs.coreutils}/bin/install -o ${p.user} -g users -m 0640 ${jellyfinDesktopConf} ${lib.escapeShellArg "${profileDir}/jellyfin-desktop.conf"}
+        fi
+      '';
+    };
+
+    # ── Cluster-Bruecke: Jellyfin- und IdP-Name lokal aufloesbar ─────────
+    networking.extraHosts = lib.mkIf (cfg.cluster.serverLanIp != "") ''
+      ${cfg.cluster.serverLanIp} ${cfg.cluster.jellyfinDomain} ${cfg.cluster.idDomain}
+    '';
+  };
+}

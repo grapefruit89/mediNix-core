@@ -27,6 +27,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - Anfragen (`564`/`565`/`566`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition.
 - **Paket-Doktrin:** `565`/`566` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
+- **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; Hardware-Familie kommt aus `medinix.host.gpu.vendor` (`50-core/gpu.nix`).
 
 **Nicht verantwortlich für:**
 - Zugangskontrolle → `51-ingress`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
@@ -65,6 +66,7 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 | `551-jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | 3/5 |  |
 | `552-audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | 2/5 | - |
 | `553-navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | 2/5 | - |
+| `557-player` | [`557-player.nix`](557-player.nix) | active | 3/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -91,6 +93,7 @@ graph TD
   553_navidrome["553-navidrome"] --> creds["52-security/creds"]
   553_navidrome["553-navidrome"] --> 500_framework["50-core/500-framework"]
   553_navidrome["553-navidrome"] --> 503_policies["50-core/503-policies"]
+  557_player["557-player"] --> gpu["50-core/gpu"]
 ```
 
 

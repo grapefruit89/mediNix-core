@@ -18,13 +18,13 @@
 #   - "none"    (Default): kein Effekt, bestehende Hosts bleiben unveraendert.
 #   - "minimal": mediNix-Grundmodul bleibt aus (Vorbereitung fuer Schritt 3).
 #   - "server":  Server-Preset, mediNix-Grundmodul per mkDefault aktiv.
-#   - "player":  Player-Preset, mediNix-Grundmodul bleibt aus
-#                (Verdrahtung an medinix.player.enable folgt in Schritt 4).
+#   - "player":  Player-Preset, mediNix-Grundmodul bleibt aus,
+#                medinix.player.enable per mkDefault aktiv (Schritt 4).
 #
 # Alle gesetzten Werte sind `lib.mkDefault` — ein Host-Wrapper gewinnt immer.
 # Fuer jede Rolle ausser "none" werden die Host-Baseline und das generische
 # Netzwerk-Hotplug per mkDefault aktiviert; `role == "none"` bleibt wirkungslos.
-# `medinix.player.*` folgt in einem spaeteren Schritt.
+# `medinix.player.enable` wird bei role == "player" per mkDefault aktiviert.
 {
   config,
   lib,
@@ -97,6 +97,7 @@ in
 
     (lib.mkIf (cfg.role == "player") {
       medinix.enable = lib.mkDefault false;
+      medinix.player.enable = lib.mkDefault true;
     })
   ];
 }
