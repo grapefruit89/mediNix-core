@@ -284,6 +284,12 @@ in
             case "$iface" in
               wl*)
                 counter="/run/medinix-wlan-reset-$iface.count"
+                handled="/run/medinix-wlan-reset-$iface.handled"
+                if [ -e "$handled" ]; then
+                  ${pkgs.coreutils}/bin/rm -f "$handled"
+                  exit 0
+                fi
+                : > "$handled"
                 count=0
                 if [ -f "$counter" ]; then
                   count=$(${pkgs.coreutils}/bin/cat "$counter")
@@ -322,7 +328,7 @@ in
           script = ''
             iface="''${IFACE:-$1}"
             case "$iface" in
-              wl*) ${pkgs.coreutils}/bin/rm -f "/run/medinix-wlan-reset-$iface" "/run/medinix-wlan-reset-$iface.count" ;;
+              wl*) ${pkgs.coreutils}/bin/rm -f "/run/medinix-wlan-reset-$iface" "/run/medinix-wlan-reset-$iface.count" "/run/medinix-wlan-reset-$iface.handled" ;;
             esac
           '';
         };
