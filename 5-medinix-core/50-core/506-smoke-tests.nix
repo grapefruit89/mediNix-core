@@ -1,17 +1,10 @@
 # ---
-# id: "506-smoke-tests"
+# id: "smoke-tests"
+# num: 506
 # title: "Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start"
-# domain: 50
-# folder: "50-core"
 # status: active
-# kind: test
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-0000
-# anchors: ["testing-pyramid", "design-by-contract", "fail-loud", "site-reliability-engineering"]
-# provides: []
-# requires: []
+# anchors: ["testing-pyramid", "design-by-contract", "site-reliability-engineering"]
+# upstream: "intern"
 # ---
 # 50-core/506-smoke-tests.nix — beide Smoke-Tests in EINER Datei.
 #

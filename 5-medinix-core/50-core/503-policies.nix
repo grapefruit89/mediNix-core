@@ -1,17 +1,10 @@
 # ---
-# id: "503-policies"
+# id: "policies"
+# num: 503
 # title: "Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei)"
-# domain: 50
-# folder: "50-core"
 # status: active
-# kind: library
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-50, ADR-0000
-# anchors: ["single-source-of-truth", "least-privilege", "defense-in-depth", "bulkhead"]
-# provides: ["policies", "50-core/503-policies", "hardening-profiles", "memory-policy", "onDemandHttp"]
-# requires: []
+# anchors: ["ssot-principle", "least-privilege", "defense-in-depth", "bulkhead"]
+# upstream: "intern"
 # ---
 # 50-core/503-policies.nix — die drei Policy-Bausteine in EINER Datei.
 #

@@ -1,26 +1,15 @@
 # ---
-# id: "516-crowdsec"
+# id: "crowdsec"
+# num: 516
 # title: "CrowdSec — Edge-IPS (Engine + Firewall-Bouncer)"
-# domain: 51
-# folder: 51-ingress
-# status: active
-# complexity: 3
-# last_reviewed: 2026-10-15
-# links:
-#   adr: ADR-51
-# anchors: ["defense-in-depth", "fail-closed", "least-privilege", "site-reliability-engineering"]
-# provides: ["crowdsec", "edge-bouncer"]
-# requires: ["51-ingress/ingress-access", "50-core/service-factory", "50-core/500-framework", "51-ingress/511-caddy"]
-# ports: []
-# upstream_docs: ["https://docs.crowdsec.net/docs/data_sources/intro"]
-# forum_links: []
-# upstream_github: "https://github.com/crowdsecurity/crowdsec"
-# nixpkgs_attr: "services.crowdsec"
-# state_dir: "/var/lib/crowdsec"
-# uds_socket: false
-# systemd_hardened: true
-# links:
-#   adr: ADR-51
+# status: "active"
+# anchors: ["defense-in-depth", "poka-yoke", "least-privilege", "site-reliability-engineering"]
+# upstream: "github:crowdsecurity/crowdsec"
+# changelog: "https://github.com/crowdsecurity/crowdsec/releases"
+# version_source: "nixpkgs"
+# provides: ["crowdsec"]
+# requires: ["framework", "ingress-access", "service-factory", "caddy"]
+# package: "crowdsec"
 # ---
 # 51-ingress/516-crowdsec.nix — CrowdSec Edge-IPS
 # ADR-51: genau EIN Edge-Bouncer (ADR-0000 §3, _1 = Access).

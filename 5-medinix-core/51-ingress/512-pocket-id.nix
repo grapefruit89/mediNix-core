@@ -1,26 +1,15 @@
 # ---
-# id: "512-pocket-id"
+# id: "pocket-id"
+# num: 512
 # title: "Pocket ID — self-hosted OIDC IdP (native systemd)"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# complexity: 4
-# last_reviewed: 2026-09-01
-# links:
-#   adr: ADR-51
-# anchors: ["least-privilege", "zero-trust", "defense-in-depth", "single-source-of-truth"]
-# provides: ["pocket-id", "oidc"]
-# requires: ["51-ingress/ingress-access", "50-core/500-framework", "50-core/service-factory"]
-# ports: [5120]
-# upstream_docs: ["https://pocketid.org/docs/"]
-# forum_links: []
-# upstream_github: "https://github.com/pocket-id/pocket-id"
-# nixpkgs_attr: "services.pocket-id"
-# state_dir: "/var/lib/pocket-id"
-# uds_socket: true
-# systemd_hardened: true
-# links:
-#   adr: ADR-51
+# anchors: ["least-privilege", "separation-of-concerns", "defense-in-depth", "design-by-contract"]
+# upstream: "github:pocket-id/pocket-id"
+# changelog: "https://github.com/pocket-id/pocket-id/releases"
+# version_source: "nixpkgs"
+# provides: ["pocket-id"]
+# requires: ["ingress-access", "framework", "service-factory"]
+# package: "pocket-id"
 # ---
 # 51-ingress/512-pocket-id.nix — Pocket ID OIDC IdP
 # ADR-51: Pocket ID = OIDC Provider (512, Port 5120, UID 5120).

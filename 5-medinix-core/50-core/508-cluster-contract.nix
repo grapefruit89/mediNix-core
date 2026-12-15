@@ -1,16 +1,10 @@
 # ---
-# id: "508-cluster-contract"
+# id: "cluster-contract"
+# num: 508
 # title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host"
-# domain: 50
-# folder: "50-core"
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-14
-# links:
-#   adr: ADR-0000
-# anchors: ["declarative", "single-source-of-truth", "host-vs-guest"]
-# provides: ["options.medinix.cluster"]
-# requires: []
+# anchors: ["ssot-principle", "separation-of-concerns"]
+# upstream: "intern"
 # ---
 # 50-core/508-cluster-contract.nix — gemeinsamer Vertrag zwischen Server- und
 # Player-Host. Die konkreten Werte kommen aus den jeweiligen host-examples/*/

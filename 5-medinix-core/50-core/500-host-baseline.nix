@@ -1,14 +1,10 @@
 # ---
-# id: "500-host-baseline"
+# id: "host-baseline"
+# num: 500
 # title: "Host Hygiene & Systemd Journald Baseline"
-# domain: 50
-# folder: 50-core
 # status: active
-# complexity: 1
-# last_reviewed: 2026-10-12
-# links:
-#   adr: ADR-0003
-# anchors: ["least-privilege", "defense-in-depth", "declarative", "site-reliability-engineering"]
+# anchors: ["least-privilege", "defense-in-depth", "site-reliability-engineering"]
+# upstream: "intern"
 # ---
 {
   config,

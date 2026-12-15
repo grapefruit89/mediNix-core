@@ -1,14 +1,10 @@
 # ---
-# id: "502-host"
+# id: "host"
+# num: 502
 # title: "Host Settings, Domain Baseline & Chameleon Host Integration (50-core)"
-# domain: 50
-# folder: 50-core
 # status: active
-# complexity: 2
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-0000, ADR-0003
-# anchors: ["single-source-of-truth", "dry", "gof-strategy-pattern", "deep-modules"]
+# anchors: ["ssot-principle", "dry", "gof-strategy-pattern", "deep-modules"]
+# upstream: "intern"
 # ---
 # Zentrale Host-Konfiguration fuer mediNix:
 #   1. Unicast-Base-Domain, FQDN, Admin-Email, RAM & LAN-IP Baseline

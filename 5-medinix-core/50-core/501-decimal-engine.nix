@@ -1,15 +1,10 @@
 # ---
-# id: "501-decimal-engine"
+# id: "decimal-engine"
+# num: 501
 # title: "Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000)"
-# domain: 50
-# folder: 50-core
 # status: active
-# kind: engine
-# complexity: 2
-# last_reviewed: 2026-10-14
-# anchors: ["single-source-of-truth", "design-by-contract", "poka-yoke"]
-# links:
-#   adr: ADR-0000
+# anchors: ["ssot-principle", "design-by-contract", "poka-yoke"]
+# upstream: "intern"
 # ---
 {
   config ? { },

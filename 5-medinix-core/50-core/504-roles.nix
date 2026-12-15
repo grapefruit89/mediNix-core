@@ -1,16 +1,10 @@
 # ---
-# id: "504-roles"
+# id: "roles"
+# num: 504
 # title: "Rollen-Preset: medinix.role (none|minimal|server|player)"
-# domain: 50
-# folder: "50-core"
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-0000
-# anchors: ["declarative", "least-privilege", "fail-closed"]
-# provides: ["options.medinix.role"]
-# requires: []
+# anchors: ["ssot-principle", "least-privilege", "defense-in-depth"]
+# upstream: "intern"
 # ---
 # 50-core/504-roles.nix — Rollen-Engine fuer mediNix-Hosts.
 #

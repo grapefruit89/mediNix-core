@@ -1,16 +1,12 @@
 # ---
-# id: "519-ingress-guardrails"
+# id: "ingress-guardrails"
+# num: 519
 # title: "Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch)"
-# domain: 51
-# folder: 51-ingress
-# status: active
-# last_reviewed: 2026-10-15
-# links:
-#   adr: ADR-0000
-# anchors: ["poka-yoke", "design-by-contract", "fail-closed", "shift-left-security"]
-# complexity: 2
+# status: "active"
+# anchors: ["poka-yoke", "design-by-contract", "defense-in-depth", "least-privilege"]
+# upstream: "intern"
 # provides: ["ingress-guardrails"]
-# requires: ["511-caddy"]
+# requires: ["caddy"]
 # ---
 # Local invariants of the ingress domain — the `_9` anchor at domain level.
 #

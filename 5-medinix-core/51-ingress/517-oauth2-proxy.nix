@@ -1,26 +1,15 @@
 # ---
-# id: "517-oauth2-proxy"
+# id: "oauth2-proxy"
+# num: 517
 # title: "oauth2-proxy — forward-auth bridge to the IdP (ADR-51)"
-# domain: 51
-# folder: 51-ingress
-# status: active
-# complexity: 3
-# last_reviewed: 2026-10-17
-# links:
-#   adr: ADR-51
-# anchors: ["zero-trust", "least-privilege", "separation-of-concerns", "deep-modules"]
-# provides: ["forward-auth-proxy"]
-# requires: ["50-core/500-framework"]
-# ports: []
-# upstream_docs: ["https://oauth2-proxy.github.io/oauth2-proxy/"]
-# forum_links: []
-# upstream_github: "https://github.com/oauth2-proxy/oauth2-proxy"
-# nixpkgs_attr: "services.oauth2-proxy"
-# state_dir: "/var/lib/oauth2-proxy"
-# uds_socket: true
-# systemd_hardened: true
-# links:
-#   adr: ADR-51
+# status: "active"
+# anchors: ["defense-in-depth", "least-privilege", "separation-of-concerns", "deep-modules"]
+# upstream: "github:oauth2-proxy/oauth2-proxy"
+# changelog: "https://github.com/oauth2-proxy/oauth2-proxy/releases"
+# version_source: "nixpkgs"
+# provides: ["oauth2-proxy"]
+# requires: ["framework"]
+# package: "oauth2-proxy"
 # ---
 # 51-ingress/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-51)
 #

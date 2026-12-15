@@ -1,16 +1,12 @@
 # ---
-# id: "513-ddns"
+# id: "ddns"
+# num: 513
 # title: "Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511)"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# complexity: 3
-# last_reviewed: 2026-11-03
+# anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "design-by-contract"]
+# upstream: "intern"
 # provides: ["ddns"]
-# requires: ["50-core/service-factory", "51-ingress/ingress-access"]
-# links:
-#   adr: ADR-51
-# anchors: ["least-privilege", "defense-in-depth", "idempotent", "single-source-of-truth"]
+# requires: ["service-factory", "ingress-access"]
 # ---
 # Orchestrator. Spricht NUR mit dem DNS-Provider (Cloudflare) und dem
 # Router-Adapter (über medinix._internal.ddns.routerScripts).

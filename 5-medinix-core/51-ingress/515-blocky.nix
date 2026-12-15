@@ -1,21 +1,15 @@
 # ---
-# id: "515-blocky"
+# id: "blocky"
+# num: 515
 # title: "Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi)"
-# domain: 51
-# folder: 51-ingress
-# status: active
-# complexity: 3
-# last_reviewed: 2026-10-25
-# links:
-#   adr: ADR-51
-# anchors: ["split-horizon", "least-privilege", "defense-in-depth", "fail-safe"]
-# provides: ["split-dns"]
-# requires: ["50-core/500-framework", "50-core/service-factory"]
-# ports: [53]
-# state_dir: "/var/lib/blocky"
-# nixpkgs_attr: "services.blocky"
-# uds_socket: false
-# systemd_hardened: true
+# status: "active"
+# anchors: ["separation-of-concerns", "least-privilege", "defense-in-depth", "poka-yoke"]
+# upstream: "github:0xERR0R/blocky"
+# changelog: "https://github.com/0xERR0R/blocky/releases"
+# version_source: "nixpkgs"
+# provides: ["blocky"]
+# requires: ["framework", "service-factory"]
+# package: "blocky"
 # ---
 {
   config,

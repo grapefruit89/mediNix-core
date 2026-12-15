@@ -1,16 +1,15 @@
 # ---
-# id: "511-caddy"
+# id: "caddy"
+# num: 511
 # title: "Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon)"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# complexity: 5
-# last_reviewed: 2026-10-13
-# provides: ["caddy", "ingress"]
-# requires: ["50-core/500-framework", "51-ingress/ingress-access", "50-core/service-factory"]
-# anchors: ["design-by-contract", "single-source-of-truth", "separation-of-concerns", "poka-yoke"]
-# links:
-#   adr: ADR-51
+# anchors: ["design-by-contract", "separation-of-concerns", "poka-yoke"]
+# upstream: "github:caddyserver/caddy"
+# changelog: "https://github.com/caddyserver/caddy/releases"
+# version_source: "nixpkgs"
+# provides: ["caddy"]
+# requires: ["framework", "ingress-access", "service-factory"]
+# package: "caddy"
 # ---
 # Catch-All *.${domain} rendert respond 404 (T-01). Wildcard-Check: Caddy matcht
 # *.${domain} nur eine Label-Ebene tief — a.b.${domain} fällt nicht unter den

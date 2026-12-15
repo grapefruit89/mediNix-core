@@ -1,17 +1,12 @@
 # ---
-# id: "513-router-adapter-speedport"
+# id: "router-adapter-speedport"
+# num: 513
 # title: "Speedport Smart 4 — Router-Adapter für 513-ddns"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# complexity: 2
-# last_reviewed: 2026-11-03
+# anchors: ["separation-of-concerns", "defensive-programming"]
+# upstream: "intern"
 # provides: ["router-adapter-speedport"]
-# requires: ["513-ddns"]
-# upstream_docs: ["https://github.com/Andre0512/speedport-api"]
-# links:
-#   adr: ADR-51
-# anchors: ["adapter-pattern", "defensive-programming", "separation-of-concerns"]
+# requires: ["ddns"]
 # ---
 # Reiner Hardware-Übersetzer. Weiß NICHTS über Cloudflare, DNS-Records oder
 # Timer — das ist Aufgabe von 513-ddns.nix.

@@ -1,16 +1,10 @@
 # ---
-# id: "509-installer"
+# id: "installer"
+# num: 509
 # title: "Headless WLAN-SSH-USB-Installer"
-# domain: 50
-# folder: "50-core"
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-0000
-# anchors: ["declarative", "least-privilege", "fail-closed"]
-# provides: ["options.medinix.installer"]
-# requires: []
+# anchors: ["ssot-principle", "least-privilege", "defense-in-depth"]
+# upstream: "intern"
 # ---
 {
   config,

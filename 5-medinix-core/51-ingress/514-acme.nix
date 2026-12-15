@@ -1,15 +1,11 @@
 # ---
-# id: "514-acme"
+# id: "acme"
+# num: 514
 # title: "Flake-managed ACME (Lego) with Cloudflare DNS-01"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# complexity: 2
-# last_reviewed: 2026-09-02
-# links:
-#   adr: ADR-51
-# anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "declarative"]
-# provides: ["acme", "tls"]
+# anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "design-by-contract"]
+# upstream: "intern"
+# provides: ["acme"]
 # ---
 # ACME uses its OWN Cloudflare token (never the DDNS token). No tokenFile.
 #   ingress.tls.acmeCredential

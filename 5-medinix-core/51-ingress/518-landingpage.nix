@@ -1,16 +1,12 @@
 # ---
-# id: "518-landingpage"
+# id: "landingpage"
+# num: 518
 # title: "Family icon page — HTML organ of 511"
-# domain: 51
-# folder: 51-ingress
-# status: active
-# complexity: 2
-# last_reviewed: 2026-10-02
-# provides: ["landing-html"]
-# requires: ["511-caddy", "51-ingress/ingress-access"]
-# links:
-#   adr: ADR-51
-# anchors: ["single-source-of-truth", "least-privilege", "gof-template-method-pattern"]
+# status: "active"
+# anchors: ["ssot-principle", "least-privilege", "gof-template-method-pattern"]
+# upstream: "intern"
+# provides: ["landingpage"]
+# requires: ["caddy", "ingress-access"]
 # ---
 # Renderer only. No program names. A vhost with accessGroup stream|public
 # becomes a tile (resolved via 51-ingress/ingress-access.nix, same as 511/513).

@@ -1,17 +1,10 @@
 # ---
-# id: "500-framework"
+# id: "framework"
+# num: 500
 # title: "Dezimalrahmen + Registry + Manifest-Schema (eine Datei)"
-# domain: 50
-# folder: "50-core"
 # status: active
-# kind: library
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-0000, ADR-0010
-# anchors: ["single-source-of-truth", "dry", "design-by-contract", "mece"]
-# provides: ["framework", "50-core/500-framework", "registry", "manifest", "derive"]
-# requires: []
+# anchors: ["ssot-principle", "dry", "design-by-contract", "mece"]
+# upstream: "intern"
 # ---
 # 50-core/500-framework.nix — der Dezimalrahmen in EINER Datei.
 #
