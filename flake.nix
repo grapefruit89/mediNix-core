@@ -91,6 +91,7 @@
           nixosConfigurations,
           hosts,
           flakeRef ? ".",
+          installerImageAttr ? ".#packages.x86_64-linux.installer-img",
         }:
         import ./5-medinix-core/packages/medinix-hostctl {
           inherit
@@ -98,6 +99,7 @@
             nixosConfigurations
             hosts
             flakeRef
+            installerImageAttr
             ;
           lib = nixpkgs.lib;
           framework = import ./5-medinix-core/50-core/500-framework.nix { inherit (nixpkgs) lib; };

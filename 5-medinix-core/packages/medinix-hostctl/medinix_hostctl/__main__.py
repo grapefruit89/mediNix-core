@@ -8,6 +8,7 @@ from .control import run_control
 from .deploy import run_deploy
 from .diag import run_diag
 from .secrets import run_secrets
+from .usb import run_usb
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -45,6 +46,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
     control = sub.add_parser("control", parents=[common])
     control.add_argument("action", nargs="?", choices=("install-desktop",))
+
+    usb = sub.add_parser("usb")
+    usb.add_argument("action", choices=("list", "build", "flash", "wifi", "token"))
+    usb.add_argument("device", nargs="?", default=None)
+    usb.add_argument("ssid", nargs="?", default=None)
+    usb.add_argument("--image", default=None)
+    usb.add_argument("--yes", action="store_true")
+    usb.add_argument("--json", action="store_true")
     return parser
 
 
@@ -65,6 +74,8 @@ def main(argv=None) -> int:
             return run_diag(manifest, args)
         if args.command == "control":
             return run_control(manifest, args)
+        if args.command == "usb":
+            return run_usb(manifest, args)
         parser.print_usage(sys.stderr)
         return EXIT_USAGE
     except HostctlError as e:

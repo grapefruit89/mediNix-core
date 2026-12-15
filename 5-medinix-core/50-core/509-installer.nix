@@ -310,6 +310,12 @@ let
           *) echo "Abgebrochen."; exit 1 ;;
         esac
 
+        nix_env=()
+        if [ -r /run/medinix/nix-access-tokens ] || sudo test -f /run/medinix/nix-access-tokens; then
+          export NIX_CONFIG="include /run/medinix/nix-access-tokens"
+          nix_env=(env NIX_CONFIG="$NIX_CONFIG")
+        fi
+
         if [ "$role" = "default" ]; then
           sudo sgdisk --zap-all "$disk"
           sudo sgdisk -n 1:0:+512M -t 1:EF00 -c 1:EFI "$disk"
@@ -410,18 +416,19 @@ let
     MOTDEOF
           sudo chmod 0644 /mnt/etc/nixos/medinix-motd.sh
           sudo mkdir -p -m 0700 /mnt/var/lib/iwd
+          # Nur WLAN-Schluessel uebernehmen; /run/medinix bleibt ausschliesslich im RAM.
           shopt -s nullglob
           for f in /var/lib/iwd/*.psk; do
             sudo install -m 0600 "$f" /mnt/var/lib/iwd/
           done
-          sudo nixos-install --no-root-passwd
+          sudo "''${nix_env[@]}" nixos-install --no-root-passwd
         else
           if [ -n "$diskoAttr" ]; then
-            sudo disko --mode destroy,format,mount --flake "''${flake}#$diskoAttr"
+            sudo "''${nix_env[@]}" disko --mode destroy,format,mount --flake "''${flake}#$diskoAttr"
           else
-            sudo disko --mode destroy,format,mount --flake "''${flake}#$host"
+            sudo "''${nix_env[@]}" disko --mode destroy,format,mount --flake "''${flake}#$host"
           fi
-          sudo nixos-install --flake "''${flake}#$host"
+          sudo "''${nix_env[@]}" nixos-install --flake "''${flake}#$host"
         fi
   '';
 in
@@ -543,6 +550,17 @@ in
             exit 0
           fi
           trap 'umount /run/medinix-cfg 2>/dev/null || true' EXIT
+          if [ -r /run/medinix-cfg/github-token ]; then
+            token="$(tr -d '[:space:]' < /run/medinix-cfg/github-token)"
+            if [ -n "$token" ]; then
+              mkdir -p -m 0700 /run/medinix
+              (
+                umask 077
+                printf 'access-tokens = github.com=%s\n' "$token" > /run/medinix/nix-access-tokens
+              )
+              chmod 0600 /run/medinix/nix-access-tokens
+            fi
+          fi
           mkdir -p /var/lib/iwd
           chmod 0700 /var/lib/iwd
           shopt -s nullglob

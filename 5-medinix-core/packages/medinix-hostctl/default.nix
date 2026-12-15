@@ -17,10 +17,11 @@
   nixosConfigurations,
   hosts,
   flakeRef ? ".",
+  installerImageAttr ? ".#packages.x86_64-linux.installer-img",
 }:
 let
   manifest = {
-    inherit flakeRef;
+    inherit flakeRef installerImageAttr;
     hosts = lib.mapAttrs (
       hostName: hostMeta:
       let
@@ -97,6 +98,9 @@ let
     pkgs.openssh
     pkgs.iputils
     pkgs.nixos-rebuild-ng
+    pkgs.util-linux
+    pkgs.parted
+    pkgs.coreutils
   ];
 
   package = pkgs.stdenvNoCC.mkDerivation {
@@ -120,7 +124,7 @@ let
       exec ${pkgs.python3}/bin/python3 -m medinix_hostctl "\$@"
       EOF
 
-      for subcmd in deploy secrets diag control; do
+      for subcmd in deploy secrets diag control usb; do
         cat > "$out/bin/medinix-$subcmd" <<EOF
       #!/bin/sh
       exec "$out/bin/medinix-hostctl" "$subcmd" "\$@"
@@ -128,7 +132,8 @@ let
       done
 
       chmod +x "$out/bin/medinix-hostctl" "$out/bin/medinix-deploy" \
-        "$out/bin/medinix-secrets" "$out/bin/medinix-diag" "$out/bin/medinix-control"
+        "$out/bin/medinix-secrets" "$out/bin/medinix-diag" "$out/bin/medinix-control" \
+        "$out/bin/medinix-usb"
       runHook postInstall
     '';
   };
@@ -152,6 +157,10 @@ in
     control = {
       type = "app";
       program = "${package}/bin/medinix-control";
+    };
+    usb = {
+      type = "app";
+      program = "${package}/bin/medinix-usb";
     };
   };
 }

@@ -8,6 +8,8 @@ from pathlib import Path
 
 from .common import EXIT_ERR, EXIT_OK, EXIT_USAGE, HostctlError, emit
 
+USB_LABEL = "USB-Installer (bauen / flashen / WLAN / Token)"
+
 ACTIONS = (
     ("deploy status", ("deploy", "status")),
     ("deploy dry-activate", ("deploy", "dry-activate")),
@@ -15,6 +17,7 @@ ACTIONS = (
     ("secrets list", ("secrets", "list")),
     ("diag uid-check", ("diag", "uid-check")),
     ("diag security-audit", ("diag", "security-audit")),
+    (USB_LABEL, None),
 )
 
 
@@ -77,11 +80,21 @@ def run_control(manifest: dict, args) -> int:
     if not hosts:
         emit({"error": "Keine Hosts im Manifest", "code": EXIT_ERR}, as_json=as_json)
         return EXIT_ERR
-    host = _pick("Host auswaehlen", [(h, h) for h in hosts])
-    if host is None:
-        return EXIT_OK
     label = _pick("Aktion auswaehlen", [(name, name) for name, _ in ACTIONS])
     if label is None:
+        return EXIT_OK
+    if label == USB_LABEL:
+        verb = _pick(
+            "USB-Aktion auswaehlen",
+            [(a, a) for a in ("list", "build", "flash", "wifi", "token")],
+        )
+        if verb is None:
+            return EXIT_OK
+        return subprocess.run(
+            [sys.executable, "-m", "medinix_hostctl", "usb", verb]
+        ).returncode
+    host = _pick("Host auswaehlen", [(h, h) for h in hosts])
+    if host is None:
         return EXIT_OK
     group, verb = dict(ACTIONS)[label]
     return subprocess.run(
