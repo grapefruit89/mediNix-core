@@ -20,6 +20,15 @@
 let
   cfg = config.medinix;
   self = args.self or null;
+  # Legacy-Übergang bis Schritt 7
+  legacyProfileActive =
+    cfg.hostProfiles.blankTemplate.enable
+    || cfg.hostProfiles.q958.enable
+    || cfg.hostProfiles.s740.enable;
+  # Bestehende `medinix.enable = true`-Hosts behalten die Baseline bis Schritt 7
+  # (sonst bricht z. B. die 525-wait-online-Guardrail in stackNixos).
+  baselineActive = cfg.baseline.enable || cfg.enable || legacyProfileActive;
+  hotplugActive = cfg.network.hotplug.enable || legacyProfileActive;
 in
 {
   options.medinix.hostHygiene = {
@@ -30,8 +39,13 @@ in
     };
   };
 
+  options.medinix.baseline.enable = lib.mkEnableOption "mediNix Host-Baseline (Boot-Hygiene, GC, wait-online, resolved-Aus, Host-Hygiene-Assertions)";
+
+  options.medinix.network.hotplug.enable =
+    lib.mkEnableOption "Generisches systemd-networkd Hotplug (Type=ether Kind=!* Metrik 100, Type=wlan Metrik 600)";
+
   config = lib.mkMerge [
-    {
+    (lib.mkIf (baselineActive || cfg.enable) {
       assertions = [
         {
           assertion =
@@ -137,7 +151,7 @@ in
           message = "[mediNix/hostHygiene] Eigene logrotate-Settings erkannt! mediNix nutzt natives systemd-journald mit SystemMaxUse - Host-Logrotation ist unnoetig.";
         }
       ];
-    }
+    })
 
     (lib.mkIf (cfg.enable && cfg.hostHygiene.enable) {
       services.logrotate.enable = lib.mkDefault false;
@@ -174,7 +188,7 @@ in
       '';
     })
 
-    {
+    (lib.mkIf baselineActive {
       # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
       systemd.network.wait-online.enable = lib.mkForce false;
       boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
@@ -191,13 +205,9 @@ in
       nix.optimise.automatic = lib.mkDefault true;
       nix.optimise.dates = lib.mkDefault "weekly";
       powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
-      boot.kernelParams = lib.mkAfter [ "snd_hda_intel.power_save=1" ];
-      boot.extraModprobeConfig = lib.mkAfter ''
-        options r8188eu rtw_power_mgnt=0 rtw_enusbss=0
-        options 8188eu rtw_power_mgnt=0 rtw_enusbss=0
-        options rtl8xxxu dma_aggregation=0
-      '';
+    })
 
+    (lib.mkIf hotplugActive {
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
       systemd.network.enable = lib.mkDefault true;
       networking.networkmanager.enable = lib.mkDefault false;
@@ -205,7 +215,10 @@ in
 
       systemd.network.networks = {
         "10-lan-hotplug" = {
-          matchConfig.Name = "en*";
+          matchConfig = {
+            Type = "ether";
+            Kind = "!*";
+          };
           networkConfig =
             if cfg.host.networkMode == "static" then
               (
@@ -237,13 +250,15 @@ in
           linkConfig.RequiredForOnline = "no";
         };
         "20-wlan-hotplug" = {
-          matchConfig.Name = "wl*";
+          matchConfig = {
+            Type = "wlan";
+          };
           networkConfig = {
             DHCP = "yes";
             IPv6AcceptRA = true;
           };
           dhcpV4Config = {
-            RouteMetric = 200;
+            RouteMetric = 600;
           }
           // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
             AllowList = cfg.host.allowedDhcpServers;
@@ -261,82 +276,7 @@ in
           };
       # Natives NixOS-Wireless-Hotplug: keine festen interfaces, Auto-Detect an.
       networking.wireless.autoDetectInterfaces = lib.mkDefault true;
-      # Host-Option: USB-Geraete ausgewaehlter Hersteller nie in Autosuspend; Powersave aus.
-      services.udev.extraRules =
-        lib.concatMapStrings (vendor: ''
-          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${vendor}", TEST=="power/control", ATTR{power/control}="on"
-        '') cfg.host.usbNoAutosuspendVendorIds
-        + lib.optionalString (config.networking.wireless.enable or false) ''
-          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
-        '';
-      # Hotplug/Wiederverbinden laeuft rein ereignisgesteuert ueber die
-      # native NixOS-udev-Regel (wl* add/remove -> try-restart wpa_supplicant).
-      # Zusaetzlich D-Bus-Events von systemd-networkd (kein Timer/Polling).
-      services.networkd-dispatcher = lib.mkIf (config.networking.wireless.enable or false) {
-        enable = lib.mkDefault true;
-        rules."wlan-reset" = {
-          onState = [
-            "no-carrier"
-            "degraded"
-          ];
-          script = ''
-            iface="''${IFACE:-$1}"
-            case "$iface" in
-              wl*)
-                counter="/run/medinix-wlan-reset-$iface.count"
-                handled="/run/medinix-wlan-reset-$iface.handled"
-                if [ -e "$handled" ]; then
-                  ${pkgs.coreutils}/bin/rm -f "$handled"
-                  exit 0
-                fi
-                : > "$handled"
-                count=0
-                if [ -f "$counter" ]; then
-                  count=$(${pkgs.coreutils}/bin/cat "$counter")
-                fi
-                count=$((count + 1))
-                echo "$count" > "$counter"
-                step=$(( ((count - 1) % 3) + 1 ))
-                if [ "$step" -le 2 ]; then
-                  ${pkgs.iproute2}/bin/ip link set "$iface" down || true
-                  ${pkgs.iproute2}/bin/ip link set "$iface" up || true
-                else
-                  dev=$(${pkgs.coreutils}/bin/readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
-                  while [ -n "$dev" ] && [ "$dev" != "/" ] && [ "$dev" != "/sys" ]; do
-                    if [ -f "$dev/idVendor" ] && [ -f "$dev/busnum" ]; then
-                      usb_dev=$(${pkgs.coreutils}/bin/basename "$dev")
-                      echo "$usb_dev" > /sys/bus/usb/drivers/usb/unbind || true
-                      echo "$usb_dev" > /sys/bus/usb/drivers/usb/bind || true
-                      break
-                    fi
-                    dev=$(${pkgs.coreutils}/bin/dirname "$dev")
-                  done
-                fi
-                ${pkgs.systemd}/bin/systemctl reset-failed wpa_supplicant.service || true
-                ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
-                ${pkgs.systemd}/bin/systemctl is-active --quiet wpa_supplicant.service ||
-                  ${pkgs.systemd}/bin/systemctl start wpa_supplicant.service || true
-                ;;
-            esac
-          '';
-        };
-        rules."wlan-healthy" = {
-          onState = [
-            "routable"
-            "configured"
-          ];
-          script = ''
-            iface="''${IFACE:-$1}"
-            case "$iface" in
-              wl*) ${pkgs.coreutils}/bin/rm -f "/run/medinix-wlan-reset-$iface" "/run/medinix-wlan-reset-$iface.count" "/run/medinix-wlan-reset-$iface.handled" ;;
-            esac
-          '';
-        };
-      };
-      systemd.services.wpa_supplicant = lib.mkIf (config.networking.wireless.enable or false) {
-        unitConfig.StartLimitIntervalSec = 0;
-      };
-    }
+    })
 
     (lib.mkIf cfg.enable {
       # ── systemd-oomd: die Bruecke von Direktive zu Wirkung ───────────────

@@ -22,9 +22,9 @@
 #                (Verdrahtung an medinix.player.enable folgt in Schritt 4).
 #
 # Alle gesetzten Werte sind `lib.mkDefault` — ein Host-Wrapper gewinnt immer.
-# Keine Forward-References: `medinix.baseline.*` und `medinix.player.*`
-# existieren erst in spaeteren Schritten und werden hier bewusst nicht
-# referenziert.
+# Fuer jede Rolle ausser "none" werden die Host-Baseline und das generische
+# Netzwerk-Hotplug per mkDefault aktiviert; `role == "none"` bleibt wirkungslos.
+# `medinix.player.*` folgt in einem spaeteren Schritt.
 {
   config,
   lib,
@@ -81,6 +81,11 @@ in
     }
 
     # role == "none": bewusst kein Beitrag (komplett stumm).
+
+    (lib.mkIf (cfg.role != "none") {
+      medinix.baseline.enable = lib.mkDefault true;
+      medinix.network.hotplug.enable = lib.mkDefault true;
+    })
 
     (lib.mkIf (cfg.role == "minimal") {
       medinix.enable = lib.mkDefault false;

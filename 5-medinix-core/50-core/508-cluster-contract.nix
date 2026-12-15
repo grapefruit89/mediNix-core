@@ -1,6 +1,6 @@
 # ---
 # id: "508-cluster-contract"
-# title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Q958 und S740"
+# title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host"
 # domain: 50
 # folder: "50-core"
 # status: active
@@ -30,12 +30,12 @@
     };
     jellyfinDomain = lib.mkOption {
       type = lib.types.str;
-      default = "jellyfin.m7c5.de";
+      default = "jellyfin.example.com";
       description = "Jellyfin-Domain im gemeinsamen Cluster.";
     };
     idDomain = lib.mkOption {
       type = lib.types.str;
-      default = "id.m7c5.de";
+      default = "id.example.com";
       description = "Identity-/OIDC-Domain im gemeinsamen Cluster.";
     };
   };
