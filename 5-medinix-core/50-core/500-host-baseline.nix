@@ -240,6 +240,8 @@ in
                 {
                   Address = [ "${cfg.host.lanIp}/${toString cfg.host.lanPrefixLength}" ];
                   IPv6AcceptRA = false;
+                  ConfigureWithoutCarrier = false;
+                  IgnoreCarrierLoss = "3s";
                 }
                 // lib.optionalAttrs (cfg.host.lanGateway != null) {
                   Gateway = cfg.host.lanGateway;
@@ -252,6 +254,8 @@ in
               {
                 DHCP = "yes";
                 IPv6AcceptRA = true;
+                ConfigureWithoutCarrier = false;
+                IgnoreCarrierLoss = "3s";
               };
           dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") (
             {
@@ -266,7 +270,10 @@ in
           dhcpV6Config = {
             UseNTP = false;
           };
-          linkConfig.RequiredForOnline = "no";
+          linkConfig = {
+            ActivationPolicy = "up";
+            RequiredForOnline = "no";
+          };
         };
         "20-wlan-hotplug" = {
           matchConfig = {
@@ -297,6 +304,11 @@ in
             matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
             linkConfig.Name = cfg.host.wifiLinkName;
           };
+      # PCI-Ethernet-Runtime-PM sperren, damit Hotplug-Wakeups stabil bleiben.
+      services.udev.extraRules = lib.mkAfter ''
+        ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x020000", TEST=="power/control", ATTR{power/control}="on"
+      '';
+
       # Natives NixOS-Wireless-Hotplug: keine festen interfaces, Auto-Detect an.
       networking.wireless.autoDetectInterfaces = lib.mkDefault true;
     })

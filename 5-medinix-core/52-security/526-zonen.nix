@@ -293,6 +293,12 @@ in
           # 1) Unmoegliche Zustaende (kaputte Handshakes, out-of-window)
           ct state invalid counter drop
 
+          # 1b) DHCP-Client-Antworten vor jedem IP-Subnetz-Filter: ein
+          #     Broadcast-DHCPOFFER nach Carrier-Loss hat keine quellnahe
+          #     Unicast-Adresse fuer den spaeteren LAN-CIDR-Abgleich.
+          iifname "${lanIf}" udp sport 67 udp dport 68 counter accept
+          iifname "${lanIf}" udp sport 547 udp dport 546 counter accept
+
           # 2) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
           #    VOLLSTAENDIG gesperrt -- vor Loopback und vor Rueckverkehr.
           #    Nach `established` waeren etablierte IPv6-Verbindungen und ::1
