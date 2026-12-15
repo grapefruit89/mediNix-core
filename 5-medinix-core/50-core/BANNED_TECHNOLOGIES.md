@@ -5,7 +5,7 @@ domain: 50
 folder: 50-core
 status: active
 complexity: 1
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-15
 links: {}
 sections: [core-philosophy-the-native-whitelist, 1-banned-technologies-legacy-bloat, 2-identity-provider-idp, 3-forward-auth-proxys, 2-banned-paradigms-anti-patterns]
 ---
@@ -59,6 +59,13 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **`speedtest-tracker`** | `Gatus` (Go, bereits im Stack) | Banned (Anti-Pattern A-91): Ein PHP/Laravel-Stack samt eigener Datenbank für eine Aufgabe, die ein Go-Binary im laufenden Monitoring-Stack erledigt. Zusätzlicher Paketbaum, zusätzlicher Update-Strang, zusätzliche CVE-Fläche. Bandbreiten-Messung ist ein Gatus-Endpoint, kein eigener Dienst. |
 | **`agent-zero`** | native CLI-Werkzeuge / Agent im Terminal | Banned (Anti-Pattern A-91): Python-Weboberfläche als zweiter Agenten-Laufzeitstack. Der Host hat keine Oberfläche, die ein Browser-Agent bedienen müsste; Aufgaben laufen als Kommando. Gleiche Eject-Logik wie bei PHP-Monitoren. |
 | **Eigenes Kompilieren von C/C++-Upstream-Quellen oder Inline-C-Wrapper in Nix-Modulen** | `nixpkgs` Binary-Cache-Pakete und kleine Python/Shell-Admin-Skripte | Strikt verboten (2026-12-14): Eigenes Kompilieren von C/C++-Upstream-Quellen oder Inline-C-Wrapper in Nix-Modulen — ausschließlich fertige `nixpkgs` Binary-Cache-Pakete und kleine Python/Shell-Admin-Skripte erlaubt. |
+| **`fcron`** | `systemd.timers` | Verboten (Scheduler) wie `cron`/`crontab`/`anacron`: nur native systemd-Timer mit journald-Integration. |
+| **Klartext-DNS / opportunistisches DoT (`DNSOverTLS = "opportunistic"`, `FallbackDNS`, `UseDNS = true`)** | striktes DoT (`DNSOverTLS = "yes"`, leerer `FallbackDNS`, SNI-gepinnte Upstreams) oder Blocky `tcp-tls:` | Verboten (DNS): nur authentifiziertes DNS-over-TLS, kein Klartext-Fallback und keine DHCP-DNS. |
+| **`authelia` / `maroka-chan`** | Pocket ID + `oauth2-proxy` / Caddy `forward_auth` | Verboten (Ingress/Auth): kein Fremd-IdP oder zusaetzlicher Auth-Proxy ausserhalb der Whitelist. |
+| **`tailscale`** | natives WireGuard + UID-`nftables`-Routing | Verboten (VPN/Netz): kein Overlay-Daemon und keine zweite Mesh-/Routing-Ebene. |
+| **`ip netns` / Network-Namespace-Isolation (`PrivateNetwork`, `NetworkNamespacePath`, `JoinsNamespaceOf`)** | UID-`nftables`-Routing, native systemd-Services | Verboten (VPN/Netz): keine Network-Namespaces, weder global noch pro Dienst/Interface. |
+| **`hd-idle` / ZFS (`boot.supportedFilesystems` mit `zfs`, `services.zfs.autoScrub`)** | native Disk-Power-Policy + ext4/SQLite | Verboten (Storage): kein externer Spindown-Daemon und kein ZFS in Core-Rollen. |
+| **SSH-Passwort-/Root-Login (`PermitRootLogin = "yes"`/`"prohibit-password"`, `PasswordAuthentication = true`, `KbdInteractiveAuthentication = true`)** | Key-only ed25519, `PermitRootLogin = "no"`, Passwort-Auth deaktiviert | Verboten (SSH): Passwort- und interaktive Authentifizierung sind aus, Root-Login per SSH ist aus. |
 
 ## 2. Identity Provider (IdP)
 

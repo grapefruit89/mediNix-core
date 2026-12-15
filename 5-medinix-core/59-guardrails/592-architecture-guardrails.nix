@@ -79,7 +79,13 @@ let
   hygieneFiles = lib.concatMap collectCoreFiles engineDirs;
   hygieneLineBad =
     line:
-    lib.any (pat: builtins.match ".*${pat}.*" line != null) [
+    let
+      # Kommentare ausblenden, damit Doku-Hinweise (z. B. "no sops-nix") nicht
+      # als Verstoss zaehlen; Code und Stringinhalte bleiben sichtbar.
+      codeLine =
+        if builtins.match "[[:space:]]*#.*" line != null then "" else lib.head (lib.splitString " #" line);
+    in
+    lib.any (pat: builtins.match ".*${pat}.*" codeLine != null) [
       "m7c5\\.de"
       "/home/moritz"
       "([^A-Za-z0-9_]|^)([sS]740|[qQ]958)([^A-Za-z0-9_]|$)"
@@ -94,13 +100,68 @@ let
       "dnsovertls[[:space:]]*=[[:space:]]*\"opportunistic\""
       "FallbackDNS.*[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+"
       "(udp|tcp):[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+:53"
+      "agenix"
+      "sops-nix"
+      "anacron"
+      "fcron"
+      "authelia"
+      "maroka-chan"
+      "ip[[:space:]]+netns"
+      "virtualisation\\.docker\\.enable[[:space:]]*=[[:space:]]*true"
+      "virtualisation\\.podman\\.enable[[:space:]]*=[[:space:]]*true"
+      "oci-containers\\.containers[[:space:]]*=[[:space:]]*\\{[[:space:]]*[^}]"
+      "services\\.tailscale\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.hd-idle\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.cron\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.nginx\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.traefik\\.enable[[:space:]]*=[[:space:]]*true"
+      "PermitRootLogin[[:space:]]*=[[:space:]]*\"(yes|prohibit-password)\""
+      "PasswordAuthentication[[:space:]]*=[[:space:]]*true"
     ]
     ||
-      builtins.match "(.*[^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_].*|$)" line
+      builtins.match "(.*[^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_].*|$)" codeLine
       != null;
+  hygieneBannedLineBad =
+    line:
+    lib.any (pat: builtins.match ".*${pat}.*" line != null) [
+      "agenix"
+      "sops-nix"
+      "virtualisation\\.docker"
+      "virtualisation\\.podman"
+      "oci-containers"
+      "services\\.tailscale"
+      "services\\.hd-idle"
+      "services\\.cron\\.enable[[:space:]]*=[[:space:]]*true"
+      "anacron"
+      "fcron"
+      "services\\.nginx\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.traefik"
+      "authelia"
+      "maroka-chan"
+      "ip[[:space:]]+netns"
+      "PermitRootLogin[[:space:]]*=[[:space:]]*\"(yes|prohibit-password)\""
+      "PasswordAuthentication[[:space:]]*=[[:space:]]*true"
+    ];
+  hygieneSelfAssertion =
+    file:
+    let
+      rel = lib.removePrefix (toString (../.) + "/") (toString file);
+    in
+    rel == "50-core/500-host-baseline.nix" || rel == "52-security/520-core-security.nix";
+  hygieneFileOffenders =
+    file:
+    let
+      excluded = hygieneSelfAssertion file;
+    in
+    builtins.filter (
+      line:
+      builtins.match "^[[:space:]]*#.*" line == null
+      && hygieneLineBad line
+      && !(excluded && hygieneBannedLineBad line)
+    ) (lib.splitString "\n" (builtins.readFile file));
   hygieneOffenders = lib.concatMap (
     file:
-    lib.optional (lib.any hygieneLineBad (lib.splitString "\n" (builtins.readFile file))) (
+    lib.optional (hygieneFileOffenders file != [ ]) (
       lib.removePrefix (toString (../.) + "/") (toString file)
     )
   ) hygieneFiles;

@@ -204,7 +204,10 @@ in
           blockyUpstreams != [ ] && lib.all (u: lib.hasPrefix "tcp-tls:" (toString u)) blockyUpstreams;
         networks = lib.attrValues (config.systemd.network.networks or { });
         badUseDns = lib.any (
-          n: (n.dhcpV4Config.UseDNS or false) == true || (n.dhcpV6Config.UseDNS or false) == true
+          n:
+          (n.dhcpV4Config.UseDNS or false) == true
+          || (n.dhcpV6Config.UseDNS or false) == true
+          || (n.ipv6AcceptRAConfig.UseDNS or false) == true
         ) networks;
         resolvedOk =
           (config.services.resolved.enable or false)
@@ -321,14 +324,22 @@ in
                 // lib.optionalAttrs (cfg.host.lanNameservers != [ ]) {
                   DNS = cfg.host.lanNameservers;
                 }
+                // {
+                  DNSDefaultRoute = false;
+                }
               )
             else
-              {
-                DHCP = "yes";
-                IPv6AcceptRA = true;
-                ConfigureWithoutCarrier = false;
-                IgnoreCarrierLoss = "3s";
-              };
+              (
+                {
+                  DHCP = "yes";
+                  IPv6AcceptRA = true;
+                  ConfigureWithoutCarrier = false;
+                  IgnoreCarrierLoss = "3s";
+                }
+                // {
+                  DNSDefaultRoute = false;
+                }
+              );
           dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") (
             {
               RouteMetric = 100;
@@ -346,6 +357,10 @@ in
             UseDNS = false;
             UseDomains = false;
           };
+          ipv6AcceptRAConfig = {
+            UseDNS = false;
+            UseDomains = false;
+          };
           linkConfig = {
             ActivationPolicy = "up";
             RequiredForOnline = "no";
@@ -358,6 +373,11 @@ in
           networkConfig = {
             DHCP = "yes";
             IPv6AcceptRA = true;
+            DNSDefaultRoute = false;
+          };
+          ipv6AcceptRAConfig = {
+            UseDNS = false;
+            UseDomains = false;
           };
           dhcpV4Config = {
             RouteMetric = 600;
@@ -414,6 +434,64 @@ in
         self != null
       ) "${config.system.nixos.version}-${self.shortRev or "dirty"}";
       system.configurationRevision = lib.mkIf (self != null) (self.rev or null);
+    })
+
+    # Vollstaendige Verbots-Ratsche (Altlast/Policy): strickt hinter baselineActive
+    # und role != "none", damit mediNix-zero-side-effects unberuehrt bleibt.
+    (lib.mkIf (baselineActive && cfg.role != "none") {
+      assertions = [
+        {
+          assertion = !(config.virtualisation.docker.enable or false);
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Docker ist als Container-Engine verboten; mediNix nutzt native systemd-Services (Zero-Container).";
+        }
+        {
+          assertion = !(config.virtualisation.podman.enable or false);
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Podman ist als Container-Engine verboten; mediNix nutzt native systemd-Services (Zero-Container).";
+        }
+        {
+          assertion = (config.virtualisation.oci-containers.containers or { }) == { };
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): OCI-Container (virtualisation.oci-containers.containers) sind verboten; mediNix nutzt native systemd-Services.";
+        }
+        {
+          assertion = !(config.services.tailscale.enable or false);
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Tailscale ist als VPN-/Netz-Overlay verboten; native WireGuard + UID-nftables.";
+        }
+        {
+          assertion = !(config.services.hd-idle.enable or false);
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): hd-idle ist als externer Spindown-Daemon verboten; native Disk-Power-Policy nutzen.";
+        }
+        {
+          assertion =
+            let
+              bfs = config.boot.supportedFilesystems or [ ];
+              zfsActive =
+                (lib.isAttrs bfs && (bfs.zfs or false) == true) || (lib.isList bfs && builtins.elem "zfs" bfs);
+            in
+            !zfsActive && !(config.services.zfs.autoScrub.enable or false);
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): ZFS (boot.supportedFilesystems oder services.zfs.autoScrub) ist in Core-Rollen verboten.";
+        }
+        {
+          assertion =
+            !(config.services.openssh.enable or false)
+            || lib.elem (config.services.openssh.settings.PermitRootLogin or "no") [
+              "no"
+              "prohibit-password"
+            ];
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-Root-Login mit Passwort/ohne Keys ist verboten; PermitRootLogin darf nur \"no\" oder \"prohibit-password\" (Key-only) sein.";
+        }
+        {
+          assertion =
+            !(config.services.openssh.enable or false)
+            || (config.services.openssh.settings.PasswordAuthentication or false) == false;
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-Passwort-Authentifizierung ist verboten (nur Keys).";
+        }
+        {
+          assertion =
+            !(config.services.openssh.enable or false)
+            || (config.services.openssh.settings.KbdInteractiveAuthentication or false) == false;
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-KbdInteractiveAuthentication ist verboten (nur Keys).";
+        }
+      ];
     })
   ];
 }

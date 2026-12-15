@@ -1910,6 +1910,75 @@
               };
             };
 
+        # ── Vollstaendige Verbots-Ratsche: 5 Verstoesse scheitern einzeln ──
+        checks.mediNix-negative-banned-tech =
+          let
+            minimalBase = {
+              boot.loader.grub.enable = false;
+              fileSystems."/" = {
+                device = "none";
+                fsType = "tmpfs";
+              };
+              system.stateVersion = "24.11";
+              nixpkgs.config.allowUnfree = true;
+            };
+            mustFail =
+              name: needle: extra:
+              let
+                asrt =
+                  (lib.nixosSystem {
+                    inherit system;
+                    modules = [
+                      self.nixosModules.minimal
+                      minimalBase
+                    ]
+                    ++ lib.toList extra;
+                  }).config.assertions;
+                hit = lib.findFirst (a: !a.assertion && lib.hasInfix needle a.message) null asrt;
+              in
+              if hit == null then
+                throw "Negative test banned-tech/${name}: assertion containing '${needle}' not found."
+              else if hit.assertion then
+                throw "Negative test banned-tech/${name}: assertion '${needle}' evaluated true (not enforced)."
+              else
+                true;
+            results = [
+              (mustFail "docker" "[mediNix/architecture] Docker-Daemon" {
+                virtualisation.docker = {
+                  enable = true;
+                };
+              })
+              (mustFail "cron" "[mediNix/architecture] services.cron" {
+                services.cron = {
+                  enable = true;
+                };
+              })
+              (mustFail "tailscale" "[mediNix/policy] VERBOTEN (Altlast/Policy)" {
+                services.tailscale.enable = true;
+              })
+              (mustFail "hd-idle" "[mediNix/policy] VERBOTEN (Altlast/Policy)" [
+                {
+                  options.services.hd-idle.enable = lib.mkOption {
+                    type = lib.types.bool;
+                    default = false;
+                  };
+                }
+                {
+                  services.hd-idle.enable = true;
+                }
+              ])
+              (mustFail "openssh-root" "[mediNix/policy] VERBOTEN (Altlast/Policy)" {
+                services.openssh.enable = true;
+                services.openssh.settings.PermitRootLogin = "yes";
+              })
+            ];
+          in
+          if lib.all (x: x) results then
+            pkgs.runCommand "negative-banned-tech-ok" { }
+              "echo 'ok: alle 5 Verbots-Verstoesse scheitern einzeln an minimal-Assertions' > $out"
+          else
+            throw "Negative test banned-tech: mindestens ein Verstoss wurde nicht abgewiesen.";
+
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────
         # "Kein Fremd-Konto im reservierten Band projectDigit*1000..+999".
         # AB-040: geprueft wird das ABGELEITETE Ergebnis (users.users) -> das
