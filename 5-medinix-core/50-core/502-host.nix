@@ -16,11 +16,27 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
 let
   cfg = config.medinix;
+  gpu = cfg.host.gpu;
+  isIntel = gpu.vendor == "intel-legacy" || gpu.vendor == "intel-modern";
+  intelLegacyPackages = [
+    pkgs.intel-media-driver
+    pkgs.intel-compute-runtime-legacy1
+    pkgs.vpl-gpu-rt
+    pkgs.intel-vaapi-driver
+    pkgs.libvdpau-va-gl # VDPAU-Bruecke (Harvest-Set fuer Coffee Lake)
+  ];
+  intelModernPackages = [
+    pkgs.intel-media-driver
+    pkgs.intel-compute-runtime
+    pkgs.vpl-gpu-rt
+    pkgs.intel-vaapi-driver
+  ];
 in
 {
   imports = [
@@ -28,6 +44,30 @@ in
   ];
 
   options.medinix.host = {
+    gpu.vendor = lib.mkOption {
+      type = lib.types.enum [
+        "none"
+        "intel-legacy"
+        "intel-modern"
+        "amd"
+        "nvidia"
+      ];
+      default = "none";
+      description = ''
+        GPU-Familie des Zielhosts (5-Wege-Schalter, rein deklarativ aus
+        `lspci -nn -d ::0300`). Setzt `medinix.hardware.accel`, die
+        VA-API-/OpenCL-Pakete und — bei NVIDIA — den Host-Treiber.
+
+        - "none":          Headless, keine Beschleunigung (accel = "none")
+        - "intel-legacy":  Intel Gen 9…11, OpenCL via intel-compute-runtime-legacy1
+        - "intel-modern":  Intel Gen 12+ (Xe), OpenCL via intel-compute-runtime
+        - "amd":           ROCm-OpenCL (rocmPackages.clr.icd), VA-API via Mesa
+        - "nvidia":        NVIDIA-Treiber (unfree), NVENC
+
+        `medinix.hardware.accel` wird hieraus abgeleitet und darf nicht
+        zusaetzlich gesetzt werden.
+      '';
+    };
     domain = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -129,100 +169,132 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    # ── Chamäleon Host-Integration ───────────────────────────────────────────
-    services.caddy.enable = lib.mkIf (cfg.hostIntegration.reverseProxy == "managed") true;
-    networking.firewall.enable = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
-      lib.mkDefault true
-    );
-    networking.nftables.enable = lib.mkIf (cfg.hostIntegration.nftables == "managed") true;
-    networking.nftables.tables = lib.mkIf (
-      cfg.hostIntegration.nftables == "managed"
-    ) cfg.recommended.nftables;
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      # ── Chamäleon Host-Integration ───────────────────────────────────────────
+      services.caddy.enable = lib.mkIf (cfg.hostIntegration.reverseProxy == "managed") true;
+      networking.firewall.enable = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
+        lib.mkDefault true
+      );
+      networking.nftables.enable = lib.mkIf (cfg.hostIntegration.nftables == "managed") true;
+      networking.nftables.tables = lib.mkIf (
+        cfg.hostIntegration.nftables == "managed"
+      ) cfg.recommended.nftables;
 
-    # Bewusst KEIN boot.kernel.sysctl hier: Kernel-/Netz-Sysctls sind
-    # Host-Wissen (Routing, Interfaces, VPN) und gehoeren in die Host-Config.
-    # Das portable Flake beschreibt Dienste und Rechte, nicht den Kernel.
-    # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
-    # (strict) ist dort per Assertion verboten, weil es asymmetrisches
-    # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
-    # selbst (Beispiel: 5-medinix-core/host-examples/q958/hardware.nix).
+      # Bewusst KEIN boot.kernel.sysctl hier: Kernel-/Netz-Sysctls sind
+      # Host-Wissen (Routing, Interfaces, VPN) und gehoeren in die Host-Config.
+      # Das portable Flake beschreibt Dienste und Rechte, nicht den Kernel.
+      # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
+      # (strict) ist dort per Assertion verboten, weil es asymmetrisches
+      # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
+      # selbst (Beispiel: 5-medinix-core/host-examples/q958/hardware.nix).
 
-    # ── Host & Domain Assertions ─────────────────────────────────────────────
-    assertions =
-      let
-        dom = cfg.host.domain;
-        tld = if dom != null then lib.last (lib.splitString "." dom) else "";
-      in
-      [
-        {
-          assertion =
-            dom == null
-            || (
-              dom != ""
-              && builtins.match "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$" dom != null
-            );
-          message = "[mediNix/host] 'medinix.host.domain' darf nicht leer sein und muss einem validen Domain-Format entsprechen! Gegeben: '${toString dom}'";
-        }
-        {
-          assertion =
-            cfg.host.adminEmail == null
-            || (
-              cfg.host.adminEmail != ""
-              && builtins.match "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$" cfg.host.adminEmail != null
-            );
-          message = "[mediNix/host] 'medinix.host.adminEmail' muss eine valide E-Mail-Adresse sein! Gegeben: '${toString cfg.host.adminEmail}'";
-        }
-      ]
-      ++ lib.optionals (dom != null) [
-        {
-          assertion = tld != "local";
-          message = ''
-            [mediNix/RFC-6762] TLD '.local' ist verboten!
-            Grund: '.local' ist per RFC 6762 strikt für mDNS (Multicast DNS / Avahi / Apple Bonjour) reserviert.
-            Die Nutzung in Unicast-DNS führt zu Timeouts, Hängern und DNS-Auflösungsfehlern auf macOS und iOS.
-            Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
-          '';
-        }
-        {
-          assertion = tld != "home";
-          message = ''
-            [mediNix/RFC-8375] TLD '.home' ist verboten!
-            Grund: '.home' wurde von ICANN/IETF wegen massiver Kollisionen eingefroren.
-            RFC 8375 definiert stattdessen '.home.arpa', was jedoch unhandlich ist.
-            Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
-          '';
-        }
-        {
-          assertion = tld != "internal";
-          message = ''
-            [mediNix/architecture] TLD '.internal' wird für externe Domains nicht unterstützt!
-            Grund: mediNix reserviert das interne Routing fest für die 3-Buchstaben-TLD '.lan' (KISS-Prinzip).
-            Trage unter 'medinix.host.domain' deine echte öffentliche WAN-Domain (z. B. 'deinedomain.de') für Cloudflare/ACME ein.
-          '';
-        }
-        {
-          assertion = !lib.hasSuffix ".lan" dom;
-          message = ''
-            [mediNix/architecture] 'medinix.host.domain' darf nicht auf '.lan' enden!
-            Grund: '.lan' ist im mediNix-Chassis bereits als unveränderliche Invariante für alle internen Dienste
-            (z. B. seerr.lan, jellyfin.lan) fest verdrahtet.
-            Unter 'medinix.host.domain' gehört ausschließlich deine öffentliche Domain für WAN/HTTPS.
-          '';
-        }
-        {
-          assertion =
-            ((cfg.ingress.tls.acmeCredential or null) != null)
-            || (
-              cfg.ingress.tls.mode == "internal"
-              || cfg.ingress.tls.mode == "custom"
-              || cfg.ingress.tls.mode == "off"
-            );
-          message = ''
-            [mediNix/secrets] Wenn 'medinix.host.domain' gesetzt ist, muss 'ingress.tls.acmeCredential'
-            konfiguriert sein, es sei denn ingress.tls.mode steht auf internal/custom/off!
-          '';
-        }
-      ];
-  };
+      # ── Host & Domain Assertions ─────────────────────────────────────────────
+      assertions =
+        let
+          dom = cfg.host.domain;
+          tld = if dom != null then lib.last (lib.splitString "." dom) else "";
+        in
+        [
+          {
+            assertion =
+              dom == null
+              || (
+                dom != ""
+                && builtins.match "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$" dom != null
+              );
+            message = "[mediNix/host] 'medinix.host.domain' darf nicht leer sein und muss einem validen Domain-Format entsprechen! Gegeben: '${toString dom}'";
+          }
+          {
+            assertion =
+              cfg.host.adminEmail == null
+              || (
+                cfg.host.adminEmail != ""
+                && builtins.match "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$" cfg.host.adminEmail != null
+              );
+            message = "[mediNix/host] 'medinix.host.adminEmail' muss eine valide E-Mail-Adresse sein! Gegeben: '${toString cfg.host.adminEmail}'";
+          }
+        ]
+        ++ lib.optionals (dom != null) [
+          {
+            assertion = tld != "local";
+            message = ''
+              [mediNix/RFC-6762] TLD '.local' ist verboten!
+              Grund: '.local' ist per RFC 6762 strikt für mDNS (Multicast DNS / Avahi / Apple Bonjour) reserviert.
+              Die Nutzung in Unicast-DNS führt zu Timeouts, Hängern und DNS-Auflösungsfehlern auf macOS und iOS.
+              Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
+            '';
+          }
+          {
+            assertion = tld != "home";
+            message = ''
+              [mediNix/RFC-8375] TLD '.home' ist verboten!
+              Grund: '.home' wurde von ICANN/IETF wegen massiver Kollisionen eingefroren.
+              RFC 8375 definiert stattdessen '.home.arpa', was jedoch unhandlich ist.
+              Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
+            '';
+          }
+          {
+            assertion = tld != "internal";
+            message = ''
+              [mediNix/architecture] TLD '.internal' wird für externe Domains nicht unterstützt!
+              Grund: mediNix reserviert das interne Routing fest für die 3-Buchstaben-TLD '.lan' (KISS-Prinzip).
+              Trage unter 'medinix.host.domain' deine echte öffentliche WAN-Domain (z. B. 'deinedomain.de') für Cloudflare/ACME ein.
+            '';
+          }
+          {
+            assertion = !lib.hasSuffix ".lan" dom;
+            message = ''
+              [mediNix/architecture] 'medinix.host.domain' darf nicht auf '.lan' enden!
+              Grund: '.lan' ist im mediNix-Chassis bereits als unveränderliche Invariante für alle internen Dienste
+              (z. B. seerr.lan, jellyfin.lan) fest verdrahtet.
+              Unter 'medinix.host.domain' gehört ausschließlich deine öffentliche Domain für WAN/HTTPS.
+            '';
+          }
+          {
+            assertion =
+              ((cfg.ingress.tls.acmeCredential or null) != null)
+              || (
+                cfg.ingress.tls.mode == "internal"
+                || cfg.ingress.tls.mode == "custom"
+                || cfg.ingress.tls.mode == "off"
+              );
+            message = ''
+              [mediNix/secrets] Wenn 'medinix.host.domain' gesetzt ist, muss 'ingress.tls.acmeCredential'
+              konfiguriert sein, es sei denn ingress.tls.mode steht auf internal/custom/off!
+            '';
+          }
+        ];
+    })
+
+    # ── 5-Wege-GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────
+    # `vendor = "none"` (Default) setzt NICHTS. Erst eine explizite Wahl
+    # aktiviert Treiberpakete — damit bleibt das Modul ohne Opt-in neutral.
+    (lib.mkIf isIntel {
+      medinix.hardware.accel = lib.mkDefault gpu.vendor;
+      hardware.graphics = {
+        enable = lib.mkDefault true;
+        # Normale Liste (Prioritaet 100): sie gewinnt gegen den `mkDefault`-
+        # Beitrag aus 551-jellyfin.nix, statt sich mit ihm zu ADDIEREN —
+        # Legacy- und Modern-Runtime gleichzeitig im ICD-Loader ist genau der
+        # Zustand, der auf Gen 9 den falschen Vendor waehlt.
+        extraPackages = if gpu.vendor == "intel-legacy" then intelLegacyPackages else intelModernPackages;
+      };
+    })
+
+    (lib.mkIf (gpu.vendor == "amd") {
+      medinix.hardware.accel = lib.mkDefault "amd";
+      hardware.graphics = {
+        enable = lib.mkDefault true;
+        extraPackages = [ pkgs.rocmPackages.clr.icd ];
+      };
+    })
+
+    (lib.mkIf (gpu.vendor == "nvidia") {
+      medinix.hardware.accel = lib.mkDefault "nvidia";
+      hardware.graphics.enable = lib.mkDefault true;
+      services.xserver.videoDrivers = [ "nvidia" ];
+      hardware.nvidia.open = lib.mkDefault true;
+    })
+  ];
 }

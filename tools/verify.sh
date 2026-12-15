@@ -131,7 +131,7 @@ echo "== Stufe 2: Flake ===================================================="
 # erzwingt die vollstaendige Auswertung inklusive aller Assertions.
 eval_representative() {
   local attr rc=0
-  for attr in mediNix-stack-eval mediNix-example-q958; do
+  for attr in mediNix-stack-eval mediNix-example-q958 mediNix-zero-side-effects; do
     if ! nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" >/dev/null 2>&1; then
       echo "Eval fehlgeschlagen: checks.$attr"
       nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" 2>&1 | tail -12

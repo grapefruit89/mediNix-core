@@ -66,6 +66,32 @@ let
         lib.optional (lib.hasSuffix ".nix" name) path
     ) (builtins.attrNames entries);
   coreFiles = collectCoreFiles ../50-core;
+  # Engine-Hygiene: alle .nix-Dateien in den Dekaden 5[0-8]-* (direkte
+  # Geschwisterordner von 5-medinix-core). host-examples/ und 59-guardrails/
+  # matchen nicht und bleiben ausgenommen.
+  engineRootEntries = builtins.readDir (../.);
+  engineDirs = lib.concatMap (
+    name:
+    lib.optional (
+      engineRootEntries.${name} == "directory" && builtins.match "^5[0-8]-.*" name != null
+    ) (../. + "/${name}")
+  ) (builtins.attrNames engineRootEntries);
+  hygieneFiles = lib.concatMap collectCoreFiles engineDirs;
+  hygieneLineBad =
+    line:
+    lib.any (pat: builtins.match ".*${pat}.*" line != null) [
+      "m7c5\\.de"
+      "/home/moritz"
+    ]
+    ||
+      builtins.match "(.*[^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_].*|$)" line
+      != null;
+  hygieneOffenders = lib.concatMap (
+    file:
+    lib.optional (lib.any hygieneLineBad (lib.splitString "\n" (builtins.readFile file))) (
+      lib.removePrefix (toString (../.) + "/") (toString file)
+    )
+  ) hygieneFiles;
   coreLineBad =
     line:
     lib.any (pat: builtins.match ".*${pat}.*" line != null) [
@@ -195,6 +221,10 @@ in
     {
       assertion = coreOffenders == [ ];
       message = "[mediNix/architecture] 50-core muss hardware- und netzwerkagnostisch sein (keine USB-/MAC-IDs, privaten IP-Adressen oder festen Interface-Namen). Gefunden in: ${lib.concatStringsSep ", " coreOffenders}";
+    }
+    {
+      assertion = hygieneOffenders == [ ];
+      message = "[mediNix/engine-hygiene] Engine-Dekaden 50..58 duerfen keine konkreten Hostnamen, Home-Pfade oder Host-Hardware-Tokens enthalten (m7c5.de, /home/moritz, r8188eu/8188eu/rtl8xxxu/snd_hda_intel). Gefunden in: ${lib.concatStringsSep ", " hygieneOffenders}";
     }
   ];
 }

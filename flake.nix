@@ -1793,6 +1793,122 @@
         # ── Dezimalrahmen-Enforcer (Priorität 1, neben der Ratsche) ─────────
         checks.decimal-framework = decimalFrameworkCheck;
 
+        # ── Zero-Side-Effects: nixosModules.default darf ohne Opt-in keine
+        # Host-/Hardware-Werte setzen und keine Host-Optionen beeinflussen.
+        checks.mediNix-zero-side-effects =
+          let
+            zeroBase = {
+              boot.loader.grub.enable = false;
+              fileSystems."/" = {
+                device = "none";
+                fsType = "tmpfs";
+              };
+              system.stateVersion = "24.11";
+              nixpkgs.config.allowUnfree = true;
+            };
+            bare = lib.nixosSystem {
+              inherit system;
+              modules = [ zeroBase ];
+            };
+            withCore = lib.nixosSystem {
+              inherit system;
+              modules = [
+                zeroBase
+                self.nixosModules.default
+              ];
+            };
+            wc = withCore.config;
+            bc = bare.config;
+            coreOptionFiles =
+              opt: map (f: toString f) ((lib.filter (f: lib.hasInfix "5-medinix-core" (toString f)) opt.files));
+            provenanceViolations =
+              lib.concatMap
+                (
+                  pair:
+                  let
+                    name = pair.name;
+                    files = coreOptionFiles pair.opt;
+                  in
+                  lib.optional (files != [ ]) "options.${name}.files: ${lib.concatStringsSep ", " files}"
+                )
+                [
+                  {
+                    name = "hardware.graphics.enable";
+                    opt = withCore.options.hardware.graphics.enable;
+                  }
+                  {
+                    name = "boot.kernelParams";
+                    opt = withCore.options.boot.kernelParams;
+                  }
+                  {
+                    name = "boot.extraModprobeConfig";
+                    opt = withCore.options.boot.extraModprobeConfig;
+                  }
+                  {
+                    name = "systemd.network.networks";
+                    opt = withCore.options.systemd.network.networks;
+                  }
+                  {
+                    name = "nix.gc.automatic";
+                    opt = withCore.options.nix.gc.automatic;
+                  }
+                  {
+                    name = "powerManagement.cpuFreqGovernor";
+                    opt = withCore.options.powerManagement.cpuFreqGovernor;
+                  }
+                ];
+            activeBadAssertions = lib.filter (
+              a:
+              (a.assertion or true) == false
+              && (
+                lib.hasInfix "[mediNix/hostHygiene]" (a.message or "")
+                || lib.hasInfix "[mediNix/55-core]" (a.message or "")
+              )
+            ) (wc.assertions or [ ]);
+            violations =
+              lib.optionals (wc.medinix.role != "none") [
+                "medinix.role != none (${toString wc.medinix.role})"
+              ]
+              ++ lib.optionals (wc.systemd.network.networks != { }) [
+                "systemd.network.networks != {}"
+              ]
+              ++ lib.optionals (wc.systemd.network.enable != false) [
+                "systemd.network.enable != false"
+              ]
+              ++ lib.optionals (wc.networking.useNetworkd != false) [
+                "networking.useNetworkd != false"
+              ]
+              ++ lib.optionals (wc.services.networkd-dispatcher.enable != false) [
+                "services.networkd-dispatcher.enable != false"
+              ]
+              ++ lib.optionals (wc.services.cage.enable != false) [
+                "services.cage.enable != false"
+              ]
+              ++ lib.optionals (wc.nix.gc.automatic != false) [
+                "nix.gc.automatic != false"
+              ]
+              ++ lib.optionals (wc.powerManagement.cpuFreqGovernor != null) [
+                "powerManagement.cpuFreqGovernor != null"
+              ]
+              ++ lib.optionals (wc.boot.extraModprobeConfig != bc.boot.extraModprobeConfig) [
+                "boot.extraModprobeConfig != bare"
+              ]
+              ++ lib.optionals (wc.boot.kernelParams != bc.boot.kernelParams) [
+                "boot.kernelParams != bare"
+              ]
+              ++ lib.optionals (wc.hardware.graphics.enable != bc.hardware.graphics.enable) [
+                "hardware.graphics.enable != bare"
+              ]
+              ++ provenanceViolations
+              ++ lib.optionals (activeBadAssertions != [ ]) [
+                "aktive Host-Assertions: ${toString (map (a: a.message or "?") activeBadAssertions)}"
+              ];
+          in
+          if violations != [ ] then
+            throw ("mediNix-zero-side-effects fehlgeschlagen:\n  " + lib.concatStringsSep "\n  " violations)
+          else
+            pkgs.runCommand "mediNix-zero-side-effects-ok" { } "echo 'zero side effects ok' > $out";
+
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────
         # "Kein Fremd-Konto im reservierten Band projectDigit*1000..+999".
         # AB-040: geprueft wird das ABGELEITETE Ergebnis (users.users) -> das

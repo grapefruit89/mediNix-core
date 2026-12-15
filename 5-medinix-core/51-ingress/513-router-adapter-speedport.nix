@@ -179,8 +179,6 @@ let
       PW_FILE="$CREDENTIALS_DIRECTORY/speedport-password"
     elif [ -n "''${SPEEDPORT_PASSWORD_FILE:-}" ] && [ -r "$SPEEDPORT_PASSWORD_FILE" ]; then
       PW_FILE="$SPEEDPORT_PASSWORD_FILE"
-    elif [ -r "/home/moritz/.secrets/speedport-password" ]; then
-      PW_FILE="/home/moritz/.secrets/speedport-password"
     else
       echo "FATAL: speedport password not found (neither in credentials directory nor SPEEDPORT_PASSWORD_FILE)" >&2
       exit 1

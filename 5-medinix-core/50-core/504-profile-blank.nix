@@ -43,26 +43,6 @@
 let
   cfg = config.medinix;
   profile = cfg.hostProfiles.blankTemplate;
-  gpu = cfg.host.gpu;
-
-  isIntel = gpu.vendor == "intel-legacy" || gpu.vendor == "intel-modern";
-
-  # Gen 9…11 (Coffee Lake … Rocket Lake) brauchen das Legacy-NEO-Runtime;
-  # `intel-compute-runtime` deckt nur noch Gen 12+ (Xe) ab. Ohne den richtigen
-  # ICD findet Jellyfins Tonemapping still keinen OpenCL-Vendor.
-  intelLegacyPackages = [
-    pkgs.intel-media-driver
-    pkgs.intel-compute-runtime-legacy1
-    pkgs.vpl-gpu-rt
-    pkgs.intel-vaapi-driver
-    pkgs.libvdpau-va-gl # VDPAU-Bruecke (Harvest-Set fuer Coffee Lake)
-  ];
-  intelModernPackages = [
-    pkgs.intel-media-driver
-    pkgs.intel-compute-runtime
-    pkgs.vpl-gpu-rt
-    pkgs.intel-vaapi-driver
-  ];
 in
 {
   options.medinix.hostProfiles = {
@@ -70,31 +50,6 @@ in
       generisches Host-Profil (Disks, Boot, SSH-Policy, GPU-Familie,
       Storage-SSOT) als Startpunkt fuer einen neuen Zielhost. Default: aus —
       ohne Aktivierung setzt mediNix keinen einzigen Host-Wert.
-    '';
-  };
-
-  options.medinix.host.gpu.vendor = lib.mkOption {
-    type = lib.types.enum [
-      "none"
-      "intel-legacy"
-      "intel-modern"
-      "amd"
-      "nvidia"
-    ];
-    default = "none";
-    description = ''
-      GPU-Familie des Zielhosts (5-Wege-Schalter, rein deklarativ aus
-      `lspci -nn -d ::0300`). Setzt `medinix.hardware.accel`, die
-      VA-API-/OpenCL-Pakete und — bei NVIDIA — den Host-Treiber.
-
-      - "none":          Headless, keine Beschleunigung (accel = "none")
-      - "intel-legacy":  Intel Gen 9…11, OpenCL via intel-compute-runtime-legacy1
-      - "intel-modern":  Intel Gen 12+ (Xe), OpenCL via intel-compute-runtime
-      - "amd":           ROCm-OpenCL (rocmPackages.clr.icd), VA-API via Mesa
-      - "nvidia":        NVIDIA-Treiber (unfree), NVENC
-
-      `medinix.hardware.accel` wird hieraus abgeleitet und darf nicht
-      zusaetzlich gesetzt werden.
     '';
   };
 
@@ -176,39 +131,5 @@ in
       security.sudo.wheelNeedsPassword = lib.mkDefault false;
     })
 
-    # ── 5-Wege-GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────
-    # `vendor = "none"` (Default) setzt NICHTS. Erst eine explizite Wahl
-    # aktiviert Treiberpakete — damit bleibt das Modul ohne Opt-in neutral.
-    (lib.mkIf isIntel {
-      medinix.hardware.accel = lib.mkDefault gpu.vendor;
-      hardware.graphics = {
-        enable = lib.mkDefault true;
-        # Normale Liste (Prioritaet 100): sie gewinnt gegen den `mkDefault`-
-        # Beitrag aus 551-jellyfin.nix, statt sich mit ihm zu ADDIEREN —
-        # Legacy- und Modern-Runtime gleichzeitig im ICD-Loader ist genau der
-        # Zustand, der auf Gen 9 den falschen Vendor waehlt.
-        extraPackages = if gpu.vendor == "intel-legacy" then intelLegacyPackages else intelModernPackages;
-      };
-    })
-
-    (lib.mkIf (gpu.vendor == "amd") {
-      medinix.hardware.accel = lib.mkDefault "amd";
-      hardware.graphics = {
-        enable = lib.mkDefault true;
-        extraPackages = [ pkgs.rocmPackages.clr.icd ];
-      };
-    })
-
-    (lib.mkIf (gpu.vendor == "nvidia") {
-      medinix.hardware.accel = lib.mkDefault "nvidia";
-      hardware.graphics.enable = lib.mkDefault true;
-      services.xserver.videoDrivers = [ "nvidia" ];
-      hardware.nvidia.open = lib.mkDefault true;
-    })
-
-    (lib.mkIf (gpu.vendor == "none") {
-      medinix.hardware.accel = lib.mkDefault "none";
-      hardware.graphics.enable = lib.mkDefault false;
-    })
   ];
 }
