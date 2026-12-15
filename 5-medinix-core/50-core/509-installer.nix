@@ -22,92 +22,199 @@
 
 let
   cfg = config.medinix.installer;
+  authorizedKeys = lib.concatMapStringsSep " " (
+    k: builtins.toJSON k
+  ) config.users.users.medinix.openssh.authorizedKeys.keys;
   medinix-install = pkgs.writeShellScriptBin "medinix-install" ''
-    set -euo pipefail
-    role=""
-    host=""
-    disk=""
-    flake=""
+        set -euo pipefail
+        role=""
+        host=""
+        disk=""
+        flake=""
 
-    while [ $# -gt 0 ]; do
-      case "$1" in
-        --role) role="$2"; shift 2 ;;
-        --host) host="$2"; shift 2 ;;
-        --disk) disk="$2"; shift 2 ;;
-        --flake) flake="$2"; shift 2 ;;
-        *) echo "Unbekanntes Argument: $1" >&2; exit 2 ;;
-      esac
-    done
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            --role) role="$2"; shift 2 ;;
+            --host) host="$2"; shift 2 ;;
+            --disk) disk="$2"; shift 2 ;;
+            --flake) flake="$2"; shift 2 ;;
+            *) echo "Unbekanntes Argument: $1" >&2; exit 2 ;;
+          esac
+        done
 
-    if [ -z "$role" ]; then
-      echo "mediNix Installer — Rolle waehlen:"
-      PS3="Rolle [1-3]: "
-      select r in server player minimal; do
-        if [ -n "$r" ]; then
-          role="$r"
-          break
+        if [ -z "$role" ]; then
+          echo "mediNix Installer — Rolle waehlen:"
+          PS3="Rolle [1-3]: "
+          select r in server player default; do
+            if [ -n "$r" ]; then
+              role="$r"
+              break
+            fi
+          done
         fi
-      done
-    fi
 
-    case "$role" in
-      server|player|minimal) ;;
-      *) echo "Ungueltige Rolle: $role" >&2; exit 2 ;;
-    esac
+        case "$role" in
+          server|player|default) ;;
+          *) echo "Ungueltige Rolle: $role" >&2; exit 2 ;;
+        esac
 
-    if [ -z "$host" ]; then
-      read -r -p "Hostname: " host
-    fi
-    if [ -z "$host" ]; then
-      echo "Hostname fehlt." >&2
-      exit 2
-    fi
+        if [ "$role" = "default" ]; then
+          if [ -z "$host" ]; then
+            host="medinix-bootstrap"
+          fi
+        else
+          if [ -z "$host" ]; then
+            read -r -p "Hostname: " host
+          fi
+          if [ -z "$host" ]; then
+            echo "Hostname fehlt." >&2
+            exit 2
+          fi
 
-    if [ -z "$flake" ]; then
-      read -r -p "Flake-Referenz [git+file:///run/medinix-flake]: " flake
-      if [ -z "$flake" ]; then
-        flake="git+file:///run/medinix-flake"
-      fi
-    fi
-
-    if [ -z "$disk" ]; then
-      mapfile -t disks < <(lsblk -dnpo NAME,TYPE,SIZE,MODEL | awk '$2 == "disk" { print $1 }')
-      if [ "''${#disks[@]}" -eq 0 ]; then
-        echo "Keine Datentraeger gefunden." >&2
-        exit 2
-      fi
-      echo "Verfuegbare Datentraeger:"
-      i=1
-      for d in "''${disks[@]}"; do
-        echo "  $i) $d ($(lsblk -dnpo SIZE,MODEL "$d" | tr -s ' '))"
-        i=$((i + 1))
-      done
-      PS3="Ziel-Datentraeger [Nummer]: "
-      select d in "''${disks[@]}"; do
-        if [ -n "$d" ]; then
-          disk="$d"
-          break
+          if [ -z "$flake" ]; then
+            read -r -p "Flake-Referenz [git+file:///run/medinix-flake]: " flake
+            if [ -z "$flake" ]; then
+              flake="git+file:///run/medinix-flake"
+            fi
+          fi
         fi
-      done
-    fi
 
-    if [ ! -b "$disk" ]; then
-      echo "Ziel ist kein Blockgeraet: $disk" >&2
-      exit 2
-    fi
+        if [ -z "$disk" ]; then
+          mapfile -t disks < <(lsblk -dnpo NAME,TYPE,SIZE,MODEL | awk '$2 == "disk" { print $1 }')
+          if [ "''${#disks[@]}" -eq 0 ]; then
+            echo "Keine Datentraeger gefunden." >&2
+            exit 2
+          fi
+          echo "Verfuegbare Datentraeger:"
+          i=1
+          for d in "''${disks[@]}"; do
+            echo "  $i) $d ($(lsblk -dnpo SIZE,MODEL "$d" | tr -s ' '))"
+            i=$((i + 1))
+          done
+          PS3="Ziel-Datentraeger [Nummer]: "
+          select d in "''${disks[@]}"; do
+            if [ -n "$d" ]; then
+              disk="$d"
+              break
+            fi
+          done
+        fi
 
-    echo "Rolle:  $role"
-    echo "Host:   $host"
-    echo "Disk:   $disk"
-    echo "Flake:  $flake"
-    read -r -p "Datentraeger $disk wird partitioniert und formatiert. Fortfahren? [j/N] " answer
-    case "$answer" in
-      j|J|ja|Ja|JA) ;;
-      *) echo "Abgebrochen."; exit 1 ;;
-    esac
+        if [ ! -b "$disk" ]; then
+          echo "Ziel ist kein Blockgeraet: $disk" >&2
+          exit 2
+        fi
 
-    sudo disko --mode destroy,format,mount --flake "$flake#$host"
-    sudo nixos-install --flake "$flake#$host"
+        echo "Rolle:  $role"
+        echo "Host:   $host"
+        echo "Disk:   $disk"
+        if [ "$role" != "default" ]; then
+          echo "Flake:  $flake"
+        fi
+        read -r -p "Datentraeger $disk wird partitioniert und formatiert. Fortfahren? [j/N] " answer
+        case "$answer" in
+          j|J|ja|Ja|JA) ;;
+          *) echo "Abgebrochen."; exit 1 ;;
+        esac
+
+        if [ "$role" = "default" ]; then
+          sudo sgdisk --zap-all "$disk"
+          sudo sgdisk -n 1:0:+512M -t 1:EF00 -c 1:EFI "$disk"
+          sudo sgdisk -n 2:0:0 -t 2:8300 -c 2:nixos "$disk"
+          sudo partprobe "$disk"
+          sudo udevadm settle --timeout=5
+          case "$disk" in
+            *[0-9]) p1="''${disk}p1"; p2="''${disk}p2" ;;
+            *) p1="''${disk}1"; p2="''${disk}2" ;;
+          esac
+          sudo mkfs.fat -F 32 -n BOOT "$p1"
+          sudo mkfs.ext4 -F -L nixos "$p2"
+          sudo mount "$p2" /mnt
+          sudo mkdir -p /mnt/boot
+          sudo mount "$p1" /mnt/boot
+          sudo nixos-generate-config --root /mnt
+          sudo tee /mnt/etc/nixos/configuration.nix >/dev/null <<EOF
+    { config, lib, pkgs, ... }:
+    {
+      imports = [ ./hardware-configuration.nix ];
+
+      boot.loader.systemd-boot.enable = true;
+      boot.loader.efi.canTouchEfiVariables = true;
+
+      networking.hostName = "''${host}";
+      networking.wireless.iwd.enable = true;
+      networking.networkmanager.enable = false;
+      networking.useNetworkd = true;
+      networking.useDHCP = false;
+
+      systemd.network.networks = {
+        "10-ether" = {
+          matchConfig = {
+            Type = "ether";
+            Kind = "!*";
+          };
+          linkConfig.RequiredForOnline = "no";
+          networkConfig = {
+            DHCP = "yes";
+            MulticastDNS = "yes";
+          };
+        };
+        "20-wlan" = {
+          matchConfig = {
+            Type = "wlan";
+            Kind = "!*";
+          };
+          linkConfig.RequiredForOnline = "no";
+          networkConfig = {
+            DHCP = "yes";
+            MulticastDNS = "yes";
+          };
+        };
+      };
+
+      services.resolved = {
+        enable = true;
+        settings.Resolve.MulticastDNS = "yes";
+      };
+
+      services.openssh = {
+        enable = true;
+        openFirewall = true;
+        settings = {
+          PermitRootLogin = "no";
+          PasswordAuthentication = false;
+          KbdInteractiveAuthentication = false;
+        };
+      };
+
+      networking.firewall.allowedUDPPorts = [ 5353 ];
+
+      users.users.medinix = {
+        isNormalUser = true;
+        extraGroups = [ "wheel" ];
+        openssh.authorizedKeys.keys = [ ${authorizedKeys} ];
+      };
+      users.users.root.hashedPassword = "!";
+      security.sudo.wheelNeedsPassword = false;
+
+      nix.settings = {
+        experimental-features = [ "nix-command" "flakes" ];
+        trusted-users = [ "root" "medinix" ];
+      };
+
+      system.stateVersion = "26.05";
+    }
+    EOF
+          sudo mkdir -p -m 0700 /mnt/var/lib/iwd
+          shopt -s nullglob
+          for f in /var/lib/iwd/*.psk; do
+            sudo install -m 0600 "$f" /mnt/var/lib/iwd/
+          done
+          sudo nixos-install --no-root-passwd
+        else
+          sudo disko --mode destroy,format,mount --flake "$flake#$host"
+          sudo nixos-install --flake "$flake#$host"
+        fi
   '';
 in
 {
@@ -225,6 +332,8 @@ in
         pkgs.disko
         pkgs.gptfdisk
         pkgs.parted
+        pkgs.dosfstools
+        pkgs.e2fsprogs
         pkgs.iw
         pkgs.git
         pkgs.jq
