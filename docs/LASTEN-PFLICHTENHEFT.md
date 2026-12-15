@@ -244,7 +244,7 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 > **Was mediNix NIEMALS enthalten darf.**
 > Jeder Eintrag in dieser Tabelle muss **mechanisch** durch NixOS-Eval-Assertions,
 > statische Guardrails (`592-architecture-guardrails.nix`),
-> `BANNED_TECHNOLOGIES.md` und Negativ-Eval-Checks erzwungen werden — nicht nur
+> `5-medinix-core/50-core/banned-ratchet.json` (SSoT), `BANNED_TECHNOLOGIES.md` und Negativ-Eval-Checks erzwungen werden — nicht nur
 > durch Dokumentation.
 > Siehe [[adr/ADR-59-guardrails.md|ADR-59-guardrails]], [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]],
 > [[meta/antipatterns.md|antipatterns]] und [[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]].

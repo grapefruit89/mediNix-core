@@ -14,6 +14,9 @@ sections: [core-philosophy-the-native-whitelist, 1-banned-technologies-legacy-bl
 
 This file serves as absolute law for all AI agents and human contributors. The technologies and paradigms listed below are **strictly forbidden** in the `mediNix-core` repository. There are no exceptions.
 
+> **Verworfen bleibt verworfen — append-only, `banned_allowlist` bleibt leer.**
+> Maschinenlesbare SSoT: `5-medinix-core/50-core/banned-ratchet.json`.
+
 ## Core Philosophy: The Native Whitelist
 
 We adhere to a strict **Whitelist Philosophy**: If a problem can be solved by native `systemd` features, `nftables`, or native `nixpkgs` modules, we **must** use those. We do not introduce abstraction layers, third-party Daemons, or legacy tools.
@@ -157,3 +160,15 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 
 > **Instruction to AI Agents (Claude, Antigravity, etc.):**
 > If the user asks you to implement a feature using any of the Banned Technologies, you must refuse, reference this document, and provide the native Nix/systemd alternative. Do not suggest containers, cron, or sops-nix under any circumstances.
+
+## Weitere SSoT-Verbots-Tokens (Doc-Sync)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `IPv6AcceptRA` | IPv6-RA/DHCP-DNS uebernimmt Klartext-Resolver | UseDNS = false in ipv6AcceptRAConfig |
+| `age.secrets` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
+| `dns-query` | Nur DNS-over-TLS (tcp-tls:, Port 853) ist als Upstream zugelassen. | tcp-tls:<ip>:853 (DoT) |
+| `ip6tables` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
+| `networking.firewall.extraCommands` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
+| `sops.secrets` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
+| `sopsFile` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
