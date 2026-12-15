@@ -208,6 +208,13 @@ in
     boot.consoleLogLevel = 3;
     boot.plymouth.enable = false;
     boot.kernel.sysctl."vm.swappiness" = 10;
+    # Kiosk-Player darf nicht von selbst einschlafen (S3/Standby aus).
+    systemd.sleep.settings.Sleep = {
+      AllowSuspend = "no";
+      AllowHibernation = "no";
+      AllowHybridSleep = "no";
+      AllowSuspendThenHibernate = "no";
+    };
     services.fstrim.enable = true;
     zramSwap = {
       enable = true;

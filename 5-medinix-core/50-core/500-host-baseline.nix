@@ -271,7 +271,11 @@ in
           script = ''
             iface="''${IFACE:-$1}"
             case "$iface" in
-              wl*) ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true ;;
+              wl*)
+                ${pkgs.iproute2}/bin/ip link set "$iface" down || true
+                ${pkgs.iproute2}/bin/ip link set "$iface" up || true
+                ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
+                ;;
             esac
           '';
         };
