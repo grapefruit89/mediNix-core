@@ -147,7 +147,7 @@ def cmd_security_audit(host_cfg, ip, args):
             text_lines=["No active units"],
         )
         return EXIT_OK
-    active_set = {str(unit) for unit in active}
+    active_set = {str(u) if str(u).endswith(".service") else f"{u}.service" for u in active}
     out = run_ssh(
         host_cfg, ip,
         "systemd-analyze security --no-pager 2>/dev/null || true",
