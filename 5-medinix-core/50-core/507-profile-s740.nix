@@ -22,7 +22,7 @@
 #   - jellyfin-desktop 2.0.0 (--tv --fullscreen per --help bestaetigt)
 #   - services.cage existiert in NixOS 26.05, Unit heisst cage-tty1
 #   - VA-API: mpv nutzt drmprime auf /dev/dri/renderD128, LIBVA_DRIVER_NAME=iHD
-#   - WLAN rtl8xxxu (0bda:8179), power/control=on, iw power_save off
+#   - WLAN-USB-Stick: power/control=on (Host-Option), iw power_save off
 #   - Governor powersave, nowatchdog, SATA-ALPM med_power_with_dipm
 #
 # Nur bei `medinix.hostProfiles.s740.enable = true` aktiv.
@@ -70,7 +70,7 @@ let
     }
   );
 
-  # OSMC-Remote (2017:1688): Standard-HID-Keycodes -> Jellyfin-Desktop-Aktionen.
+  # Host-Remote: Standard-HID-Keycodes -> Jellyfin-Desktop-Aktionen.
   # Alias-Namen (evdev/App-Token) sind absichtlich mit abgedeckt.
   osmcInputMapJson = builtins.toJSON {
     name = "OSMC Remote";
@@ -94,14 +94,14 @@ in
     enable = lib.mkEnableOption "Fujitsu Futro S740 Media-Player-Profil (cage + jellyfin-desktop)";
 
     wifiInterface = lib.mkOption {
-      type = lib.types.str;
-      default = "wlan0";
-      description = "WLAN-Interface (Host-Wert, in local.nix setzen).";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "WLAN-Interface (Host-Wert, in local.nix setzen); null = kein interface-spezifischer Hook.";
     };
 
     ethernetInterface = lib.mkOption {
-      type = lib.types.str;
-      default = "eth0";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
       description = "LAN-Fallback/Debug (Host-Wert, in local.nix setzen).";
     };
 
@@ -179,25 +179,24 @@ in
       secretsFile = lib.mkDefault profile.secretsFile;
     };
 
-    # --- udev: SATA-ALPM + OSMC-Remote (Host-Quirks in local.nix) --------
+    # --- udev: SATA-ALPM (Geraete-Quirks stehen in host-examples/<host>) ---
     services.udev.extraRules = ''
       ACTION=="add", SUBSYSTEM=="scsi_host", KERNEL=="host*", ATTR{link_power_management_policy}="med_power_with_dipm"
-      # S3-Wakeup: OSMC-Remote (2017:1688) + Eltern-Hub + Root-Hub freigeben
-      ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="2017", ATTR{idProduct}=="1688", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
-      ACTION=="add", SUBSYSTEM=="usb", DEVPATH=="*/usb1/1-8", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
-      ACTION=="add", SUBSYSTEM=="usb", KERNEL=="usb1", TEST=="power/wakeup", ATTR{power/wakeup}="enabled"
-      # OSMC-Maus-Interface ignorieren: kein Mauszeiger unter Wayland/cage
-      ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="2017", ATTRS{idProduct}=="1688", ENV{ID_INPUT_MOUSE}=="1", ENV{ID_INPUT_KEY}!="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"
     '';
 
     # Nach S3-Resume: WLAN-Powersave aus + wpa_supplicant/networkd sauber neu.
-    powerManagement.resumeCommands = ''
-      ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
-      systemctl try-restart wpa_supplicant.service || true
-      systemctl restart systemd-networkd.service || true
-      ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
-      ( ${pkgs.curl}/bin/curl -fsS --max-time 2 "https://${cfg.cluster.jellyfinDomain}/System/Ping" >/dev/null 2>&1 || true ) &
-    '';
+    powerManagement.resumeCommands =
+      lib.optionalString (profile.wifiInterface != null) ''
+        ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
+      ''
+      + ''
+        systemctl try-restart wpa_supplicant.service || true
+        systemctl restart systemd-networkd.service || true
+        ${lib.optionalString (profile.wifiInterface != null) ''
+          ${pkgs.iw}/bin/iw dev ${lib.escapeShellArg profile.wifiInterface} set power_save off || true
+        ''}
+        ( ${pkgs.curl}/bin/curl -fsS --max-time 2 "https://${cfg.cluster.jellyfinDomain}/System/Ping" >/dev/null 2>&1 || true ) &
+      '';
 
     # --- Strom sparen (nur gemessen/belegt) -------------------------------
     boot.kernelParams = [
@@ -334,8 +333,7 @@ in
         assertion = builtins.elem "medinix" config.nix.settings.trusted-users;
         message =
           "[s740] nix.settings.trusted-users muss 'medinix' enthalten. "
-          + "Deploy ausschliesslich lokal gebaut per: nixos-rebuild switch "
-          + "--flake \"path:\$PWD#s740\" --target-host medinix@192.168.2.164 --use-remote-sudo";
+          + "Deploy ausschliesslich lokal gebaut ueber den Host-App-Eintrag deploy-s740.";
       }
       {
         assertion = !config.services.nscd.enable;

@@ -50,6 +50,37 @@ let
       else
         lib.optional (lib.hasSuffix ".nix" name || lib.hasSuffix ".example" name) path
     ) (builtins.attrNames entries);
+  collectCoreFiles =
+    dir:
+    let
+      entries = builtins.readDir dir;
+    in
+    lib.concatMap (
+      name:
+      let
+        path = dir + "/${name}";
+      in
+      if entries.${name} == "directory" then
+        collectCoreFiles path
+      else
+        lib.optional (lib.hasSuffix ".nix" name) path
+    ) (builtins.attrNames entries);
+  coreFiles = collectCoreFiles ../50-core;
+  coreLineBad =
+    line:
+    lib.any (pat: builtins.match ".*${pat}.*" line != null) [
+      "[0-9a-fA-F]{4}:[0-9a-fA-F]{4}"
+      "(idVendor|idProduct)[^\"]*\"[0-9a-fA-F]{4}\""
+      "192\\.168\\.[0-9]"
+      "(^|[^A-Za-z0-9_])(eno1|eth0|wlan0)([^A-Za-z0-9_]|$)"
+      "([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}"
+    ];
+  coreOffenders = lib.concatMap (
+    file:
+    lib.optional (lib.any coreLineBad (lib.splitString "\n" (builtins.readFile file))) (
+      baseNameOf (toString file)
+    )
+  ) coreFiles;
   hostFiles = collectHostFiles ../host-examples;
   hasHostHack =
     content:
@@ -160,6 +191,10 @@ in
     {
       assertion = lib.all (file: !(hasHostHack (builtins.readFile file))) hostFiles;
       message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
+    }
+    {
+      assertion = coreOffenders == [ ];
+      message = "[mediNix/architecture] 50-core muss hardware- und netzwerkagnostisch sein (keine USB-/MAC-IDs, privaten IP-Adressen oder festen Interface-Namen). Gefunden in: ${lib.concatStringsSep ", " coreOffenders}";
     }
   ];
 }

@@ -251,7 +251,7 @@ in
       # referenzieren. Deshalb steht die Ban-Regel in DERSELBEN Tabelle wie
       # das Set, ergaenzt um `ip saddr != @medinix_internal`.
       #
-      # Wirkung: selbst wenn CrowdSec eine Entscheidung fuer 192.168.2.33
+      # Wirkung: selbst wenn CrowdSec eine Entscheidung fuer einen LAN-Client
       # erzeugt (Parser-Luecke, manueller Ban, neues Szenario), verwirft der
       # Kernel das Paket nicht. Die Engine-Whitelist (s02-enrich) bleibt die
       # erste Schicht; das hier ist die letzte.

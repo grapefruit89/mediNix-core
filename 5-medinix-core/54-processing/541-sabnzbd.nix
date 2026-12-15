@@ -186,7 +186,7 @@ in
 
             ARCHITEKTUR-GRUND:
             Die Liste darf bei aktivem Confinement STRIKT nur ["lo" "${vpnIf}"] enthalten.
-            Jedes zusätzliche Interface (wie eth0) öffnet ein potenzielles Leak-Fenster.
+            Jedes zusätzliche Interface öffnet ein potenzielles Leak-Fenster.
 
             BEHEBUNG:
             Entferne manuelle Überschreibungen von serviceConfig.RestrictNetworkInterfaces.

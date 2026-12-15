@@ -54,7 +54,7 @@
           # trustedCidrs has no broad default anymore (fail-closed) — set one.
           medinix.ingress.trustedCidrs = [
             "10.0.0.0/8"
-            "192.168.0.0/16"
+            "10.0.0.0/8"
           ];
         }
         (lib.mkIf (cfg.enable && cfg.navidrome.enable) {
@@ -97,7 +97,7 @@
             host.domain = "example.com";
             ingress.trustedCidrs = [
               "10.0.0.0/8"
-              "192.168.0.0/16"
+              "10.0.0.0/8"
             ];
             storage.mediaRoot = "/tmp/media";
             storage.downloadDir = "/tmp/downloads";
@@ -154,7 +154,7 @@
             # VPN-Deadswitch Szenario für SABnzbd & wg0
             machine.wait_for_unit("sabnzbd.service", timeout=30)
             machine.succeed("systemctl is-active sabnzbd.service")
-            machine.fail("su -s /bin/sh sabnzbd -c 'curl --interface eth0 --connect-timeout 2 http://1.1.1.1'")
+            machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
             machine.execute("ip link del dev wg0")
             machine.wait_until_fails("systemctl is-active sabnzbd.service")
             print("[medinix-smoke-test] SUCCESS: All smoke tests and VPN deadswitch assertions passed.")

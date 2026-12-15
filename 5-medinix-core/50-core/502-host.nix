@@ -71,15 +71,26 @@ in
     lanIp = lib.mkOption {
       type = lib.types.str;
       default = "127.0.0.1";
-      example = "192.168.2.73";
+      example = "192.0.2.10";
       description = "Primäre LAN-IPv4 des Hosts für Ingress- und Split-DNS-Clients.";
     };
 
     wifiMacAddress = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "aa:bb:cc:dd:ee:ff";
-      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wlan0. null = generischer wl*-Hotplug per udev-Template.";
+      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wifiLinkName. null = generischer wl*-Hotplug per udev-Template.";
+    };
+
+    wifiLinkName = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Fester Link-Name für den per wifiMacAddress gebundenen WLAN-Stick (Host-Wert); null = kein Link-Rename.";
+    };
+
+    usbNoAutosuspendVendorIds = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "USB-Hersteller-IDs, deren Geräte per udev nie in Autosuspend geschickt werden (Host-Wert).";
     };
 
     networkMode = lib.mkOption {
@@ -100,7 +111,7 @@ in
     lanGateway = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "192.168.2.1";
+      example = "192.0.2.1";
       description = "IPv4-Gateway für statische LAN-Konfiguration.";
     };
 
@@ -113,7 +124,7 @@ in
     allowedDhcpServers = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "192.168.2.1" ];
+      example = [ "192.0.2.1" ];
       description = "Optionale Allowlist erlaubter DHCPv4-Server (leer = alle); verhindert Lease aus fremdem Subnetz.";
     };
   };

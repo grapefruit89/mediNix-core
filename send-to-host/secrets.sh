@@ -17,7 +17,7 @@
 # ==============================================================================
 set -euo pipefail
 
-SSH_HOST="${Q958_HOST:-medinix@192.168.2.73}"
+SSH_HOST="${Q958_HOST:?Q958_HOST muss gesetzt sein}"
 SSH_PORT="${Q958_PORT:-22}"
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=8 -p "$SSH_PORT")
 

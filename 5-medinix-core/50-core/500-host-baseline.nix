@@ -252,20 +252,23 @@ in
         };
       };
 
-      # USB-WLAN-Stick optional portunabhaengig auf wlan0 pinnen.
-      systemd.network.links."10-usb-wifi" = lib.mkIf (cfg.host.wifiMacAddress != null) {
-        matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
-        linkConfig.Name = "wlan0";
-      };
+      # USB-WLAN-Stick optional portunabhaengig auf den Host-Link-Namen pinnen.
+      systemd.network.links."10-usb-wifi" =
+        lib.mkIf (cfg.host.wifiMacAddress != null && cfg.host.wifiLinkName != null)
+          {
+            matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
+            linkConfig.Name = cfg.host.wifiLinkName;
+          };
       # Natives NixOS-Wireless-Hotplug: keine festen interfaces, Auto-Detect an.
       networking.wireless.autoDetectInterfaces = lib.mkDefault true;
-      # Realtek-WLAN-Sticks nie in USB-Autosuspend schicken; Powersave aus.
-      services.udev.extraRules = ''
-        ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", TEST=="power/control", ATTR{power/control}="on"
-      ''
-      + lib.optionalString (config.networking.wireless.enable or false) ''
-        ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
-      '';
+      # Host-Option: USB-Geraete ausgewaehlter Hersteller nie in Autosuspend; Powersave aus.
+      services.udev.extraRules =
+        lib.concatMapStrings (vendor: ''
+          ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${vendor}", TEST=="power/control", ATTR{power/control}="on"
+        '') cfg.host.usbNoAutosuspendVendorIds
+        + lib.optionalString (config.networking.wireless.enable or false) ''
+          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+        '';
       # Hotplug/Wiederverbinden laeuft rein ereignisgesteuert ueber die
       # native NixOS-udev-Regel (wl* add/remove -> try-restart wpa_supplicant).
       # Zusaetzlich D-Bus-Events von systemd-networkd (kein Timer/Polling).
@@ -281,29 +284,27 @@ in
             case "$iface" in
               wl*)
                 counter="/run/medinix-wlan-reset-$iface.count"
-                tries=0
+                count=0
                 if [ -f "$counter" ]; then
-                  tries=$(${pkgs.coreutils}/bin/cat "$counter")
+                  count=$(${pkgs.coreutils}/bin/cat "$counter")
                 fi
-                tries=$((tries + 1))
-                echo "$tries" > "$counter"
-                if [ "$tries" -gt 3 ]; then
-                  exit 0
-                fi
-                if [ "$tries" -le 2 ]; then
+                count=$((count + 1))
+                echo "$count" > "$counter"
+                step=$(( ((count - 1) % 3) + 1 ))
+                if [ "$step" -le 2 ]; then
                   ${pkgs.iproute2}/bin/ip link set "$iface" down || true
                   ${pkgs.iproute2}/bin/ip link set "$iface" up || true
                 else
-                  usb_if=$(${pkgs.coreutils}/bin/readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
-                  if [ -n "$usb_if" ]; then
-                    usb_dev=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$usb_if")")
-                    vendor=$(${pkgs.coreutils}/bin/cat "/sys/bus/usb/devices/$usb_dev/idVendor" 2>/dev/null || true)
-                    product=$(${pkgs.coreutils}/bin/cat "/sys/bus/usb/devices/$usb_dev/idProduct" 2>/dev/null || true)
-                    if [ "$vendor" = "0bda" ] && [ "$product" = "8179" ]; then
+                  dev=$(${pkgs.coreutils}/bin/readlink -f "/sys/class/net/$iface/device" 2>/dev/null || true)
+                  while [ -n "$dev" ] && [ "$dev" != "/" ] && [ "$dev" != "/sys" ]; do
+                    if [ -f "$dev/idVendor" ] && [ -f "$dev/busnum" ]; then
+                      usb_dev=$(${pkgs.coreutils}/bin/basename "$dev")
                       echo "$usb_dev" > /sys/bus/usb/drivers/usb/unbind || true
                       echo "$usb_dev" > /sys/bus/usb/drivers/usb/bind || true
+                      break
                     fi
-                  fi
+                    dev=$(${pkgs.coreutils}/bin/dirname "$dev")
+                  done
                 fi
                 ${pkgs.systemd}/bin/systemctl reset-failed wpa_supplicant.service || true
                 ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true

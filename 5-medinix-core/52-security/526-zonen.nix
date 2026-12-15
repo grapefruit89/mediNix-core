@@ -33,8 +33,8 @@
 # --------------------------
 # Der WireGuard-Peer hat `allowedIPs = 0.0.0.0/0`. WireGuard prueft die
 # Quell-IP eines Pakets gegen diese Liste -- bei 0.0.0.0/0 ist JEDE Quelle
-# erlaubt, auch 192.168.2.5. rp_filter=2 laesst eine gefaelschte LAN-Quelle
-# durch, weil sie ueber eno1 erreichbar waere. Ohne INPUT-Filter wuerde Caddy
+# erlaubt, auch einzelne LAN-Hosts. rp_filter=2 laesst eine gefaelschte LAN-Quelle
+# durch, weil sie ueber das LAN-Interface erreichbar waere. Ohne INPUT-Filter wuerde Caddy
 # sie als @lan einstufen und ohne SSO durchlassen. Regel 8 schliesst das.
 #
 # VORAUSSETZUNG (per Assertion erzwungen)
@@ -133,7 +133,7 @@ in
     lanInterface = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "eno1";
+      example = "lan0";
       description = ''
         Interface, an dem die LAN-Zone haengt. Bewusst kein Default: eine
         falsch geratene Schnittstelle wuerde entweder alles sperren oder
@@ -144,8 +144,8 @@ in
 
     lanCidrs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "192.168.2.0/24" ];
-      example = [ "192.168.2.0/24" ];
+      default = [ ];
+      example = [ "192.0.2.0/24" ];
       description = ''
         Zulaessige Quellnetze auf dem LAN-Interface. Bewusst eng: eine
         RFC1918-Adresse ist kein Vertrauensnachweis, sondern nur dann,

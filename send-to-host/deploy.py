@@ -32,7 +32,9 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-HOST = os.environ.get("Q958_HOST", "medinix@192.168.2.73")
+HOST = os.environ.get("Q958_HOST", "")
+if not HOST:
+    raise SystemExit("Q958_HOST muss gesetzt sein")
 PORT = os.environ.get("Q958_PORT", "22")
 SSH_OPTS = (
     "-o",
