@@ -209,12 +209,10 @@ in
     boot.plymouth.enable = false;
     boot.kernel.sysctl."vm.swappiness" = 10;
     # Kiosk-Player darf nicht von selbst einschlafen (S3/Standby aus).
-    systemd.sleep.settings.Sleep = {
-      AllowSuspend = "no";
-      AllowHibernation = "no";
-      AllowHybridSleep = "no";
-      AllowSuspendThenHibernate = "no";
-    };
+    systemd.targets.sleep.enable = false;
+    systemd.targets.suspend.enable = false;
+    systemd.targets.hibernate.enable = false;
+    systemd.targets.hybrid-sleep.enable = false;
     services.fstrim.enable = true;
     zramSwap = {
       enable = true;

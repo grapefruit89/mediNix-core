@@ -192,6 +192,11 @@ in
       nix.optimise.dates = lib.mkDefault "weekly";
       powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
       boot.kernelParams = lib.mkAfter [ "snd_hda_intel.power_save=1" ];
+      boot.extraModprobeConfig = lib.mkAfter ''
+        options r8188eu rtw_power_mgnt=0 rtw_enusbss=0
+        options 8188eu rtw_power_mgnt=0 rtw_enusbss=0
+        options rtl8xxxu dma_aggregation=0
+      '';
 
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
       systemd.network.enable = lib.mkDefault true;
@@ -254,8 +259,11 @@ in
       };
       # Natives NixOS-Wireless-Hotplug: keine festen interfaces, Auto-Detect an.
       networking.wireless.autoDetectInterfaces = lib.mkDefault true;
-      # WLAN-Powersave bei Hotplug aus (verursacht sonst Abbrueche).
-      services.udev.extraRules = lib.optionalString (config.networking.wireless.enable or false) ''
+      # Realtek-WLAN-Sticks nie in USB-Autosuspend schicken; Powersave aus.
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0bda", TEST=="power/control", ATTR{power/control}="on"
+      ''
+      + lib.optionalString (config.networking.wireless.enable or false) ''
         ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
       '';
       # Hotplug/Wiederverbinden laeuft rein ereignisgesteuert ueber die
@@ -263,7 +271,7 @@ in
       # Zusaetzlich D-Bus-Events von systemd-networkd (kein Timer/Polling).
       services.networkd-dispatcher = lib.mkIf (config.networking.wireless.enable or false) {
         enable = lib.mkDefault true;
-        rules."wlan-no-carrier" = {
+        rules."wlan-reset" = {
           onState = [
             "no-carrier"
             "degraded"
@@ -272,10 +280,25 @@ in
             iface="''${IFACE:-$1}"
             case "$iface" in
               wl*)
+                marker="/run/medinix-wlan-reset-$iface"
+                [ -e "$marker" ] && exit 0
+                : > "$marker"
                 ${pkgs.iproute2}/bin/ip link set "$iface" down || true
                 ${pkgs.iproute2}/bin/ip link set "$iface" up || true
                 ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
                 ;;
+            esac
+          '';
+        };
+        rules."wlan-healthy" = {
+          onState = [
+            "routable"
+            "configured"
+          ];
+          script = ''
+            iface="''${IFACE:-$1}"
+            case "$iface" in
+              wl*) rm -f "/run/medinix-wlan-reset-$iface" ;;
             esac
           '';
         };
