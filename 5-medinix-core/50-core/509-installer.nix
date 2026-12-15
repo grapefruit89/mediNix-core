@@ -25,12 +25,163 @@ let
   authorizedKeys = lib.concatMapStringsSep " " (
     k: builtins.toJSON k
   ) config.users.users.medinix.openssh.authorizedKeys.keys;
+
+  motdScript = ''
+    set -u
+    host="$(hostname)"
+    sshd_state="$(systemctl is-active sshd 2>/dev/null || echo inactive)"
+    echo "mediNix — $host ($host.local)"
+    echo "SSHD: $sshd_state"
+    first_ip=""
+    found=0
+    while read -r iface addr; do
+      case "$iface" in lo|docker*|veth*|wg*) continue ;; esac
+      case "$addr" in 127.*|169.254.*) continue ;; esac
+      ip="''${addr%%/*}"
+      found=1
+      [ -n "$first_ip" ] || first_ip="$ip"
+      line="  $iface: $ip (dhcp)"
+      case "$iface" in
+        wl*)
+          ssid="$(iw dev "$iface" link 2>/dev/null | awk '/SSID:/ {sub(/^.*SSID: /, ""); print}')"
+          [ -n "$ssid" ] && line="$line SSID: $ssid"
+          ;;
+      esac
+      echo "$line"
+    done < <(ip -4 -o addr show scope global dynamic 2>/dev/null | awk '{print $2, $4}')
+    if [ "$found" -eq 0 ]; then
+      while read -r iface addr; do
+        case "$iface" in lo|docker*|veth*|wg*) continue ;; esac
+        case "$addr" in 127.*|169.254.*) continue ;; esac
+        ip="''${addr%%/*}"
+        found=1
+        [ -n "$first_ip" ] || first_ip="$ip"
+        line="  $iface: $ip (static)"
+        case "$iface" in
+          wl*)
+            ssid="$(iw dev "$iface" link 2>/dev/null | awk '/SSID:/ {sub(/^.*SSID: /, ""); print}')"
+            [ -n "$ssid" ] && line="$line SSID: $ssid"
+            ;;
+        esac
+        echo "$line"
+      done < <(ip -4 -o addr show scope global 2>/dev/null | awk '{print $2, $4}')
+    fi
+    if [ -n "$first_ip" ]; then
+      echo "SSH: ssh medinix@$first_ip"
+    else
+      echo "Netz: Kein DHCP-Lease vorhanden (Taste [w] fuer WLAN)"
+    fi
+  '';
+
+  medinix-motd = pkgs.writeShellScriptBin "medinix-motd" motdScript;
+
+  medinix-wifi = pkgs.writeShellScriptBin "medinix-wifi" ''
+    set -eu
+    mapfile -t wdevs < <(iw dev 2>/dev/null | awk '$1=="Interface"{print $2}')
+    if [ "''${#wdevs[@]}" -eq 0 ]; then
+      echo "Kein WLAN-Interface gefunden." >&2
+      exit 1
+    fi
+    echo "WLAN-Interfaces:"
+    i=1
+    for w in "''${wdevs[@]}"; do
+      echo "  $i) $w"
+      i=$((i + 1))
+    done
+    if [ "''${#wdevs[@]}" -eq 1 ]; then
+      wdev="''${wdevs[0]}"
+    else
+      read -r -p "Interface [Nummer]: " wi
+      case "$wi" in
+        '''|*[!0-9]*)
+          echo "Ungueltige Auswahl." >&2
+          exit 1
+          ;;
+      esac
+      if [ "$wi" -lt 1 ] || [ "$wi" -gt "''${#wdevs[@]}" ]; then
+        echo "Ungueltige Auswahl." >&2
+        exit 1
+      fi
+      wdev="''${wdevs[$((wi - 1))]}"
+    fi
+    iwctl station "$wdev" get-networks 2>/dev/null || true
+    read -r -p "SSID: " ssid
+    if [ -z "$ssid" ]; then
+      echo "Abgebrochen."
+      exit 0
+    fi
+    read -r -s -p "Passphrase: " pass
+    echo
+    if [ -z "$pass" ]; then
+      echo "Abgebrochen."
+      exit 0
+    fi
+    sudo mkdir -p /var/lib/iwd
+    sudo chmod 0700 /var/lib/iwd
+    printf '[Security]\nPassphrase=%s\n' "$pass" | sudo tee "/var/lib/iwd/$ssid.psk" >/dev/null
+    sudo chmod 0600 "/var/lib/iwd/$ssid.psk"
+    cfg_dev="/dev/disk/by-label/MEDINIX_CFG"
+    if [ -b "$cfg_dev" ]; then
+      sudo mkdir -p /run/medinix-cfg-rw
+      trap 'sudo umount /run/medinix-cfg-rw 2>/dev/null || true' EXIT
+      sudo mount -o rw "$cfg_dev" /run/medinix-cfg-rw
+      sudo cp "/var/lib/iwd/$ssid.psk" "/run/medinix-cfg-rw/$ssid.psk"
+      sync
+      sudo umount /run/medinix-cfg-rw || true
+      trap - EXIT
+    fi
+    sudo systemctl reload-or-restart iwd || true
+    sudo iwctl station "$wdev" connect "$ssid" || true
+  '';
+
+  presetsJson = pkgs.writeText "medinix-installer-presets.json" (builtins.toJSON cfg.presets);
+
   medinix-install = pkgs.writeShellScriptBin "medinix-install" ''
         set -euo pipefail
         role=""
         host=""
         disk=""
         flake=""
+        diskoAttr=""
+        defaultDisk=""
+
+        choose_role() {
+          local r="$1"
+          local generic="$2"
+          mapfile -t rows < <(jq -r --arg role "$r" 'to_entries[] | select(.value.role == $role) | "\(.key)|\(.value.label)"' "${presetsJson}")
+          echo "Verfuegbare Profile:"
+          local i=1
+          local row
+          for row in "''${rows[@]}"; do
+            echo "  $i) ''${row#*|}"
+            i=$((i + 1))
+          done
+          echo "  $i) $generic"
+          local sel
+          read -r -p "Auswahl [Nummer]: " sel
+          case "$sel" in
+            '''|*[!0-9]*)
+              echo "Ungueltige Auswahl." >&2
+              exit 2
+              ;;
+          esac
+          if [ "$sel" -ge 1 ] && [ "$sel" -lt "$i" ]; then
+            row="''${rows[$((sel - 1))]}"
+            local key="''${row%%|*}"
+            role="$r"
+            host="$(jq -r --arg k "$key" '.[$k].flakeAttr' "${presetsJson}")"
+            flake="${cfg.defaultFlake}"
+            diskoAttr="$(jq -r --arg k "$key" '.[$k].diskoAttr // ""' "${presetsJson}")"
+            defaultDisk="$(jq -r --arg k "$key" '.[$k].defaultDisk // ""' "${presetsJson}")"
+          elif [ "$sel" -eq "$i" ]; then
+            role="$r"
+            diskoAttr=""
+            defaultDisk=""
+          else
+            echo "Ungueltige Auswahl." >&2
+            exit 2
+          fi
+        }
 
         while [ $# -gt 0 ]; do
           case "$1" in
@@ -43,13 +194,40 @@ let
         done
 
         if [ -z "$role" ]; then
-          echo "mediNix Installer — Rolle waehlen:"
-          PS3="Rolle [1-3]: "
-          select r in server player default; do
-            if [ -n "$r" ]; then
-              role="$r"
-              break
-            fi
+          while true; do
+            medinix-motd || true
+            echo ""
+            echo "mediNix Installer — Hauptmenue:"
+            echo "  1) Server"
+            echo "  2) Player"
+            echo "  3) Generisches NixOS (Netz-Bootstrap: WLAN + SSH + mDNS + MOTD)"
+            echo "  w) WLAN einrichten / Schluessel aendern (speichert auf MEDINIX_CFG)"
+            echo "  r) Netzwerk-/IP-Status aktualisieren"
+            echo "  s) Shell oeffnen"
+            read -r -p "Auswahl: " choice || exit 0
+            case "$choice" in
+              1) choose_role server "Generischer Server"; break ;;
+              2) choose_role player "Generischer Player"; break ;;
+              3)
+                role="default"
+                host="medinix-bootstrap"
+                break
+                ;;
+              w|W)
+                medinix-wifi || true
+                continue
+                ;;
+              r|R)
+                continue
+                ;;
+              s|S)
+                exit 0
+                ;;
+              *)
+                echo "Ungueltige Auswahl."
+                continue
+                ;;
+            esac
           done
         fi
 
@@ -72,9 +250,9 @@ let
           fi
 
           if [ -z "$flake" ]; then
-            read -r -p "Flake-Referenz [git+file:///run/medinix-flake]: " flake
+            read -r -p "Flake-Referenz [${cfg.defaultFlake}]: " flake
             if [ -z "$flake" ]; then
-              flake="git+file:///run/medinix-flake"
+              flake="${cfg.defaultFlake}"
             fi
           fi
         fi
@@ -91,13 +269,25 @@ let
             echo "  $i) $d ($(lsblk -dnpo SIZE,MODEL "$d" | tr -s ' '))"
             i=$((i + 1))
           done
-          PS3="Ziel-Datentraeger [Nummer]: "
-          select d in "''${disks[@]}"; do
-            if [ -n "$d" ]; then
-              disk="$d"
-              break
+          if [ -n "$defaultDisk" ] && [ -b "$defaultDisk" ]; then
+            echo "Vorgeschlagen: $defaultDisk"
+            read -r -p "Ziel-Datentraeger [Nummer, Enter=$defaultDisk]: " dsel
+            if [ -z "$dsel" ]; then
+              disk="$defaultDisk"
+            elif [[ "$dsel" =~ ^[0-9]+$ ]] && [ "$dsel" -ge 1 ] && [ "$dsel" -le "''${#disks[@]}" ]; then
+              disk="''${disks[$((dsel - 1))]}"
+            else
+              disk="$dsel"
             fi
-          done
+          else
+            PS3="Ziel-Datentraeger [Nummer]: "
+            select d in "''${disks[@]}"; do
+              if [ -n "$d" ]; then
+                disk="$d"
+                break
+              fi
+            done
+          fi
         fi
 
         if [ ! -b "$disk" ]; then
@@ -110,6 +300,9 @@ let
         echo "Disk:   $disk"
         if [ "$role" != "default" ]; then
           echo "Flake:  $flake"
+          if [ -n "$diskoAttr" ]; then
+            echo "Disko:  $diskoAttr"
+          fi
         fi
         read -r -p "Datentraeger $disk wird partitioniert und formatiert. Fortfahren? [j/N] " answer
         case "$answer" in
@@ -197,6 +390,13 @@ let
       users.users.root.hashedPassword = "!";
       security.sudo.wheelNeedsPassword = false;
 
+      environment.systemPackages = [
+        (pkgs.writeShellScriptBin "medinix-motd" (builtins.readFile ./medinix-motd.sh))
+        pkgs.iproute2
+        pkgs.iw
+      ];
+      programs.bash.loginShellInit = "medinix-motd || true";
+
       nix.settings = {
         experimental-features = [ "nix-command" "flakes" ];
         trusted-users = [ "root" "medinix" ];
@@ -205,6 +405,10 @@ let
       system.stateVersion = "26.05";
     }
     EOF
+          sudo tee /mnt/etc/nixos/medinix-motd.sh >/dev/null <<'MOTDEOF'
+    ${motdScript}
+    MOTDEOF
+          sudo chmod 0644 /mnt/etc/nixos/medinix-motd.sh
           sudo mkdir -p -m 0700 /mnt/var/lib/iwd
           shopt -s nullglob
           for f in /var/lib/iwd/*.psk; do
@@ -212,8 +416,12 @@ let
           done
           sudo nixos-install --no-root-passwd
         else
-          sudo disko --mode destroy,format,mount --flake "$flake#$host"
-          sudo nixos-install --flake "$flake#$host"
+          if [ -n "$diskoAttr" ]; then
+            sudo disko --mode destroy,format,mount --flake "''${flake}#$diskoAttr"
+          else
+            sudo disko --mode destroy,format,mount --flake "''${flake}#$host"
+          fi
+          sudo nixos-install --flake "''${flake}#$host"
         fi
   '';
 in
@@ -224,6 +432,46 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       description = "SSH-Public-Keys fuer den Installer-Benutzer medinix.";
+    };
+    defaultFlake = lib.mkOption {
+      type = lib.types.str;
+      default = "git+file:///run/medinix-flake";
+      description = "Standard-Flake-Referenz fuer Server-/Player-Installationen.";
+    };
+    presets = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            role = lib.mkOption {
+              type = lib.types.enum [
+                "server"
+                "player"
+              ];
+              description = "Zielrolle des Presets.";
+            };
+            label = lib.mkOption {
+              type = lib.types.str;
+              description = "Anzeigename im Installationsmenue.";
+            };
+            flakeAttr = lib.mkOption {
+              type = lib.types.str;
+              description = "Flake-Host-Attribut (Hostname) des Presets.";
+            };
+            diskoAttr = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Optionales separates Disko-Konfigurationsattribut.";
+            };
+            defaultDisk = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Optionaler vorgeschlagener Ziel-Datentraeger.";
+            };
+          };
+        }
+      );
+      default = { };
+      description = "Generische Host-Presets fuer Server und Player.";
     };
   };
 
@@ -269,7 +517,10 @@ in
       systemd.services.medinix-cfg-loader = {
         description = "mediNix Installer: WLAN-Zugaenge von MEDINIX_CFG laden";
         after = [ "local-fs.target" ];
-        before = [ "iwd.service" ];
+        before = [
+          "network-pre.target"
+          "iwd.service"
+        ];
         wantedBy = [ "multi-user.target" ];
         path = [
           pkgs.coreutils
@@ -329,17 +580,21 @@ in
       # ── Rollen-Menue & CLI ────────────────────────────────────────────
       environment.systemPackages = [
         medinix-install
+        medinix-motd
+        medinix-wifi
         pkgs.disko
         pkgs.gptfdisk
         pkgs.parted
         pkgs.dosfstools
         pkgs.e2fsprogs
         pkgs.iw
+        pkgs.iproute2
         pkgs.git
         pkgs.jq
       ];
       services.getty.autologinUser = lib.mkDefault "medinix";
       programs.bash.loginShellInit = ''
+        medinix-motd || true
         if [ "$(tty 2>/dev/null)" = "/dev/tty1" ]; then
           medinix-install || true
         fi
