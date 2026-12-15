@@ -13,6 +13,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Dezimalrahmen-Engine + globale Identitäts-Injektion (501, ADR-0000)
 - Host-Settings und Domain-Baseline (502)
 - `hostIntegration` — `firewall` / `nftables` / `reverseProxy` je `managed|external` (503)
+- Rollen-Preset `medinix.role` (`none|minimal|server|player`) (504)
 - `repl.nix` — Foundation-Tooling (Nix-REPL mit gepinnten nixpkgs, kein Modul im Auto-Import)
 - Verbotsliste `BANNED_TECHNOLOGIES.md` (maschinell: `tools/checks/security.py`)
 - Generator **aller** Ordner-`AGENTS.md`: `medinix-cli.py meta generate-docs` / `check-docs`
@@ -77,6 +78,7 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `502-host` | [`502-host.nix`](502-host.nix) | active | 2/5 | - |
 | `503-policies` | [`503-policies.nix`](503-policies.nix) | active | 3/5 | - |
 | `504-profile-blank` | [`504-profile-blank.nix`](504-profile-blank.nix) | active | 3/5 | - |
+| `504-roles` | [`504-roles.nix`](504-roles.nix) | active | 2/5 | - |
 | `505-profile-q958` | [`505-profile-q958.nix`](505-profile-q958.nix) | active | 4/5 | - |
 | `506-smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | 3/5 | - |
 | `507-profile-s740` | [`507-profile-s740.nix`](507-profile-s740.nix) | active | 4/5 | - |
@@ -101,6 +103,7 @@ graph TD
   502_host["502-host"]
   503_policies["503-policies"]
   504_profile_blank["504-profile-blank"]
+  504_roles["504-roles"]
   505_profile_q958["505-profile-q958"]
   506_smoke_tests["506-smoke-tests"]
   507_profile_s740["507-profile-s740"]

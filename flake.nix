@@ -43,17 +43,29 @@
     {
       # Das Hauptprodukt: importierbar als nixosModules.default
       nixosModules.default = {
+        key = "medinix-core-default";
         imports = [
           ./5-medinix-core
           { _module.args.self = self; }
         ];
       };
-      nixosModules.mediNix = {
-        imports = [
-          ./5-medinix-core
-          { _module.args.self = self; }
-        ];
-      }; # Alias für Abwärtskompatibilität
+      nixosModules.mediNix = self.nixosModules.default; # Alias für Abwärtskompatibilität
+
+      # ── Rollen-Presets (504-roles) ──────────────────────────────────────
+      # Alle importieren nixosModules.default und setzen nur medinix.role
+      # per mkDefault — ein expliziter Wert im Host-Wrapper gewinnt.
+      nixosModules.minimal = {
+        imports = [ self.nixosModules.default ];
+        medinix.role = nixpkgs.lib.mkDefault "minimal";
+      };
+      nixosModules.server = {
+        imports = [ self.nixosModules.default ];
+        medinix.role = nixpkgs.lib.mkDefault "server";
+      };
+      nixosModules.player = {
+        imports = [ self.nixosModules.default ];
+        medinix.role = nixpkgs.lib.mkDefault "player";
+      };
 
       # ── Opt-in Host-Profile (Default: aus) ─────────────────────────────
       # Beide importieren dasselbe Modul und setzen GENAU einen Schalter.
