@@ -51,6 +51,22 @@
       };
       nixosModules.mediNix = self.nixosModules.default; # Alias für Abwärtskompatibilität
 
+      # ── Headless WLAN-SSH-USB-Installer (509-installer) ────────────────
+      # Bundelt default + image/repart.nix; so bleibt default frei von
+      # image.repart (mediNix-zero-side-effects bei role = "none").
+      nixosModules.installer = {
+        imports = [
+          self.nixosModules.default
+          (
+            { modulesPath, ... }:
+            {
+              imports = [ (modulesPath + "/image/repart.nix") ];
+            }
+          )
+        ];
+        medinix.installer.enable = nixpkgs.lib.mkDefault true;
+      };
+
       # ── Rollen-Presets (504-roles) ──────────────────────────────────────
       # Alle importieren nixosModules.default und setzen nur medinix.role
       # per mkDefault — ein expliziter Wert im Host-Wrapper gewinnt.

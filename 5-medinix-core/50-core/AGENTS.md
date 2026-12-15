@@ -80,6 +80,7 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `504-roles` | [`504-roles.nix`](504-roles.nix) | active | 2/5 | - |
 | `506-smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | 3/5 | - |
 | `508-cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | 2/5 | - |
+| `509-installer` | [`509-installer.nix`](509-installer.nix) | active | 2/5 | - |
 | `repl` | [`repl.nix`](repl.nix) | active | 1/5 | - |
 | `service-contract` | [`service-contract.nix`](service-contract.nix) | active | 4/5 | - |
 | `service-factory` | [`service-factory.nix`](service-factory.nix) | active | 4/5 | - |
@@ -102,6 +103,7 @@ graph TD
   504_roles["504-roles"]
   506_smoke_tests["506-smoke-tests"]
   508_cluster_contract["508-cluster-contract"]
+  509_installer["509-installer"]
   repl["repl"]
   service_contract["service-contract"]
   service_factory["service-factory"]
