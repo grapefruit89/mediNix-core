@@ -119,7 +119,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
-| Seerr: Entkoppelte Anfrage-Schnittstelle ohne Direktzugriff aufs Array | [Separation of Concerns](anchors/separation-of-concerns.md) + [Defense in Depth](anchors/defense-in-depth.md) | `554-seerr.nix` |
+| Seerr: Entkoppelte Anfrage-Schnittstelle ohne Direktzugriff aufs Array | [Separation of Concerns](anchors/separation-of-concerns.md) + [Defense in Depth](anchors/defense-in-depth.md) | `564-seerr.nix` |
 
 ## 57-maintenance (Storage & Lifecycle Hygiene)
 

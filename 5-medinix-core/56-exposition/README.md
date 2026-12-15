@@ -19,9 +19,9 @@ Media-Engines in `55-core/` (Jellyfin, Audiobookshelf, Navidrome).
 
 | Was | Wert |
 | :--- | :--- |
-| Dienste | **554** Seerr · **555** ReadMeABook · **556** DroppedNeedle |
-| Module | `554-seerr.nix` · `555-readmeabook.nix` · `556-droppedneedle.nix` |
-| Ports / UIDs | `5540` / `5550` / `5560` (Nummer × 10) |
+| Dienste | **564** Seerr · **565** ReadMeABook · **566** DroppedNeedle |
+| Module | `564-seerr.nix` · `565-readmeabook.nix` · `566-droppedneedle.nix` |
+| Ports / UIDs | `5640` / `5650` / `5660` (Nummer × 10) |
 | Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `50-core/500-framework.nix` |
 
 Jede Datei ist ein eigenständiges NixOS-Modul mit eigenem NIXMETA-Header, eigener
@@ -31,7 +31,7 @@ Jede Datei ist ein eigenständiges NixOS-Modul mit eigenem NIXMETA-Header, eigen
 
 | Früher | Heute |
 | :--- | :--- |
-| `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix` | `56-exposition/` — dieselben drei Dateien, neue Dekade. |
+| `55-core/564-seerr.nix`, `565-readmeabook.nix`, `566-droppedneedle.nix` | `56-exposition/` — dieselben drei Dateien, neue Dekade. |
 | `561-exposition-apps.nix` (Bündel vom 2026-12-11) | Aufgelöst: ein Programm, eine Datei. |
 
 Die **Optionspfade sind unverändert** (`medinix.seerr.*`, `medinix.readmeabook.*`,
@@ -40,7 +40,7 @@ nicht den Vertrag mit der Host-Config.
 
 ## Besonderheiten
 
-- **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
+- **565/566 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
   Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
   ReadMeABook braucht zusätzlich eine `databaseUrlFile` mit `DATABASE_URL`

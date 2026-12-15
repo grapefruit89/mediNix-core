@@ -19,13 +19,13 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 
 | Paar | Wiedergabe | Anfrage | Medium |
 |---|---|---|---|
-| 1 | `551` Jellyfin | `554` Seerr | TV / Film |
-| 2 | `552` Audiobookshelf | `555` ReadMeABook | Hörbuch |
-| 3 | `553` Navidrome | `556` DroppedNeedle | Musik |
+| 1 | `551` Jellyfin | `564` Seerr | TV / Film |
+| 2 | `552` Audiobookshelf | `565` ReadMeABook | Hörbuch |
+| 3 | `553` Navidrome | `566` DroppedNeedle | Musik |
 
 - Wiedergaben (`551`/`552`/`553`) sind Registry-Rolle `stream`: WAN-sichtbar **ohne** `forward_auth`, die App authentifiziert selbst.
-- Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition.
-- **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
+- Anfragen (`564`/`565`/`566`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition.
+- **Paket-Doktrin:** `565`/`566` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
 
 **Nicht verantwortlich für:**
@@ -35,7 +35,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - Speicherpfade/Tiering → `57-maintenance`
 
 **Source of truth:**
-- Port/UID/Rolle → `50-core/500-framework.nix` (`551`–`556`)
+- Port/UID/Rolle → `50-core/500-framework.nix` (`551`–`566`)
 - Kachel-Darstellung → `51-ingress/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
 - Optionspfade: `medinix.jellyfin.*`, `medinix.audiobookshelf.*`, `medinix.navidrome.*`,
   `medinix.seerr.*` (**bewusst unverändert**, Vertrag mit der Host-Config),
@@ -46,8 +46,8 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - `idp` ist per Assertion dem IdP selbst vorbehalten.
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur die eigene Benutzer-DB plus `ExtAuth` (Header). Damit heißt `stream` bei `553` **App-Passwort im WAN**, nicht Pocket-ID-SSO — `ADR-51` §1 behauptet das Gegenteil (`SCRATCHBOARD.md` `S-120`). Eine vorgeschaltete `forward_auth` ist keine Lösung: sie bricht die Subsonic-Clients unter `/rest/*`.
 - **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
-- **`555`/`556` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur eine `databaseUrlFile` mit `DATABASE_URL`. DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
-- **Die Anfrage-Module liegen in `56-exposition`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt nur noch die Wiedergabe-Engines 551–553. `exposition` bleibt allein im Ordnernamen, nicht im Optionspfad.
+- **`565`/`566` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur eine `databaseUrlFile` mit `DATABASE_URL`. DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
+- **Die Anfrage-Module liegen in `56-exposition`.** Je Programm eine Datei: `564-seerr.nix`, `565-readmeabook.nix`, `566-droppedneedle.nix`; `55-core` trägt nur noch die Wiedergabe-Engines 551–553. `exposition` bleibt allein im Ordnernamen, nicht im Optionspfad.
 
 **Kern vs. Zulieferer:**
 Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle anderen Dekaden existieren primär, um diesen Kern mit Inhalten, Sicherheit, Infrastruktur und Wartung zu versorgen. Das erklärt das bewusste architektonische Verhältnis: Der Kern bleibt kompakt und fokussiert, während die Zulieferer- und Wartungsdomänen breiter aufgestellt sind.

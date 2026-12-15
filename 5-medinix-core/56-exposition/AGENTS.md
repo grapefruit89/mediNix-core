@@ -9,9 +9,9 @@
 - Role: `Producer` · `Separation of Concerns` (Anfrage getrennt von Wiedergabe)
 - Governance: `Single Source of Truth` (Dienste leben in `50-core/500-framework.nix`, nicht in einem Ordnernamen)
 
-**Ein Programm, eine Datei:** **554** `554-seerr.nix`, **555** `555-readmeabook.nix`,
-**556** `556-droppedneedle.nix`. Jede Datei hat einen eigenen NIXMETA-Header, eine
-eigene `id` und einen eigenen ADR-Link. Nummern, Ports (`5540`/`5550`/`5560`) und
+**Ein Programm, eine Datei:** **564** `564-seerr.nix`, **565** `565-readmeabook.nix`,
+**566** `566-droppedneedle.nix`. Jede Datei hat einen eigenen NIXMETA-Header, eine
+eigene `id` und einen eigenen ADR-Link. Nummern, Ports (`5640`/`5650`/`5660`) und
 Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 
 **Nicht verantwortlich für:**
@@ -32,9 +32,9 @@ NIXMETA-Header und eine ADR — keine Sammeldatei.
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `554-seerr` | [`554-seerr.nix`](554-seerr.nix) | active | 2/5 |  |
-| `555-readmeabook` | [`555-readmeabook.nix`](555-readmeabook.nix) | active | 4/5 |  |
-| `556-droppedneedle` | [`556-droppedneedle.nix`](556-droppedneedle.nix) | active | 4/5 |  |
+| `564-seerr` | [`564-seerr.nix`](564-seerr.nix) | active | 2/5 |  |
+| `565-readmeabook` | [`565-readmeabook.nix`](565-readmeabook.nix) | active | 4/5 |  |
+| `566-droppedneedle` | [`566-droppedneedle.nix`](566-droppedneedle.nix) | active | 4/5 |  |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -48,13 +48,13 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  554_seerr["554-seerr"] --> 503_policies["50-core/503-policies"]
-  555_readmeabook["555-readmeabook"] --> 500_framework["50-core/500-framework"]
-  555_readmeabook["555-readmeabook"] --> 503_policies["50-core/503-policies"]
-  555_readmeabook["555-readmeabook"] --> creds["52-security/creds"]
-  556_droppedneedle["556-droppedneedle"] --> 500_framework["50-core/500-framework"]
-  556_droppedneedle["556-droppedneedle"] --> 503_policies["50-core/503-policies"]
-  556_droppedneedle["556-droppedneedle"] --> creds["52-security/creds"]
+  564_seerr["564-seerr"] --> 503_policies["50-core/503-policies"]
+  565_readmeabook["565-readmeabook"] --> 500_framework["50-core/500-framework"]
+  565_readmeabook["565-readmeabook"] --> 503_policies["50-core/503-policies"]
+  565_readmeabook["565-readmeabook"] --> creds["52-security/creds"]
+  566_droppedneedle["566-droppedneedle"] --> 500_framework["50-core/500-framework"]
+  566_droppedneedle["566-droppedneedle"] --> 503_policies["50-core/503-policies"]
+  566_droppedneedle["566-droppedneedle"] --> creds["52-security/creds"]
 ```
 
 

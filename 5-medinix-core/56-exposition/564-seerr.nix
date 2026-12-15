@@ -1,6 +1,6 @@
 # ---
-# id: "554-seerr"
-# title: "Seerr — Request Management (56-exposition, Service 554)"
+# id: "564-seerr"
+# title: "Seerr — Request Management (56-exposition, Service 564)"
 # domain: 56
 # folder: 56-exposition
 # status: active
@@ -9,16 +9,16 @@
 # sprite: 50-core/icons.svg#seerr
 # provides: ["seerr"]
 # requires: ["50-core/503-policies"]
-# ports: [5540]
+# ports: [5640]
 # links:
 #   adr: ADR-56
 # anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
-# 56-exposition/554-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
+# 56-exposition/564-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
 #
-# Dendritische Struktur: ein Programm, eine Datei. Die Nummer 554 gehoert zur
+# Dendritische Struktur: ein Programm, eine Datei. Die Nummer 564 gehoert zur
 # Dekade 56, weil Seerr eine Expositions-App ist (Anfrage) und keine
-# Wiedergabe-Engine; der Dezimalrahmen (Port = UID = 5540) bleibt unberuehrt.
+# Wiedergabe-Engine; der Dezimalrahmen (Port = UID = 5640) bleibt unberuehrt.
 {
   config,
   lib,
@@ -61,7 +61,7 @@ in
     {
       medinix.manifest.seerr = {
         inherit (cfg) enable;
-        num = 554;
+        num = 564;
         accessGroup = "public";
         # ADR-51: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
         # Auth-Flows (kein forward_auth). Das ist die ausdrueckliche Ack, die die

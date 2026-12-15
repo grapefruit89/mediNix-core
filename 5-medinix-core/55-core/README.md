@@ -26,18 +26,18 @@ three pairs over the three media kinds.
 
 > **Ordnung:** Die Playback-Module liegen hier (`55-core/551-553`). Die drei
 > Request-Module liegen in `56-exposition/` — je Programm eine Datei
-> (`554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`); Nummern, Ports
+> (`564-seerr.nix`, `565-readmeabook.nix`, `566-droppedneedle.nix`); Nummern, Ports
 > und `medinix.*`-Optionen sind unverändert.
 
 | Pair | Playback | Request | Medium |
 | :--- | :--- | :--- | :--- |
-| 1 | **551** [Jellyfin](551-jellyfin.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5510` | **554** [Seerr](../56-exposition/554-seerr.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5540` | TV / Film |
-| 2 | **552** [Audiobookshelf](552-audiobookshelf.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5520` | **555** [ReadMeABook](../56-exposition/555-readmeabook.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5550` | Hörbuch |
-| 3 | **553** [Navidrome](553-navidrome.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5530` | **556** [DroppedNeedle](../56-exposition/556-droppedneedle.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5560` | Musik |
+| 1 | **551** [Jellyfin](551-jellyfin.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5510` | **564** [Seerr](../56-exposition/564-seerr.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5640` | TV / Film |
+| 2 | **552** [Audiobookshelf](552-audiobookshelf.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5520` | **565** [ReadMeABook](../56-exposition/565-readmeabook.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5650` | Hörbuch |
+| 3 | **553** [Navidrome](553-navidrome.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5530` | **566** [DroppedNeedle](../56-exposition/566-droppedneedle.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5660` | Musik |
 
 - **Playback** = Registry-Rolle `stream`: WAN-visible without `forward_auth`; the app authenticates itself.
 - **Request** = the only way *into* the core: a user wish becomes an acquisition job in Domain 53.
-- **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
+- **565/566 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
   Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
   ReadMeABook braucht zusätzlich eine `databaseUrlFile` mit `DATABASE_URL`
@@ -54,12 +54,12 @@ three pairs over the three media kinds.
 ## 🛡️ Key Architecture Decisions
 
 - **Decimal Alignment (ADR-0000):** `num` is the identity; `Port = UID = num × 10`.
-- **Seerr moved 561 → 554, options unchanged:** `medinix.seerr.*` stays as-is — it is a
+- **Seerr moved 561 → 564, options unchanged:** `medinix.seerr.*` stays as-is — it is a
   contract with the host config. Only the module number, folder and registry entry changed.
 - **Request modules live in `56-exposition`:** since 2026-12-11 they are bundled in
-  `56-exposition/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`;
+  `56-exposition/564-seerr.nix`, `565-readmeabook.nix`, `566-droppedneedle.nix`;
   `55-core` keeps the playback engines only.
-- **555 / 556 are not in nixpkgs:** they are built from source under `packages/`
+- **565 / 566 are not in nixpkgs:** they are built from source under `packages/`
   (ReadMeABook: Next.js + Prisma, **PostgreSQL**; DroppedNeedle: Rust/Axum + **SQLite**, SvelteKit, FFmpeg).
   PostgreSQL itself is a host decision — the module only requires a `databaseUrlFile` with `DATABASE_URL`.
   Both modules take the flake package explicitly (`package`); there is no nixpkgs default.

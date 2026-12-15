@@ -16,7 +16,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    # 556 DroppedNeedle pinnt `channel = "1.100.0"` (rust-toolchain.toml); nixpkgs
+    # 566 DroppedNeedle pinnt `channel = "1.100.0"` (rust-toolchain.toml); nixpkgs
     # liefert 1.99.1. Der Overlay wird NUR fuer dieses eine Paket angewandt.
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
@@ -130,7 +130,7 @@
         # keine Duplikate. Nix-native Variante (kein bash grep).
         decimalFrameworkCheck =
           let
-            entries = builtins.readDir ./.;
+            entries = builtins.readDir ./5-medinix-core;
             isModule = name: type: type == "directory" && builtins.match "^[0-9]{2}-.*" name != null;
             folders = builtins.attrNames (lib.filterAttrs isModule entries);
             number = name: lib.toInt (builtins.head (builtins.match "^([0-9]{2})-.*" name));
@@ -160,7 +160,7 @@
                 let
                   nn = number name;
                   decade = nn - (nn / 10) * 10;
-                  files = builtins.attrNames (builtins.readDir (./. + "/${name}"));
+                  files = builtins.attrNames (builtins.readDir (./5-medinix-core + "/${name}"));
                   ids = map (f: lib.toInt (builtins.head (builtins.match "^([0-9]{3})-.*" f))) (
                     builtins.filter (f: builtins.match "^[0-9]{3}-.*\\.nix$" f != null) files
                   );
@@ -389,7 +389,7 @@
         # Declarative API provisioning for the media stack (from old repo)
         packages.arr-provision = pkgs.callPackage ./5-medinix-core/packages/arr-provision/default.nix { };
 
-        # 556 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
+        # 566 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
         # Toolchain NUR hier: rust-overlay 1.100.0, der Rest des Flakes bleibt bei
         # nixpkgs (Begruendung im Paket-Header).
         packages.droppedneedle = pkgs.callPackage ./5-medinix-core/packages/droppedneedle {
@@ -397,7 +397,7 @@
           inherit (pkgs) makeRustPlatform;
         };
 
-        # 555 ReadMeABook — Hoerbuch-Request-Portal (Next.js + Prisma + PostgreSQL).
+        # 565 ReadMeABook — Hoerbuch-Request-Portal (Next.js + Prisma + PostgreSQL).
         packages.readmeabook = pkgs.callPackage ./5-medinix-core/packages/readmeabook { };
 
         # Overlook — Homelab-Dashboard (Go, ein Binary; Modul 589)
@@ -1174,7 +1174,7 @@
                   medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:9999";
                   medinix.authProxyPresent = true;
                   medinix.seerr.enable = true; # public vhost → renders forward_auth
-                  # 554 sets allowUnauthenticated = true since ADR-51, which
+                  # 564 sets allowUnauthenticated = true since ADR-51, which
                   # makes 511 render NO forward_auth. This fixture tests the
                   # strip/forward_auth ORDER, not Seerr semantics — so the ack
                   # is forced off here to keep the render path under test.
@@ -1329,7 +1329,7 @@
 
         # ── Review 2026-10-17 (51-ingress): Fixes mit Fixture festgenagelt ──
         # F1: der Vhost-Override GEWINNT bei allowUnauthenticated. Hier widerruft
-        # der Host die Manifest-Ack von seerr (554 setzt sie auf true) — der
+        # der Host die Manifest-Ack von seerr (564 setzt sie auf true) — der
         # public-vhost ist damit ungeschuetzt und muss den Build brechen.
         # Vorher war es ein ODER: das `false` war ein No-op, der Build blieb gruen.
         # Kein forward-auth-Modus: die Assertion greift genau dann ueber

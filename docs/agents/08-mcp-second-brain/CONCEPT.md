@@ -47,7 +47,7 @@ Ein kleiner Python-Server (`mcp_medinix_brain`), der das Model Context Protocol 
 2. Der Agent ruft `brain_get_dependencies("526-vpn-killswitch")` auf.
 3. Der MCP-Server antwortet: *"Aktuell hängen SABnzbd und Prowlarr dran. Hier ist der Dateipfad."*
 4. Der Agent ruft `brain_search("Seerr port")` auf.
-5. Der MCP-Server antwortet: *"Gefunden in 555-seerr.nix (Zeile 15): Port 5055."*
+5. Der MCP-Server antwortet: *"Gefunden in 564-seerr.nix (Zeile 15): Port 5055."*
 6. Der Agent editiert zielsicher die Datei `526-vpn-killswitch.nix`.
 
 ## 4. Vorteile dieser Architektur

@@ -7,7 +7,7 @@ complexity: 3
 last_reviewed: 2026-12-11
 links:
   adr: ADR-0000, ADR-51, ADR-52
-supersedes: [ADR-554, ADR-555, ADR-556]
+supersedes: [ADR-564, ADR-565, ADR-566]
 ---
 
 # ADR-56: Exposition: Anfrage-Apps (Seerr, ReadMeABook, DroppedNeedle)
@@ -19,16 +19,16 @@ supersedes: [ADR-554, ADR-555, ADR-556]
 
 ## Inhalt
 
-- [ADR-554 — Seerr: Anfrage-Portal für Filme und Serien](#adr-554)
-- [ADR-555 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)](#adr-555)
-- [ADR-556 — DroppedNeedle: Musik-Anfragen und Bibliothek](#adr-556)
+- [ADR-564 — Seerr: Anfrage-Portal für Filme und Serien](#adr-564)
+- [ADR-565 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)](#adr-565)
+- [ADR-566 — DroppedNeedle: Musik-Anfragen und Bibliothek](#adr-566)
 
 ---
 
-<a id="adr-554"></a>
-## ADR-554 — Seerr: Anfrage-Portal für Filme und Serien
+<a id="adr-564"></a>
+## ADR-564 — Seerr: Anfrage-Portal für Filme und Serien
 
-**Nummern-Hinweis:** Modul und Port 5540 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/554-seerr.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5640 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/564-seerr.nix` (vorher 55-core).
 
 ### Status: active
 ### Date: 2026-08-11
@@ -36,24 +36,24 @@ supersedes: [ADR-554, ADR-555, ADR-556]
 ### Related: ADR-5320 (Sonarr), ADR-5510 (Jellyfin)
 
 ### Decimalrahmen (ADR-0000 §4)
-- Dienstnummer: **554** (55-core, _1 Exposition / Request-Management Domain)
-- Port: **5540** | UID: **5540** | GID: **5000**
+- Dienstnummer: **564** (55-core, _1 Exposition / Request-Management Domain)
+- Port: **5640** | UID: **5640** | GID: **5000**
 
 ### Context
 Seerr handles user requests for media, integrates with Sonarr/Radarr and
 notifies Jellyfin. Domain `55-core` is the canonical slot for requests and API gateways.
-Seit dem Umbau 2026-12-01 liegt Seerr als `554` im Kern (`55-core`, Paar zu Jellyfin 551);
+Seit dem Umbau 2026-12-01 liegt Seerr als `564` im Kern (`55-core`, Paar zu Jellyfin 551);
 der Ordner `56-exposition` bleibt als leere Reserve bestehen und traegt keinen Dienst mehr.
 Die Optionspfade (`medinix.seerr.*`) bleiben unveraendert — sie sind Vertrag mit der Host-Config.
 
 ### Decision
-- Seerr native NixOS service, UID 5540, GID 5000
+- Seerr native NixOS service, UID 5640, GID 5000
 - OIDC via Caddy forward_auth (ADR-5110/5120)
 - API keys to Sonarr/Radarr via systemd-credentials (ADR-5000)
 - Hardening baseline (ADR-5050)
 
 ### Consequences
-- ✅ Isolated UID 5540, GID 5000 (shared media)
+- ✅ Isolated UID 5640, GID 5000 (shared media)
 - ✅ Request flow: Seerr → Sonarr/Radarr → Jellyfin
 - ✅ No plaintext API keys
 
@@ -63,19 +63,19 @@ Die Optionspfade (`medinix.seerr.*`) bleiben unveraendert — sie sind Vertrag m
 
 ---
 
-<a id="adr-555"></a>
-## ADR-555 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)
+<a id="adr-565"></a>
+## ADR-565 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)
 
-**Nummern-Hinweis:** Modul und Port 5550 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/555-readmeabook.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5650 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/565-readmeabook.nix` (vorher 55-core).
 
 ### Status: active
 ### Date: 2026-12-01
 ### Source: `github.com/kikootwo/ReadMeABook` Tag `v1.3.0` (`b2bce110a9…`), AGPL-3.0
-### Related: ADR-552 (Audiobookshelf, Paar), ADR-554 (Seerr, gleiche Rolle für TV/Film), ADR-517 (Auth-Abgrenzung), ADR-571 (SQLite-Standard — hier bewusst **nicht**)
+### Related: ADR-552 (Audiobookshelf, Paar), ADR-564 (Seerr, gleiche Rolle für TV/Film), ADR-517 (Auth-Abgrenzung), ADR-571 (SQLite-Standard — hier bewusst **nicht**)
 
 ### Decimalrahmen (ADR-0000 §4)
-- Dienstnummer: **555** (55-core, _5 Anfrage Hörbuch)
-- Port: **5550** | UID: **5550** | GID: **5000**
+- Dienstnummer: **565** (55-core, _5 Anfrage Hörbuch)
+- Port: **5650** | UID: **5650** | GID: **5000**
 
 ### Context
 Dekade 55 ist der Kern und paarweise geordnet: zu jeder Wiedergabe gehört ein
@@ -99,7 +99,7 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
   (`packages/readmeabook/layout-local-font.patch`), CSS-Variablen unverändert.
 
 ### Decision
-- Native systemd-Unit `readmeabook`, UPG `5550`/`5550`, Gruppe `media` nur
+- Native systemd-Unit `readmeabook`, UPG `5650`/`5650`, Gruppe `media` nur
   supplementär.
 - `enable` verlangt **zwei** explizite Host-Eingaben: `package` (Flake-Paket)
   und `databaseUrlFile` (EnvironmentFile mit `DATABASE_URL`). Fehlt eines,
@@ -114,10 +114,10 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
   per `BindPaths` auf `${stateDir}/cache` bzw. `${stateDir}/config` gebunden,
   statt `/app` beschreibbar zu machen.
 - `accessGroup = "public"` mit `allowUnauthenticated = true` — eigenes Login
-  (ADR-517), wie Seerr (554).
+  (ADR-517), wie Seerr (564).
 
 ### Consequences
-- ✅ Paar 2 des Kernmodells ist vollständig (552 Wiedergabe, 555 Anfrage).
+- ✅ Paar 2 des Kernmodells ist vollständig (552 Wiedergabe, 565 Anfrage).
 - ⚠️ Das Paket ist ~855 MB (vollständige `node_modules` für die Prisma-CLI);
   Build braucht ~4 GB RAM. Es wird **nicht** in der Stack-Ratsche aktiviert,
   weil es ohne Host-Paket/`DATABASE_URL` nicht aktivierbar ist.
@@ -127,19 +127,19 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
 
 ---
 
-<a id="adr-556"></a>
-## ADR-556 — DroppedNeedle: Musik-Anfragen und Bibliothek
+<a id="adr-566"></a>
+## ADR-566 — DroppedNeedle: Musik-Anfragen und Bibliothek
 
-**Nummern-Hinweis:** Modul und Port 5560 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/556-droppedneedle.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5660 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/566-droppedneedle.nix` (vorher 55-core).
 
 ### Status: active
 ### Date: 2026-12-01
 ### Source: `github.com/DroppedNeedle/DroppedNeedle` Tag `v3.2.0` (`9be625dd37aa…`), AGPL-3.0-or-later
-### Related: ADR-553 (Navidrome, Paar), ADR-554 (Seerr, gleiche Rolle für TV/Film), ADR-517 (Auth-Abgrenzung)
+### Related: ADR-553 (Navidrome, Paar), ADR-564 (Seerr, gleiche Rolle für TV/Film), ADR-517 (Auth-Abgrenzung)
 
 ### Decimalrahmen (ADR-0000 §4)
-- Dienstnummer: **556** (55-core, _6 Anfrage Musik)
-- Port: **5560** | UID: **5560** | GID: **5000**
+- Dienstnummer: **566** (55-core, _6 Anfrage Musik)
+- Port: **5660** | UID: **5660** | GID: **5000**
 
 ### Context
 Dekade 55 ist der Kern des Systems und paarweise geordnet: zu jeder Wiedergabe
@@ -157,17 +157,17 @@ Paket**. Die verworfene Alternative (Herabsetzen von `rust-version`) steht als
 Kommentar im Derivation-Header.
 
 ### Decision
-- Native systemd-Unit `droppedneedle`, UID/GID nach UPG (`5560`/`5560`), Gruppe
+- Native systemd-Unit `droppedneedle`, UID/GID nach UPG (`5660`/`5660`), Gruppe
   `media` nur supplementär.
 - Zwingend `enable` **und** ein explizit hereingereichtes `package`: es gibt
   keinen nixpkgs-Default. Fehlt es, bricht eine Assertion den Build.
-- Backend bindet strikt an `127.0.0.1:5560` (`BIND_HOST`), StateDir ist
+- Backend bindet strikt an `127.0.0.1:5660` (`BIND_HOST`), StateDir ist
   `/var/lib/droppedneedle` (SQLite + Cache), Bibliothek read-only eingehaengt.
-- `accessGroup = "public"` mit `allowUnauthenticated = true` — wie Seerr (554):
+- `accessGroup = "public"` mit `allowUnauthenticated = true` — wie Seerr (564):
   eigenes Login, bewusst außerhalb von `forward_auth` (ADR-517).
 
 ### Consequences
-- ✅ Paar 3 des Kernmodells ist vollständig (553 Wiedergabe, 556 Anfrage).
+- ✅ Paar 3 des Kernmodells ist vollständig (553 Wiedergabe, 566 Anfrage).
 - ✅ Kein Docker, kein PostgreSQL, kein `--impure`; SQLite bleibt im StateDir.
 - ⚠️ `droppedneedle` baut ~5 min (14 Crates, `tract-onnx`, Opus via cmake) und
   ist ~217 MB groß; es wird **nicht** in der Stack-Ratsche aktiviert, weil es

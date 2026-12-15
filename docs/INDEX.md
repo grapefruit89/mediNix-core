@@ -63,9 +63,9 @@ Aus [`5-medinix-core/50-core/500-framework.nix`](../5-medinix-core/50-core/500-f
 | `jellyfin` | `–` | 551 | 5510 | 5510 | **5510** | `dotnet-gpu` | `stream` |
 | `audiobookshelf` | `–` | 552 | 5520 | 5520 | **5520** | `nodejs` | `stream` |
 | `navidrome` | `–` | 553 | 5530 | 5530 | **5530** | `nodejs` | `stream` |
-| `seerr` | `–` | 554 | 5540 | 5540 | **5540** | `nodejs` | `public` |
-| `readmeabook` | `–` | 555 | 5550 | 5550 | **5550** | `nodejs` | `public` |
-| `droppedneedle` | `–` | 556 | 5560 | 5560 | **5560** | `network` | `public` |
+| `seerr` | `–` | 564 | 5640 | 5640 | **5640** | `nodejs` | `public` |
+| `readmeabook` | `–` | 565 | 5650 | 5650 | **5650** | `nodejs` | `public` |
+| `droppedneedle` | `–` | 566 | 5660 | 5660 | **5660** | `network` | `public` |
 | `ntfy` | `–` | 581 | 5810 | 5810 | **5810** | `network` | `internal` |
 | `gatus` | `–` | 582 | 5820 | 5820 | **5820** | `base` | `internal` |
 

@@ -50,7 +50,7 @@ CRITICAL COROLLARIES (all violated at least once — do NOT repeat):
 | Jellyfin       | 551    | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552    | 5520 | 5520 | 5000 | ADR-5520 |
 | Navidrome      | 553    | 5530 | 5530 | 5000 | ADR-5530 |
-| Seerr     |  554    |  5540 |  5540 | 5000 | ADR-5540 |
+| Seerr     |  564    |  5640 |  5640 | 5000 | ADR-56 |
 
 **HARD:** `511` is Caddy (the `_1` Zugang reverse proxy). `512` is Pocket ID.
 Never swap them. A file that configures `services.caddy` belongs to `511`, not

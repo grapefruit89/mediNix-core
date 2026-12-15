@@ -118,7 +118,7 @@ Definiert in `50-core/derive.nix` (`decadeNames`):
 | `3` | `53-acquisition` | `ingestion` | *arr-Stack (Sonarr, Radarr, Lidarr, Prowlarr), Recyclarr (537), Provisioning (538) |
 | `4` | `54-processing` | `processing` | SABnzbd Usenet-Downloader (541), Ondemand SSD→HDD Mover (543) |
 | `5` | `55-core` | `core` | Jellyfin Medienserver (551), Audiobookshelf (552), Navidrome (553) |
-| `6` | `56-exposition` | `exposition` | leer/Reserve (Seerr ist jetzt `554` in `55-core`) |
+| `6` | `56-exposition` | `exposition` | leer/Reserve (Expositions-Apps `564`–`566` in `56-exposition`) |
 | `7` | `57-maintenance` | `maintenance` | Storage/SetGID (570), SQLite-WAL (571), Restic Backup (576), Drift (577) |
 | `8` | `58-observability` | `observability` | ntfy (581), Gatus (582), Exporter (585), Update-Notifier (588) |
 | `9` | `59-guardrails` | `guardrails` | Cross-Domain-Assertions (591) |

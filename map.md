@@ -26,7 +26,7 @@ Alle Dekadenordner liegen unter `5-medinix-core/`; Pfade hier relativ dazu.
 | `53-acquisition/` | Ingestion | 531 Kern-Trio (Sonarr/Radarr/Prowlarr) · 534 optionale Arrs (Readarr/Lidarr) · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
 | `54-processing/` | Processing | 541 SABnzbd |
 | `55-core/` | Kern (Wiedergabe) | 551 Jellyfin · 552 Audiobookshelf · 553 Navidrome |
-| `56-exposition/` | Exposition | 561 Expositions-Apps: 554 Seerr · 555 ReadMeABook · 556 DroppedNeedle |
+| `56-exposition/` | Exposition | 561 Expositions-Apps: 564 Seerr · 565 ReadMeABook · 566 DroppedNeedle |
 | `57-maintenance/` | Maintenance | 570 Storage/Tiering/Mover · 571 SQLite-WAL · 575 Update-Notifier · 576 Backup/SSH · 577 Hygiene |
 | `58-observability/` | Observability | 581 ntfy · 582 Gatus · 583 Runtime-Guard · 584 Boot-Watchdog · 585 Exporter · 586 VPN-Selftest · 587 Disk-Health |
 | `59-guardrails/` | Guardrails | 591 Cross-Domain · 592 Architektur-Guardrails |

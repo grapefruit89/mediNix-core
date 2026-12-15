@@ -65,7 +65,7 @@ get_purpose_block() {
     "55-core")
       echo -e "> **Purpose:** Jellyfin Medienserver, Audiobookshelf, Transcoding.\n> **Constraint:** Transcoding MUSS im RAM liegen (/transcode); HDD Read-Only.\n> **Dependency:** Bindet Hardware-Beschleunigung (QSV) ein." ;;
     "56-exposition")
-      echo -e "> **Purpose:** Exposition & Request Management (Seerr / 554).\n> **Constraint:** Port/UID = 5540, public accessGroup via Caddy SSO.\n> **Dependency:** Bindet an *arr Stack und Jellyfin an." ;;
+      echo -e "> **Purpose:** Exposition & Request Management (Seerr / 564).\n> **Constraint:** Port/UID = 5640, public accessGroup via Caddy SSO.\n> **Dependency:** Bindet an *arr Stack und Jellyfin an." ;;
     "57-maintenance")
       echo -e "> **Purpose:** Backup-Skripte, Secret-Sealing Tools, Wartung.\n> **Constraint:** Backup-Preflight bricht bei Volllast/Limit-Überschreitung ab.\n> **Dependency:** Nutzt systemd-creds." ;;
     "58-observability")

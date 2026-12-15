@@ -49,7 +49,7 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
 | `53-acquisition` | *arr indexers | 531-core-arrs (Kern-Trio), 534-readarr, 535-lidarr, 537-recyclarr, 538-provisioning |
 | `54-processing` | Usenet & Tiering | 541-sabnzbd, 543-mover |
 | `55-core` | Kern: Wiedergabe | 551-jellyfin, 552-audiobookshelf, 553-navidrome |
-| `56-exposition` | Anfrage/Frontend | 554-seerr, 555-readmeabook, 556-droppedneedle |
+| `56-exposition` | Anfrage/Frontend | 564-seerr, 565-readmeabook, 566-droppedneedle |
 | `57-maintenance` | Storage, Optimize, sync, backup, provision | 570-storage, 571-sqlite-wal, 576-backup, 577-drift-detection, 578-orphan-cleanup, 579-backup-ssh |
 | `58-observability` | Notifications & Watchdogs | 581-ntfy, 583-runtime-guard, 584-post-boot-watchdog, 587-disk-health, 588-update-notifier |
 | `59-guardrails` | Assertions | 591-cross-domain, 592-architecture-guardrails |
@@ -72,9 +72,9 @@ How to attach a new program: [`51-ingress/510-ingress-SERVICE.md`](5-medinix-cor
 | Jellyfin | 551 | 5510 | 5510 | 5000 | stream | 127.0.0.1 |
 | Audiobookshelf | 552 | 5520 | 5520 | 5000 | stream | 127.0.0.1 |
 | Navidrome | 553 | 5530 | 5530 | 5000 | stream | 127.0.0.1 |
-| Seerr | 554 | 5540 | 5540 | 5000 | public | 127.0.0.1 |
-| ReadMeABook | 555 | 5550 | 5550 | 5000 | public | 127.0.0.1 |
-| DroppedNeedle | 556 | 5560 | 5560 | 5000 | public | 127.0.0.1 |
+| Seerr | 564 | 5640 | 5640 | 5000 | public | 127.0.0.1 |
+| ReadMeABook | 565 | 5650 | 5650 | 5000 | public | 127.0.0.1 |
+| DroppedNeedle | 566 | 5660 | 5660 | 5000 | public | 127.0.0.1 |
 | ntfy | 581 | 5810 | 5810 | 5000 | internal | 127.0.0.1 |
 **caddyClass / `accessGroup`:** `stream` (media, no auth), `internal` (LAN abort), `public` (forward-auth when on), `idp` (Pocket ID UI), `none` (no vhost). `.local` is always HTTP.
 

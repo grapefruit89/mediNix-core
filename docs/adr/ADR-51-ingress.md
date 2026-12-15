@@ -235,8 +235,8 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (541),
    ntfy (581), Gatus (582).
-3. **Jellyfin (551) und Seerr (554) bleiben KOMPLETT aus dem Auth-Flow:**
-   551 ist `stream` (kein `forward_auth`), 554 wird `public` **mit**
+3. **Jellyfin (551) und Seerr (564) bleiben KOMPLETT aus dem Auth-Flow:**
+   551 ist `stream` (kein `forward_auth`), 564 wird `public` **mit**
    `allowUnauthenticated = true` — beide haben einen eigenen Login.
 
 ### Proxy-Wahl: oauth2-proxy (tinyauth geblacklistet, caddy-security verworfen)
@@ -267,7 +267,7 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
 - **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true`,
   `medinix.authProxyPresent = true`, `ingress.auth.forwardAuthUpstream` =
   `http://127.0.0.1:5170`, `forwardAuthUri = "/oauth2/auth"`.
-- **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login).
+- **564 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login).
 - **551 Jellyfin:** bleibt `stream` — nichts zu tun.
 - **552/553:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt der
   Host (bzw. eigene Optionen im jeweiligen Modul).
@@ -301,7 +301,7 @@ Beide Teile sind gebaut (Review 51-ingress, Finding 19):
 und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv
 `accessGroup = "public"` setzen — die Registry führt diese Dienste als
 `internal`, und 511 rendert `forward_auth` nur für `public`. Ebenso offen bleibt
-Punkt 3 (`554` Seerr auf `allowUnauthenticated = true`).
+Punkt 3 (`564` Seerr auf `allowUnauthenticated = true`).
 
 ---
 

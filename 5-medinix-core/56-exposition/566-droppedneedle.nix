@@ -1,5 +1,5 @@
 # ---
-# id: "556-droppedneedle"
+# id: "566-droppedneedle"
 # title: "DroppedNeedle — Music Requests & Library"
 # domain: 56
 # folder: 56-exposition
@@ -9,12 +9,12 @@
 # sprite: 50-core/icons.svg#droppedneedle
 # provides: ["droppedneedle"]
 # requires: ["50-core/500-framework", "50-core/503-policies", "52-security/creds"]
-# ports: [5560]
+# ports: [5660]
 # links:
 #   adr: ADR-56
 # anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
-# 56-exposition/556-droppedneedle.nix — Anfrage-Portal fuer Musik, Paar zu
+# 56-exposition/566-droppedneedle.nix — Anfrage-Portal fuer Musik, Paar zu
 # Navidrome (553). SQLite im StateDir, keine externe Datenbank. Dendritische
 # Struktur: ein Programm, eine Datei.
 {
@@ -70,7 +70,7 @@ in
       medinix.manifest.droppedneedle = {
         inherit (cfg) enable;
         inherit (reg) num;
-        # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB des forward_auth
+        # Wie Seerr (564): eigenes Login, bewusst AUSSERHALB des forward_auth
         # (ADR-51). Die Ack ist die Bedingung der 511-Assertion.
         accessGroup = "public";
         allowUnauthenticated = true;
@@ -109,14 +109,14 @@ in
         {
           assertion = cfg.package != null;
           message = ''
-            [mediNix/556-droppedneedle] enable = true, aber kein Paket gesetzt.
+            [mediNix/566-droppedneedle] enable = true, aber kein Paket gesetzt.
             DroppedNeedle ist nicht in nixpkgs; reiche die Repo-Derivation herein:
             medinix.droppedneedle.package = inputs.mediNix-core.packages.<system>.droppedneedle;
           '';
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/566-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
         }
       ];
 
