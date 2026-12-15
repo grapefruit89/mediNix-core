@@ -1,15 +1,11 @@
 # ---
-# id: "528-geoip"
+# id: "geoip"
+# num: 528
 # title: "GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern"
-# domain: 52
-# folder: 52-security
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-52
-# requires: ["50-core/502-host", "50-core/503-policies", "52-security/526-zonen"]
-# anchors: ["defense-in-depth", "fail-open", "least-privilege"]
+# anchors: ["defense-in-depth", "least-privilege"]
+# upstream: "intern"
+# provides: ["geoip"]
 # ---
 # Rauschfilter, keine Sicherheitsgrenze. Der Filter sitzt im Kernel VOR der
 # Zonen-Firewall (priority -10) und laesst nur Quellen aus der Allowlist an

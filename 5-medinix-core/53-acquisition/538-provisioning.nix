@@ -1,14 +1,11 @@
 # ---
-# id: "538-provisioning"
+# id: "provisioning"
+# num: 538
 # title: "Arr API provisioning oneshot"
-# domain: 53
-# folder: 53-acquisition
 # status: active
-# complexity: 3
-# last_reviewed: 2026-09-02
 # anchors: ["poka-yoke", "design-by-contract"]
-# links:
-#   adr: ADR-53
+# upstream: "intern"
+# provides: ["provisioning"]
 # ---
 {
   config,

@@ -1,15 +1,11 @@
 # ---
-# id: "527-ssh-guard"
+# id: "ssh-guard"
+# num: 527
 # title: "SSH-Aussperrschutz: Assertions für Port, Key und Policy"
-# domain: 52
-# folder: 52-security
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-52
-# requires: ["52-security/520-core-security", "52-security/526-zonen"]
-# anchors: ["fail-closed", "defense-in-depth", "poka-yoke"]
+# anchors: ["defense-in-depth", "poka-yoke"]
+# upstream: "intern"
+# provides: ["ssh-guard"]
 # ---
 # Aussperren ist der einzige Fehler, der das Projekt toetet: ohne SSH kommt
 # niemand mehr auf den Host, auch kein Rollback. Dieses Modul macht daraus

@@ -1,24 +1,15 @@
 # ---
-# id: "537-recyclarr"
+# id: "recyclarr"
+# num: 537
 # title: "Recyclarr - TRaSH-Guides Sync (Declarative)"
-# domain: 53
-# folder: 53-acquisition
 # status: active
-# complexity: 3
-# last_reviewed: 2026-08-19
-# links:
-#   adr: ADR-53
-# provides: []
-# requires: ["50-core/500-framework"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# anchors: ["declarative",  "poka-yoke",  "single-source-of-truth"]
+# anchors: ["poka-yoke", "ssot-principle"]
+# upstream: "github:recyclarr/recyclarr"
+# changelog: "https://github.com/recyclarr/recyclarr/releases"
+# version_source: "nixpkgs"
+# provides: ["recyclarr"]
+# requires: ["framework"]
+# package: "recyclarr"
 # ---
 {
   config,

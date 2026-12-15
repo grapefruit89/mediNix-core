@@ -1,27 +1,11 @@
 # ---
-# id: "525-vpn"
+# id: "vpn"
+# num: 525
 # title: "WireGuard Interface, Policy Routing & Killswitch (52-security)"
-# domain: 52
-# folder: 52-security
 # status: active
-# complexity: 5
-# last_reviewed: 2026-11-26
 # anchors: ["bulkhead", "poka-yoke", "defense-in-depth"]
-# provides: []
-# requires: []
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# links:
-#   adr: ADR-52
-# context7:
-#   - query: "networking.wg-quick.interfaces wireguard"
-#     library: /websites/nixos_manual_nixos_unstable
+# upstream: "intern"
+# provides: ["vpn"]
 # ---
 # Kanonisches VPN-Modul fuer mediNix (ADR-52):
 #   1. WireGuard Interface-Erstellung & TPM/systemd-creds Schluessel-Einbindung

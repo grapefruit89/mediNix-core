@@ -1,18 +1,15 @@
 # ---
-# id: "535-lidarr"
+# id: "lidarr"
+# num: 535
 # title: "Lidarr — Music Download Manager (53-acquisition, Service 535)"
-# domain: 53
-# folder: 53-acquisition
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-11
-# logo: https://cdn.jsdelivr.net/gh/grapefruit89/logorepo@main/logos/lidarr.svg
-# links:
-#   adr: ADR-53, ADR-50
-# provides: []
-# requires: ["53-acquisition/arr-factory"]
-# ports: [5350]
-# anchors: ["twelve-factor-app", "least-privilege", "producer"]
+# anchors: ["twelve-factor-app", "least-privilege", "separation-of-concerns"]
+# upstream: "github:Lidarr/Lidarr"
+# changelog: "https://github.com/Lidarr/Lidarr/releases"
+# version_source: "nixpkgs"
+# provides: ["lidarr"]
+# requires: ["arr-factory"]
+# package: "lidarr"
 # ---
 # 53-acquisition/535-lidarr.nix — ein Programm, eine Datei (dendritische Struktur).
 # Nur das untrennbare Kern-Trio Sonarr/Radarr/Prowlarr bleibt in

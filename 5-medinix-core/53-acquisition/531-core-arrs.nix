@@ -1,16 +1,12 @@
 # ---
-# id: "531-core-arrs"
+# id: "core-arrs"
+# num: 531
 # title: "Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536)"
-# domain: 53
-# folder: "53-acquisition"
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-53, ADR-50
 # anchors: ["twelve-factor-app", "least-privilege", "dry"]
-# provides: []
-# requires: ["53-acquisition/arr-factory"]
+# upstream: "intern"
+# provides: ["core-arrs"]
+# requires: ["arr-factory"]
 # ---
 # 53-acquisition/531-core-arrs.nix — das unverzichtbare Kern-Trio in einer Datei.
 #

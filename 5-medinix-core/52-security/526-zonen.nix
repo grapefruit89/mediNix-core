@@ -1,24 +1,11 @@
 # ---
-# id: "526-zonen"
+# id: "zonen"
+# num: 526
 # title: "Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad"
-# domain: 52
-# folder: 52-security
 # status: draft
-# complexity: 3
-# last_reviewed: 2026-11-30
-# provides: ["zonen-input-filter"]
-# requires: ["50-core/500-framework", "52-security/525-vpn"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: false
-# links:
-#   adr: ADR-52
-# anchors: ["defense-in-depth", "least-privilege", "fail-closed"]
+# anchors: ["defense-in-depth", "least-privilege"]
+# upstream: "intern"
+# provides: ["zonen"]
 # ---
 #
 # WARUM DIESE DATEI EXISTIERT

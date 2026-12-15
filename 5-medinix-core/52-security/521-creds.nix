@@ -1,16 +1,11 @@
 # ---
-# id: "521-creds"
+# id: "creds"
+# num: 521
 # title: "Sealed-only systemd-creds contract"
-# domain: 52
-# folder: 52-security
 # status: active
-# complexity: 3
-# last_reviewed: 2026-09-02
 # anchors: ["design-by-contract", "least-privilege", "defense-in-depth"]
+# upstream: "intern"
 # provides: ["creds"]
-# requires: ["52-security/creds"]
-# links:
-#   adr: ADR-52
 # ---
 { config, lib, ... }:
 

@@ -1,24 +1,10 @@
 # ---
-# id: "520-core-security"
+# id: "core-security"
+# num: 520
 # title: "Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2"
-# domain: 52
-# folder: 52-security
 # status: active
-# complexity: 3
-# last_reviewed: 2026-09-02
-# provides: ["media-gid", "emergency-user", "recommended-sysctl"]
-# requires: ["50-core/500-framework"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# links:
-#   adr: ADR-52
-# anchors: ["defense-in-depth",  "least-privilege",  "fail-closed",  "site-reliability-engineering"]
+# anchors: ["defense-in-depth", "least-privilege", "site-reliability-engineering"]
+# upstream: "intern"
 # ---
 # 520 is the host-baseline organ for domain 52.
 # Not a kitchen sink: VPN stays in 525 + 526 (different failure domain).

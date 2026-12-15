@@ -1,18 +1,15 @@
 # ---
-# id: "534-readarr"
+# id: "readarr"
+# num: 534
 # title: "Readarr — Book Management (53-acquisition, Service 534)"
-# domain: 53
-# folder: 53-acquisition
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-11
-# logo: none — not in grapefruit89/logorepo yet
-# links:
-#   adr: ADR-53, ADR-50
-# provides: []
-# requires: ["53-acquisition/arr-factory"]
-# ports: [5340]
-# anchors: ["twelve-factor-app", "least-privilege", "producer"]
+# anchors: ["twelve-factor-app", "least-privilege", "separation-of-concerns"]
+# upstream: "github:Readarr/Readarr"
+# changelog: "https://github.com/Readarr/Readarr/releases"
+# version_source: "nixpkgs"
+# provides: ["readarr"]
+# requires: ["arr-factory"]
+# package: "readarr"
 # ---
 # 53-acquisition/534-readarr.nix — ein Programm, eine Datei (dendritische Struktur).
 # Nur das untrennbare Kern-Trio Sonarr/Radarr/Prowlarr bleibt in
