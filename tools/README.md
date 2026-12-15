@@ -57,6 +57,6 @@ den jeweiligen Schlüssel, ohne die anderen anzutasten.
 
 ## Host-Werkzeuge (nicht hier)
 
-Alles, was auf dem Q958 läuft oder ihn anspricht, liegt in
-[`../send-to-host/`](../send-to-host/README.md): `deploy.py`, `secrets.sh`,
-`host-diag.sh` (`uid-check`, `uid-apply`, `vpn-leak-test`).
+Alles, was auf dem Q958 läuft oder ihn anspricht, wird ueber `lib.mkHostTooling`
+bereitgestellt und im Host-Repo per `nix run .#{deploy,secrets,diag,control}`
+aufgerufen.

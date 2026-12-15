@@ -200,7 +200,7 @@ in
           assertion = !(cfg.secrets.autoGenerate or false);
           message = ''
             [mediNix] secrets.autoGenerate writes plaintext keys. Off.
-            Use send-to-host/secrets.sh and LoadCredentialEncrypted.
+            Use nix run .#secrets (lib.mkHostTooling) and LoadCredentialEncrypted.
           '';
         }
         {

@@ -84,6 +84,24 @@
       };
 
       overlays.default = overlay;
+
+      lib.mkHostTooling =
+        {
+          pkgs,
+          nixosConfigurations,
+          hosts,
+          flakeRef ? ".",
+        }:
+        import ./5-medinix-core/packages/medinix-hostctl {
+          inherit
+            pkgs
+            nixosConfigurations
+            hosts
+            flakeRef
+            ;
+          lib = nixpkgs.lib;
+          framework = import ./5-medinix-core/50-core/500-framework.nix { inherit (nixpkgs) lib; };
+        };
     }
     // flake-utils.lib.eachDefaultSystem (
       system:
