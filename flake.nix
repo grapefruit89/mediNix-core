@@ -258,6 +258,33 @@
           else
             pkgs.runCommand "negative-${name}-ok" { } "echo 'ok: ${name} fired for the right reason' > $out";
 
+        expectMinimalAssertion =
+          name: msgNeedle: extra:
+          let
+            asrt =
+              (lib.nixosSystem {
+                inherit system;
+                modules = [
+                  self.nixosModules.minimal
+                  {
+                    boot.loader.grub.enable = false;
+                    fileSystems."/" = {
+                      device = "none";
+                      fsType = "tmpfs";
+                    };
+                    system.stateVersion = "24.11";
+                    nixpkgs.config.allowUnfree = true;
+                  }
+                  extra
+                ];
+              }).config.assertions;
+            hit = lib.findFirst (a: !a.assertion && lib.hasInfix msgNeedle a.message) null asrt;
+          in
+          if hit == null then
+            throw "Negative test ${name}: assertion containing '${msgNeedle}' not found."
+          else
+            pkgs.runCommand "negative-${name}-ok" { } "echo 'ok: ${name} fired for the right reason' > $out";
+
         manifestJson =
           let
             c =
@@ -1815,6 +1842,15 @@
               ++ lib.optionals (wc.services.cage.enable != false) [
                 "services.cage.enable != false"
               ]
+              ++ lib.optionals (wc.services.chrony.enable != bc.services.chrony.enable) [
+                "services.chrony.enable != bare"
+              ]
+              ++ lib.optionals (wc.services.timesyncd.enable != bc.services.timesyncd.enable) [
+                "services.timesyncd.enable != bare"
+              ]
+              ++ lib.optionals (wc.networking.nftables.enable != bc.networking.nftables.enable) [
+                "networking.nftables.enable != bare"
+              ]
               ++ lib.optionals (wc.nix.gc.automatic != false) [
                 "nix.gc.automatic != false"
               ]
@@ -1839,6 +1875,19 @@
             throw ("mediNix-zero-side-effects fehlgeschlagen:\n  " + lib.concatStringsSep "\n  " violations)
           else
             pkgs.runCommand "mediNix-zero-side-effects-ok" { } "echo 'zero side effects ok' > $out";
+
+        # ── NTS-Guardrail: Negativ-Evals (Rolle minimal) ─────────────────────
+        checks.mediNix-negative-timesyncd =
+          expectMinimalAssertion "timesyncd" "[mediNix/nts] services.timesyncd"
+            {
+              services.timesyncd.enable = true;
+              services.chrony.enable = false;
+            };
+        checks.mediNix-negative-chrony-no-nts =
+          expectMinimalAssertion "chrony-no-nts" "[mediNix/nts] Unauthentifiziertes NTP"
+            {
+              services.chrony.enableNTS = false;
+            };
 
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────
         # "Kein Fremd-Konto im reservierten Band projectDigit*1000..+999".

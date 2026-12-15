@@ -83,6 +83,12 @@ let
       "m7c5\\.de"
       "/home/moritz"
       "([^A-Za-z0-9_]|^)([sS]740|[qQ]958)([^A-Za-z0-9_]|$)"
+      "FallbackNTP"
+      "pool\\.ntp\\.org"
+      "services\\.timesyncd\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.ntp\\.enable[[:space:]]*=[[:space:]]*true"
+      "services\\.openntpd\\.enable[[:space:]]*=[[:space:]]*true"
+      "UseNTP[[:space:]]*=[[:space:]]*true"
     ]
     ||
       builtins.match "(.*[^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_].*|$)" line
@@ -119,113 +125,154 @@ let
     ];
 in
 {
-  assertions = [
+  config = lib.mkMerge [
     {
-      assertion = !(config.networking.wireguard.useNetworkNamespace or false);
-      message = "[mediNix/architecture] WireGuard-Network-Namespaces sind verboten. Ausschließlich UID-nftables-Routing.";
+      assertions = [
+        {
+          assertion = !(config.networking.wireguard.useNetworkNamespace or false);
+          message = "[mediNix/architecture] WireGuard-Network-Namespaces sind verboten. Ausschließlich UID-nftables-Routing.";
+        }
+        {
+          assertion = lib.all (
+            i: (i.interfaceNamespace or null) == null && (i.socketNamespace or null) == null
+          ) (lib.attrValues (config.networking.wireguard.interfaces or { }));
+          message = "[mediNix/architecture] WireGuard-Netns (interfaceNamespace/socketNamespace) ist verboten.";
+        }
+        {
+          assertion =
+            !(config.systemd.services ? sabnzbd)
+            || (
+              !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false)
+              && ((config.systemd.services.sabnzbd.serviceConfig.NetworkNamespacePath or null) == null)
+              && !((config.systemd.services.sabnzbd.unitConfig or { }) ? JoinsNamespaceOf)
+            );
+          message = "[mediNix/architecture] VPN-confined Unit (sabnzbd) nutzt verbotenes Network-Namespace-Isolierungs-Feature.";
+        }
+        {
+          assertion =
+            config.services.vpnKillSwitch.instances == { }
+            || (
+              (config.services.vpnKillSwitch.instances ? sabnzbd)
+              && (config.services.vpnKillSwitch.instances.sabnzbd.uid == sab.uid)
+              && (lib.attrNames config.services.vpnKillSwitch.instances == [ "sabnzbd" ])
+            );
+          message = "[mediNix/security] Killswitch-Verletzung: Ausschließlich SABnzbd mit UID ${toString sab.uid} darf registriert sein.";
+        }
+        {
+          assertion = !(config.virtualisation.docker.enable or false);
+          message = "[mediNix/architecture] Docker-Daemon ('virtualisation.docker.enable = true') ist verboten! mediNix nutzt native systemd-Services und KEINE Container-Engine (ADR-0000).";
+        }
+        {
+          assertion = (config.containers or { }) == { };
+          message = "[mediNix/architecture] 'containers.<name>' (systemd-nspawn) ist verboten! Alle mediNix-Dienste laufen nativ unter systemd.";
+        }
+        {
+          assertion = lib.all (
+            name:
+            let
+              svc = config.systemd.services.${name} or { };
+            in
+            !(svc.serviceConfig.PrivateNetwork or false)
+          ) (lib.attrNames (config.medinix.manifest or { }));
+          message = "[mediNix/architecture] Zero-Container-Invariante verletzt: Kein mediNix-Dienst darf 'PrivateNetwork = true' (netns) nutzen!";
+        }
+        {
+          assertion = lib.all (
+            m: !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (toString m.stateDir)
+          ) (lib.attrValues (config.medinix.manifest or { }));
+          message = "[mediNix/architecture] SQLite-Schutz-Invariante verletzt: StateDirectory darf niemals unter storage.mediaRoot liegen!";
+        }
+        # G2 (Nachtrag aus LEGACY-REPO-HARVEST): State nie auf Tier-C.
+        # Die mediaRoot-Pruefung oben greift nur, wenn das Archiv AUCH mediaRoot
+        # ist. Im Tiered-Modus (570) kann `backends.cold` ein eigener Mount sein
+        # (/mnt/archive) — dort eine SQLite-DB abzulegen heisst: WAL-Commit und
+        # jeder Read gehen ueber eine rotierende Platte, die im Spindown haengt.
+        # Bewusst KEINE Namensliste erlaubter Dienste (das waere A-74: ein Gate,
+        # das sich nicht selbst pflegt); die Invariante gilt fuer alle.
+        {
+          assertion =
+            let
+              cold = (config.medinix.storage.backends or { }).cold or null;
+            in
+            cold == null
+            || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
+              lib.attrValues (config.medinix.manifest or { })
+            );
+          message = "[mediNix/storage] StateDirectory darf niemals auf dem Cold-Backend (Tier C, storage.backends.cold) liegen — Datenbanken und WAL gehoeren auf den Hot-Tier.";
+        }
+        {
+          assertion =
+            !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (
+              toString config.medinix.storage.downloadDir
+            );
+          message = "[mediNix/storage] Das Download-Verzeichnis darf kein Teil des HDD-Archivs (mediaRoot) sein.";
+        }
+        {
+          assertion = !(config.systemd.network.wait-online.enable or false);
+          message = "[mediNix/architecture] systemd-networkd-wait-online darf den Boot nicht blockieren (systemd.network.wait-online.enable muss false sein).";
+        }
+        {
+          assertion = lib.all (n: builtins.match ".*u[0-9]+.*" n == null) (
+            config.networking.wireless.interfaces or [ ]
+          );
+          message = "[mediNix/architecture] USB-portabhaengiger Interface-Name (z. B. wlp...u...) ist in networking.wireless.interfaces verboten: MAC-Link auf wlan0 nutzen.";
+        }
+        {
+          assertion = lib.all (
+            net: builtins.match ".*u[0-9]+.*" (toString (net.matchConfig.Name or "")) == null
+          ) (lib.attrValues (config.systemd.network.networks or { }));
+          message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
+        }
+        {
+          assertion = lib.all (file: !(hasHostHack (builtins.readFile file))) hostFiles;
+          message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
+        }
+        {
+          assertion = coreOffenders == [ ];
+          message = "[mediNix/architecture] 50-core muss hardware- und netzwerkagnostisch sein (keine USB-/MAC-IDs, privaten IP-Adressen oder festen Interface-Namen). Gefunden in: ${lib.concatStringsSep ", " coreOffenders}";
+        }
+        {
+          assertion = hygieneOffenders == [ ];
+          message = "[mediNix/engine-hygiene] Engine-Dekaden 50..58 duerfen keine konkreten Hostnamen, Home-Pfade oder Host-Hardware-Tokens enthalten (m7c5.de, /home/moritz, s740/q958, r8188eu/8188eu/rtl8xxxu/snd_hda_intel). Gefunden in: ${lib.concatStringsSep ", " hygieneOffenders}";
+        }
+      ];
     }
-    {
-      assertion = lib.all (
-        i: (i.interfaceNamespace or null) == null && (i.socketNamespace or null) == null
-      ) (lib.attrValues (config.networking.wireguard.interfaces or { }));
-      message = "[mediNix/architecture] WireGuard-Netns (interfaceNamespace/socketNamespace) ist verboten.";
-    }
-    {
-      assertion =
-        !(config.systemd.services ? sabnzbd)
-        || (
-          !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false)
-          && ((config.systemd.services.sabnzbd.serviceConfig.NetworkNamespacePath or null) == null)
-          && !((config.systemd.services.sabnzbd.unitConfig or { }) ? JoinsNamespaceOf)
-        );
-      message = "[mediNix/architecture] VPN-confined Unit (sabnzbd) nutzt verbotenes Network-Namespace-Isolierungs-Feature.";
-    }
-    {
-      assertion =
-        config.services.vpnKillSwitch.instances == { }
-        || (
-          (config.services.vpnKillSwitch.instances ? sabnzbd)
-          && (config.services.vpnKillSwitch.instances.sabnzbd.uid == sab.uid)
-          && (lib.attrNames config.services.vpnKillSwitch.instances == [ "sabnzbd" ])
-        );
-      message = "[mediNix/security] Killswitch-Verletzung: Ausschließlich SABnzbd mit UID ${toString sab.uid} darf registriert sein.";
-    }
-    {
-      assertion = !(config.virtualisation.docker.enable or false);
-      message = "[mediNix/architecture] Docker-Daemon ('virtualisation.docker.enable = true') ist verboten! mediNix nutzt native systemd-Services und KEINE Container-Engine (ADR-0000).";
-    }
-    {
-      assertion = (config.containers or { }) == { };
-      message = "[mediNix/architecture] 'containers.<name>' (systemd-nspawn) ist verboten! Alle mediNix-Dienste laufen nativ unter systemd.";
-    }
-    {
-      assertion = lib.all (
-        name:
-        let
-          svc = config.systemd.services.${name} or { };
-        in
-        !(svc.serviceConfig.PrivateNetwork or false)
-      ) (lib.attrNames (config.medinix.manifest or { }));
-      message = "[mediNix/architecture] Zero-Container-Invariante verletzt: Kein mediNix-Dienst darf 'PrivateNetwork = true' (netns) nutzen!";
-    }
-    {
-      assertion = lib.all (
-        m: !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (toString m.stateDir)
-      ) (lib.attrValues (config.medinix.manifest or { }));
-      message = "[mediNix/architecture] SQLite-Schutz-Invariante verletzt: StateDirectory darf niemals unter storage.mediaRoot liegen!";
-    }
-    # G2 (Nachtrag aus LEGACY-REPO-HARVEST): State nie auf Tier-C.
-    # Die mediaRoot-Pruefung oben greift nur, wenn das Archiv AUCH mediaRoot
-    # ist. Im Tiered-Modus (570) kann `backends.cold` ein eigener Mount sein
-    # (/mnt/archive) — dort eine SQLite-DB abzulegen heisst: WAL-Commit und
-    # jeder Read gehen ueber eine rotierende Platte, die im Spindown haengt.
-    # Bewusst KEINE Namensliste erlaubter Dienste (das waere A-74: ein Gate,
-    # das sich nicht selbst pflegt); die Invariante gilt fuer alle.
-    {
-      assertion =
-        let
-          cold = (config.medinix.storage.backends or { }).cold or null;
-        in
-        cold == null
-        || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
-          lib.attrValues (config.medinix.manifest or { })
-        );
-      message = "[mediNix/storage] StateDirectory darf niemals auf dem Cold-Backend (Tier C, storage.backends.cold) liegen — Datenbanken und WAL gehoeren auf den Hot-Tier.";
-    }
-    {
-      assertion =
-        !lib.hasPrefix (toString config.medinix.storage.mediaRoot) (
-          toString config.medinix.storage.downloadDir
-        );
-      message = "[mediNix/storage] Das Download-Verzeichnis darf kein Teil des HDD-Archivs (mediaRoot) sein.";
-    }
-    {
-      assertion = !(config.systemd.network.wait-online.enable or false);
-      message = "[mediNix/architecture] systemd-networkd-wait-online darf den Boot nicht blockieren (systemd.network.wait-online.enable muss false sein).";
-    }
-    {
-      assertion = lib.all (n: builtins.match ".*u[0-9]+.*" n == null) (
-        config.networking.wireless.interfaces or [ ]
-      );
-      message = "[mediNix/architecture] USB-portabhaengiger Interface-Name (z. B. wlp...u...) ist in networking.wireless.interfaces verboten: MAC-Link auf wlan0 nutzen.";
-    }
-    {
-      assertion = lib.all (
-        net: builtins.match ".*u[0-9]+.*" (toString (net.matchConfig.Name or "")) == null
-      ) (lib.attrValues (config.systemd.network.networks or { }));
-      message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
-    }
-    {
-      assertion = lib.all (file: !(hasHostHack (builtins.readFile file))) hostFiles;
-      message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
-    }
-    {
-      assertion = coreOffenders == [ ];
-      message = "[mediNix/architecture] 50-core muss hardware- und netzwerkagnostisch sein (keine USB-/MAC-IDs, privaten IP-Adressen oder festen Interface-Namen). Gefunden in: ${lib.concatStringsSep ", " coreOffenders}";
-    }
-    {
-      assertion = hygieneOffenders == [ ];
-      message = "[mediNix/engine-hygiene] Engine-Dekaden 50..58 duerfen keine konkreten Hostnamen, Home-Pfade oder Host-Hardware-Tokens enthalten (m7c5.de, /home/moritz, s740/q958, r8188eu/8188eu/rtl8xxxu/snd_hda_intel). Gefunden in: ${lib.concatStringsSep ", " hygieneOffenders}";
-    }
+    (lib.mkIf (config.medinix.role != "none") {
+      assertions = [
+        {
+          assertion = !(config.services.timesyncd.enable or false);
+          message = "[mediNix/nts] services.timesyncd ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.";
+        }
+        {
+          assertion = !(config.services.ntp.enable or false);
+          message = "[mediNix/nts] services.ntp ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.";
+        }
+        {
+          assertion = !(config.services.openntpd.enable or false);
+          message = "[mediNix/nts] services.openntpd ist veraltet & unsicher — nur NTS (RFC 8915) erlaubt.";
+        }
+        {
+          assertion =
+            (
+              (config.services.chrony.enable or false)
+              && (config.services.chrony.enableNTS or false)
+              && lib.hasInfix "authselectmode require" (config.services.chrony.extraConfig or "")
+              && lib.all (s: !(lib.hasInfix "pool.ntp.org" s) && builtins.match ".*192\\.168\\..*" s == null) (
+                config.services.chrony.servers or [ ]
+              )
+            )
+            || (config.services.ntpd-rs.enable or false);
+          message = "[mediNix/nts] Unauthentifiziertes NTP ist veraltet & unsicher — nur NTS (chrony mit enableNTS + authselectmode require ohne pool.ntp.org/192.168.* oder ntpd-rs) erlaubt.";
+        }
+        {
+          assertion = !(config.services.cron.enable or false);
+          message = "[mediNix/architecture] services.cron ist veraltet & unsicher — nur systemd.timers erlaubt.";
+        }
+        {
+          assertion = (config.networking.nftables.enable or false);
+          message = "[mediNix/architecture] Legacy iptables ist veraltet & unsicher — networking.nftables.enable = true ist Pflicht.";
+        }
+      ];
+    })
   ];
 }

@@ -188,6 +188,27 @@ in
       boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
       # resolved aus: kollidiert sonst mit networkd-Default (mkDefault true).
       services.resolved.enable = lib.mkOverride 900 false;
+      # NTS-only Baseline: systemd-timesyncd ist unauthentifiziert und unsicher;
+      # chrony mit NTS (RFC 8915) ist Pflicht fuer alle Rollen != none.
+      services.timesyncd.enable = lib.mkDefault false;
+      services.chrony = {
+        enable = lib.mkDefault true;
+        enableNTS = lib.mkDefault true;
+        servers = lib.mkDefault [
+          "ptbtime1.ptb.de"
+          "ptbtime2.ptb.de"
+          "ptbtime3.ptb.de"
+          "nts.netnod.se"
+          "time.cloudflare.com"
+        ];
+        extraConfig = lib.mkAfter ''
+          authselectmode require
+          ntsdumpdir /var/lib/chrony
+          makestep 1.0 3
+        '';
+      };
+      # Natives nftables statt Legacy-iptables fuer alle Rollen.
+      networking.nftables.enable = lib.mkDefault true;
 
       # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
       boot.loader.systemd-boot.configurationLimit = lib.mkDefault 8;
@@ -236,11 +257,15 @@ in
             {
               RouteMetric = 100;
               SendRelease = false;
+              UseNTP = false;
             }
             // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
               AllowList = cfg.host.allowedDhcpServers;
             }
           );
+          dhcpV6Config = {
+            UseNTP = false;
+          };
           linkConfig.RequiredForOnline = "no";
         };
         "20-wlan-hotplug" = {
@@ -253,9 +278,13 @@ in
           };
           dhcpV4Config = {
             RouteMetric = 600;
+            UseNTP = false;
           }
           // lib.optionalAttrs (cfg.host.allowedDhcpServers != [ ]) {
             AllowList = cfg.host.allowedDhcpServers;
+          };
+          dhcpV6Config = {
+            UseNTP = false;
           };
           linkConfig.RequiredForOnline = "no";
         };
