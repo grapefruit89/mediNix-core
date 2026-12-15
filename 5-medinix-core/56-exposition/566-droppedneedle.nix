@@ -1,18 +1,13 @@
 # ---
-# id: "566-droppedneedle"
+# id: "droppedneedle"
+# num: 566
 # title: "DroppedNeedle — Music Requests & Library"
-# domain: 56
-# folder: 56-exposition
 # status: active
-# complexity: 4
-# last_reviewed: 2026-12-11
-# sprite: 50-core/icons.svg#droppedneedle
+# anchors: ["least-privilege", "separation-of-concerns"]
+# upstream: "github:DroppedNeedle/DroppedNeedle"
+# changelog: "https://github.com/DroppedNeedle/DroppedNeedle/releases"
+# version_source: "github-release"
 # provides: ["droppedneedle"]
-# requires: ["50-core/500-framework", "50-core/503-policies", "52-security/creds"]
-# ports: [5660]
-# links:
-#   adr: ADR-56
-# anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/566-droppedneedle.nix — Anfrage-Portal fuer Musik, Paar zu
 # Navidrome (553). SQLite im StateDir, keine externe Datenbank. Dendritische

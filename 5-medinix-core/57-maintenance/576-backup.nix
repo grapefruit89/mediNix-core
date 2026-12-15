@@ -1,16 +1,11 @@
 # ---
-# id: "576-backup"
+# id: "backup"
+# num: 576
 # title: "Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop)"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 3
-# last_reviewed: 2026-11-26
+# anchors: ["least-privilege", "defense-in-depth"]
+# upstream: "intern"
 # provides: ["backup"]
-# requires: ["50-core/503-policies", "50-core/500-framework"]
-# links:
-#   adr: ADR-57
-# anchors: ["disaster-recovery",  "least-privilege",  "defense-in-depth"]
 # ---
 # Kanonisches Backup-Modul (ADR-57):
 #   1. Restic-Backup der A2-State-Verzeichnisse mit DB-Safe Stop/Start

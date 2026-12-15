@@ -1,24 +1,11 @@
 # ---
-# id: "578-admin-triggers"
+# id: "admin-triggers"
+# num: 578
 # title: "Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo)"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-10
-# links:
-#   adr: ADR-50, ADR-50
-# anchors: ["least-privilege", "fail-closed", "declarative"]
-# provides: ["systemd.services.mediNix-admin-rebuild", "systemd.services.mediNix-admin-gc"]
-# requires: []
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: false
+# anchors: ["least-privilege"]
+# upstream: "intern"
+# provides: ["admin-triggers"]
 # ---
 # Nachtrag G1 aus docs/meta/LEGACY-REPO-HARVEST.md.
 #

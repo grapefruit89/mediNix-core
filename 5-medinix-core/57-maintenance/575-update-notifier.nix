@@ -1,26 +1,11 @@
 # ---
-# id: "575-update-notifier"
+# id: "update-notifier"
+# num: 575
 # title: "Update Notifier — checks mediNix-core flake for new version, notifies via ntfy"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 3
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-50
-# provides: []
-# requires: ["50-core/503-policies"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# skill: nixos-context7-gate
-# note: "NO auto-update. Only notifies. User decides when to rebuild."
-# anchors: ["observability",  "least-privilege",  "andon"]
+# anchors: ["least-privilege", "andon"]
+# upstream: "intern"
+# provides: ["update-notifier"]
 # ---
 {
   config,

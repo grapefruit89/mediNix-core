@@ -1,24 +1,10 @@
 # ---
-# id: "570-storage"
+# id: "storage"
+# num: 570
 # title: "Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance)"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 3
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-57
-# provides: []
-# requires: ["50-core/503-policies"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# anchors: ["single-source-of-truth",  "poka-yoke",  "least-privilege",  "staging-and-tiering"]
+# anchors: ["ssot-principle", "poka-yoke", "least-privilege"]
+# upstream: "intern"
 # ---
 # Kanonisches Storage-, Tiering- und Spindown-Zentrum (ADR-57, ADR-57).
 #

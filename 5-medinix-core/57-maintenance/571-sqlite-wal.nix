@@ -1,25 +1,11 @@
 # ---
-# id: "571-sqlite-wal"
+# id: "sqlite-wal"
+# num: 571
 # title: "SQLite WAL High-Performance Tuning + periodic Checkpoints"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 3
-# last_reviewed: 2026-08-19
-# links:
-# provides: []
-# requires: ["50-core/503-policies", "50-core/500-framework"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# links:
-#   adr: ADR-57
-# anchors: ["defensive-programming",  "idempotent",  "site-reliability-engineering"]
+# anchors: ["defensive-programming", "site-reliability-engineering"]
+# upstream: "intern"
+# provides: ["sqlite-wal"]
 # ---
 {
   config,

@@ -1,24 +1,11 @@
 # ---
-# id: "577-hygiene"
+# id: "hygiene"
+# num: 577
 # title: "System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance)"
-# domain: 57
-# folder: 57-maintenance
 # status: active
-# complexity: 3
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-57, ADR-50, ADR-50
-# provides: ["systemd.timers.medinix-orphan-cleanup", "systemd.timers.mediNix-drift-detection"]
-# requires: ["50-core/503-policies"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# anchors: ["garbage-collection",  "defensive-programming",  "poka-yoke"]
+# anchors: ["defensive-programming", "poka-yoke"]
+# upstream: "intern"
+# provides: ["hygiene"]
 # ---
 # Kanonisches Hygiene-Modul fuer mediNix (ADR-57):
 #   1. Drift Detection (alle 30 Min): State-Dir Permissions (GID 5000), Tier-Mounts & Secrets

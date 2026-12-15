@@ -1,18 +1,13 @@
 # ---
-# id: "564-seerr"
+# id: "seerr"
+# num: 564
 # title: "Seerr — Request Management (56-exposition, Service 564)"
-# domain: 56
-# folder: 56-exposition
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-11
-# sprite: 50-core/icons.svg#seerr
+# anchors: ["least-privilege", "separation-of-concerns"]
+# upstream: "github:seerr-team/seerr"
+# changelog: "https://github.com/seerr-team/seerr/releases"
+# version_source: "nixpkgs"
 # provides: ["seerr"]
-# requires: ["50-core/503-policies"]
-# ports: [5640]
-# links:
-#   adr: ADR-56
-# anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/564-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
 #

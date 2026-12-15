@@ -1,18 +1,13 @@
 # ---
-# id: "565-readmeabook"
+# id: "readmeabook"
+# num: 565
 # title: "ReadMeABook — Audiobook Requests (Next.js + Prisma)"
-# domain: 56
-# folder: 56-exposition
 # status: active
-# complexity: 4
-# last_reviewed: 2026-12-11
-# sprite: 50-core/icons.svg#readmeabook
+# anchors: ["least-privilege", "separation-of-concerns"]
+# upstream: "github:kikootwo/ReadMeABook"
+# changelog: "https://github.com/kikootwo/ReadMeABook/releases"
+# version_source: "github-release"
 # provides: ["readmeabook"]
-# requires: ["50-core/500-framework", "50-core/503-policies", "52-security/creds"]
-# ports: [5650]
-# links:
-#   adr: ADR-56
-# anchors: ["backend-for-frontend", "least-privilege", "separation-of-concerns"]
 # ---
 # 56-exposition/565-readmeabook.nix — Anfrage-Portal fuer Hoerbuecher, Paar zu
 # Audiobookshelf (552). Dendritische Struktur: ein Programm, eine Datei.
