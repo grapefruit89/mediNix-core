@@ -11,7 +11,10 @@ from .diag_vpn import cmd_vpn_leak_test
 
 
 def _text(out):
-    return out.decode() if isinstance(out, bytes) else str(out or "")
+    raw = out.stdout if hasattr(out, "stdout") else out
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return "" if raw is None else str(raw)
 
 
 def _shared_group(cfg):
@@ -144,22 +147,23 @@ def cmd_security_audit(host_cfg, ip, args):
             text_lines=["No active units"],
         )
         return EXIT_OK
-    quoted = " ".join(shlex.quote(str(unit)) for unit in active)
+    active_set = {str(unit) for unit in active}
     out = run_ssh(
         host_cfg, ip,
-        f"systemd-analyze security --no-pager {quoted} 2>/dev/null || true",
+        "systemd-analyze security --no-pager 2>/dev/null || true",
     )
     if out.returncode != 0:
         raise HostctlError(EXIT_ERR, f"diag SSH failed on {args.host}: rc={out.returncode}")
     parsed = []
     for line in _text(out).splitlines():
         match = re.match(r"^\s*(\S+\.service)\s+([0-9.]+)\s+(\S+)", line)
-        if match:
+        if match and match.group(1) in active_set:
             parsed.append({
                 "unit": match.group(1),
                 "exposure": float(match.group(2)),
                 "predicate": match.group(3),
             })
+    parsed.sort(key=lambda item: item["unit"])
     lines = [f"{u['unit']}: {u['exposure']} {u['predicate']}" for u in parsed]
     emit(
         {"host": args.host, "target": ip, "units": parsed},
