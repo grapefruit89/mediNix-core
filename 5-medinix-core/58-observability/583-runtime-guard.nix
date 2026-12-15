@@ -1,24 +1,11 @@
 # ---
-# id: "583-runtime-guard"
+# id: "runtime-guard"
+# num: 583
 # title: "Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN)"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 3
-# last_reviewed: 2026-08-25
-# links:
-#   adr: ADR-58
-# provides: []
-# requires: ["50-core/503-policies", "50-core/500-framework"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# anchors: ["site-reliability-engineering",  "andon",  "poka-yoke"]
+# anchors: ["site-reliability-engineering", "andon", "poka-yoke", "least-privilege"]
+# upstream: "intern"
+# provides: ["runtime-guard"]
 # ---
 {
   config,

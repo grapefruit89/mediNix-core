@@ -1,25 +1,11 @@
 # ---
-# id: "584-post-boot-watchdog"
+# id: "post-boot-watchdog"
+# num: 584
 # title: "Post-Boot Watchdog — once 180s after boot: restart failed services"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-08-12
-# links:
-#   adr: ADR-0000, ADR-50
-# provides: []
-# requires: ["50-core/503-policies", "50-core/500-framework"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# repo-harvest: NixmitGROK (post-boot-watchdog pattern)
-# anchors: ["site-reliability-engineering",  "heartbeat-pattern",  "fail-loud"]
+# anchors: ["site-reliability-engineering", "andon", "least-privilege", "defense-in-depth"]
+# upstream: "intern"
+# provides: ["post-boot-watchdog"]
 # ---
 {
   config,

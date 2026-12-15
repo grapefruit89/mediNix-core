@@ -1,15 +1,13 @@
 # ---
-# id: "589-overlook"
+# id: "overlook"
+# num: 589
 # title: "Overlook — Homelab-Dashboard (read-only Aggregator)"
-# domain: 58
-# folder: "58-observability"
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-58
-# requires: ["50-core/500-framework", "50-core/service-factory", "58-observability/582-gatus"]
-# anchors: ["observability", "least-privilege", "single-binary", "single-source-of-truth"]
+# anchors: ["least-privilege", "ssot-principle"]
+# upstream: "github:bnlqn/overlook"
+# changelog: "https://github.com/bnlqn/overlook/releases"
+# version_source: "github-release"
+# provides: ["overlook"]
 # ---
 # Darstellen ist nicht Pruefen: Gatus probt und alarmiert, Overlook liest die
 # Quellen (Gatus, Apps) per GET und stellt sie auf einer Seite dar. Es laeuft

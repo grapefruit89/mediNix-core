@@ -1,16 +1,14 @@
 # ---
-# id: "552-audiobookshelf"
+# id: "audiobookshelf"
+# num: 552
 # title: "Audiobookshelf"
-# domain: 55
-# folder: 55-core
 # status: active
-# complexity: 2
-# last_reviewed: 2026-10-02
-# sprite: 50-core/icons.svg#audiobookshelf
-# requires: ["52-security/creds", "50-core/500-framework", "50-core/503-policies"]
-# links:
-#   adr: ADR-55
-# anchors: ["least-privilege",  "separation-of-concerns",  "consumer"]
+# anchors: ["least-privilege", "separation-of-concerns"]
+# upstream: "github:advplyr/audiobookshelf"
+# changelog: "https://github.com/advplyr/audiobookshelf/releases"
+# version_source: "nixpkgs"
+# provides: ["audiobookshelf"]
+# package: "audiobookshelf"
 # ---
 {
   config,

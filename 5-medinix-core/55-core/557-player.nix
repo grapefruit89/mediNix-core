@@ -1,16 +1,11 @@
 # ---
-# id: "557-player"
+# id: "player"
+# num: 557
 # title: "Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop)"
-# domain: 55
-# folder: "55-core"
 # status: active
-# complexity: 3
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-0000, ADR-55
-# anchors: ["least-privilege", "declarative", "fail-closed", "single-source-of-truth"]
-# provides: ["options.medinix.player"]
-# requires: ["50-core/gpu"]
+# anchors: ["least-privilege", "separation-of-concerns", "blast-radius"]
+# upstream: "intern"
+# provides: ["player"]
 # ---
 # 55-core/557-player.nix — hardwareunabhaengiger TV-Kiosk-Player.
 #

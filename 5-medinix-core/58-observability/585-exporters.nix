@@ -1,14 +1,11 @@
 # ---
-# id: "585-exporters"
+# id: "exporters"
+# num: 585
 # title: "Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument)"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-10-16
-# links:
-#   adr: ADR-58
-# anchors: ["single-source-of-truth",  "least-privilege",  "observability"]
+# anchors: ["ssot-principle", "least-privilege", "site-reliability-engineering"]
+# upstream: "intern"
+# provides: ["exporters"]
 # ---
 # Reiner Manifest-Konsument: Kennt keinen Dienst namentlich.
 # Iteriert über config.medinix.manifest und generiert für alle

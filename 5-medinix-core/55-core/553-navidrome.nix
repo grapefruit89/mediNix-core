@@ -1,16 +1,14 @@
 # ---
-# id: "553-navidrome"
+# id: "navidrome"
+# num: 553
 # title: "Navidrome — Music Server"
-# domain: 55
-# folder: 55-core
 # status: active
-# complexity: 2
-# last_reviewed: 2026-10-02
-# sprite: 50-core/icons.svg#navidrome
-# requires: ["52-security/creds", "50-core/500-framework", "50-core/503-policies"]
-# links:
-#   adr: ADR-55
-# anchors: ["least-privilege",  "separation-of-concerns",  "zero-trust"]
+# anchors: ["least-privilege", "separation-of-concerns"]
+# upstream: "github:navidrome/navidrome"
+# changelog: "https://github.com/navidrome/navidrome/releases"
+# version_source: "nixpkgs"
+# provides: ["navidrome"]
+# package: "navidrome"
 # ---
 {
   config,

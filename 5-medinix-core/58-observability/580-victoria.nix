@@ -1,16 +1,12 @@
 # ---
-# id: "580-victoria"
+# id: "victoria"
+# num: 580
 # title: "VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580)"
-# domain: 58
-# folder: "58-observability"
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-58
-# anchors: ["single-source-of-truth", "least-privilege", "observability", "defense-in-depth"]
-# provides: ["options.medinix.victoria"]
-# requires: ["50-core/503-policies", "50-core/500-host-baseline", "58-observability/585-exporters"]
+# anchors: ["least-privilege", "defense-in-depth"]
+# upstream: "github:VictoriaMetrics/VictoriaMetrics"
+# changelog: "https://github.com/VictoriaMetrics/VictoriaMetrics/releases"
+# version_source: "nixpkgs"
 # ---
 # Zentrales Observability-Backend auf dem Server (role = "server", Opt-in):
 #   - VictoriaLogs: Web-UI/Query strikt auf 127.0.0.1, optionaler LAN-Ingest

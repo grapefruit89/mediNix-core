@@ -1,24 +1,14 @@
 # ---
-# id: "551-jellyfin"
+# id: "jellyfin"
+# num: 551
 # title: "Jellyfin — Media Playback"
-# domain: 55
-# folder: 55-core
 # status: active
-# complexity: 3
-# last_reviewed: 2026-09-02
 # anchors: ["least-privilege", "separation-of-concerns"]
-# sprite: 50-core/icons.svg#jellyfin
-# links:
-#   adr: ADR-55
+# upstream: "github:jellyfin/jellyfin"
+# changelog: "https://github.com/jellyfin/jellyfin/releases"
+# version_source: "nixpkgs"
 # provides: ["jellyfin"]
-# requires: ["50-core/500-framework", "50-core/service-factory", "50-core/503-policies", "52-security/creds", "50-core/gpu"]
-# ports: [5510]
-# upstream_docs: ["https://jellyfin.org/docs/"]
-# upstream_github: "https://github.com/jellyfin/jellyfin"
-# nixpkgs_attr: "services.jellyfin"
-# state_dir: "/var/lib/jellyfin"
-# uds_socket: false
-# systemd_hardened: true
+# package: "jellyfin"
 # ---
 # WAN stream + app login. 518 tiles this because accessGroup = stream.
 {

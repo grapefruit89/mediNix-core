@@ -1,24 +1,11 @@
 # ---
-# id: "586-vpn-selftest"
+# id: "vpn-selftest"
+# num: 586
 # title: "VPN-Laufzeit-Selftest & Killswitch-Validierung"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-10-26
-# links:
-#   adr: ADR-52
-# provides: []
-# requires: ["50-core/500-framework", "50-core/503-policies"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: ""
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: true
-# anchors: ["testing-pyramid",  "fail-closed",  "defense-in-depth"]
+# anchors: ["testing-pyramid", "defense-in-depth", "least-privilege"]
+# upstream: "intern"
+# provides: ["vpn-selftest"]
 # ---
 # 58-observability/586-vpn-selftest.nix
 #

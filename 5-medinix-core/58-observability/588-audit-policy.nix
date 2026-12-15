@@ -1,15 +1,11 @@
 # ---
-# id: "588-audit-policy"
+# id: "audit-policy"
+# num: 588
 # title: "Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-12-01
-# links:
-#   adr: ADR-58
-# requires: ["50-core/503-policies"]
-# anchors: ["defense-in-depth", "least-privilege", "audit-trail"]
+# anchors: ["defense-in-depth", "least-privilege"]
+# upstream: "intern"
+# provides: ["audit-policy"]
 # ---
 # Ereignisquelle, keine Auswertung: auditd liefert Kernel-Ereignisse, die
 # journald allein nicht sieht (execve mit euid 0, Modul-Laden, Schreibzugriff

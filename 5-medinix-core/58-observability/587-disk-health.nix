@@ -1,15 +1,11 @@
 # ---
-# id: "587-disk-health"
+# id: "disk-health"
+# num: 587
 # title: "SMART Physical Drive Health & Failure Alerts (smartd)"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-58
-# requires: ["50-core/503-policies", "50-core/500-framework"]
-# anchors: ["predictive-maintenance",  "site-reliability-engineering",  "andon"]
+# anchors: ["site-reliability-engineering", "andon"]
+# upstream: "intern"
+# provides: ["disk-health"]
 # ---
 # Monitors physical drive health (smartd with '-n standby,q' to avoid wakeups)
 # and sends urgent push notifications via ntfy on impending drive failures.

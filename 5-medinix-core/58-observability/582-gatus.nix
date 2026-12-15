@@ -1,14 +1,14 @@
 # ---
-# id: "582-gatus"
+# id: "gatus"
+# num: 582
 # title: "Gatus — Health Dashboard (Manifest-Konsument, Service 582)"
-# domain: 58
-# folder: 58-observability
 # status: active
-# complexity: 2
-# last_reviewed: 2026-10-15
-# links:
-#   adr: ADR-58
-# anchors: ["heartbeat-pattern",  "observability",  "fail-loud"]
+# anchors: ["andon", "least-privilege", "defense-in-depth"]
+# upstream: "github:TwiN/gatus"
+# changelog: "https://github.com/TwiN/gatus/releases"
+# version_source: "nixpkgs"
+# provides: ["gatus"]
+# package: "gatus"
 # ---
 {
   config,
