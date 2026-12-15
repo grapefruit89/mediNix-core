@@ -72,6 +72,8 @@ def _run_list(host_cfg: dict, ip: str, args) -> int:
     secrets_required = host_cfg.get("secretsRequired", {}) or {}
     cmd = f"sudo -n ls -1 {shlex.quote(secrets_dir)} 2>/dev/null || true"
     res = run_ssh(host_cfg, ip, cmd)
+    if res.returncode != 0:
+        raise HostctlError(EXIT_ERR, f"secrets list SSH failed on {args.host}: rc={res.returncode}")
     remote_names = [line.strip() for line in _out_text(res).splitlines() if line.strip()]
     remote_set = set(remote_names)
 

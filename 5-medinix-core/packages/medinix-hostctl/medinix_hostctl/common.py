@@ -74,6 +74,7 @@ def ssh_base_args(host_cfg: dict, ip: str, fresh: bool = False) -> list[str]:
     user = host_cfg.get("user", "root")
     port = int(host_cfg.get("port", 22))
     args = ["ssh", "-i", key, "-o", "BatchMode=yes",
+            "-o", "StrictHostKeyChecking=accept-new",
             "-o", "IdentitiesOnly=yes", "-o", "ConnectTimeout=5",
             "-p", str(port)]
     if fresh:
@@ -93,7 +94,8 @@ def run_ssh(host_cfg: dict, ip: str, remote_cmd: str,
 def nix_sshopts(host_cfg: dict) -> str:
     key = resolve_ssh_key(host_cfg)
     port = int(host_cfg.get("port", 22))
-    return (f"-i {key} -p {port} -o BatchMode=yes -o IdentitiesOnly=yes "
+    return (f"-i {key} -p {port} -o BatchMode=yes "
+            "-o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes "
             "-o ConnectTimeout=5 -o ControlMaster=auto "
             "-o ControlPath=/tmp/medinix-ssh-%r@%h:%p -o ControlPersist=5m")
 

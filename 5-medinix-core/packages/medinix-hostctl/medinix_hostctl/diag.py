@@ -47,6 +47,8 @@ def cmd_uid_check(host_cfg, ip, args):
             f"\"$(getent group {group} | cut -d: -f3)\""
         )
     out = run_ssh(host_cfg, ip, "bash -s", stdin_bytes=("\n".join(script) + "\n").encode())
+    if out.returncode != 0:
+        raise HostctlError(EXIT_ERR, f"diag SSH failed on {args.host}: rc={out.returncode}")
     values = {}
     for line in _text(out).splitlines():
         if "\t" in line:
@@ -147,6 +149,8 @@ def cmd_security_audit(host_cfg, ip, args):
         host_cfg, ip,
         f"systemd-analyze security --no-pager {quoted} 2>/dev/null || true",
     )
+    if out.returncode != 0:
+        raise HostctlError(EXIT_ERR, f"diag SSH failed on {args.host}: rc={out.returncode}")
     parsed = []
     for line in _text(out).splitlines():
         match = re.match(r"^\s*(\S+\.service)\s+([0-9.]+)\s+(\S+)", line)
