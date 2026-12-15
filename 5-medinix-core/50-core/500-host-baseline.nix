@@ -285,7 +285,7 @@ in
         networking.nftables.enable = lib.mkDefault true;
 
         # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
-        boot.loader.systemd-boot.configurationLimit = lib.mkDefault 8;
+        boot.loader.systemd-boot.configurationLimit = lib.mkDefault 10;
         nix.gc.automatic = lib.mkDefault true;
         nix.gc.dates = lib.mkDefault "weekly";
         nix.gc.options = lib.mkDefault "--delete-older-than 14d";

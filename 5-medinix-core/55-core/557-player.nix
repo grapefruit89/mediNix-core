@@ -168,6 +168,9 @@ in
     systemd.services."getty@tty1".enable = false;
     systemd.services."autovt@tty1".enable = false;
 
+    # Power-Taste im TV-Kiosk: sauberer Suspend statt Herunterfahren.
+    services.logind.settings.Login.HandlePowerKey = lib.mkDefault "suspend";
+
     # ── Deklaratives Config-Seeding (tmpfiles + nicht-destruktiv) ────────
     systemd.tmpfiles.rules = [
       "d /var/lib/medinix 0755 root root -"
