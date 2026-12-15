@@ -169,7 +169,7 @@ in
       ];
     })
 
-    (lib.mkIf (cfg.enable && cfg.hostHygiene.enable) {
+    (lib.mkIf (baselineActive && cfg.hostHygiene.enable) {
       services.logrotate.enable = lib.mkDefault false;
       # Vorher `RateLimitIntervalSec=0` + `RateLimitBurst=0` = UNBEGRENZT.
       # Folge: ein Log-Sturm (Dienst in Fehlerschleife, SSH-Bruteforce,
@@ -262,6 +262,7 @@ in
             enable = lib.mkOverride 900 true;
             settings.Resolve = {
               DNSOverTLS = "yes";
+              LLMNR = "false";
               DNS = dotUpstreams;
               FallbackDNS = [ ];
             };
