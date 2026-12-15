@@ -213,7 +213,10 @@ let
   # setzt DynamicUser = true (verletzt die locked_invariants: DynamicUser = false,
   # UID = Port = 5820) und bindet standardmaessig Port 8080 statt 5820.
   gatusConfig = {
-    web.port = port;
+    web = {
+      address = "127.0.0.1";
+      port = port;
+    };
     metrics = true;
     ui = {
       title = "mediNix Status";

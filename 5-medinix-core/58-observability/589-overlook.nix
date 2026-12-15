@@ -259,7 +259,8 @@ let
   );
 
   credBindings = lib.mapAttrsToList (name: src: {
-    credName = "overlook-${name}";
+    secretName = "overlook-${name}";
+    credName = if builtins.hasAttr name nativeAppSpecs then "${name}-api-key" else "overlook-${name}";
     envVar = src.envVar;
     path = src.credentialFile;
   }) allCredSources;
@@ -358,7 +359,7 @@ in
 
         medinix.secrets.required = lib.listToAttrs (
           map (b: {
-            name = b.credName;
+            name = b.secretName;
             value = {
               path = b.path;
               credentialName = b.credName;
