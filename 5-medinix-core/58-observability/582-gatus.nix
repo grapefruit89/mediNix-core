@@ -103,18 +103,6 @@ let
         type = "ntfy";
       };
     }
-    {
-      name = "Storage Runway";
-      group = "Storage";
-      url = "http://127.0.0.1:${toString svcRegistry.overlook.port}/checks/room?days=14";
-      interval = "5m";
-      conditions = [
-        "[STATUS] == 200"
-      ];
-      alerts = lib.optional ntfyEnabled {
-        type = "ntfy";
-      };
-    }
   ];
 
   allEndpoints = httpEndpoints ++ tcpEndpoints ++ overlookEndpoints;

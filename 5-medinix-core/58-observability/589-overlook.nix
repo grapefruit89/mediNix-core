@@ -139,7 +139,7 @@ let
         url = src.url;
       }
       // lib.optionalAttrs (src.credentialFile != null) {
-        api_key = "\${${src.envVar}}";
+        key = "\${${src.envVar}}";
       }
     )
   ]) activeNativeSources;
@@ -171,35 +171,25 @@ let
         url = "http://127.0.0.1:${toString services.gatus.port}";
         threshold = 2;
         areas = {
-          Network = [
-            "Ingress"
-            "Network"
-            "DNS"
-            "VPN"
-          ];
-          Security = [
-            "Security"
-            "Identity"
-            "Auth"
-          ];
-          Storage = [
-            "Storage"
-            "storage"
-            "Maintenance"
-          ];
-          Servers = [
-            "Observability"
-            "Infrastructure"
-            "System"
-          ];
-          Apps = [
-            "Media"
-            "Acquisition"
-            "Downloads"
-            "Presentation"
-            "Exposition"
-            "Apps"
-          ];
+          Ingress = "Network";
+          Network = "Network";
+          DNS = "Network";
+          VPN = "Network";
+          Security = "Security";
+          Identity = "Security";
+          Auth = "Security";
+          Storage = "Storage";
+          storage = "Storage";
+          Maintenance = "Storage";
+          Observability = "Servers";
+          Infrastructure = "Servers";
+          System = "Servers";
+          Media = "Apps";
+          Acquisition = "Apps";
+          Downloads = "Apps";
+          Presentation = "Apps";
+          Exposition = "Apps";
+          Apps = "Apps";
         };
       }
     ];
@@ -238,17 +228,12 @@ let
 
   defaultSettings = {
     sources = gatusSourceEntry // nativeSourceEntries // externalSourceEntries;
-    memory = {
-      path = stateDir;
-      keep.readings = cfg.memory.keepReadings;
-    };
+    # Overlook 0.9.0 kennt noch keinen `memory:`-Block (erst ab 0.9.0+).
   }
   // lib.optionalAttrs (autoApps != [ ]) { apps = autoApps; }
   // lib.optionalAttrs (autoTools != [ ]) { tools = autoTools; }
   // lib.optionalAttrs cfg.mcp.enable {
-    mcp = {
-      enabled = true;
-    };
+    mcp = true;
   };
 
   settings = lib.recursiveUpdate defaultSettings cfg.settings;
@@ -287,10 +272,11 @@ in
       description = "Aktiviert den read-only Overlook-MCP-Endpunkt (nur 127.0.0.1:5890 + Caddy internal).";
     };
 
+    # Fuer Overlook 0.9.0 noch ohne Wirkung (kein `memory:`-Block im Schema).
     memory.keepReadings = lib.mkOption {
       type = lib.types.int;
       default = 30;
-      description = "Anzahl Tage fuer Overlook-Memory-Verlauf unter /var/lib/overlook.";
+      description = "Anzahl Tage fuer Overlook-Memory-Verlauf unter /var/lib/overlook (erst ab Overlook > 0.9.0 wirksam).";
     };
 
     sources = lib.mapAttrs mkNativeSourceOption nativeAppSpecs // {

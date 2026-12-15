@@ -184,7 +184,10 @@ in
           "MEDINIX_GEOIP_EXCLUDE_ASNS=${if cfg.excludeHostingAsns then "1" else "0"}"
           "MEDINIX_GEOIP_MIN_CIDRS=${toString cfg.minCidrs}"
         ];
-        # nft braucht Netfilter-Zugriff; sonst nichts.
+        # nft -f allow.nft schreibt in die Host-nftables-Tabelle (initialer Netz-Namespace).
+        # Daher: keine PrivateUsers/Namespace-Kapselung, sondern CAP_NET_ADMIN im Host-Netns.
+        PrivateUsers = false;
+        RestrictNamespaces = false;
         CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
         AmbientCapabilities = [ "CAP_NET_ADMIN" ];
         RestrictAddressFamilies = [
