@@ -26,6 +26,7 @@
 let
   cfg = config.medinix;
   ing = cfg.ingress;
+  ingressActive = cfg.enable && ing.enable;
   domain = cfg.host.domain;
   df = import ../50-core/500-framework.nix { inherit lib; };
   ia = import ./ingress-access.nix { inherit lib; };
@@ -416,7 +417,7 @@ let
   };
 in
 lib.mkMerge [
-  (lib.mkIf (cfg.enable && ing.enable) {
+  (lib.mkIf (ingressActive) {
     assertions = [
       {
         assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
@@ -585,20 +586,20 @@ lib.mkMerge [
     ) [ 443 ];
   })
 
-  (lib.mkIf (cfg.enable && ing.enable && !useGlobal) caddyStandalone)
+  (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
 
-  (lib.mkIf (cfg.enable && ing.enable && ing.tls.acmeHost != null) {
+  (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
     users.groups.caddy = { };
     security.acme.certs.${ing.tls.acmeHost}.reloadServices =
       if useGlobal then [ "caddy.service" ] else [ "caddy-media.service" ];
   })
 
-  (lib.mkIf (cfg.enable && ing.enable && !useGlobal && ing.tls.acmeHost != null) {
+  (lib.mkIf (ingressActive && !useGlobal && ing.tls.acmeHost != null) {
     users.users.caddy-media.extraGroups = [ "caddy" ];
   })
 
   # Caddy-User (global = caddy, standalone = caddy-media) in alle UDS-Service-Gruppen
-  (lib.mkIf (cfg.enable && ing.enable) (
+  (lib.mkIf (ingressActive) (
     let
       caddyUser = if useGlobal then "caddy" else "caddy-media";
       udsServices = lib.filterAttrs (_: svc: svc.uds_socket or false) registry;
