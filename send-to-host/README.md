@@ -8,7 +8,6 @@ auf den Host gehen nur fehlende Nix-Store-Pfade und die Aktivierung.
 
 | Datei | Rolle |
 |---|---|
-| [`deploy.py`](deploy.py) | CLI: `status`, `dry-activate`, `test`, `switch` |
 | [`secrets.sh`](secrets.sh) | TUI: `systemd-creds` (TPM2) und WireGuard-Rollout |
 | [`q958-control`](q958-control) | GUI-Launcher (`kdialog` → `konsole`) |
 | [`host-diag.sh`](host-diag.sh) | Host-Diagnose: `uid-check`, `uid-apply`, `vpn-leak-test` |
@@ -29,10 +28,7 @@ entsteht nichts: kein `result`-Symlink, keine Temp-Datei, kein Lock.
 ## Benutzung
 
 ```bash
-python3 send-to-host/deploy.py status          # 9 read-only Proben
-python3 send-to-host/deploy.py dry-activate    # bauen + Vorschau
-python3 send-to-host/deploy.py test            # im RAM aktivieren
-python3 send-to-host/deploy.py switch --yes    # Bootloader schreiben
+bash send-to-host/secrets.sh                   # Secret- und WireGuard-Manager
 ```
 
 `switch` verlangt `--yes` oder eine interaktive Bestaetigung; ohne TTY und ohne
@@ -60,8 +56,6 @@ Aktivierung das Netz gekappt hat — ein Client kommt dann nicht mehr durch.
 | Health-Check rot | Timer bleibt scharf und rollt zurueck |
 | `--grace 0` | Dead-Man aus (nur mit Console-Zugang) |
 
-`python3 send-to-host/deploy.py rollback` macht dasselbe von Hand: eine
-Generation zurueck, Profil **und** Bootloader.
 
 **Exit-Codes:** `0` OK · `1` Fehler · `2` Sperre/Usage · `3` degraded.
 

@@ -53,75 +53,194 @@ let
 
   secretChecks = lib.mapAttrsToList check namedSecrets;
   mediaChecks = lib.mapAttrsToList notMedia namedSecrets;
-in
-lib.mkIf cfg.enable {
-  medinix.secrets = {
-    secretsDir = lib.mkDefault creds.storeDir;
-    arrApiKeyFile = lib.mkDefault (sealed "arr-apikey");
-    sonarrApiKeyFile = lib.mkDefault (sealed "sonarr-apikey");
-    radarrApiKeyFile = lib.mkDefault (sealed "radarr-apikey");
-    prowlarrApiKeyFile = lib.mkDefault (sealed "prowlarr-apikey");
-    lidarrApiKeyFile = lib.mkDefault (sealed "lidarr-apikey");
-    readarrApiKeyFile = lib.mkDefault (sealed "readarr-apikey");
-    seerrApiKeyFile = lib.mkDefault (sealed "seerr-apikey");
-    sabnzbdApiKeyFile = lib.mkDefault (sealed "sabnzbd-apikey");
-    treasureMapsApiKeyFile = lib.mkDefault (sealed "treasuremaps-apikey");
-    jellyfinAdminPasswordFile = lib.mkDefault (sealed "jellyfin-admin");
-    navidromeOidcFile = lib.mkDefault (sealed "navidrome-oidc");
-    seerrEnvFile = lib.mkDefault (sealed "seerr-env");
-    autoGenerate = lib.mkDefault false;
+
+  mkSecret = path: credentialName: service: {
+    inherit credentialName service;
+    path = toString path;
   };
 
-  assertions =
-    secretChecks
-    ++ mediaChecks
-    ++ hostCreds
-    ++ [
-      (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
-      {
-        assertion = !(cfg.secrets.autoGenerate or false);
-        message = ''
-          [mediNix] secrets.autoGenerate writes plaintext keys. Off.
-          Use send-to-host/secrets.sh and LoadCredentialEncrypted.
-        '';
+  arrNames = [
+    "sonarr"
+    "radarr"
+    "prowlarr"
+    "lidarr"
+    "readarr"
+  ];
+  arrRequired = lib.listToAttrs (
+    lib.concatMap (
+      name:
+      let
+        enabled = cfg.${name}.enable or false;
+        apiKeyFile = cfg.secrets."${name}ApiKeyFile" or null;
+      in
+      lib.optionals (enabled && apiKeyFile != null) [
+        (lib.nameValuePair "${name}-api-key" (mkSecret apiKeyFile "${name}-api-key" "${name}.service"))
+      ]
+    ) arrNames
+  );
+
+  jellyfinAdminCred =
+    if (cfg.jellyfin.adminPasswordFile or null) != null then
+      cfg.jellyfin.adminPasswordFile
+    else
+      cfg.jellyfin.adminPasswordCredential or null;
+
+  sabnzbdServerCred = cfg.sabnzbd.serverCredentialFile or null;
+  sabnzbdApiKey = cfg.secrets.sabnzbdApiKeyFile or null;
+
+  vpnIf = cfg.vpn.interfaceName or (cfg.vpn.interface or "wg0");
+  vpnCred = cfg.vpn.privateKeyCredentialPath or null;
+
+  ddnsEnabled = cfg.dns.ddns.enable or false;
+  ddnsCred = cfg.dns.ddns.cloudflareTokenCredential or null;
+  ddnsWanIp = cfg.dns.ddns.wanIp or { };
+  ddnsSpeedportCred = ddnsWanIp.speedportPasswordCredential or null;
+
+  acmeHost = cfg.ingress.tls.acmeHost or null;
+  acmeCred = cfg.ingress.tls.acmeCredential or null;
+
+  bkp = cfg.maintenance.backup or { };
+  bkpOffsite = bkp.offsite or { };
+  bkpEnabled = bkp.enable or false;
+  bkpCred = bkp.passwordCredentialPath or null;
+  bkpOffsiteEnabled = (bkpOffsite.enable or false);
+  bkpOffsiteCred = bkpOffsite.passwordCredentialPath or null;
+  bkpOffsiteRclone = bkpOffsite.rcloneConfigFile or null;
+
+  required =
+    { }
+    // lib.optionalAttrs ((cfg.jellyfin.enable or false) && jellyfinAdminCred != null) {
+      "jellyfin-admin-pw" = mkSecret jellyfinAdminCred "jellyfin-admin-pw" "jellyfin.service";
+    }
+    // arrRequired
+    // lib.optionalAttrs ((cfg.sabnzbd.enable or false) && sabnzbdServerCred != null) {
+      "sabnzbd-server-credential" = mkSecret sabnzbdServerCred "mediNix-sabnzbd-server" "sabnzbd.service";
+    }
+    // lib.optionalAttrs ((cfg.sabnzbd.enable or false) && sabnzbdApiKey != null) {
+      "sabnzbd-api-key" = mkSecret sabnzbdApiKey "sabnzbd-api-key" "sabnzbd.service";
+    }
+    //
+      lib.optionalAttrs
+        ((cfg.vpn.enable or false) && !(cfg.vpn.useExistingInterface or false) && vpnCred != null)
+        {
+          "vpn-wg-private-key" = mkSecret vpnCred "wg-private-key" "wireguard-${vpnIf}.service";
+        }
+    // lib.optionalAttrs (ddnsEnabled && ddnsCred != null) {
+      "ddns-cf-token" = mkSecret ddnsCred "cf-ddns-token" "cloudflare-ddns.service";
+    }
+    //
+      lib.optionalAttrs
+        (ddnsEnabled && (ddnsWanIp.provider or "") == "speedport" && ddnsSpeedportCred != null)
+        {
+          "ddns-speedport-password" =
+            mkSecret ddnsSpeedportCred "speedport-password"
+              "cloudflare-ddns.service";
+        }
+    // lib.optionalAttrs ((cfg.ingress.enable or false) && acmeHost != null && acmeCred != null) {
+      "acme-cf-token" = mkSecret acmeCred "cf-token" "acme-${acmeHost}.service";
+    }
+    // lib.optionalAttrs (bkpEnabled && bkpCred != null) {
+      "backup-restic-password" = mkSecret bkpCred "restic-password" "restic-backups-mediNix.service";
+    }
+    // lib.optionalAttrs (bkpEnabled && bkpOffsiteEnabled && bkpOffsiteCred != null) {
+      "backup-offsite-restic-password" =
+        mkSecret bkpOffsiteCred "restic-password-offsite"
+          "mediNix-backup-offsite-copy.service";
+    }
+    // lib.optionalAttrs (bkpEnabled && bkpOffsiteEnabled && bkpOffsiteRclone != null) {
+      "backup-offsite-rclone-conf" =
+        mkSecret bkpOffsiteRclone "rclone.conf"
+          "mediNix-backup-offsite-copy.service";
+    };
+in
+{
+  options.medinix.secrets.required = lib.mkOption {
+    type = lib.types.attrsOf (
+      lib.types.submodule {
+        options = {
+          path = lib.mkOption { type = lib.types.str; };
+          credentialName = lib.mkOption { type = lib.types.str; };
+          service = lib.mkOption { type = lib.types.str; };
+        };
       }
-      {
-        assertion = (cfg.dns.ddns.tokenFile or null) == null;
-        message = ''
-          [mediNix] dns.ddns.tokenFile is rejected.
-          Seal the Cloudflare token and set acmeCredential or cloudflareTokenCredential.
-        '';
-      }
-      {
-        assertion =
-          !cfg.maintenance.backup.enable
-          || (
-            cfg.maintenance.backup.passwordCredentialPath != null
-            && creds.isSealedPath cfg.maintenance.backup.passwordCredentialPath
-          );
-        message = ''
-          [mediNix] backup.enable needs passwordCredentialPath as a .encrypted/.cred blob.
-          passwordFile is plaintext and is not accepted.
-        '';
-      }
-      {
-        assertion =
-          !(cfg.maintenance.backup.offsite.enable or false)
-          || (
-            (cfg.maintenance.backup.offsite.passwordCredentialPath or null) != null
-            && creds.isSealedPath cfg.maintenance.backup.offsite.passwordCredentialPath
-          );
-        message = ''
-          [mediNix] offsite.enable needs offsite.passwordCredentialPath as a sealed blob.
-        '';
-      }
-      {
-        assertion =
-          (cfg.maintenance.backup.passwordFile or "") == ""
-          && (cfg.maintenance.backup.offsite.passwordFile or "") == "";
-        message = ''
-          [mediNix] backup passwordFile paths are rejected. Use passwordCredentialPath.
-        '';
-      }
-    ];
+    );
+    default = { };
+    description = ''
+      Dynamically derived list of sealed systemd credentials required by the
+      services enabled on this host. Empty when medinix is disabled.
+    '';
+  };
+
+  config = lib.mkIf cfg.enable {
+    medinix.secrets = {
+      required = required;
+      secretsDir = lib.mkDefault creds.storeDir;
+      arrApiKeyFile = lib.mkDefault (sealed "arr-apikey");
+      sonarrApiKeyFile = lib.mkDefault (sealed "sonarr-apikey");
+      radarrApiKeyFile = lib.mkDefault (sealed "radarr-apikey");
+      prowlarrApiKeyFile = lib.mkDefault (sealed "prowlarr-apikey");
+      lidarrApiKeyFile = lib.mkDefault (sealed "lidarr-apikey");
+      readarrApiKeyFile = lib.mkDefault (sealed "readarr-apikey");
+      seerrApiKeyFile = lib.mkDefault (sealed "seerr-apikey");
+      sabnzbdApiKeyFile = lib.mkDefault (sealed "sabnzbd-apikey");
+      treasureMapsApiKeyFile = lib.mkDefault (sealed "treasuremaps-apikey");
+      jellyfinAdminPasswordFile = lib.mkDefault (sealed "jellyfin-admin");
+      navidromeOidcFile = lib.mkDefault (sealed "navidrome-oidc");
+      seerrEnvFile = lib.mkDefault (sealed "seerr-env");
+      autoGenerate = lib.mkDefault false;
+    };
+
+    assertions =
+      secretChecks
+      ++ mediaChecks
+      ++ hostCreds
+      ++ [
+        (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
+        {
+          assertion = !(cfg.secrets.autoGenerate or false);
+          message = ''
+            [mediNix] secrets.autoGenerate writes plaintext keys. Off.
+            Use send-to-host/secrets.sh and LoadCredentialEncrypted.
+          '';
+        }
+        {
+          assertion = (cfg.dns.ddns.tokenFile or null) == null;
+          message = ''
+            [mediNix] dns.ddns.tokenFile is rejected.
+            Seal the Cloudflare token and set acmeCredential or cloudflareTokenCredential.
+          '';
+        }
+        {
+          assertion =
+            !cfg.maintenance.backup.enable
+            || (
+              cfg.maintenance.backup.passwordCredentialPath != null
+              && creds.isSealedPath cfg.maintenance.backup.passwordCredentialPath
+            );
+          message = ''
+            [mediNix] backup.enable needs passwordCredentialPath as a .encrypted/.cred blob.
+            passwordFile is plaintext and is not accepted.
+          '';
+        }
+        {
+          assertion =
+            !(cfg.maintenance.backup.offsite.enable or false)
+            || (
+              (cfg.maintenance.backup.offsite.passwordCredentialPath or null) != null
+              && creds.isSealedPath cfg.maintenance.backup.offsite.passwordCredentialPath
+            );
+          message = ''
+            [mediNix] offsite.enable needs offsite.passwordCredentialPath as a sealed blob.
+          '';
+        }
+        {
+          assertion =
+            (cfg.maintenance.backup.passwordFile or "") == ""
+            && (cfg.maintenance.backup.offsite.passwordFile or "") == "";
+          message = ''
+            [mediNix] backup passwordFile paths are rejected. Use passwordCredentialPath.
+          '';
+        }
+      ];
+  };
 }
