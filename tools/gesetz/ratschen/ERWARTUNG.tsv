@@ -1,0 +1,19 @@
+# fixture	artikel	soll
+a8-ohne-argliste.nix	A8	GRUEN
+a8-merge-operator.nix	A8	GRUEN
+a8-in-davor.nix	A8	GRUEN
+a8-escape-triple.nix	A8	GRUEN
+a8-escape-interp.nix	A8	GRUEN
+a8-interpolation.nix	A8	GRUEN
+a8-brace-string.nix	A8	GRUEN
+a8-brace-block.nix	A8	GRUEN
+a8-mkmerge.nix	A8	GRUEN
+a8-anker-string.nix	A8	GRUEN
+a8-anker-block.nix	A8	GRUEN
+a8-let-kommentar.nix	A8	GRUEN
+a8-let-string.nix	A8	GRUEN
+a8-let-geruest.nix	A8	GRUEN
+a8-let-koerper.nix	A8	ROT
+a8-anker-absteigend.nix	A8	ROT
+a8-inhalt-vor-anker.nix	A8	ROT
+a8-koerper-eingerueckt.nix	A8	GELB
