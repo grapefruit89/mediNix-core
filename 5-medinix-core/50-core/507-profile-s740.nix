@@ -270,14 +270,12 @@ in
     documentation.man.enable = false;
     time.timeZone = "Europe/Berlin";
 
-    nix.settings.auto-optimise-store = lib.mkDefault true;
     # medinix hat bereits passwortloses sudo (wheel); trusted-user macht
     # Remote-Deploys mit --target-host ohne Signaturumweg moeglich.
     nix.settings.trusted-users = [
       "root"
       "medinix"
     ];
-    nix.optimise.automatic = lib.mkDefault true;
 
     # --- Fail-Closed ------------------------------------------------------
     assertions = [

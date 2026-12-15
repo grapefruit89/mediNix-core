@@ -1932,7 +1932,12 @@
         apps.deploy-s740 = {
           type = "app";
           program = "${pkgs.writeShellScript "deploy-s740" ''
-            exec nixos-rebuild switch --flake "path:$PWD#s740" --target-host medinix@192.168.2.162 --use-remote-sudo
+            target=192.168.2.162
+            if ! ${pkgs.iputils}/bin/ping -c1 -W1 "$target" >/dev/null 2>&1; then
+              target=192.168.2.165
+            fi
+            export NIX_SSHOPTS="-i /home/moritz/.ssh/id_ed25519_nixos -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ControlMaster=auto -o ControlPath=/tmp/ssh-nix-%r@%h:%p -o ControlPersist=60s -o Compression=yes"
+            exec ${pkgs.nixos-rebuild-ng}/bin/nixos-rebuild switch --flake "path:$PWD#s740" --target-host "medinix@$target" --build-host localhost --use-remote-sudo --fast
           ''}";
         };
 

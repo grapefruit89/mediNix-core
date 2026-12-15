@@ -186,6 +186,10 @@ in
       nix.gc.automatic = lib.mkDefault true;
       nix.gc.dates = lib.mkDefault "weekly";
       nix.gc.options = lib.mkDefault "--delete-older-than 14d";
+      nix.settings.auto-optimise-store = lib.mkDefault false;
+      nix.settings.connect-timeout = lib.mkDefault 5;
+      nix.optimise.automatic = lib.mkDefault true;
+      nix.optimise.dates = lib.mkDefault "weekly";
       powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
       boot.kernelParams = lib.mkAfter [ "snd_hda_intel.power_save=1" ];
 
@@ -256,6 +260,22 @@ in
       '';
       # Hotplug/Wiederverbinden laeuft rein ereignisgesteuert ueber die
       # native NixOS-udev-Regel (wl* add/remove -> try-restart wpa_supplicant).
+      # Zusaetzlich D-Bus-Events von systemd-networkd (kein Timer/Polling).
+      services.networkd-dispatcher = lib.mkIf (config.networking.wireless.enable or false) {
+        enable = lib.mkDefault true;
+        rules."wlan-no-carrier" = {
+          onState = [
+            "no-carrier"
+            "degraded"
+          ];
+          script = ''
+            iface="''${IFACE:-$1}"
+            case "$iface" in
+              wl*) ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true ;;
+            esac
+          '';
+        };
+      };
     }
 
     (lib.mkIf cfg.enable {

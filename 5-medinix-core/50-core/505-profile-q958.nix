@@ -339,7 +339,6 @@ in
     };
 
     # ── Nix: Store optimieren; GC-Defaults kommen aus der Basis ─────────
-    nix.settings.auto-optimise-store = lib.mkDefault true;
     # Ohne diese zwei Features ist `nix` auf dem Host blind: kein `nix build`,
     # kein Flake-Update. Gemessen: /etc/nix/nix.conf = "nix-command flakes".
     nix.settings.experimental-features = [
