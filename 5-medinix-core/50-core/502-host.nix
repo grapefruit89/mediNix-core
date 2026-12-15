@@ -23,6 +23,23 @@
 let
   cfg = config.medinix;
   gpu = cfg.host.gpu;
+  usb = cfg.host.usb;
+  splitPair =
+    s:
+    let
+      p = lib.splitString ":" s;
+    in
+    {
+      vid = builtins.elemAt p 0;
+      pid = builtins.elemAt p 1;
+    };
+  isPair = s: builtins.stringLength s == 9 && builtins.substring 4 1 s == ":";
+  usbRule =
+    attr: value: s:
+    let
+      pair = splitPair s;
+    in
+    ''ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${pair.vid}", ATTR{idProduct}=="${pair.pid}", TEST=="${attr}", ATTR{${attr}}="${value}"'';
   isIntel = gpu.vendor == "intel-legacy" || gpu.vendor == "intel-modern";
   intelLegacyPackages = [
     pkgs.intel-media-driver
@@ -161,6 +178,24 @@ in
       example = [ "192.0.2.1" ];
       description = "Optionale Allowlist erlaubter DHCPv4-Server (leer = alle); verhindert Lease aus fremdem Subnetz.";
     };
+
+    usb = {
+      wakeupDevices = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "USB-Geraete im Format VVVV:PPPP, deren power/wakeup auf enabled gesetzt wird.";
+      };
+      noWakeupDevices = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "USB-Geraete im Format VVVV:PPPP, deren power/wakeup auf disabled gesetzt wird.";
+      };
+      noAutosuspend = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "USB-Geraete im Format VVVV:PPPP, deren power/control auf on gesetzt wird.";
+      };
+    };
   };
 
   config = lib.mkMerge [
@@ -289,6 +324,24 @@ in
       hardware.graphics.enable = lib.mkDefault true;
       services.xserver.videoDrivers = [ "nvidia" ];
       hardware.nvidia.open = lib.mkDefault true;
+    })
+
+    # ── Generische USB-Power-Regeln (VVVV:PPPP) ──────────────────────────
+    (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {
+      assertions = [
+        {
+          assertion = lib.all isPair (usb.wakeupDevices ++ usb.noWakeupDevices ++ usb.noAutosuspend);
+          message = "[mediNix/host.usb] Alle USB-Geraete muessen im Format VVVV:PPPP (4 Hex-Zeichen, Doppelpunkt, 4 Hex-Zeichen) angegeben werden.";
+        }
+      ];
+      services.udev.extraRules = lib.mkAfter (
+        lib.concatStringsSep "\n" (
+          map (usbRule "power/wakeup" "enabled") usb.wakeupDevices
+          ++ map (usbRule "power/wakeup" "disabled") usb.noWakeupDevices
+          ++ map (usbRule "power/control" "on") usb.noAutosuspend
+        )
+        + "\n"
+      );
     })
   ];
 }

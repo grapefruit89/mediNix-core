@@ -40,6 +40,26 @@ in
   options.medinix.network.hotplug.enable =
     lib.mkEnableOption "Generisches systemd-networkd Hotplug (Type=ether Kind=!* Metrik 100, Type=wlan Metrik 600)";
 
+  options.medinix.network.wlanRecovery = {
+    enable = lib.mkEnableOption "Generische WLAN-Recovery (Powersave, wpa_supplicant-Runtime-Verzeichnis, 3-Stufen-Hotplug-Reset, S3-Resume)";
+    interface = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        WLAN-Link-Interface fuer Recovery-Regeln und Resume-Hook.
+        null = konfiguriertes `medinix.host.wifiLinkName`, sonst alle wl*-Interfaces.
+      '';
+    };
+    usbReset = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Aktiviert Stufe 3 der Recovery (USB unbind/bind mit udevadm settle).";
+    };
+  };
+
+  options.medinix.baseline.diagnoseTools.enable =
+    lib.mkEnableOption "Diagnose-Werkzeuge (usbutils, iw, ethtool, pciutils) installieren";
+
   config = lib.mkMerge [
     (lib.mkIf (baselineActive || cfg.enable) {
       assertions = [
@@ -490,5 +510,149 @@ in
         }
       ];
     })
+
+    # ── Generische Diagnose-Werkzeuge ───────────────────────────────────────
+    (lib.mkIf cfg.baseline.diagnoseTools.enable {
+      environment.systemPackages = with pkgs; [
+        usbutils
+        iw
+        ethtool
+        pciutils
+      ];
+    })
+
+    # ── Generische WLAN-Recovery (Powersave, wpa_supplicant-Runtime, Reset) ──
+    (lib.mkIf cfg.network.wlanRecovery.enable (
+      let
+        recIface =
+          if cfg.network.wlanRecovery.interface != null then
+            cfg.network.wlanRecovery.interface
+          else
+            cfg.host.wifiLinkName;
+        toolPath = lib.makeBinPath [
+          pkgs.coreutils
+          pkgs.gnugrep
+          pkgs.util-linux
+          pkgs.systemd
+          pkgs.iw
+          pkgs.iproute2
+          pkgs.wpa_supplicant
+        ];
+        resetScript = ''
+          #!/bin/sh
+          export PATH=${toolPath}:/run/current-system/sw/bin
+          IFACE="$1"
+          [ -n "$IFACE" ] || exit 0
+          case "$IFACE" in wl*) ;; *) exit 0 ;; esac
+
+          exec 9>/run/wlan-recovery.lock
+          flock -n 9 || exit 0
+
+          STAMP="/run/wlan-recovery.stamp"
+          NOW=$(date +%s)
+          if [ -f "$STAMP" ]; then
+            LAST=$(cat "$STAMP" 2>/dev/null || echo 0)
+            [ $((NOW - LAST)) -ge 45 ] || exit 0
+          fi
+          echo "$NOW" > "$STAMP" || exit 0
+
+          STATUS=$(${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" status 2>/dev/null || true)
+          if echo "$STATUS" | grep -Eq 'wpa_state=(ASSOCIATING|4WAY_HANDSHAKE|GROUP_HANDSHAKE|COMPLETED)'; then
+            exit 0
+          fi
+
+          # Stufe 1: Link up, BSSID-Sperre loesen, Reassociate
+          ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
+          ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" bssid_ignore clear || true
+          ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" reassociate || true
+
+          # Stufe 2: Link down/up
+          ${pkgs.iproute2}/bin/ip link set "$IFACE" down || true
+          ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
+
+          # Stufe 3: USB unbind/bind (optional)
+          ${lib.optionalString cfg.network.wlanRecovery.usbReset ''
+            DEV=$(readlink -f "/sys/class/net/$IFACE/device" 2>/dev/null || true)
+            if [ -n "$DEV" ] && [ -e "$DEV/driver" ]; then
+              USBDEV=$(basename "$(dirname "$DEV")")
+              DRV=$(basename "$(readlink -f "$DEV/driver")")
+              echo "$USBDEV" > "/sys/bus/usb/drivers/$DRV/unbind" || true
+              ${pkgs.systemd}/bin/udevadm settle --timeout=5
+              echo "$USBDEV" > "/sys/bus/usb/drivers/$DRV/bind" || true
+              ${pkgs.systemd}/bin/udevadm settle --timeout=10
+              ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
+              ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
+            fi
+          ''}
+        '';
+        healthyScript = ''
+          #!/bin/sh
+          IFACE="$1"
+          [ -n "$IFACE" ] || exit 0
+          case "$IFACE" in wl*) ;; *) exit 0 ;; esac
+          ${pkgs.coreutils}/bin/rm -f /run/wlan-recovery.stamp || true
+          ${pkgs.iw}/bin/iw dev "$IFACE" set power_save off || true
+        '';
+        resumeCommands =
+          if recIface != null then
+            ''
+              iface=${recIface}
+              ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
+              ${pkgs.iproute2}/bin/ip link set "$iface" up || true
+              ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
+              ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
+            ''
+          else
+            ''
+              for p in /sys/class/net/wl*; do
+                [ -e "$p" ] || continue
+                iface=$(${pkgs.coreutils}/bin/basename "$p")
+                ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
+                ${pkgs.iproute2}/bin/ip link set "$iface" up || true
+                ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
+                ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
+              done
+            '';
+      in
+      {
+        services.udev.extraRules = lib.mkAfter ''
+          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+        '';
+
+        systemd.tmpfiles.rules = [
+          "d /run/wpa_supplicant 0755 wpa_supplicant wpa_supplicant -"
+          "d /run/wpa_supplicant/client 2770 root wpa_supplicant -"
+        ]
+        ++ lib.optional (
+          recIface != null
+        ) "L+ /run/wpa_supplicant/client/${recIface} - - - - /run/wpa_supplicant/${recIface}";
+
+        systemd.services.wpa_supplicant = {
+          unitConfig.StartLimitIntervalSec = 0;
+          serviceConfig.RuntimeDirectoryPreserve = "yes";
+        };
+
+        powerManagement.resumeCommands = resumeCommands;
+
+        services.networkd-dispatcher = {
+          enable = true;
+          rules."wlan-reset" = {
+            onState = [
+              "no-carrier"
+              "off"
+              "dormant"
+            ];
+            script = resetScript;
+          };
+          rules."wlan-healthy" = {
+            onState = [
+              "routable"
+              "configured"
+            ];
+            script = healthyScript;
+          };
+        };
+      }
+    ))
   ];
 }
