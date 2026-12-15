@@ -210,6 +210,12 @@ in
       description = "Rate-Limit fuer ICMP echo-request aus dem LAN.";
     };
 
+    extraLanInputRules = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Zusaetzliche eng gefasste LAN-nftables-Regeln (z. B. CIDR-gepinnter Ingest/Scrape) in chain input.";
+    };
+
     vpnForbiddenSources = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [
@@ -345,6 +351,7 @@ in
           # 10) LAN-Dienste
           iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
         ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
+        ${lib.concatMapStringsSep "\n" (r: ''iifname "${lanIf}" ${r}'') cfg.extraLanInputRules}
 
           # 11) Diagnose: Ping aus dem LAN, gebremst. Steht NACH Regel 9,
           #     damit nur echte LAN-Quellen pingen koennen.

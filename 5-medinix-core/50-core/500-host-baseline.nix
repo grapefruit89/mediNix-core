@@ -60,6 +60,29 @@ in
   options.medinix.baseline.diagnoseTools.enable =
     lib.mkEnableOption "Diagnose-Werkzeuge (usbutils, iw, ethtool, pciutils) installieren";
 
+  options.medinix.observability.journalUpload = {
+    enable = lib.mkEnableOption "Natives systemd-journal-upload Richtung lokalem VictoriaLogs (/insert/journald, HTTP/1.1)";
+    url = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Ziel-URL fuer systemd-journal-upload (z. B. http://127.0.0.1:9428/insert/journald).";
+    };
+  };
+
+  options.medinix.observability.nodeExporter = {
+    enable = lib.mkEnableOption "Prometheus node_exporter fuer Host-Metriken";
+    port = lib.mkOption {
+      type = lib.types.port;
+      default = 9100;
+      description = "TCP-Port fuer node_exporter.";
+    };
+    allowedCidrs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Erlaubte Quell-CIDRs fuer LAN-Scrapes (leer = nur 127.0.0.1).";
+    };
+  };
+
   config = lib.mkMerge [
     (lib.mkIf (baselineActive || cfg.enable) {
       assertions = [
@@ -521,6 +544,45 @@ in
         pciutils
       ];
     })
+
+    # ── Natives systemd-journal-upload (alle Rollen inkl. player) ──────────
+    (lib.mkIf (baselineActive && cfg.observability.journalUpload.enable) {
+      assertions = [
+        {
+          assertion = cfg.observability.journalUpload.url != "";
+          message = "[mediNix/observability] medinix.observability.journalUpload.enable erfordert eine Ziel-URL (z. B. http://127.0.0.1:9428/insert/journald).";
+        }
+      ];
+
+      services.journald.upload = {
+        enable = true;
+        settings.Upload.URL = cfg.observability.journalUpload.url;
+      };
+    })
+
+    # ── Prometheus node_exporter (alle Rollen inkl. player, CIDR-gepinnt) ──
+    (lib.mkIf (baselineActive && cfg.observability.nodeExporter.enable) (
+      let
+        ne = cfg.observability.nodeExporter;
+        cidrSet = "{ ${lib.concatStringsSep ", " ne.allowedCidrs} }";
+      in
+      {
+        services.prometheus.exporters.node = {
+          enable = true;
+          port = ne.port;
+          listenAddress = if ne.allowedCidrs == [ ] then "127.0.0.1" else "0.0.0.0";
+          openFirewall = false;
+        };
+
+        networking.firewall.extraInputRules = lib.mkIf (ne.allowedCidrs != [ ]) ''
+          ip saddr ${cidrSet} tcp dport ${toString ne.port} accept
+        '';
+
+        medinix.security.zones.extraLanInputRules = lib.mkIf (ne.allowedCidrs != [ ]) [
+          "ip saddr ${cidrSet} tcp dport ${toString ne.port} counter accept"
+        ];
+      }
+    ))
 
     # ── Generische WLAN-Recovery (Powersave, wpa_supplicant-Runtime, Reset) ──
     (lib.mkIf cfg.network.wlanRecovery.enable (

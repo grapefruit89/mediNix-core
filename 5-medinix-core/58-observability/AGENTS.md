@@ -40,6 +40,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
+| `580-victoria` | [`580-victoria.nix`](580-victoria.nix) | active | 2/5 | - |
 | `581-ntfy` | [`581-ntfy.nix`](581-ntfy.nix) | active | 3/5 | - |
 | `582-gatus` | [`582-gatus.nix`](582-gatus.nix) | active | 2/5 | - |
 | `583-runtime-guard` | [`583-runtime-guard.nix`](583-runtime-guard.nix) | active | 3/5 | - |
@@ -55,15 +56,20 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/500-host-baseline`](../50-core/500-host-baseline.nix)
 - [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
 - [`58-observability/582-gatus`](../58-observability/582-gatus.nix)
+- [`58-observability/585-exporters`](../58-observability/585-exporters.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
+  580_victoria["580-victoria"] --> 503_policies["50-core/503-policies"]
+  580_victoria["580-victoria"] --> 500_host_baseline["50-core/500-host-baseline"]
+  580_victoria["580-victoria"] --> 585_exporters["58-observability/585-exporters"]
   581_ntfy["581-ntfy"] --> 503_policies["50-core/503-policies"]
   581_ntfy["581-ntfy"] --> 500_framework["50-core/500-framework"]
   581_ntfy["581-ntfy"] --> ingress_access["51-ingress/ingress-access"]

@@ -52,7 +52,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **`caddy-tarpit`** | `CrowdSec`-Ban + `nftables` DROP | Nicht kernel-nah, App-Layer-Tarpit; Scan-Abwehr via CrowdSec-Ban + nftables DROP. |
 | **`caddy-defender`** | `CrowdSec` + `nftables` | Tarpit-Logik, nicht kernel-nah. |
 | **`cerberus`** | `nftables` | Honeypot, nicht kernel-nah. |
-| **Third-Party Loggers** | `journald` | Do not install custom log rotators or forwarders if `systemd-journald` can do the job natively. |
+| **Third-Party Loggers / Log-Shipper (`vector`, `promtail`, `loki`, `fluent-bit`)** | `journald` + natives `systemd-journal-upload` → VictoriaLogs | Lokales `journald` bleibt die einzige lokale Log-Senke; Drittanbieter-Shipper bleiben ausgeschlossen. Einziger erlaubter Log-Export ist natives `systemd-journal-upload` Richtung lokalem VictoriaLogs (`/insert/journald`, HTTP/1.1 im LAN). |
 | **`logrotate`** | `systemd-journald` (`SystemMaxUse=500M`) | Banned (ADR-500). mediNix relies 100% on native systemd journald log limits and automatic retention. Legacy logrotate scripts cause race conditions with service log streams and redundant log layers. |
 | **LLM Vector-DBs / RAG Plugins** | `AGENTS.md` & `grep` | Banned: `qmd`, `ChromaDB`, `FAISS`, heavy Python ML dependencies. Our codebase maps are deterministically generated (`medinix-cli.py meta generate-docs`). LLMs must use native `grep`/`fd` and read the `AGENTS.md` indexes instead of relying on fuzzy, bloated vector search. |
 | **Feishin** | **keine** (kein Ersatz) | Banned: Statische SPA ohne echten Mehrwert, pflegt sich nicht, verursacht Zahnschmerzen. |

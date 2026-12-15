@@ -1,0 +1,197 @@
+# ---
+# id: "580-victoria"
+# title: "VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580)"
+# domain: 58
+# folder: "58-observability"
+# status: active
+# complexity: 2
+# last_reviewed: 2026-12-15
+# links:
+#   adr: ADR-58
+# anchors: ["single-source-of-truth", "least-privilege", "observability", "defense-in-depth"]
+# provides: ["options.medinix.victoria"]
+# requires: ["50-core/503-policies", "50-core/500-host-baseline", "58-observability/585-exporters"]
+# ---
+# Zentrales Observability-Backend auf dem Server (role = "server", Opt-in):
+#   - VictoriaLogs: Web-UI/Query strikt auf 127.0.0.1, optionaler LAN-Ingest
+#     per systemd-socket-proxyd + CIDR-gepinnter nftables-Regel fuer
+#     systemd-journal-upload (/insert/journald, HTTP/1.1).
+#   - VictoriaMetrics: Web-UI (vmui) strikt auf 127.0.0.1, automatisches
+#     Scraping aller aktiven 585-exportarr-Dienste, des lokalen node_exporter
+#     sowie konfigurierbarer extraScrapeTargets (z. B. Player-Host).
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  cfg = config.medinix;
+  vcfg = cfg.victoria;
+
+  exportarrServices = lib.filterAttrs (
+    _: m: m.enable && (m.metrics.enable or false) && (m.metrics.type or "none") == "exportarr"
+  ) (config.medinix.manifest or { });
+
+  exportarrScrapeConfigs = lib.mapAttrsToList (name: m: {
+    job_name = "exportarr-${name}";
+    static_configs = [
+      {
+        targets = [ "127.0.0.1:${toString (8000 + m.num)}" ];
+        labels.service = name;
+      }
+    ];
+  }) exportarrServices;
+
+  localNodeScrape = lib.optional (cfg.observability.nodeExporter.enable or false) {
+    job_name = "node-local";
+    static_configs = [
+      {
+        targets = [ "127.0.0.1:${toString cfg.observability.nodeExporter.port}" ];
+        labels.instance = config.networking.hostName;
+      }
+    ];
+  };
+
+  extraScrape = lib.optional (vcfg.metrics.extraScrapeTargets != [ ]) {
+    job_name = "node-remote";
+    static_configs = [
+      {
+        targets = vcfg.metrics.extraScrapeTargets;
+      }
+    ];
+  };
+
+  ingestCidrSet = "{ ${lib.concatStringsSep ", " vcfg.logs.ingestAllowedCidrs} }";
+in
+{
+  options.medinix.victoria = {
+    enable = lib.mkEnableOption "VictoriaLogs & VictoriaMetrics Observability-Backend (Opt-in)";
+
+    retention = lib.mkOption {
+      type = lib.types.str;
+      default = "30d";
+      description = "Aufbewahrungsdauer fuer VictoriaLogs und VictoriaMetrics (z. B. 30d).";
+    };
+
+    logs = {
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 9428;
+        description = "Loopback-Port (127.0.0.1) fuer VictoriaLogs UI, Query und lokalen Ingest.";
+      };
+
+      ingestPort = lib.mkOption {
+        type = lib.types.port;
+        default = 9429;
+        description = "LAN-Ingest-Port fuer systemd-journal-upload (nur aktiv wenn ingestAllowedCidrs != []).";
+      };
+
+      ingestAllowedCidrs = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Erlaubte Quell-CIDRs fuer LAN-Log-Ingest via systemd-journal-upload (leer = kein LAN-Listener).";
+      };
+    };
+
+    metrics = {
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 8428;
+        description = "Loopback-Port (127.0.0.1) fuer VictoriaMetrics (vmui / Query).";
+      };
+
+      scrapeInterval = lib.mkOption {
+        type = lib.types.str;
+        default = "30s";
+        description = "Globales Scrape-Intervall fuer VictoriaMetrics.";
+      };
+
+      extraScrapeTargets = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Zusaetzliche Prometheus-Scrape-Ziele (z. B. [ \"198.51.100.10:9100\" ]).";
+      };
+    };
+  };
+
+  config = lib.mkIf (cfg.enable && vcfg.enable) (
+    lib.mkMerge [
+      {
+        services.victorialogs = {
+          enable = true;
+          listenAddress = "127.0.0.1:${toString vcfg.logs.port}";
+          extraOptions = [
+            "-retentionPeriod=${vcfg.retention}"
+          ];
+        };
+
+        services.victoriametrics = {
+          enable = true;
+          listenAddress = "127.0.0.1:${toString vcfg.metrics.port}";
+          retentionPeriod = vcfg.retention;
+          prometheusConfig = {
+            global.scrape_interval = vcfg.metrics.scrapeInterval;
+            scrape_configs = exportarrScrapeConfigs ++ localNodeScrape ++ extraScrape;
+          };
+        };
+      }
+
+      # Optionaler, CIDR-gepinnter LAN-Ingest fuer systemd-journal-upload (HTTP/1.1)
+      (lib.mkIf (vcfg.logs.ingestAllowedCidrs != [ ]) {
+        users.groups.victorialogs-ingest = { };
+        users.users.victorialogs-ingest = {
+          isSystemUser = true;
+          group = "victorialogs-ingest";
+          description = "Static UPG user for VictoriaLogs LAN ingest socket-proxyd";
+        };
+
+        systemd.sockets.medinix-victorialogs-ingest = {
+          description = "LAN-Ingest-Socket fuer VictoriaLogs (nur erlaubte CIDRs via nftables)";
+          wantedBy = [ "sockets.target" ];
+          socketConfig = {
+            ListenStream = "0.0.0.0:${toString vcfg.logs.ingestPort}";
+            FreeBind = true;
+          };
+        };
+
+        systemd.services.medinix-victorialogs-ingest = {
+          description = "socket-proxyd: LAN:${toString vcfg.logs.ingestPort} -> VictoriaLogs 127.0.0.1:${toString vcfg.logs.port}";
+          requires = [
+            "medinix-victorialogs-ingest.socket"
+            "victorialogs.service"
+          ];
+          after = [
+            "medinix-victorialogs-ingest.socket"
+            "victorialogs.service"
+          ];
+          serviceConfig = {
+            ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:${toString vcfg.logs.port}";
+            User = "victorialogs-ingest";
+            Group = "victorialogs-ingest";
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            NoNewPrivileges = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+            ];
+            IPAddressDeny = [ "any" ];
+            IPAddressAllow = [ "127.0.0.1" ] ++ vcfg.logs.ingestAllowedCidrs;
+          };
+        };
+
+        networking.firewall.extraInputRules = ''
+          ip saddr ${ingestCidrSet} tcp dport ${toString vcfg.logs.ingestPort} accept
+        '';
+
+        medinix.security.zones.extraLanInputRules = [
+          "ip saddr ${ingestCidrSet} tcp dport ${toString vcfg.logs.ingestPort} counter accept"
+        ];
+      })
+    ]
+  );
+}
