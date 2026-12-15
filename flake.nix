@@ -67,44 +67,7 @@
         medinix.role = nixpkgs.lib.mkDefault "player";
       };
 
-      # ── Opt-in Host-Profile (Default: aus) ─────────────────────────────
-      # Beide importieren dasselbe Modul und setzen GENAU einen Schalter.
-      # Ohne diesen Import bleibt `nixosModules.default` hostwertfrei
-      # (kein fileSystems, boot.*, sysctl, openssh, zramSwap, chrony).
-      nixosModules.hostTemplate = {
-        imports = [
-          ./5-medinix-core
-          { medinix.hostProfiles.blankTemplate.enable = true; }
-        ];
-      };
-      nixosModules.q958 = {
-        imports = [
-          ./5-medinix-core
-          { medinix.hostProfiles.q958.enable = true; }
-        ];
-      };
-
-      nixosModules.s740 = {
-        imports = [
-          ./5-medinix-core
-          { medinix.hostProfiles.s740.enable = true; }
-        ];
-      };
-
       overlays.default = overlay;
-    }
-    # Deploy-Target fuer den S740: nur wenn die lokale local.nix existiert
-    # (path:-Flake). Im Git-Flake/CI fehlt sie -> kein Output, kein Check-Bruch.
-    // nixpkgs.lib.optionalAttrs (builtins.pathExists ./5-medinix-core/host-examples/s740/local.nix) {
-      nixosConfigurations.s740 = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        specialArgs = {
-          inputs = {
-            mediNix-core = self;
-          };
-        };
-        modules = [ ./5-medinix-core/host-examples/s740/default.nix ];
-      };
     }
     // flake-utils.lib.eachDefaultSystem (
       system:
@@ -490,61 +453,29 @@
         checks."mediNix-example-host-template" =
           mkExampleCheck ./5-medinix-core/host-examples/host-template.nix;
 
-        # Q958 Living Example: reale Host-Konfiguration aus dem Vault-Harvest.
-        # Bewusst als Check und NICHT als Default-Modul — das Flake bleibt
-        # host-agnostisch, aber die Vorlage kann nicht still veralten.
-        # `local.nix` ist per .gitignore ausgeschlossen; fehlt sie, greifen die
-        # mkDefault-Platzhalter aus hardware.nix.
-        # Synthetischer Pruef-Key: hardware.nix blockt CHANGE_ME/EXAMPLE,
-        # damit ein kopierter Host ohne local.nix fail-closed abbricht. Der
-        # Check injiziert deshalb einen echten (nie verwendeten) ed25519-Key.
-        checks."mediNix-example-q958" =
-          (mkExampleSystem ./5-medinix-core/host-examples/q958/default.nix {
-            medinix.security.loginKeys = [
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
-            ];
-          }).config.system.build.toplevel;
-
-        # S740 Living Example: Media-Player (cage + jellyfin-desktop).
-        # Host-Werte liegen versioniert in host-examples/s740/local.nix und
-        # hardware-configuration.nix; der Check injiziert zusaetzlich einen
-        # synthetischen SSH-Key.
-        checks."mediNix-example-s740" =
-          (mkExampleSystem ./5-medinix-core/host-examples/s740/default.nix {
-            users.users.medinix.openssh.authorizedKeys.keys = [
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyNichtEchtGenutzt s740-check@mediNix"
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyZweiNichtEchtGenutzt s740-check2@mediNix"
-            ];
-          }).config.system.build.toplevel;
+        # Anonyme Rollen-Fixtures: Server- und Player-Beispiel bauen vollstaendig.
+        checks."mediNix-example-server" = mkExampleCheck ./5-medinix-core/host-examples/server.nix;
+        checks."mediNix-example-player" = mkExampleCheck ./5-medinix-core/host-examples/player.nix;
 
         # Cluster-Vertrag: Server- und Player-Host muessen dieselbe
         # Jellyfin-Domain und Server-LAN-IP deklarieren.
         checks."mediNix-cluster-sync" =
           let
-            q958Cluster =
-              (mkExampleSystem ./5-medinix-core/host-examples/q958/default.nix {
-                medinix.security.loginKeys = [
-                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0q958ExampleKeyNichtEchtGenutzt q958-check@mediNix"
-                ];
-              }).config.medinix.cluster;
-            s740Cluster =
-              (mkExampleSystem ./5-medinix-core/host-examples/s740/default.nix {
-                users.users.medinix.openssh.authorizedKeys.keys = [
-                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyNichtEchtGenutzt s740-check@mediNix"
-                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0s740ExampleKeyZweiNichtEchtGenutzt s740-check2@mediNix"
-                ];
-              }).config.medinix.cluster;
+            serverCluster =
+              (mkExampleSystem ./5-medinix-core/host-examples/server.nix { }).config.medinix.cluster;
+            playerCluster =
+              (mkExampleSystem ./5-medinix-core/host-examples/player.nix { }).config.medinix.cluster;
             errors =
               lib.optional (
-                q958Cluster.jellyfinDomain != s740Cluster.jellyfinDomain
-              ) "jellyfinDomain: q958=${q958Cluster.jellyfinDomain} != s740=${s740Cluster.jellyfinDomain}"
+                serverCluster.jellyfinDomain != playerCluster.jellyfinDomain
+              ) "jellyfinDomain: server=${serverCluster.jellyfinDomain} != player=${playerCluster.jellyfinDomain}"
               ++ lib.optional (
-                q958Cluster.serverLanIp != s740Cluster.serverLanIp
-              ) "serverLanIp: q958=${q958Cluster.serverLanIp} != s740=${s740Cluster.serverLanIp}";
+                serverCluster.serverLanIp != playerCluster.serverLanIp
+              ) "serverLanIp: server=${serverCluster.serverLanIp} != player=${playerCluster.serverLanIp}";
           in
           if errors == [ ] then
             pkgs.runCommand "cluster-sync-ok" { } ''
-              echo 'ok: mediNix Cluster-Vertrag synchron (${q958Cluster.jellyfinDomain}, ${q958Cluster.serverLanIp})' > $out
+              echo 'ok: mediNix Cluster-Vertrag synchron (${serverCluster.jellyfinDomain}, ${serverCluster.serverLanIp})' > $out
             ''
           else
             throw (
@@ -2054,37 +1985,6 @@
           type = "app";
           program = "${pkgs.writeShellScript "show-manifest-json" ''
             cat ${manifestJson}
-          ''}";
-        };
-
-        apps.deploy-s740 = {
-          type = "app";
-          program = "${pkgs.writeShellScript "deploy-s740" ''
-            targets="${
-              lib.concatStringsSep " " (
-                builtins.fromJSON (
-                  builtins.readFile (
-                    if builtins.pathExists ./5-medinix-core/host-examples/s740/deploy-targets.json then
-                      ./5-medinix-core/host-examples/s740/deploy-targets.json
-                    else
-                      ./5-medinix-core/host-examples/s740/deploy-targets.json.example
-                  )
-                )
-              )
-            }"
-            target=""
-            for candidate in $targets; do
-              if ${pkgs.iputils}/bin/ping -c1 -W1 "$candidate" >/dev/null 2>&1; then
-                target="$candidate"
-                break
-              fi
-            done
-            if [ -z "$target" ]; then
-              echo "deploy-s740: kein Ziel erreichbar ($targets)" >&2
-              exit 1
-            fi
-            export NIX_SSHOPTS="-i /home/moritz/.ssh/id_ed25519_nixos -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o ControlMaster=auto -o ControlPath=/tmp/ssh-nix-%r@%h:%p -o ControlPersist=60s -o Compression=yes"
-            exec ${pkgs.nixos-rebuild-ng}/bin/nixos-rebuild switch --flake "path:$PWD#s740" --target-host "medinix@$target" --use-remote-sudo --fast
           ''}";
         };
 

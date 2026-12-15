@@ -3326,7 +3326,7 @@
       "research": [
         {
           "type": "internal",
-          "ref": "5-medinix-core/50-core/505-profile-q958.nix",
+          "ref": "5-medinix-core/52-security/527-ssh-guard.nix",
           "note": "bestehende SSH-Assertions (PermitRootLogin, PasswordAuthentication, Platzhalter)"
         },
         {

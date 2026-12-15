@@ -127,12 +127,6 @@ in
       description = "Fester Link-Name für den per wifiMacAddress gebundenen WLAN-Stick (Host-Wert); null = kein Link-Rename.";
     };
 
-    usbNoAutosuspendVendorIds = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      description = "USB-Hersteller-IDs, deren Geräte per udev nie in Autosuspend geschickt werden (Host-Wert).";
-    };
-
     networkMode = lib.mkOption {
       type = lib.types.enum [
         "dhcp"
@@ -187,7 +181,7 @@ in
       # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
       # (strict) ist dort per Assertion verboten, weil es asymmetrisches
       # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
-      # selbst (Beispiel: 5-medinix-core/host-examples/q958/hardware.nix).
+      # selbst (Host-Doku).
 
       # ── Host & Domain Assertions ─────────────────────────────────────────────
       assertions =

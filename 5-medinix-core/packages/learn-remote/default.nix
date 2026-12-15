@@ -1,6 +1,6 @@
 # ---
 # id: "pkg-learn-remote"
-# title: "learn-remote — IR-Fernbedienungslernwerkzeug fuer den S740-Player"
+# title: "learn-remote — IR-Fernbedienungslernwerkzeug fuer den Player-Host"
 # domain: 50
 # folder: "packages/learn-remote"
 # status: active

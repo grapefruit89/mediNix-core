@@ -63,7 +63,7 @@ let
   };
 
   # ── 2. API-Key-Sync (ex arr-key-sync.nix) ────────────────────────────────
-  mkKeySync = # Warum es dieses Skript gibt (Messung 2026-11-07 auf q958):
+  mkKeySync = # Warum es dieses Skript gibt (Messung 2026-11-07):
     #
     #   Die Arr-Apps erzeugen ihren API-Key selbst und schreiben ihn in
     #   <state>/config.xml. Ein Env-Override existiert NICHT: weder

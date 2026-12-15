@@ -39,7 +39,7 @@
 # eine Leiter, die vor jedem Commit laeuft, zu teuer. Der Standard evaluiert
 # stattdessen die zwei repraesentativen Toplevel:
 #   * checks.mediNix-stack-eval    — alle Dienste, Ports, Manifest, Units
-#   * checks.mediNix-example-q958  — reale Host-Integration (Zonen, VPN, SSH)
+#   * checks.mediNix-example-server / -player — anonyme Rollen-Integration
 # Das faengt Modul-, Options- und Assertion-Fehler kalt in ~6 s. Die uebrigen
 # Checks (negative Fixtures, einfache Beispiele, statix/deadnix-Derivations)
 # laufen mit --full und in der CI.
@@ -118,7 +118,7 @@ fi
 
 echo "== Stufe 1: Nix-Formalie ============================================="
 # docs/archive/ (inkl. Batches/) sind historische Stände/Symlinks - sonst formatiert nixfmt dieselbe Datei zweimal.
-# Git-ignorierte Dateien (z. B. 5-medinix-core/host-examples/q958/local.nix) sind lokale
+# Git-ignorierte lokale Host-Dateien sind lokale
 # Overrides und gehoeren nicht in die Repo-Gates: sie haben keinen Header,
 # keine Versionshistorie und duerfen abweichen. `git check-ignore` filtert sie.
 mapfile -t nixfiles < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)
@@ -131,7 +131,7 @@ echo "== Stufe 2: Flake ===================================================="
 # erzwingt die vollstaendige Auswertung inklusive aller Assertions.
 eval_representative() {
   local attr rc=0
-  for attr in mediNix-stack-eval mediNix-example-q958 mediNix-zero-side-effects; do
+  for attr in mediNix-stack-eval mediNix-example-server mediNix-example-player mediNix-zero-side-effects; do
     if ! nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" >/dev/null 2>&1; then
       echo "Eval fehlgeschlagen: checks.$attr"
       nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" 2>&1 | tail -12
@@ -144,8 +144,8 @@ eval_representative() {
 if [ "$FULL" -eq 1 ]; then
   run "nix flake check (mit Builds)" nix flake check --print-build-logs
 else
-  echo "  (schnell: stack + q958; alle Checks/Builds nur mit --full)"
-  run "flake-eval (stack + q958)" eval_representative
+  echo "  (schnell: stack + server/player; alle Checks/Builds nur mit --full)"
+  run "flake-eval (stack + server + player)" eval_representative
 fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="

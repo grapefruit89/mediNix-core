@@ -23,7 +23,7 @@
 #
 # WARUM DIESE DATEI EXISTIERT
 # ---------------------------
-# Gemessen am 2026-11-30 auf q958: networking.firewall.enable = false, keine
+# Gemessen am 2026-11-30: networking.firewall.enable = false, keine
 # INPUT-Kette, kein Default-Deny. Die einzigen nft-Tabellen sind der VPN-
 # Killswitch (output) und der VPN-Mark (route/mangle). Die Zonenpruefung
 # LAN/VPN/WAN findet heute ausschliesslich in Caddy statt (remote_ip) -- SSH
@@ -279,7 +279,7 @@ in
           medinix.vpn.listenPort ist null. Der Kernel vergibt dann bei jedem
           Start einen zufaelligen UDP-Port; die Transport-Regel dieser
           Firewall waere nach dem naechsten Reboot wirkungslos.
-          Fix: medinix.vpn.listenPort = <gemessener Port>; (auf q958: 38417).
+          Fix: medinix.vpn.listenPort = <gemessener Port>; (Beispielwert: 38417).
         '';
       }
     ];

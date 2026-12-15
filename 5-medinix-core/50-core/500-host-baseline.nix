@@ -21,14 +21,8 @@ let
   cfg = config.medinix;
   self = args.self or null;
   # Legacy-Übergang bis Schritt 7
-  legacyProfileActive =
-    cfg.hostProfiles.blankTemplate.enable
-    || cfg.hostProfiles.q958.enable
-    || cfg.hostProfiles.s740.enable;
-  # Bestehende `medinix.enable = true`-Hosts behalten die Baseline bis Schritt 7
-  # (sonst bricht z. B. die 525-wait-online-Guardrail in stackNixos).
-  baselineActive = cfg.baseline.enable || cfg.enable || legacyProfileActive;
-  hotplugActive = cfg.network.hotplug.enable || legacyProfileActive;
+  baselineActive = cfg.baseline.enable || cfg.enable;
+  hotplugActive = cfg.network.hotplug.enable;
 in
 {
   options.medinix.hostHygiene = {

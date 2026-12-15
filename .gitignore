@@ -18,14 +18,6 @@ secrets/
 *.swp
 *~
 
-# Living-Example: echte Host-Werte bleiben lokal (siehe 5-medinix-core/host-examples/q958/README.md)
-5-medinix-core/host-examples/q958/local.nix
-
-# S740: echte Hostwerte bleiben lokal
-5-medinix-core/host-examples/s740/local.nix
-5-medinix-core/host-examples/s740/hardware-configuration.nix
-5-medinix-core/host-examples/s740/deploy-targets.json
-
 # Local overrides (portable core must stay clean)
 compat-my.nix
 my-*.nix

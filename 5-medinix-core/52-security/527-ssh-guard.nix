@@ -41,9 +41,7 @@ let
   internal = config.medinix.security.internalCidrs;
 
   active = cfg.enable && ssh.enable;
-  profilesActive = builtins.any (n: config.medinix.hostProfiles.${n}.enable or false) (
-    builtins.attrNames config.medinix.hostProfiles
-  );
+  hostManaged = config.medinix.role != "none";
 
   # Login-faehige User mit Key. root zaehlt nur, wenn PermitRootLogin es
   # erlaubt — sonst ist ein root-Key ein toter Weg, kein Rettungsanker.
@@ -188,10 +186,10 @@ in
         {
           # Der klassische Lockout: sshd abschalten, waehrend man per SSH
           # arbeitet. Ein Host mit aktivem Profil darf das nur ausdruecklich.
-          assertion = ssh.enable || cfg.allowDisable || !profilesActive;
+          assertion = ssh.enable || cfg.allowDisable || !hostManaged;
           message = ''
-            [mediNix/527] services.openssh.enable = false auf einem Host mit
-            aktivem Profil. Das nimmt dir den einzigen Zugang. Wenn der Host
+            [mediNix/527] services.openssh.enable = false auf einem
+            mediNix-verwalteten Host. Das nimmt dir den einzigen Zugang. Wenn der Host
             wirklich ohne SSH laufen soll: medinix.security.sshGuard.allowDisable = true.
           '';
         }

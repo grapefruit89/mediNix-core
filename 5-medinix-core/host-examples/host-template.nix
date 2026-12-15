@@ -1,6 +1,6 @@
 # ---
 # id: "host-template"
-# title: "Blanko-Host (duenne Anbindung an das Profil blankTemplate)"
+# title: "Blanko-Host (duenne Anbindung an nixosModules.minimal)"
 # domain: 50
 # folder: "host-examples"
 # status: example
@@ -12,15 +12,9 @@
 # ---
 # 5-medinix-core/host-examples/host-template.nix — Kopiervorlage fuer einen NEUEN Zielhost.
 #
-# Der komplette Host-Baustein (Disks/Mounts als Platzhalter, Bootloader,
-# SSH-Policy, 5-Wege-GPU-Schalter, Storage-SSOT) lebt seit 2026-12-11 im
-# Modul: `5-medinix-core/50-core/504-profile-blank.nix`, aktiviert ueber
-# `nixosModules.hostTemplate` bzw. `medinix.hostProfiles.blankTemplate.enable`.
-#
-# Diese Datei zeigt nur noch, was der HOST entscheidet. Echte Werte
-# (Disk-UUIDs, IP, Keys) gehoeren in eine lokale, nicht versionierte Datei —
-# sie gewinnen mit einer normalen Zuweisung gegen jedes `lib.mkDefault`
-# des Profils.
+# Bindet die minimale mediNix-Rolle (`nixosModules.minimal`) ein. Alle
+# konkreten Host-Werte (Disks/Mounts, IP, Keys, Domain) setzt der Host in
+# diesem Wrapper bzw. in einer lokalen, nicht versionierten Datei.
 #
 # Benutzung:
 #   1. Datei in das Host-Repo kopieren (z. B. machines/<host>/default.nix).
@@ -32,10 +26,17 @@
 # Doku: docs/HOST-PROFILES.md
 { inputs, ... }:
 {
-  imports = [ inputs.mediNix-core.nixosModules.hostTemplate ];
+  imports = [ inputs.mediNix-core.nixosModules.minimal ];
 
   # ── Host-Identitaet ────────────────────────────────────────────────────
   networking.hostName = "REPLACE-ME-HOSTNAME";
+
+  services.openssh.enable = true;
+  services.openssh.settings = {
+    PasswordAuthentication = false;
+    KbdInteractiveAuthentication = false;
+    PermitRootLogin = "prohibit-password";
+  };
 
   # ── GPU-Familie (eine Zeile entscheidet alles Weitere) ─────────────────
   # intel-legacy = Gen 9…11 (z. B. Coffee Lake), intel-modern = Gen 12+ (Xe).
@@ -47,7 +48,7 @@
     # Platzhalter-Domain (RFC 2606), NICHT .local.
     domain = "media.example.com";
 
-    # Die Disk-Pfade des Profils sind Platzhalter (/mnt/ssd, /mnt/hdd).
+    # Disk-Pfade sind Platzhalter (/mnt/ssd, /mnt/hdd).
     # Echte Geraete hier ueberschreiben — by-label/by-uuid, nie /dev/sdX:
     # fileSystems."/mnt/ssd".device = "/dev/disk/by-uuid/REPLACE-ME";
 

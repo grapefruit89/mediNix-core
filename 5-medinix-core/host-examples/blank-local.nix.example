@@ -2,7 +2,7 @@
 #
 # 100 % generische Host-Vorlage — kein Modell, keine Region, kein Anbieter.
 # Kopiere sie als `local.nix` neben die gewaehlte Host-Datei (z. B.
-# 5-medinix-core/host-examples/q958/local.nix) und ersetze JEDEN Platzhalter.
+# hosts/<name>/local.nix) und ersetze JEDEN Platzhalter.
 #
 # Alle Adressen stammen aus den RFC-5737-Dokumentationsnetzen
 # (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24); alle UUIDs sind Nullwerte.
