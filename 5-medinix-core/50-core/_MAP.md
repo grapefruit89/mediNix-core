@@ -14,7 +14,7 @@
 | [504-roles.nix](504-roles.nix) | mod | 70 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — |
 | [506-smoke-tests.nix](506-smoke-tests.nix) | mod | 158 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | mod | 54 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — |
-| [509-installer.nix](509-installer.nix) | mod | 696 | Headless WLAN-SSH-USB-Installer | — |
+| [509-installer.nix](509-installer.nix) | mod | 707 | Headless WLAN-SSH-USB-Installer | — |
 | [gpu.nix](gpu.nix) | lib | 240 | GPU hardware acceleration abstraction | → gpuLib |
 | [repl.nix](repl.nix) | lib | 34 | Nix-REPL mit gepinnten nixpkgs | — |
 | [service-contract.nix](service-contract.nix) | lib | 495 | Manifest-Schema und Compliance-Assertions | — |

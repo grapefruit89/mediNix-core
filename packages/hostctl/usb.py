@@ -5,6 +5,7 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,7 @@ from .common import (
 
 CFG_LABEL = "MEDINIX_CFG"
 ESP_LABEL = "MEDINIX_ESP"
+JOIN_KEY_FILENAME = "cluster-join.key"
 DEFAULT_IMAGE = "/tmp/medinix-installer-result/medinix-installer.raw"
 
 
@@ -31,6 +33,31 @@ def _sudo_prefix() -> list[str]:
 
 def _run_capture(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+
+def ensure_join_key(cfg_dir: Path, rotate: bool = False) -> tuple[Path, bool]:
+    """Ensure a 256-bit cluster join key exists in cfg_dir without logging it."""
+    cfg_dir = Path(cfg_dir)
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    key_path = cfg_dir / JOIN_KEY_FILENAME
+    if key_path.exists() and not rotate:
+        return key_path, False
+    key_data = (secrets.token_hex(32) + "\n").encode("ascii")
+    fd, tmp_name = tempfile.mkstemp(prefix=".cluster-join.key.", dir=cfg_dir)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(key_data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, key_path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    return key_path, True
 
 
 def _assert_usb_device(dev_path: str) -> str:
@@ -86,6 +113,50 @@ def _write_cfg_file(dev_path: str, filename: str, content_bytes: bytes) -> str:
             except OSError:
                 pass
     return cfg_part
+
+
+def _ensure_join_key_on_device(dev_path: str, rotate: bool = False) -> tuple[str, bool]:
+    cfg_part = _find_cfg_partition(dev_path)
+    with host_lock("usb"):
+        mnt = tempfile.mkdtemp(prefix="medinix-usb-join-", dir="/tmp")
+        mounted = False
+        try:
+            subprocess.run([*_sudo_prefix(), "mount", "-o", "rw", cfg_part, mnt], check=True)
+            mounted = True
+            target = os.path.join(mnt, JOIN_KEY_FILENAME)
+            exists = subprocess.run([*_sudo_prefix(), "test", "-f", target], check=False).returncode == 0
+            if exists and not rotate:
+                return cfg_part, False
+            local_dir = tempfile.mkdtemp(prefix="medinix-join-key-", dir="/tmp")
+            try:
+                key_path, created = ensure_join_key(Path(local_dir), rotate=rotate)
+                subprocess.run(
+                    [*_sudo_prefix(), "tee", target],
+                    input=key_path.read_bytes(),
+                    stdout=subprocess.DEVNULL,
+                    check=True,
+                )
+                subprocess.run(["sync"], check=False)
+                return cfg_part, created
+            finally:
+                for name in os.listdir(local_dir):
+                    try:
+                        os.unlink(os.path.join(local_dir, name))
+                    except OSError:
+                        pass
+                try:
+                    os.rmdir(local_dir)
+                except OSError:
+                    pass
+        except subprocess.CalledProcessError as exc:
+            raise HostctlError(EXIT_ERR, f"Command failed while installing join key: {exc.returncode}") from exc
+        finally:
+            if mounted:
+                subprocess.run([*_sudo_prefix(), "umount", mnt], check=False)
+            try:
+                os.rmdir(mnt)
+            except OSError:
+                pass
 
 
 def _usb_by_id_map() -> dict[str, list[str]]:
@@ -216,6 +287,7 @@ def _action_flash(args) -> int:
         missing = [lbl for lbl in (ESP_LABEL, CFG_LABEL) if lbl not in labels]
         if label_proc.returncode != 0 or missing:
             raise HostctlError(EXIT_ERR, f"Missing expected labels {', '.join(missing) or 'unknown'} on {dev}")
+    _ensure_join_key_on_device(dev, rotate=bool(getattr(args, "rotate_join_key", False)))
     sorted_labels = sorted(labels)
     text_lines = [
         f"Flashed {image} to {dev}",
@@ -242,6 +314,7 @@ def _action_wifi(args) -> int:
     filename = f"{args.ssid}.psk"
     content = f"[Security]\nPassphrase={psk}\n".encode("utf-8")
     part = _write_cfg_file(args.device, filename, content)
+    _ensure_join_key_on_device(args.device, rotate=bool(getattr(args, "rotate_join_key", False)))
     text_lines = [
         f"Device: {args.device}",
         f"Partition: {part}",
@@ -267,6 +340,7 @@ def _action_token(args) -> int:
     filename = "github-token"
     content = f"{tok}\n".encode("utf-8")
     part = _write_cfg_file(args.device, filename, content)
+    _ensure_join_key_on_device(args.device, rotate=bool(getattr(args, "rotate_join_key", False)))
     text_lines = [
         f"Device: {args.device}",
         f"Partition: {part}",
@@ -275,6 +349,25 @@ def _action_token(args) -> int:
     ]
     emit(
         {"device": args.device, "partition": part, "file": filename, "status": "WRITTEN"},
+        as_json=args.json,
+        text_lines=text_lines,
+    )
+    return EXIT_OK
+
+
+def _action_join_key(args) -> int:
+    if not args.device:
+        raise HostctlError(EXIT_USAGE, "Argument --device is required for join-key")
+    rotate = bool(getattr(args, "rotate_join_key", False))
+    part, created = _ensure_join_key_on_device(args.device, rotate=rotate)
+    text_lines = [
+        f"Device: {args.device}",
+        f"Partition: {part}",
+        f"File: {JOIN_KEY_FILENAME}",
+        f"Created: {created}",
+    ]
+    emit(
+        {"device": args.device, "partition": part, "file": JOIN_KEY_FILENAME, "created": created},
         as_json=args.json,
         text_lines=text_lines,
     )
@@ -293,4 +386,6 @@ def run_usb(manifest: dict, args) -> int:
         return _action_wifi(args)
     if action == "token":
         return _action_token(args)
+    if action == "join-key":
+        return _action_join_key(args)
     raise HostctlError(EXIT_USAGE, f"Unknown usb action: {action}")

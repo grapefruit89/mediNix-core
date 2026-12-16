@@ -410,11 +410,15 @@ let
     MOTDEOF
           sudo chmod 0644 /mnt/etc/nixos/medinix-motd.sh
           sudo mkdir -p -m 0700 /mnt/var/lib/iwd
-          # Nur WLAN-Schluessel uebernehmen; /run/medinix bleibt ausschliesslich im RAM.
+          # WLAN-Schluessel uebernehmen; uebrige /run/medinix-Dateien bleiben im RAM.
           shopt -s nullglob
           for f in /var/lib/iwd/*.psk; do
             sudo install -m 0600 "$f" /mnt/var/lib/iwd/
           done
+          if [ -r /run/medinix/cluster-join.key ]; then
+            sudo install -d -m 0755 /mnt/var/lib/medinix
+            sudo install -m 0400 -o root -g root /run/medinix/cluster-join.key /mnt/var/lib/medinix/cluster-join.key
+          fi
           sudo "''${nix_env[@]}" nixos-install --no-root-passwd
         else
           if [ -n "$diskoAttr" ]; then
@@ -423,6 +427,10 @@ let
             sudo "''${nix_env[@]}" disko --mode destroy,format,mount --flake "''${flake}#$host"
           fi
           sudo "''${nix_env[@]}" nixos-install --flake "''${flake}#$host"
+          if [ -r /run/medinix/cluster-join.key ]; then
+            sudo install -d -m 0755 /mnt/var/lib/medinix
+            sudo install -m 0400 -o root -g root /run/medinix/cluster-join.key /mnt/var/lib/medinix/cluster-join.key
+          fi
         fi
   '';
 in
@@ -554,6 +562,9 @@ in
               )
               chmod 0600 /run/medinix/nix-access-tokens
             fi
+          fi
+          if [ -r /run/medinix-cfg/cluster-join.key ]; then
+            install -D -m 0400 -o root -g root /run/medinix-cfg/cluster-join.key /run/medinix/cluster-join.key
           fi
           mkdir -p /var/lib/iwd
           chmod 0700 /var/lib/iwd
