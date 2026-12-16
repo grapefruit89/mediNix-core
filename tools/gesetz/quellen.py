@@ -79,7 +79,7 @@ def nixpkgs_versionen(namen):
     try:
         r = subprocess.run(
             ["nix-instantiate", "--eval", "--strict", "--json", "-E", ausdruck],
-            capture_output=True, text=True, timeout=180,
+            capture_output=True, text=True, timeout=180, check=False,
         )
         if r.returncode != 0:
             return {}

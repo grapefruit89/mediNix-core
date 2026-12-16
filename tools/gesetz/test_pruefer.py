@@ -770,7 +770,8 @@ def v11_implementierung():
     doppelt, und 511 scheitert tatsaechlich an der fehlenden Option."""
     r = pruefer.pruefe(pruefer.WELT)
     imp = r["implementierung"]
-    n = lambda xs: [Path(x).name for x in xs]
+    def n(xs):
+        return [Path(x).name for x in xs]
     ok = (n(imp["als_modul"]) == ["520-host-sicherheit.nix", "521-creds.nix",
                                   "525-vpn.nix", "526-zonen.nix"]
           and n(imp["als_daten"]) == ["500-ableitung.nix", "501-registry.nix",
@@ -786,7 +787,7 @@ def v11_implementierung():
             f'm = e {{ system = "x86_64-linux"; modules = [ {datei} ]; }}; '
             'in m.config.system.build.toplevel.drvPath')
     p = subprocess.run(["nix-instantiate", "--eval", "--strict", "--expr", expr],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, check=False)
     text = p.stdout + p.stderr
     ok = ok and "medinix" in text and "does not exist" in text
     print(f"{'PASS' if ok else 'FAIL'}  V11 Implementierung: 4 nicht als Modul "
@@ -805,8 +806,6 @@ def main():
     print(f"{'PASS' if ok else 'FAIL'}  V1  A_n prueft Artikel n  {ids}")
     fehler += 0 if ok else 1
 
-    rot = [a["id"] for a in r["artikel"] if a["status"] == ROT]
-    gelb = [a["id"] for a in r["artikel"] if a["status"] == GELB]
     voll, stimmt, abw = pruefer.freigabe(pruefer.lies_profil())
     a11 = next(a for a in r["artikel"] if a["id"] == "A11")["status"]
     if not voll:

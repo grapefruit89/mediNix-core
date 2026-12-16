@@ -2,6 +2,7 @@
 # tool: verify
 # role: gate
 # entry: bash tools/verify.sh
+# shellcheck disable=SC2329  # Check-Funktionen werden indirekt ueber run "<name>" <fn> aufgerufen.
 # ---
 # id: "verify"
 # title: "Volle lokale Pruef-Leiter (CI-paritaetisch)"
@@ -426,9 +427,9 @@ check_ruff() {
     [ -n "$hits" ] || hits="0"
   fi
   if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
-    echo "AUDIT-WARNUNG: ruff meldet ${hits} Alt-Treffer in tools/ packages/hostctl/ (rc=$rc, noch kein harter Fail)."
-    printf '%s\n' "$out" | head -10 | sed 's/^/  /'
-    return 0
+    echo "FAIL: ruff meldet ${hits} Treffer in tools/ packages/hostctl/ (rc=$rc)."
+    printf '%s\n' "$out" | head -20 | sed 's/^/  /'
+    return 1
   fi
   echo "OK: ruff 0 Treffer in tools/ packages/hostctl/."
   return 0
@@ -451,13 +452,13 @@ check_shellcheck() {
   diag="$(printf '%s\n' "$out" | grep -E '^In .* line [0-9]+:' || true)"
   hits="$(printf '%s\n' "$diag" | grep -c . || true)"
   if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
-    echo "AUDIT-WARNUNG: shellcheck meldet ${hits} Alt-Treffer in tools/*.sh tools/gesetz/*.sh (rc=$rc, noch kein harter Fail)."
+    echo "FAIL: shellcheck meldet ${hits} Treffer in tools/*.sh tools/gesetz/*.sh (rc=$rc)."
     if [ -n "$diag" ]; then
-      printf '%s\n' "$diag" | head -10 | sed 's/^/  /'
+      printf '%s\n' "$diag" | head -20 | sed 's/^/  /'
     else
-      printf '%s\n' "$out" | head -10 | sed 's/^/  /'
+      printf '%s\n' "$out" | head -20 | sed 's/^/  /'
     fi
-    return 0
+    return 1
   fi
   echo "OK: shellcheck 0 Treffer in tools/*.sh tools/gesetz/*.sh."
   return 0

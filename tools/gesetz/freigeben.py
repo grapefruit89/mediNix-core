@@ -58,7 +58,7 @@ def main(argv):
                 von = argv[i + 1]
         if not von:
             print("Vorschau — es wird nichts geschrieben.\n")
-            print(f"  approved_by      = <dein Name>            (nur ein Mensch)")
+            print("  approved_by      = <dein Name>            (nur ein Mensch)")
             print(f"  approved_at      = {datetime.date.today().isoformat()}")
             print(f"  approved_fassung = {fassung()}")
             print("  fingerprint      =")

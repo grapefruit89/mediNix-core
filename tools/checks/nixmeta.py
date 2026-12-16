@@ -465,7 +465,6 @@ def run_dendritic(argv=None):
     """
 
     import re
-    import sys
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]

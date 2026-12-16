@@ -81,7 +81,6 @@ def run_skills(argv=None):
     """
 
     import re
-    import sys
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
@@ -273,8 +272,6 @@ def run_tasks(argv=None):
 
     import json
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     TASKS = ROOT / "docs" / "archive" / "todo" / "tasks.json"
@@ -588,7 +585,6 @@ def run_nixmap(argv=None):
     import argparse
     import os
     import re
-    import sys
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
@@ -711,8 +707,6 @@ def run_anchors(argv=None):
 
     import json
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     DOC = ROOT / "docs/NIXOS-ANCHORS.md"
@@ -730,7 +724,6 @@ def run_anchors(argv=None):
     GROUPS = ("## A)", "## B)", "## C)")
     ANCHOR = re.compile(r"^### \d+\.\s+(.+)$", re.M)
     AB_ID = re.compile(r"AB-\d{3}")
-    SCRIPT_REF = re.compile(r"tools/[A-Za-z0-9_.-]+\.(?:py|sh)")
     # Quelle muss identifizierbar sein: Jahr, Version (z. B. 26.11) oder ADR-Bezug.
     SOURCE_ID = re.compile(r"\b(?:19|20)\d{2}\b|\b\d+\.\d+\b|ADR-\d{3,4}|o\.\s?J\.")
     # Durchsetzung darf auf existierende Dateien (tools/|5-medinix-core/50-core/|docs/) zeigen.
@@ -764,7 +757,7 @@ def run_anchors(argv=None):
         if len(titles) < MIN_ANCHORS:
             errors.append(f"nur {len(titles)} Anker gefunden (erwartet >= {MIN_ANCHORS})")
 
-        for title, block in zip(titles, blocks):
+        for title, block in zip(titles, blocks, strict=True):
             label = title.strip()
             for field in FIELDS:
                 if not re.search(rf"^-\s+\*\*{re.escape(field)}:\*\*\s*\S", block, re.M):
@@ -833,8 +826,6 @@ def run_cockpit(argv=None):
     Exit: 0 gruen, 1 bei fehlender Datei oder Budget-Ueberschreitung.
     """
 
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
 

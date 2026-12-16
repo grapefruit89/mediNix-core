@@ -1,0 +1,13 @@
+# Repo-lokale Ruff-Konfiguration (reproduzierbar unabhaengig von ~/.config/ruff)
+target-version = "py312"
+
+# pruefer.py ist ueber SHA-256 an docs/gesetz/05-profil.md (A11-Freigabe) gebunden.
+extend-exclude = [
+  "tools/gesetz/pruefer.py",
+  "tools/gesetz/ratschen",
+  "tools/gesetz/fixture",
+]
+
+[lint]
+select = ["E", "F", "B", "W", "PLW1510"]
+ignore = ["E501", "E402", "E701", "E702"]

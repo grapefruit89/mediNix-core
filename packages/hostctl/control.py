@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import EXIT_ERR, EXIT_OK, EXIT_USAGE, HostctlError, emit
+from .common import EXIT_ERR, EXIT_OK, emit
 
 USB_LABEL = "USB-Installer (bauen / flashen / WLAN / Token)"
 
@@ -29,6 +29,7 @@ def _pick(prompt, choices):
             ["kdialog", "--title", prompt, "--menu", prompt, *pairs],
             capture_output=True,
             text=True,
+            check=False,
         )
         if proc.returncode != 0:
             return None
@@ -41,6 +42,7 @@ def _pick(prompt, choices):
             ["gum", "choose", "--header", prompt, *[key for key, _ in choices]],
             capture_output=True,
             text=True,
+            check=False,
         )
         if proc.returncode != 0:
             return None
@@ -91,12 +93,14 @@ def run_control(manifest: dict, args) -> int:
         if verb is None:
             return EXIT_OK
         return subprocess.run(
-            [sys.executable, "-m", "hostctl", "usb", verb]
+            [sys.executable, "-m", "hostctl", "usb", verb],
+            check=False,
         ).returncode
     host = _pick("Host auswaehlen", [(h, h) for h in hosts])
     if host is None:
         return EXIT_OK
     group, verb = dict(ACTIONS)[label]
     return subprocess.run(
-        [sys.executable, "-m", "hostctl", group, host, verb]
+        [sys.executable, "-m", "hostctl", group, host, verb],
+        check=False,
     ).returncode

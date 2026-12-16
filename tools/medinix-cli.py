@@ -96,7 +96,7 @@ def run_checks(names: list[str]) -> dict[str, tuple[int, str]]:
     if not names:
         return {}
     with ThreadPoolExecutor(max_workers=min(8, len(names))) as pool:
-        return dict(zip(names, pool.map(run_check, names)))
+        return dict(zip(names, pool.map(run_check, names), strict=True))
 
 
 def cmd_gate(args: argparse.Namespace) -> int:

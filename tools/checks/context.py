@@ -44,7 +44,6 @@ def run_bundle(argv=None):
     import os
     import re
     import subprocess
-    import sys
     from datetime import datetime
     from pathlib import Path
 

@@ -947,7 +947,6 @@ def baue():
 
 
 def main(argv):
-    p = pruefer.lies_profil()
     dateien = pruefer.lies_welt(WELT)
     graph = _baue_graph(dateien)
     karten, quellen_md, manifest = baue_alle()

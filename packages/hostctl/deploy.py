@@ -62,6 +62,7 @@ def _run_rebuild(action, host_cfg, args, ip, flake_ref):
         env=_env(host_cfg),
         capture_output=as_json,
         text=True,
+        check=False,
     )
     if as_json:
         emit(

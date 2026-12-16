@@ -70,7 +70,6 @@ def run_docs(argv=None):
     import re
     import argparse
     import logging
-    import glob
     from pathlib import Path
 
     # --- GLOBAL SETTINGS ---
@@ -126,7 +125,7 @@ def run_docs(argv=None):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read()
-        except Exception as e:
+        except Exception:
             return None, None
 
         match = re.search(r'^(?:#\s*)?---\s*\n(.*?)\n(?:#\s*)?---\s*\n', content, re.MULTILINE | re.DOTALL)
@@ -222,7 +221,7 @@ def run_docs(argv=None):
 
         # Analyze Graph
         logger.info("Validiere Dependency-Graphen...")
-        for mod_id, req, file_path in all_requires:
+        for _mod_id, req, file_path in all_requires:
             if req not in all_provides and not req.startswith("options."):
                 logger.error(f"[GRAPH-DEADLINK] {file_path.relative_to(repo_root)} benötigt '{req}', aber niemand bietet es an (provides)!")
                 errors += 1
@@ -399,7 +398,7 @@ def run_docs(argv=None):
                 reqs = parse_yaml_array(meta.get("requires", "[]"))
                 for r in reqs: all_reqs.add(r)
 
-            def _source_link(req: str) -> str:
+            def _source_link(req: str, _folder: str = folder_name) -> str:
                 """Best effort: verlinkt eine Requires-Angabe auf ihre Quelldatei."""
                 candidates = []
                 if req.startswith("50-core/"):
@@ -415,7 +414,7 @@ def run_docs(argv=None):
                 if re.match(r"^[0-9]{2}-[a-z]+/", req):
                     candidates.append((f"{DECADES_DIR}/{req}.nix", f"../{req}.nix"))
                 if re.match(r"^[0-9]{3}-", req):
-                    same_folder = f"{folder_name}/{req}.nix"
+                    same_folder = f"{_folder}/{req}.nix"
                     candidates.append((same_folder, f"{req}.nix"))
                     candidates.append((f"{req}.nix", f"../{req}.nix"))
                 for path, link in candidates:
@@ -626,14 +625,11 @@ def run_manifest(argv=None):
     """
 
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
     REGISTRY = DECADES / "50-core/500-framework.nix"
-    ALLOWLIST = ROOT / "tools/gate-policy.json"
     ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
     MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
@@ -725,10 +721,7 @@ def run_adrs(argv=None):
     HINWEIS (Exit 0): Legacy-Slug-ids (Bestand) und allowlistete Alt-Verweise.
     """
 
-    import json
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     ADR_DIR = ROOT / "docs/adr"
@@ -736,9 +729,7 @@ def run_adrs(argv=None):
     FRONT_MATTER = re.compile(r"^---\n(.*?)\n---\n", re.S)
     HEADING = re.compile(r"^#\s+(.+)$", re.M)
     FM_ID = re.compile(r'^id:\s*"?(.+?)"?\s*$', re.M)
-    NIX_REF = re.compile(r'^(?:[ \t]*(?:adr|repo-harvest)\s*:|[ \t]*-[ \t]+)(ADR-[A-Za-z0-9-]+)', re.M)
     NUMERIC_ID = re.compile(r"^ADR-\d{2,4}$")
-    ALLOWLIST = ROOT / "tools/gate-policy.json"
     REF = re.compile('^\\s*#?\\s*adr:\\s*"?(.+?)"?\\s*$', re.M)  # Domain-only (ADR-52-*) ist Legacy (siehe llm-index.naming)
 
 
@@ -897,7 +888,6 @@ def run_links(argv=None):
     """
 
     import re
-    import sys
     import urllib.parse
     from pathlib import Path
 

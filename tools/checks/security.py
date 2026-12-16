@@ -96,8 +96,6 @@ def run_banned(argv=None):
     """
 
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     SUFFIXES = (".nix", ".sh", ".py", ".yml", ".yaml", ".bash", ".service")
@@ -454,8 +452,6 @@ def run_polling(argv=None):
 
     import ast
     import re
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
 
@@ -635,9 +631,7 @@ def run_systemd(argv=None):
     import re
     import shutil
     import subprocess
-    import sys
     import tempfile
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
     BASELINE_FILE = ROOT / "tools/gate-policy.json"
@@ -918,7 +912,6 @@ def run_idioms(argv=None):
     import json
     import os
     import re
-    import sys
     from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
@@ -1057,11 +1050,8 @@ def run_corridor(argv=None):
 
     import re
     import subprocess
-    import sys
-    from pathlib import Path
 
     ROOT = _THIS_FILE.parents[2]
-    ALLOWLIST = ROOT / "tools/gate-policy.json"
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Allowlist-Schluessel
     # bleiben modul-relativ (`55-core/551-jellyfin.nix`), damit die Begruendungen
     # nicht bei jeder Layout-Aenderung mitwandern muessen.
