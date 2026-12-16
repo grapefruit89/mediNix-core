@@ -44,6 +44,15 @@ let
     lib.attrNames activeInstances
   );
 
+  # Loopback-East-West: Ziel-IP aus der Registry zum erlaubten Port ableiten.
+  # Unbekannte Ports bleiben auf das Loopback-Netz begrenzt (fail-closed).
+  localAllowRule =
+    port:
+    let
+      target = lib.findFirst (s: (s.port or null) == port) null (lib.attrValues registry.services);
+      targetIp = if target != null then target.ip else "127.0.0.0/8";
+    in
+    ''oifname "lo" ip daddr ${targetIp} tcp dport ${toString port} counter accept'';
 in
 {
   options.services.vpnKillSwitch = {
@@ -74,7 +83,7 @@ in
             localAllow = lib.mkOption {
               type = lib.types.listOf lib.types.port;
               default = [ ];
-              description = "Explizit erlaubte ausgehende TCP-Zielports auf 127.0.0.1 (Loopback East-West). Default [] = Zero-Trust.";
+              description = "Explizit erlaubte ausgehende TCP-Zielports auf der jeweiligen Loopback-Adresse (`meta.ip`) des Zieldienstes (Loopback East-West). Default [] = Zero-Trust.";
             };
           };
         }
@@ -315,15 +324,15 @@ in
             }
             ${lib.concatMapStringsSep "\n" (name: ''
               chain kill_${name} {
-                # S-06: 1) Nur Antwortpakete auf eingehende Verbindungen (Caddy/*arr/Gatus -> 127.0.0.1)
+                # S-06: 1) Nur Antwortpakete auf eingehende Verbindungen (Caddy/*arr/Gatus -> meta.ip)
                 oifname "lo" ct state established,related ct direction reply counter accept
 
-                # S-06: 2) Explizite East-West-Allowlist (nur 127.0.0.1 + definierter TCP-Zielport)
-                ${lib.optionalString (activeInstances.${name}.localAllow != [ ]) ''
-                  oifname "lo" ip daddr 127.0.0.1 tcp dport { ${
-                    lib.concatMapStringsSep ", " toString activeInstances.${name}.localAllow
-                  } } counter accept
-                ''}
+                # S-06: 2) Explizite East-West-Allowlist (jeweilige meta.ip + definierter TCP-Zielport)
+                ${lib.optionalString (activeInstances.${name}.localAllow != [ ]) (
+                  lib.concatMapStringsSep "\n" (
+                    port: "                  " + localAllowRule port
+                  ) activeInstances.${name}.localAllow
+                )}
 
                 # S-06: 3) Alle uebrigen lokalen Ziele (lo, 127/8, ::1) hart droppen
                 oifname "lo" counter drop

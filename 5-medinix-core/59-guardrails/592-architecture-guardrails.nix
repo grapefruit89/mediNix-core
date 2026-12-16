@@ -274,8 +274,9 @@ in
           message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Framework-Registry-UID (oder unbekannter Dienst).";
         }
         {
-          assertion = !(config.virtualisation.docker.enable or false);
-          message = "[mediNix/architecture] Docker-Daemon ('virtualisation.docker.enable = true') ist verboten! mediNix nutzt native systemd-Services und KEINE Container-Engine (ADR-0000).";
+          assertion =
+            !(config.virtualisation.docker.enable or false) && !(config.virtualisation.podman.enable or false);
+          message = "[mediNix/architecture] Docker-Daemon ('virtualisation.docker.enable = true') und Podman sind verboten! mediNix nutzt native systemd-Services und KEINE Container-Engine (ADR-0000).";
         }
         {
           assertion = (config.containers or { }) == { };
@@ -376,9 +377,9 @@ in
             let
               m = config.medinix.manifest.${name};
             in
-            m.port == m.num * 10 && m.uid == m.num * 10
+            m.port == m.num * 10 && m.uid == m.num * 10 && m.ip == (framework.derive name m.num).ip
           ) (lib.attrNames (config.medinix.manifest or { }));
-          message = "[mediNix/architecture] Manifest-Invariante verletzt: port und uid muessen deterministisch num * 10 entsprechen (UPG).";
+          message = "[mediNix/architecture] Manifest-Invariante verletzt: port/uid muessen num * 10 und ip muss 127.0.(P·10+D).B entsprechen (UPG, Art. 2).";
         }
       ];
     }

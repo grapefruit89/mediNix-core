@@ -20,8 +20,11 @@
 let
   cfg = config.medinix.maintenance.recyclarr;
   svc = config.medinix;
-  portRadarr = (import ../50-core/500-framework.nix { inherit lib; }).services.radarr.port;
-  portSonarr = (import ../50-core/500-framework.nix { inherit lib; }).services.sonarr.port;
+  reg = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  portRadarr = reg.radarr.port;
+  portSonarr = reg.sonarr.port;
+  ipRadarr = reg.radarr.ip;
+  ipSonarr = reg.sonarr.ip;
 
   germanProfile = {
     name = "German 1080p HEVC";
@@ -178,7 +181,7 @@ lib.mkIf cfg.enable {
     configuration = lib.mkMerge [
       (lib.mkIf svc.sonarr.enable {
         sonarr.sonarr = {
-          base_url = "http://127.0.0.1:${toString portSonarr}";
+          base_url = "http://${ipSonarr}:${toString portSonarr}";
           api_key._secret = "/run/credentials/recyclarr.service/sonarr-api-key";
           delete_old_custom_formats = true;
           quality_definition = seriesQualityDefinition;
@@ -191,7 +194,7 @@ lib.mkIf cfg.enable {
       })
       (lib.mkIf svc.radarr.enable {
         radarr.radarr = {
-          base_url = "http://127.0.0.1:${toString portRadarr}";
+          base_url = "http://${ipRadarr}:${toString portRadarr}";
           api_key._secret = "/run/credentials/recyclarr.service/radarr-api-key";
           delete_old_custom_formats = true;
           quality_definition = movieQualityDefinition;

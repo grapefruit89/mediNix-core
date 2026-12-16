@@ -39,6 +39,7 @@ let
   # Category and apiVersion match each media-manager's manifest contract.
   downloadClientTargets = lib.mapAttrsToList (name: m: {
     inherit name;
+    host = m.ip;
     inherit (m) port;
     apiVersion = m.arr.apiVersion or "v3";
     apiKeyFile = credPath "${name}-apikey";
@@ -48,7 +49,7 @@ let
   # Applications dynamically registered with Prowlarr so Prowlarr pushes indexers down automatically.
   prowlarrApps = lib.mapAttrsToList (name: m: {
     inherit name;
-    host = "127.0.0.1";
+    host = m.ip;
     inherit (m) port;
     apiKeyFile = credPath "${name}-apikey";
   }) mediaManagers;
@@ -197,8 +198,14 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       SYNC_JELLYFIN = if (manifest.jellyfin.enable or false) then "1" else "0";
       SYNC_SEERR = if (manifest.seerr.enable or false) then "1" else "0";
       NTFY_ENABLED = if ntfyEnabled then "1" else "0";
+      NTFY_HOST = registry.ntfy.ip;
       NTFY_PORT = toString registry.ntfy.port;
       NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
+      ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+      SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+      RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
+      PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
+      SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
       SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
       RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
       PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
@@ -218,6 +225,7 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       INDEXERS_JSON = builtins.toJSON prowlarrIndexers;
     }
     // lib.optionalAttrs (manifest.jellyfin.enable or false) {
+      JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
       JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
       JELLYFIN_MOVIES_PATH = "${cfg.storage.mediaRoot}/movies";
       JELLYFIN_TV_PATH = "${cfg.storage.mediaRoot}/series";
@@ -225,9 +233,10 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
     }
     // lib.optionalAttrs (manifest.seerr.enable or false) {
+      SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
       SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
       SEERR_CONFIG_JSON = builtins.toJSON {
-        jellyfinHost = "127.0.0.1";
+        jellyfinHost = manifest.jellyfin.ip or registry.jellyfin.ip;
         jellyfinPort = manifest.jellyfin.port or registry.jellyfin.port;
         jellyfinUseSsl = false;
         adminUsername = "admin";
@@ -236,13 +245,13 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
         locale = "de";
         sonarr = {
           enabled = manifest.sonarr.enable or false;
-          host = "127.0.0.1";
+          host = manifest.sonarr.ip or registry.sonarr.ip;
           port = manifest.sonarr.port or registry.sonarr.port;
           apiKeyFile = credPath "sonarr-apikey";
         };
         radarr = {
           enabled = manifest.radarr.enable or false;
-          host = "127.0.0.1";
+          host = manifest.radarr.ip or registry.radarr.ip;
           port = manifest.radarr.port or registry.radarr.port;
           apiKeyFile = credPath "radarr-apikey";
         };

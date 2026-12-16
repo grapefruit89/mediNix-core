@@ -102,10 +102,11 @@ let
     else if targetPort != null then
       {
         SocketBindDeny = [ "any" ];
+        # IP+Port: Der Dienst darf ausschliesslich auf seiner abgeleiteten
+        # Loopback-Adresse binden (auch mit allowConfigWrite = true).
         SocketBindAllow = [
-          "ipv4:tcp:${toString targetPort}"
-        ]
-        ++ lib.optional (config.networking.enableIPv6 or false) "ipv6:tcp:${toString targetPort}";
+          "ipv4:tcp:${svc.ip}:${toString targetPort}"
+        ];
       }
     else
       { };

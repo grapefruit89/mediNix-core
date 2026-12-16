@@ -23,7 +23,7 @@ let
   cfg = config.medinix.seerr;
   meta = config.medinix.manifest.seerr;
 
-  inherit (meta) port stateDir;
+  inherit (meta) port stateDir ip;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
   seerrPkg =
@@ -112,6 +112,7 @@ in
             ExecStart = lib.getExe seerrPkg;
             WorkingDirectory = stateDir;
             ReadWritePaths = [ stateDir ];
+            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
             ExecStartPre = [
               (pkgs.writeShellScript "seerr-wal-enable" ''
                 for db in "${stateDir}/db/db.sqlite3" "${stateDir}/db.sqlite3"; do
@@ -128,7 +129,7 @@ in
         ];
         environment = {
           PORT = toString port;
-          HOST = "127.0.0.1";
+          HOST = ip;
         };
       };
     })

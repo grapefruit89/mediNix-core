@@ -26,6 +26,7 @@ let
     num
     port
     uid
+    ip
     sharedGid
     stateDir
     ;
@@ -52,9 +53,9 @@ let
       hostHeader = if domain != null then "${name}.${domain}" else "${name}.lan";
       url =
         if isUds then
-          "http://127.0.0.1:80${m.monitoring.healthPath}"
+          "http://${svc.host.lanIp}:80${m.monitoring.healthPath}"
         else
-          "http://127.0.0.1:${toString m.port}${m.monitoring.healthPath}";
+          "http://${m.ip}:${toString m.port}${m.monitoring.healthPath}";
       headers = lib.optionalAttrs isUds {
         Host = hostHeader;
       };
@@ -80,7 +81,7 @@ let
   tcpEndpoints = lib.mapAttrsToList (_: m: {
     name = m.ui.title;
     group = m.ui.group;
-    url = "tcp://127.0.0.1:${toString m.port}";
+    url = "tcp://${m.ip}:${toString m.port}";
     interval = "30s";
     conditions = [
       "[CONNECTED] == true"
@@ -94,7 +95,7 @@ let
     {
       name = "Overlook Sources";
       group = "Observability";
-      url = "http://127.0.0.1:${toString svcRegistry.overlook.port}/checks/sources";
+      url = "http://${svcRegistry.overlook.ip}:${toString svcRegistry.overlook.port}/checks/sources";
       interval = "30s";
       conditions = [
         "[STATUS] == 200"
@@ -202,7 +203,7 @@ let
   # UID = Port = 5820) und bindet standardmaessig Port 8080 statt 5820.
   gatusConfig = {
     web = {
-      address = "127.0.0.1";
+      address = ip;
       inherit port;
     };
     metrics = true;
@@ -216,7 +217,7 @@ let
     # (Go-HTTP-Client, kein UDS) steht deshalb die Loopback-Bruecke unten.
     alerting = lib.optionalAttrs ntfyEnabled {
       ntfy = {
-        url = "http://127.0.0.1:${toString ntfyReg.port}";
+        url = "http://${ntfyReg.ip}:${toString ntfyReg.port}";
         topic = svc.observability.ntfy.topic;
         priority = 3;
         default-alert = {
@@ -364,7 +365,7 @@ in
                 curl -fsS -m 5 -X POST -G                   -H ${lib.escapeShellArg "Authorization: Bearer ${shOpt.token}"} \
                   --data-urlencode "success=$success" \
                   --data-urlencode "error=$errors" \
-                  ${lib.escapeShellArg "http://127.0.0.1:${toString port}/api/v1/endpoints/${pool.key}/external"} \
+                  ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
                   || echo "WARN: Gatus push failed (${pool.key})" >&2
 
                 [ "$success" = true ]

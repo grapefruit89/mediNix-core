@@ -20,6 +20,7 @@
 
 let
   cfg = config.medinix;
+  df = import ./500-framework.nix { inherit lib; };
 in
 {
   options.medinix.schemaVersion = lib.mkOption {
@@ -377,6 +378,14 @@ in
               # kollidiert users.users.<name>.home.
               default = "/var/lib/${name}";
               description = "Standard-StateDirectory des Dienstes.";
+            };
+
+            ip = lib.mkOption {
+              type = lib.types.str;
+              internal = true;
+              readOnly = true;
+              default = (df.derive name config.num).ip;
+              description = "Mathematisch abgeleitete Loopback-Adresse (127.0.(P·10+D).B).";
             };
           };
         }

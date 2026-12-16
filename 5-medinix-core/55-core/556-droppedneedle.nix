@@ -24,7 +24,7 @@ let
   reg = registry.droppedneedle;
   meta = config.medinix.manifest.droppedneedle;
 
-  inherit (meta) port stateDir;
+  inherit (meta) port stateDir ip;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
   creds = import ../52-security/creds.nix { inherit lib; };
@@ -135,7 +135,7 @@ in
             ExecStart = lib.getExe package;
             User = "droppedneedle";
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
             ReadWritePaths = [ stateDir ];
             BindReadOnlyPaths =
               let
@@ -147,8 +147,8 @@ in
         ];
         environment = {
           PORT = toString port;
-          # Backends binden strikt an Loopback (AGENTS.md §4).
-          BIND_HOST = "127.0.0.1";
+          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
+          BIND_HOST = ip;
           ROOT_APP_DIR = stateDir;
           CONFIG_DIR = "${stateDir}/config";
           DROPPEDNEEDLE_STATIC_DIR = "${package}/share/droppedneedle/static";

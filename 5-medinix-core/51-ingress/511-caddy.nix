@@ -243,7 +243,7 @@ let
       customConfig = m.customConfig or "";
       svc = registry.${name} or { };
       upstream =
-        if (svc.uds_socket or false) then "unix/${svc.uds_path}" else "http://127.0.0.1:${toString m.port}";
+        if (svc.uds_socket or false) then "unix/${svc.uds_path}" else "http://${svc.ip}:${toString m.port}";
     in
     ''
       ${lib.optionalString (!isStream) "encode zstd gzip"}
@@ -508,7 +508,7 @@ lib.mkMerge [
               if (svcEntry.uds_socket or false) then
                 "unix/${svcEntry.uds_path}"
               else
-                "http://127.0.0.1:${toString m.port}";
+                "http://${svcEntry.ip}:${toString m.port}";
           in
           !(svcEntry.uds_socket or false) || lib.hasPrefix "unix/" up
         ) (lib.attrNames enabledServices);

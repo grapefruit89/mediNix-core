@@ -130,18 +130,18 @@ lib.mkMerge [
     # Gatus kann keinen Unix-Socket ansprechen (Go-HTTP-Client). Statt ntfy
     # wieder auf TCP lauschen zu lassen, gibt es eine reine Loopback-Bruecke:
     # socket-proxyd haengt am Socket und leitet jede Verbindung an den
-    # ntfy-UDS. Nur 127.0.0.1, nur solange Gatus/*arr laufen.
+    # ntfy-UDS. Nur reg.ip, nur solange Gatus/*arr laufen.
     systemd.sockets."ntfy-http" = {
       description = "Loopback-HTTP-Bruecke zu ntfy (Gatus & *arr-Alerts)";
       wantedBy = [ "sockets.target" ];
       socketConfig = {
-        ListenStream = "127.0.0.1:${toString reg.port}";
+        ListenStream = "${reg.ip}:${toString reg.port}";
         Accept = false;
       };
     };
 
     systemd.services."ntfy-http" = {
-      description = "socket-proxyd: 127.0.0.1:${toString reg.port} -> ${reg.uds_path}";
+      description = "socket-proxyd: ${reg.ip}:${toString reg.port} -> ${reg.uds_path}";
       requires = [ "ntfy-http.socket" ];
       after = [ "ntfy.service" ];
       serviceConfig = {

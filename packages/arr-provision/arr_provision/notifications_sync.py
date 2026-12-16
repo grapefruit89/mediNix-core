@@ -7,6 +7,7 @@ http://localhost:<port> are accepted as notification server URLs.
 from __future__ import annotations
 
 import copy
+import ipaddress
 import os
 import sys
 from typing import Any, Mapping, Optional
@@ -18,7 +19,13 @@ NOTIFICATION_NAME = "mediNix-ntfy"
 DEFAULT_NTFY_PORT = 5810
 DEFAULT_NTFY_TOPIC = "mediNix"
 
-_ALLOWED_NTFY_HOSTS = frozenset({"127.0.0.1", "localhost"})
+def _is_loopback_host(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 _HIGH_SIGNAL_TRIGGERS = {
     "sonarr": (
@@ -57,7 +64,7 @@ def validate_ntfy_url(url: str) -> str:
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("ntfy serverUrl must not contain credentials")
     host = parsed.hostname
-    if host not in _ALLOWED_NTFY_HOSTS:
+    if not host or not _is_loopback_host(host):
         raise ValueError(f"ntfy serverUrl host not allowed: {host!r}")
     try:
         port = parsed.port
@@ -70,8 +77,8 @@ def validate_ntfy_url(url: str) -> str:
     return f"http://{host}:{port}"
 
 
-def build_ntfy_server_url(ntfy_port: int | str) -> str:
-    return validate_ntfy_url(f"http://127.0.0.1:{int(ntfy_port)}")
+def build_ntfy_server_url(ntfy_port: int | str, host: str = "127.0.0.1") -> str:
+    return validate_ntfy_url(f"http://{host}:{int(ntfy_port)}")
 
 
 def _find_ntfy_schema(schema: Any) -> dict[str, Any]:
@@ -244,8 +251,9 @@ def sync_notifications() -> int:
         return 0
 
     ntfy_port = int(os.environ.get("NTFY_PORT", str(DEFAULT_NTFY_PORT)))
+    ntfy_host = os.environ.get("NTFY_HOST", "127.0.0.1")
     topic = os.environ.get("NTFY_TOPIC", DEFAULT_NTFY_TOPIC) or DEFAULT_NTFY_TOPIC
-    server_url = build_ntfy_server_url(ntfy_port)
+    server_url = build_ntfy_server_url(ntfy_port, ntfy_host)
 
     arr_host = os.environ.get("ARR_HOST", "127.0.0.1")
     for service, api_version, default_port in _SERVICES:

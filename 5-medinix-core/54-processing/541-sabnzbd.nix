@@ -24,7 +24,12 @@ let
   svc = config.medinix;
   meta = config.medinix.manifest.sabnzbd;
 
-  inherit (meta) port uid stateDir;
+  inherit (meta)
+    port
+    uid
+    stateDir
+    ip
+    ;
   creds = import ../52-security/creds.nix { inherit lib; };
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
@@ -242,7 +247,7 @@ in
         package = lib.mkIf (cfg.package != null) cfg.package;
         settings.misc = {
           inherit port;
-          host = "127.0.0.1";
+          host = ip;
           host_whitelist = "${meta.ui.icon or "sabnzbd"}.lan,sabnzbd,*.lan,${config.medinix.host.lanIp}";
           language = svc.locale.language;
           download_dir = "${svc.storage.downloadDir}";
@@ -309,7 +314,7 @@ in
           }
           # S-06 / S-07: Least-Privilege Socket-Binding (ausschließlich auf den SABnzbd-Port binden)
           {
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
           }
           # Defense-in-Depth: cgroup-BPF-Socketfilter im Linux-Kernel
           (lib.mkIf (svc.usenet-confinement.enable && vpnIf != "") {
@@ -317,9 +322,6 @@ in
               "lo"
               vpnIf
             ];
-          })
-          (lib.mkIf (svc.secrets.usenetEnvFile or null != null) {
-            EnvironmentFile = [ svc.secrets.usenetEnvFile ];
           })
           {
             LoadCredentialEncrypted = lib.mkMerge [

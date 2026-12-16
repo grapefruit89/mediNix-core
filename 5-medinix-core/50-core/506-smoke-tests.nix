@@ -140,7 +140,7 @@
             server.wait_for_open_port(5540, timeout=30)
 
             # API & Identitaet verifizieren
-            server.succeed("curl -s -f http://127.0.0.1:5540/api/v1/status")
+            server.succeed("curl -s -f http://127.0.0.55.4:5540/api/v1/status")
             uid = server.succeed("id -u jellyfin").strip()
             assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 

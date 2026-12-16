@@ -52,6 +52,8 @@ let
       port = num * 10;
       uid = num * 10;
       primaryGid = num * 10;
+      # Loopback-Adresse: 127.0.(P·10+D).B — aus num und Projektziffer abgeleitet.
+      ip = "127.0.${toString (projectDigit * 10 + decadeOf num)}.${toString (leafOf num)}";
       stateDir = "/var/lib/${name}"; # ADR-0000 §4: ohne Port-Suffix
       inherit projectDigit sharedGid;
       decadeIndex = decadeOf num;
@@ -71,6 +73,7 @@ let
           num
           port
           uid
+          ip
           sharedGid
           stateDir
           ;
@@ -88,7 +91,7 @@ let
         port = null;
         # Unit ohne eigenen Listener: Account existiert (z. B. 513 -> 5130), aber keine Bindung
         uid = if unitName != null then number * 10 else null;
-        inherit (framework.derive name number) sharedGid;
+        inherit (framework.derive name number) sharedGid ip;
         stateDir = null;
         hardeningProfile = profile;
         inherit caddyClass;

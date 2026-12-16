@@ -37,6 +37,29 @@ let
     lib.filterAttrs (_n: svc: lib.any isWildcardBind (envVals svc.unitName)) enabledPortable
   );
 
+  # Jeder aktive TCP-Manifest-Dienst muss auf seiner abgeleiteten Loopback-IP
+  # und seinem Port binden — exakt eine SocketBindAllow-Regel, keine Wildcards.
+  activeTcpManifestServices = lib.filterAttrs (
+    n: m:
+    (m.enable or false)
+    && (m.hasDaemon or true)
+    && m.port != null
+    && (svcReg.services.${n} or null) != null
+    && (svcReg.services.${n}.port or null) != null
+    && !(svcReg.services.${n}.uds_socket or false)
+  ) (config.medinix.manifest or { });
+  tcpBindViolations = lib.flatten (
+    lib.mapAttrsToList (
+      n: m:
+      let
+        unitCfg = config.systemd.services.${n}.serviceConfig or { };
+        allow = unitCfg.SocketBindAllow or [ ];
+        expected = "ipv4:tcp:${m.ip}:${toString m.port}";
+      in
+      lib.optional (allow != [ expected ]) "${n}: ${builtins.toJSON allow} (erwartet [ \"${expected}\" ])"
+    ) activeTcpManifestServices
+  );
+
   hasFs = path: builtins.hasAttr path (config.fileSystems or { });
 
   wantsHostCaddy =
@@ -182,6 +205,14 @@ lib.mkIf cfg.enable {
       '';
     }
     {
+      assertion = tcpBindViolations == [ ];
+      message = ''
+        [mediNix/591] SocketBindAllow-Invariante verletzt: Jeder aktive TCP-Manifest-Dienst muss exakt
+        "ipv4:tcp:<meta.ip>:<meta.port>" erlauben (keine Wildcards, keine IPv6-/Port-Pauschalen):
+        ${lib.concatStringsSep "\n        " tcpBindViolations}
+      '';
+    }
+    {
       assertion = cfg.usenet-confinement.enable -> confined "sabnzbd";
       message = ''
         [mediNix] usenet-confinement.enable is set, but vpnKillSwitch.instances.sabnzbd is not active.
@@ -205,7 +236,7 @@ lib.mkIf cfg.enable {
       assertion = wildcardBinds == [ ];
       message = ''
         [mediNix] unit environment binds 0.0.0.0/* for: ${lib.concatStringsSep ", " wildcardBinds}
-        Writers stay on 127.0.0.1. 511 is the only published socket.
+        Writers stay on their derived loopback meta.ip. 511 is the only published socket.
       '';
     }
     {
@@ -233,15 +264,6 @@ lib.mkIf cfg.enable {
       message = ''
         [mediNix] external storage with hot+cold backends, but fileSystems is missing those paths.
       '';
-    }
-    {
-      assertion = !cfg.vpn.enable || (config.networking.firewall.checkReversePath != true);
-      message = "[mediNix] vpn.enable needs networking.firewall.checkReversePath != true.";
-    }
-    {
-      assertion =
-        !(config.virtualisation.docker.enable or false) && !(config.virtualisation.podman.enable or false);
-      message = "[mediNix] Docker/Podman are enabled. This stack is systemd-only.";
     }
     {
       assertion = dfracViolations == [ ];

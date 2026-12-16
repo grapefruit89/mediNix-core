@@ -22,7 +22,7 @@ let
   reg = registry.readmeabook;
   meta = config.medinix.manifest.readmeabook;
 
-  inherit (meta) port stateDir;
+  inherit (meta) port stateDir ip;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
   creds = import ../52-security/creds.nix { inherit lib; };
@@ -203,7 +203,7 @@ in
             # Next standalone schreibt/liest relativ zum Arbeitsverzeichnis.
             WorkingDirectory = stateDir;
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
             CacheDirectory = "readmeabook";
             CacheDirectoryMode = "0750";
             ReadWritePaths = [
@@ -223,8 +223,8 @@ in
         ];
         environment = {
           PORT = toString port;
-          # Backends binden strikt an Loopback (AGENTS.md §4).
-          HOSTNAME = "127.0.0.1";
+          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
+          HOSTNAME = ip;
           NODE_ENV = "production";
           NEXT_TELEMETRY_DISABLED = "1";
           NODE_OPTIONS = "--max-old-space-size=1536";

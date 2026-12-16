@@ -24,7 +24,12 @@ let
   meta = config.medinix.manifest.jellyfin;
 
   # Kanonisch aus dem Manifest abgeleitet:
-  inherit (meta) port stateDir uid;
+  inherit (meta)
+    port
+    stateDir
+    uid
+    ip
+    ;
   gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
   package = if cfg.package != null then cfg.package else pkgs.jellyfin;
   creds = import ../52-security/creds.nix { inherit lib; };
@@ -396,9 +401,8 @@ in
             # deshalb scheiterte der Start mit SocketException(13). Port-Regel ohne
             # Adresse, damit der Bind erlaubt ist.
             SocketBindAllow = [
-              "ipv4:tcp:${toString port}"
-            ]
-            ++ lib.optional (config.networking.enableIPv6 or false) "ipv6:tcp:${toString port}";
+              "ipv4:tcp:${ip}:${toString port}"
+            ];
             SupplementaryGroups = [
               "video"
               "render"
@@ -422,6 +426,7 @@ in
         environment = {
           JELLYFIN_PublishedServerUrl =
             if svc.domain != null then "https://jellyfin.${svc.domain}" else "http://jellyfin.lan";
+          JELLYFIN_NetworkConfiguration__LocalNetworkAddresses = ip;
         }
         // gpuConfig.env;
       };

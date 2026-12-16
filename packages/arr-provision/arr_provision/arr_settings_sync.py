@@ -109,7 +109,7 @@ def sync_arr_settings() -> int:
 
     if os.environ.get("SYNC_RADARR", "0") == "1":
         _sync_app(
-            host,
+            os.environ.get("RADARR_HOST", host),
             int(os.environ["RADARR_PORT"]),
             os.environ["RADARR_KEY_FILE"],
             "Radarr",
@@ -118,7 +118,7 @@ def sync_arr_settings() -> int:
 
     if os.environ.get("SYNC_SONARR", "0") == "1":
         _sync_app(
-            host,
+            os.environ.get("SONARR_HOST", host),
             int(os.environ["SONARR_PORT"]),
             os.environ["SONARR_KEY_FILE"],
             "Sonarr",

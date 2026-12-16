@@ -60,11 +60,12 @@ def sync_download_clients() -> int:
             print(f"{impl}: API key missing ({api_key_file}) — skipped")
             continue
 
-        base = arr_api_base(host_bridge, int(target["port"]), target["apiVersion"])
+        target_host = target.get("host", host_bridge)
+        base = arr_api_base(target_host, int(target["port"]), target["apiVersion"])
         headers = {"X-Api-Key": api_key}
         target_spec = ReadinessTarget(
             name=name,
-            host=host_bridge,
+            host=target_host,
             port=int(target["port"]),
             path=f"/api/{target['apiVersion']}/system/status",
             headers=headers,

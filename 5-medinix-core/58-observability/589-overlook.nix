@@ -34,6 +34,7 @@ let
     num
     port
     uid
+    ip
     stateDir
     ;
 
@@ -43,7 +44,7 @@ let
   domain = svc.host.domain;
   serviceUrl = name: if domain != null then "https://${name}.${domain}" else "http://${name}.lan";
 
-  # Native Apps mit lokaler 127.0.0.1-API, die Overlook 0.9+ direkt liest
+  # Native Apps mit lokaler Loopback-API (meta.ip), die Overlook 0.9+ direkt liest
   nativeAppSpecs = {
     jellyfin = {
       envVar = "JELLYFIN_API_KEY";
@@ -85,7 +86,7 @@ let
       };
       url = lib.mkOption {
         type = lib.types.str;
-        default = "http://127.0.0.1:${toString appPort}";
+        default = "http://${services.${name}.ip}:${toString appPort}";
         description = "API-URL fuer `${name}`.";
       };
       credentialFile = lib.mkOption {
@@ -166,7 +167,7 @@ let
   gatusSourceEntry = lib.optionalAttrs (svc.gatus.enable or false) {
     gatus = [
       {
-        url = "http://127.0.0.1:${toString services.gatus.port}";
+        url = "http://${services.gatus.ip}:${toString services.gatus.port}";
         threshold = 2;
         areas = {
           Ingress = "network";
@@ -257,7 +258,7 @@ let
         export ${b.envVar}="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "$CREDENTIALS_DIRECTORY/${b.credName}")"
       fi
     '') credBindings}
-    exec ${lib.getExe overlook} -config /etc/overlook/overlook.yaml -listen 127.0.0.1:${toString port}
+    exec ${lib.getExe overlook} -config /etc/overlook/overlook.yaml -listen ${ip}:${toString port}
   '';
 in
 {
@@ -267,7 +268,7 @@ in
     mcp.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Aktiviert den read-only Overlook-MCP-Endpunkt (nur 127.0.0.1:5890 + Caddy internal).";
+      description = "Aktiviert den read-only Overlook-MCP-Endpunkt (nur meta.ip:5890 + Caddy internal).";
     };
 
     # Fuer Overlook 0.9.0 noch ohne Wirkung (kein `memory:`-Block im Schema).

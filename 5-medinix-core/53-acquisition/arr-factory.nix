@@ -280,7 +280,7 @@ let
                   environment = arrSettings.mkArrEnv (lib.toUpper name) {
                     server = {
                       inherit port;
-                      bindAddress = "127.0.0.1";
+                      bindAddress = meta.ip;
                       urlBase = "";
                     };
                     auth = {
@@ -309,7 +309,7 @@ let
 
               systemd.sockets.${name} = lib.mkIf svc.onDemand.enable {
                 wantedBy = [ "sockets.target" ];
-                listenStreams = [ "127.0.0.1:${toString port}" ];
+                listenStreams = [ "${meta.ip}:${toString port}" ];
                 socketConfig.Accept = false;
               };
             }

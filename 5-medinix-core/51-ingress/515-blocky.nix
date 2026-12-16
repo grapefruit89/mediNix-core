@@ -36,7 +36,8 @@ let
   managed = active && cfg.blocky.mode == "managed";
   external = active && cfg.blocky.mode == "external";
 
-  targetIp = cfg.host.lanIp or "127.0.0.1";
+  reg = (import ../50-core/500-framework.nix { inherit lib; }).services.blocky;
+  targetIp = cfg.host.lanIp or reg.ip;
   customMapping = {
     "lan" = targetIp;
   }
@@ -147,7 +148,7 @@ in
         settings = {
           ports = {
             dns = "0.0.0.0:53";
-            http = "127.0.0.1:5150";
+            http = "${reg.ip}:5150";
           };
           upstreams.groups.default = [
             "tcp-tls:1.1.1.1:853"

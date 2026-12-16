@@ -120,9 +120,17 @@ def sync_profiles() -> int:
     host = os.environ.get("ARR_HOST", "127.0.0.1")
 
     if os.environ.get("SYNC_SONARR", "0") == "1":
-        _sync_sonarr(host, int(os.environ["SONARR_PORT"]), os.environ["SONARR_KEY_FILE"])
+        _sync_sonarr(
+            os.environ.get("SONARR_HOST", host),
+            int(os.environ["SONARR_PORT"]),
+            os.environ["SONARR_KEY_FILE"],
+        )
     if os.environ.get("SYNC_RADARR", "0") == "1":
-        _sync_radarr(host, int(os.environ["RADARR_PORT"]), os.environ["RADARR_KEY_FILE"])
+        _sync_radarr(
+            os.environ.get("RADARR_HOST", host),
+            int(os.environ["RADARR_PORT"]),
+            os.environ["RADARR_KEY_FILE"],
+        )
 
     print("Profile sync complete.")
     return 0

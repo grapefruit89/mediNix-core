@@ -34,7 +34,7 @@ let
     job_name = "exportarr-${name}";
     static_configs = [
       {
-        targets = [ "127.0.0.1:${toString (8000 + m.num)}" ];
+        targets = [ "${m.ip}:${toString (8000 + m.num)}" ];
         labels.service = name;
       }
     ];
@@ -88,7 +88,7 @@ in
       port = lib.mkOption {
         type = lib.types.port;
         default = 9428;
-        description = "Loopback-Port (127.0.0.1) fuer VictoriaLogs UI, Query und lokalen Ingest.";
+        description = "Loopback-Port fuer VictoriaLogs UI, Query und lokalen Ingest.";
       };
 
       ingestPort = lib.mkOption {
@@ -108,7 +108,7 @@ in
       port = lib.mkOption {
         type = lib.types.port;
         default = 8428;
-        description = "Loopback-Port (127.0.0.1) fuer VictoriaMetrics (vmui / Query).";
+        description = "Loopback-Port fuer VictoriaMetrics (vmui / Query).";
       };
 
       scrapeInterval = lib.mkOption {

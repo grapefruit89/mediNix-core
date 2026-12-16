@@ -206,7 +206,7 @@ class NotificationsGuardTests(unittest.TestCase):
             "http://ntfy.sh:80",
             "http://example.org:5810",
             "https://127.0.0.1:5810",
-            "http://127.0.0.2:5810",
+            "http://192.0.2.10:5810",
             "http://127.0.0.1",
             "http://127.0.0.1:5810/evil",
         ]
@@ -219,6 +219,7 @@ class NotificationsGuardTests(unittest.TestCase):
 
     def test_local_urls_accepted(self) -> None:
         self.assertEqual(validate_ntfy_url("http://127.0.0.1:5810"), "http://127.0.0.1:5810")
+        self.assertEqual(validate_ntfy_url("http://127.0.58.1:5810"), "http://127.0.58.1:5810")
         self.assertEqual(validate_ntfy_url("http://localhost:5810"), "http://localhost:5810")
 
     def test_disabled_is_noop_without_http(self) -> None:

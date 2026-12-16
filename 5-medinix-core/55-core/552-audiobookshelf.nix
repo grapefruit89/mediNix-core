@@ -24,7 +24,7 @@ let
   reg = registry.audiobookshelf;
   meta = config.medinix.manifest.audiobookshelf;
 
-  inherit (meta) port stateDir;
+  inherit (meta) port stateDir ip;
   inherit (reg) sharedGid;
   creds = import ../52-security/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/audiobookshelf";
@@ -182,10 +182,12 @@ in
             ];
             BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/audiobooks:${svc.storage.mediaRoot}/audiobooks" ];
             InaccessiblePaths = [ "-${creds.storeDir}" ];
+            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
           }
         ];
         environment = {
           PORT = toString port;
+          HOST = ip;
           CONFIG_PATH = stateDir;
           METADATA_PATH = metadataDir;
           AUDIOBOOKS_PATH = "${svc.storage.mediaRoot}/audiobooks";

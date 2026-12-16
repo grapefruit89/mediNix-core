@@ -91,11 +91,26 @@ def sync_arr_keys() -> int:
     host = os.environ.get("ARR_HOST", "127.0.0.1")
 
     if os.environ.get("SYNC_SONARR", "0") == "1":
-        _sync_arr_service(host, "sonarr", int(os.environ["SONARR_PORT"]), os.environ["SONARR_KEY_FILE"])
+        _sync_arr_service(
+            os.environ.get("SONARR_HOST", host),
+            "sonarr",
+            int(os.environ["SONARR_PORT"]),
+            os.environ["SONARR_KEY_FILE"],
+        )
     if os.environ.get("SYNC_RADARR", "0") == "1":
-        _sync_arr_service(host, "radarr", int(os.environ["RADARR_PORT"]), os.environ["RADARR_KEY_FILE"])
+        _sync_arr_service(
+            os.environ.get("RADARR_HOST", host),
+            "radarr",
+            int(os.environ["RADARR_PORT"]),
+            os.environ["RADARR_KEY_FILE"],
+        )
     if os.environ.get("SYNC_PROWLARR", "0") == "1":
-        _sync_arr_service(host, "prowlarr", int(os.environ["PROWLARR_PORT"]), os.environ["PROWLARR_KEY_FILE"])
+        _sync_arr_service(
+            os.environ.get("PROWLARR_HOST", host),
+            "prowlarr",
+            int(os.environ["PROWLARR_PORT"]),
+            os.environ["PROWLARR_KEY_FILE"],
+        )
     if os.environ.get("SYNC_SABNZBD", "0") == "1":
         _sync_sabnzbd_key(os.environ.get("SABNZBD_KEY_FILE", os.environ.get("SAB_KEY_FILE", "")))
 

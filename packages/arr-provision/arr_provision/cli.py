@@ -65,7 +65,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="sonarr",
-                host=host,
+                host=os.environ.get("SONARR_HOST", host),
                 port=port,
                 path="/api/v3/system/status",
                 systemd_unit="sonarr.service",
@@ -77,7 +77,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="radarr",
-                host=host,
+                host=os.environ.get("RADARR_HOST", host),
                 port=port,
                 path="/api/v3/system/status",
                 systemd_unit="radarr.service",
@@ -89,7 +89,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="prowlarr",
-                host=host,
+                host=os.environ.get("PROWLARR_HOST", host),
                 port=port,
                 path="/api/v1/system/status",
                 systemd_unit="prowlarr.service",
@@ -101,7 +101,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="sabnzbd",
-                host=host,
+                host=os.environ.get("SAB_HOST", host),
                 port=port,
                 path="/api?mode=version",
                 systemd_unit="sabnzbd.service",
@@ -113,7 +113,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="jellyfin",
-                host=host,
+                host=os.environ.get("JELLYFIN_HOST", host),
                 port=port,
                 path="/System/Info/Public",
                 systemd_unit="jellyfin.service",
@@ -125,7 +125,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         targets.append(
             ReadinessTarget(
                 name="seerr",
-                host=host,
+                host=os.environ.get("SEERR_HOST", host),
                 port=port,
                 path="/api/v1/status",
                 systemd_unit="seerr.service",
