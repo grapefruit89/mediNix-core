@@ -185,8 +185,12 @@ in
           "network-online.target"
           "postgresql.service"
           "readmeabook-migrate.service"
-        ];
-        wants = [ "network-online.target" ];
+        ]
+        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
+        wants = [
+          "network-online.target"
+        ]
+        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
         requires = [ "readmeabook-migrate.service" ];
         wantedBy = [ "multi-user.target" ];
         onFailure = [ "alert-ntfy@%p.service" ];
