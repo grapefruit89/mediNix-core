@@ -173,14 +173,36 @@ def _decrypt_signing_key(host_cfg):
         raise HostctlError(
             EXIT_ERR, f"signing key file not found: {encrypted or '<unset>'}"
         )
-    creds = shutil.which("systemd-creds")
-    if creds is None:
-        raise HostctlError(EXIT_ERR, "systemd-creds not found in PATH")
-    proc = subprocess.run(
-        [creds, "decrypt", f"--name={key_name}", encrypted, "-"],
-        capture_output=True,
-        check=False,
-    )
+    if encrypted.endswith(".gpg"):
+        gpg = shutil.which("gpg")
+        if gpg is None:
+            raise HostctlError(EXIT_ERR, "gpg not found in PATH")
+        gnupg_home = os.environ.get("MEDINIX_SIGNING_GNUPGHOME") or os.path.join(
+            os.path.dirname(encrypted), "gnupg"
+        )
+        proc = subprocess.run(
+            [
+                gpg,
+                "--homedir",
+                gnupg_home,
+                "--batch",
+                "--quiet",
+                "--yes",
+                "--decrypt",
+                encrypted,
+            ],
+            capture_output=True,
+            check=False,
+        )
+    else:
+        creds = shutil.which("systemd-creds")
+        if creds is None:
+            raise HostctlError(EXIT_ERR, "systemd-creds not found in PATH")
+        proc = subprocess.run(
+            [creds, "decrypt", f"--name={key_name}", encrypted, "-"],
+            capture_output=True,
+            check=False,
+        )
     if proc.returncode != 0:
         err = (proc.stderr or b"").decode("utf-8", "replace").strip()
         raise HostctlError(
