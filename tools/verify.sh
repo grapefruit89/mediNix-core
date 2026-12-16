@@ -27,10 +27,11 @@
 #   dem falschen Grund ab. Deshalb wird die Dateiliste explizit uebergeben — genau
 #   wie `checks.nixfmt-check` in flake.nix es tut.
 #
-# Aufruf:  bash tools/verify.sh                 # Standard: Format + Eval + Gates (~5-8 s)
-#          bash tools/verify.sh --full          # kompletter `nix flake check` MIT Builds/VM-Tests
-#                                               # (~5-10 min; nur bei Paket-/Flake-Aenderungen
-#                                               # oder auf Zuruf)
+# Aufruf:  bash tools/verify.sh                 # Standard: --fast (Format + Gates, ~1-2 s)
+#          bash tools/verify.sh --fast          # nur schnelle Gates (parallel, keine NixOS-Eval)
+#          bash tools/verify.sh --eval          # --fast + Kern-Target mediNix-stack-eval
+#          bash tools/verify.sh --full          # alle Repo-Gates + Flake-Checks (no-build;
+#                                               #   Paket-/VM-Builds: nix flake check)
 #          bash tools/verify.sh --secrets-only  # nur der Secret-Scan (pre-push, CI)
 #
 # Warum der Standard NICHT `nix flake check --no-build` ruft: dieser Befehl
@@ -48,12 +49,13 @@ set -uo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT" || exit 1
 
-FULL=0
+MODE="fast"
 SECRETS_ONLY=0
 for arg in "$@"; do
   case "$arg" in
-    --full) FULL=1 ;;
-    --fast) FULL=0 ;;
+    --full) MODE="full" ;;
+    --fast) MODE="fast" ;;
+    --eval) MODE="eval" ;;
     --secrets-only) SECRETS_ONLY=1 ;;
     *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
   esac
@@ -62,8 +64,12 @@ done
 fail=0
 pass=0
 failed_names=()
+JOB_NAMES=()
+RUN_TMP="$(mktemp -d)" || exit 1
+trap 'rm -rf -- "$RUN_TMP"' EXIT
 
-run() {
+# Serialer Einzellauf (Altbestand; nur noch fuer Einzelpruefungen ausserhalb der Leiter).
+run_serial() {
   local name="$1"; shift
   local out rc
   out="$("$@" 2>&1)"; rc=$?
@@ -76,6 +82,50 @@ run() {
     fail=$((fail + 1))
     failed_names+=("$name")
   fi
+}
+
+# Paralleler Job: laeuft im Hintergrund, Ausgabe/Exit-Code in RUN_TMP.
+run() {
+  local name="$1"; shift
+  local idx=${#JOB_NAMES[@]}
+  JOB_NAMES+=("$name")
+  (
+    local out rc
+    out="$("$@" 2>&1)"; rc=$?
+    printf '%s\n' "$out" > "$RUN_TMP/$idx.out"
+    printf '%s' "$rc" > "$RUN_TMP/$idx.rc"
+  ) &
+}
+
+collect_jobs() {
+  wait
+  local i name out rc
+  for i in "${!JOB_NAMES[@]}"; do
+    name="${JOB_NAMES[$i]}"
+    rc=1
+    [ -f "$RUN_TMP/$i.rc" ] && rc="$(cat "$RUN_TMP/$i.rc")"
+    if [ "$rc" -eq 0 ]; then
+      printf '  \033[32mOK\033[0m    %s\n' "$name"
+      pass=$((pass + 1))
+    else
+      printf '  \033[31mROT\033[0m   %s\n' "$name"
+      [ -f "$RUN_TMP/$i.out" ] && tail -15 "$RUN_TMP/$i.out" | sed 's/^/        /'
+      fail=$((fail + 1))
+      failed_names+=("$name")
+    fi
+  done
+  JOB_NAMES=()
+}
+
+finish() {
+  echo
+  if [ "$fail" -eq 0 ]; then
+    printf '\033[32mLeiter gruen: %d Pruefungen.\033[0m\n' "$pass"
+    exit 0
+  fi
+  printf '\033[31mLeiter ROT: %d von %d Pruefungen fehlgeschlagen.\033[0m\n' "$fail" "$((pass + fail))"
+  printf '  Gescheitert: %s\n' "${failed_names[*]}"
+  exit 1
 }
 
 # Secret-Scan (frueher tools/verify-no-secrets.sh): keine Schluessel im Git-Index.
@@ -109,6 +159,130 @@ check_no_c_sources() {
     return 1
   fi
   echo "OK: Keine C/C++-Quellen, Header oder CMakeLists.txt in 5-medinix-core."
+}
+
+check_loss_guard() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/loss_guard.py
+}
+
+check_gesetz_fast() {
+  local json
+  json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
+  printf '%s' "$json" | PYTHONDONTWRITEBYTECODE=1 python3 -c '
+import json, sys
+raw = sys.stdin.read()
+try:
+    r = json.loads(raw)
+except Exception as e:
+    print(f"FAIL: pruefer.py lieferte kein gueltiges JSON: {e}")
+    sys.exit(1)
+arts = r.get("artikel", [])
+if isinstance(arts, dict):
+    arts = list(arts.values())
+def norm(x):
+    s = str(x).strip().upper()
+    return s if s.startswith("A") else "A" + s
+by = {norm(a.get("id")): a for a in arts}
+req = ["A0", "A3", "A4", "A5", "A9"]
+bad = 0
+for aid in req:
+    a = by.get(aid)
+    if a is None:
+        print(f"FAIL {aid}: Artikel fehlt im Pruefbericht")
+        bad = 1
+        continue
+    st = a.get("status")
+    f = a.get("findings") or []
+    n = len(f) if isinstance(f, list) else 1
+    print(f"PFLICHT {aid}: status={st} findings={n}")
+    if st == "ROT" or n > 0:
+        bad = 1
+sys.exit(1 if bad else 0)
+'
+}
+
+check_security_fast() {
+  local rc=0
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/medinix-cli.py gate banned corridor polling systemd || rc=1
+  check_secrets || rc=1
+  return "$rc"
+}
+
+collect_changed_nix() {
+  {
+    git diff --name-only --diff-filter=ACMR HEAD -- '*.nix' 2>/dev/null
+    git ls-files --others --exclude-standard -- '*.nix' 2>/dev/null
+  } | sort -u | while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$f" in
+      tools/gesetz/*|docs/archive/*|Batches/*) continue ;;
+    esac
+    [ -f "$f" ] || continue
+    if git rev-parse --git-dir >/dev/null 2>&1 && git check-ignore -q -- "$f"; then
+      continue
+    fi
+    printf '%s\n' "$f"
+  done
+}
+
+check_nixfmt_changed() {
+  local files=()
+  mapfile -t files < <(collect_changed_nix)
+  if [ "${#files[@]}" -eq 0 ]; then
+    echo "OK (0 geaenderte .nix)"
+    return 0
+  fi
+  echo "${#files[@]} geaenderte .nix-Dateien"
+  if command -v nixfmt >/dev/null 2>&1; then
+    nixfmt --check "${files[@]}"
+  else
+    nix fmt -- --check "${files[@]}"
+  fi
+}
+
+check_nix_parse_changed() {
+  local files=() f rc=0
+  mapfile -t files < <(collect_changed_nix)
+  if [ "${#files[@]}" -eq 0 ]; then
+    echo "OK (0 geaenderte .nix)"
+    return 0
+  fi
+  for f in "${files[@]}"; do
+    if ! nix-instantiate --parse "$f" >/dev/null; then
+      echo "Parse-Fehler: $f"
+      rc=1
+    fi
+  done
+  [ "$rc" -eq 0 ] && echo "OK (${#files[@]} .nix geparst)"
+  return "$rc"
+}
+
+check_nixfmt_full() {
+  local files=()
+  mapfile -t files < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' -not -path './tools/gesetz/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)
+  echo "${#files[@]} .nix-Dateien"
+  if command -v nixfmt >/dev/null 2>&1; then
+    nixfmt --check "${files[@]}"
+  else
+    nix fmt -- --check "${files[@]}"
+  fi
+}
+
+check_structure_ratchet() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/structure_ratchet.py check
+}
+
+eval_stack_eval() {
+  nix eval --raw ".#checks.x86_64-linux.mediNix-stack-eval.drvPath" >/dev/null
+}
+
+check_flake_all() {
+  if command -v nix-eval-jobs >/dev/null 2>&1; then
+    nix-eval-jobs --workers "$(nproc)" --gc-roots-dir /tmp/medinix-eval-gc --flake .#checks.x86_64-linux
+  else
+    echo "HINWEIS: nix-eval-jobs nicht im PATH, Fallback auf nix flake check --no-build"
+    nix flake check --no-build
+  fi
 }
 
 # Gesetz-Gate (ersetzt NIXMETA-v3-Header-Gate):
@@ -169,41 +343,31 @@ if [ "$SECRETS_ONLY" -eq 1 ]; then
   exit $?
 fi
 
-echo "== Stufe 1: Nix-Formalie ============================================="
-# docs/archive/ (inkl. Batches/) sind historische Stände/Symlinks - sonst formatiert nixfmt dieselbe Datei zweimal.
-# Git-ignorierte lokale Host-Dateien sind lokale
-# Overrides und gehoeren nicht in die Repo-Gates: sie haben keinen Header,
-# keine Versionshistorie und duerfen abweichen. `git check-ignore` filtert sie.
-mapfile -t nixfiles < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' -not -path './tools/gesetz/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)
-printf '  (%d .nix-Dateien)\n' "${#nixfiles[@]}"
-run "nixfmt --check" nix fmt -- --check "${nixfiles[@]}"
-
-echo "== Stufe 2: Flake ===================================================="
-
-# Zwei repraesentative Toplevel statt aller Checks (siehe Kopf). `drvPath`
-# erzwingt die vollstaendige Auswertung inklusive aller Assertions.
-eval_representative() {
-  local attr rc=0
-  for attr in mediNix-stack-eval mediNix-example-server mediNix-example-player mediNix-zero-side-effects; do
-    if ! nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" >/dev/null 2>&1; then
-      echo "Eval fehlgeschlagen: checks.$attr"
-      nix eval --raw ".#checks.x86_64-linux.$attr.drvPath" 2>&1 | tail -12
-      rc=1
-    fi
-  done
-  return "$rc"
+run_fast_stage() {
+  echo "== Stufe 1: Fast-Gates (parallel) ==========================="
+  run "loss_guard" check_loss_guard
+  run "gesetz-fast" check_gesetz_fast
+  run "security" check_security_fast
+  run "nixfmt-changed" check_nixfmt_changed
+  run "nix-parse-changed" check_nix_parse_changed
+  collect_jobs
 }
 
-if [ "$FULL" -eq 1 ]; then
-  run "nix flake check (mit Builds)" nix flake check --print-build-logs
-else
-  echo "  (schnell: stack + server/player; alle Checks/Builds nur mit --full)"
-  run "flake-eval (stack + server + player)" eval_representative
+if [ "$MODE" = "fast" ] || [ "$MODE" = "eval" ]; then
+  run_fast_stage
+  if [ "$MODE" = "eval" ]; then
+    echo "== Stufe 2: Eval ============================================="
+    run "eval mediNix-stack-eval" eval_stack_eval
+    collect_jobs
+  fi
+  finish
 fi
 
-echo "== Stufe 3: Repo-Gates ==============================================="
+echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
-run "gesetz"             check_gesetz
+run "loss_guard" check_loss_guard
+run "nixfmt --check" check_nixfmt_full
+run "gesetz" check_gesetz
 run "dendritic"           "${CLI[@]}" dendritic
 run "skills"              "${CLI[@]}" skills
 run "tasks"               "${CLI[@]}" tasks
@@ -222,13 +386,9 @@ run "idioms --p0"    "${CLI[@]}" idioms
 run "cockpit"          "${CLI[@]}" cockpit
 run "links"      "${CLI[@]}" links
 run "secrets"         check_secrets
-
-echo
-if [ "$fail" -eq 0 ]; then
-  printf '\033[32mLeiter gruen: %d Pruefungen.\033[0m\n' "$pass"
-  [ "$FULL" -eq 0 ] && echo "Hinweis: ohne --full (keine Paket-/VM-Builds). Bei flake-/Paket-Aenderungen: bash tools/verify.sh --full"
-  exit 0
-fi
-printf '\033[31mLeiter ROT: %d von %d Pruefungen fehlgeschlagen.\033[0m\n' "$fail" "$((pass + fail))"
-printf '  Gescheitert: %s\n' "${failed_names[*]}"
-exit 1
+run "structure_ratchet" check_structure_ratchet
+collect_jobs
+echo "== Stufe 2: Flake-Checks (parallel) =========================="
+run "flake-checks" check_flake_all
+collect_jobs
+finish
