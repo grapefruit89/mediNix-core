@@ -10,10 +10,10 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 442 | Jellyfin — Media Playback | jellyfin | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [50-core-gpu](../50-core/gpu.nix), [creds-helper](../52-security/creds.nix) | — |
-| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 196 | Audiobookshelf | audiobookshelf | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
+| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 447 | Jellyfin — Media Playback | jellyfin | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [50-core-gpu](../50-core/gpu.nix), [creds-helper](../52-security/creds.nix) | — |
+| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 198 | Audiobookshelf | audiobookshelf | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
 | [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 225 | Navidrome — Music Server | navidrome | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
-| [554-seerr.nix](554-seerr.nix) | seerr | mod | 136 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-core/503-policies.nix) | — |
+| [554-seerr.nix](554-seerr.nix) | seerr | mod | 137 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-core/503-policies.nix) | — |
 | [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 235 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
 | [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 160 | DroppedNeedle — Music Requests & Library | droppedneedle | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
 | [557-player.nix](557-player.nix) | player | mod | 210 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-core-gpu](../50-core/gpu.nix) | — |

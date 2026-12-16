@@ -1507,6 +1507,13 @@
                 monitoring.enable = false;
               }
               // extra;
+              # Der synthetische Probe-Manifest-Dienst durchlaeuft die
+              # Service-Factory und muss daher das Basis-Hardening-Profil tragen.
+              systemd.services.probe.serviceConfig = {
+                NoNewPrivileges = true;
+                ProtectSystem = "strict";
+                ProtectHome = true;
+              };
             };
             evaluates =
               extra:

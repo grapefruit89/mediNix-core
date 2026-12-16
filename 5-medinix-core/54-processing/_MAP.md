@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 337 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
+| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
 
 ## Metadaten-Header
 

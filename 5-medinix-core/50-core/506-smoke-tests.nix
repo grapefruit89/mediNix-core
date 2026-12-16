@@ -100,6 +100,8 @@
             jellyfin.enable = true;
 
             # VPN Confinement & SABnzbd Deadswitch
+            vpn.enable = true;
+            vpn.useExistingInterface = true;
             vpn.interface = "wg0";
             vpn.dnsServers = [ "10.64.0.1" ];
             usenet-confinement.enable = true;
@@ -109,7 +111,10 @@
           networking.interfaces.wg0.virtual = true;
           networking.nftables.enable = true;
           services.vpnKillSwitch.vpnInterface = "wg0";
-          services.vpnKillSwitch.dnsServers = [ "10.64.0.1" ];
+          services.vpnKillSwitch.dnsServers = [
+            "10.64.0.1"
+            "fd00::1"
+          ];
           services.vpnKillSwitch.ipv6 = true;
 
           environment.systemPackages = [ pkgs.curl ];

@@ -35,14 +35,14 @@ Dekadenkarten: [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) ·
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1520 Z)
-- [blank-local.nix.example](host-examples/blank-local.nix.example) (146 Z)
+- [default.nix](default.nix) (1533 Z)
+- [blank-local.nix.example](host-examples/blank-local.nix.example) (147 Z)
 - [host-template.nix](host-examples/host-template.nix) (86 Z)
 - [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (107 Z)
 - [player.nix](host-examples/player.nix) (44 Z)
 - [server.nix](host-examples/server.nix) (58 Z)
 - [simple.nix](host-examples/simple.nix) (81 Z)
-- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (127 Z)
+- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (130 Z)
 
 ## Pakete & Beziehungen
 
@@ -82,5 +82,5 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
-- Graph-Integrität: 84 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Graph-Integrität: 85 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

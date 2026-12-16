@@ -243,7 +243,10 @@ let
       customConfig = m.customConfig or "";
       svc = registry.${name} or { };
       upstream =
-        if (svc.uds_socket or false) then "unix/${svc.uds_path}" else "http://${svc.ip}:${toString m.port}";
+        if (svc.uds_socket or false) then
+          "unix/${svc.uds_path}"
+        else
+          "http://${svc.ip or m.ip}:${toString m.port}";
     in
     ''
       ${lib.optionalString (!isStream) "encode zstd gzip"}
