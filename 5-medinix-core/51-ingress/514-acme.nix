@@ -88,6 +88,19 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
         of acmeHost.
       '';
     }
+    {
+      assertion = lib.all (
+        name:
+        let
+          kt = (config.security.acme.certs.${name} or { }).keyType or null;
+        in
+        kt != null && kt != "ec256" && kt != "rsa2048"
+      ) (builtins.attrNames (config.security.acme.certs or { }));
+      message = ''
+        [mediNix/514] security.acme.certs.<name>.keyType muss explizit stark gesetzt sein
+        (mindestens ec384; weder ec256 noch rsa2048). PP-26-4956 / HNDL-Hygiene.
+      '';
+    }
   ];
 
   security.acme = {
@@ -99,6 +112,7 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
     };
     certs.${acmeHost} = {
       domain = acmeHost;
+      keyType = "ec384";
       # `*.${acmeHost}` deckt genau EINE Label-Ebene. Ist `domain` ein Subdomain
       # von `acmeHost` (domain = home.example.com, acmeHost = example.com),
       # rendert 511 {name}.home.example.com — das deckt der Wildcard NICHT ab,

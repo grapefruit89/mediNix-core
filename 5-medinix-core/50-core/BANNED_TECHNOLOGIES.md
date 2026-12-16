@@ -176,3 +176,79 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 | `wheelNeedsPassword` | Interaktive sudo-Passwortabfrage (`security.sudo.wheelNeedsPassword = true`) ist verboten (Zero-Password-Policy). | `security.sudo.wheelNeedsPassword = false` + NOPASSWD-Regeln |
 | `initialPassword` | Interaktive Login-Passwoerter (`initialPassword`, `initialHashedPassword`, `hashedPasswordFile`) sind verboten (Zero-Password-Policy). | Nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile |
 | `PermitEmptyPasswords` | Leere SSH-Passwoerter (`PermitEmptyPasswords = true`) sind strikt verboten. | `PermitEmptyPasswords = false`; reine Key-Authentifizierung |
+
+## Kryptographie — NSA PP-26-4956 (Legacy-Ban & PQC-Hygiene)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `DES`, `3DES`, `RC4`, `Blowfish`, `AES-ECB`, `AES-CBC` | Gebrochene oder unauthentifizierte Legacy-Verfahren (PP-26-4956: sofort abschalten). | `AES-256-GCM` oder `ChaCha20-Poly1305` (AEAD) |
+| `MD5`, `SHA-1` | Gebrochene Hashes in Krypto-, Signatur-, TLS- und SSH-Kontexten. Nix-Integritaets-Hashes (`sha256-...`, `sha512-...`) sind ausgenommen. | `SHA-384`/`SHA-512`, `SHA3-256`/`SHA3-512`, `BLAKE3` |
+| `DSA`, `ssh-dss`, `RSA < 2048`, `DH < 2048` | Gebrochene asymmetrische Verfahren (PP-26-4956). | `Ed25519`/`Ed448`, `P-384`/`P-521`, `ML-DSA`/`SLH-DSA` |
+| `RSA-2048`, `keyType = "rsa2048"` | Fuer Neu-Deployments obsolet, nur kurzfristige Legacy-Kruecke. | `RSA-3072`/`RSA-4096` oder `P-384`/`P-521`; langfristig `ML-DSA` |
+| `ecdsa-sha2-nistp256` (Software), `secp256r1`, `prime256v1`, `nistp256` | P-256 ist fuer ECDH/ECDSA und langlebige Vertrauensanker geflaggt (PP-26-4956). Hardware-FIDO2 (`sk-ecdsa-sha2-nistp256@openssh.com`) bleibt erlaubt. | `P-384`/`P-521` (`secp384r1`/`secp521r1`) oder Hybrid-PQC |
+| `AES-128` | Fuer Post-Quantum-Margen (Grover) und CNSA 2.0 unterdimensioniert. | `AES-256-GCM` oder `ChaCha20-Poly1305` |
+| `SSLv2`, `SSLv3`, `TLSv1.0`, `TLSv1.1` | Veraltete/gebrochene TLS-Protokollversionen und Downgrade-Risiko (PP-26-4956); `TLSv1.2`/`TLSv1.3` bleiben erlaubt. | `TLS 1.3` mit `X25519MLKEM768` oder `SecP384r1MLKEM1024` |
+
+## Weitere Ratsche-Regeln (Netz, SSH, Ingress, Runtime, Storage)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `telnet`, `tftp`, `rsh`, `rlogin`, `vsftpd`, `proftpd` | Klartext-/Legacy-Protokolle ohne Verschluesselung und Authentifizierung. | SSH/SFTP oder HTTPS; kein FTP |
+| `vers=1.0`, `NT1` | SMB1/CIFS ist gebrochen und unauthentifiziert angreifbar. | SMB2/SMB3 oder lokale/SSH-Freigaben |
+| `LLMNR = true` / `"yes"` | Unnoetige Broadcast-/Spoofing-Angriffsflaeche. `MulticastDNS = "yes"` bleibt fuer `lanDiscovery`/Installer ausdruecklich erlaubt. | `LLMNR = false`; mDNS nur ueber `lanDiscovery` |
+| `X11Forwarding = true`/`yes`, `ssh-rsa` | Legacy-Optionen und SHA-1-basiertes RSA in SSH. | `X11Forwarding = false`; Ed25519/PQC-Hybrid |
+| `apache`, `httpd`, `haproxy`, `envoy` als Reverse-Proxy | Caddy ist der einzige Ingress-Proxy (ADR-51). | Caddy (511) + `oauth2-proxy` |
+| `keycloak`, `authentik`, `zitadel` | Pocket ID ist der einzige IdP (ADR-51). | Pocket ID (512) |
+| `k3s`, `kubernetes`, `nomad`, `distrobox`, `flatpak` | Widerspricht Zero-Container und deklarativer NixOS-Verwaltung. | native `systemd.services` + nixpkgs |
+| `nix-env -i`/`--install`, `nix-channel --add`/`--update` | Imperative Paket-/Kanalverwaltung bricht Reproduzierbarkeit. | `flake.nix`/`flake.lock` + `nixos-rebuild` |
+| `curl \| sh`, `wget \| bash` | Ungepruefte Codeausfuehrung aus dem Netz (Supply-Chain-Risiko). | nixpkgs-Paket oder Skript pruefen/verifizieren |
+| `boot.swraid.enable = true`, `mdadm` | Software-RAID widerspricht der Single-Disk-Architektur und erhoeht Recovery-Komplexitaet. | natives Storage-Tiering/Backup |
+
+## Weitere SSoT-Regeln aus `banned-ratchet.json` (ehemalige Checker-Listen)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `tinyauth` | Kein Passkey-Support, widerspricht Pocket ID. | `oauth2-proxy` |
+| `logrotate` | Eigener Log-Rotator statt systemd-journald. | `systemd-journald` |
+| `qmd`, `chromadb`, `chroma`, `faiss` | Fremde LLM-Vektor-Datenbanken. | AGENTS.md-Index + grep/fd |
+| `supervisord`, `pm2` | Fremde Prozessmanager. | `systemd.service`/`systemd.timer` |
+| `Plex` | Plex Media Server statt Jellyfin. | Jellyfin (551) |
+| `nixfmt-classic`, `alejandra`, `nixpkgs-fmt` | Nicht-RFC-Formatter. | `nixfmt`/`nixfmt-rfc-style` |
+| `wazuh`, `graylog`, `elasticsearch`, `opensearch`, `kibana`, `logstash`, `splunk` | Schwergewichtige SIEM-Plattformen. | Kernel-Audit + journald + CrowdSec |
+| `system.activationScripts` mit Shell-Kommandos | Imperative Aktivierungsskripte. | `systemd.tmpfiles`/`systemd.services`/nftables |
+| `builtins.currentSystem`, `builtins.getEnv`, `<nixpkgs>` | Unreine Eval-Quellen. | `flake.nix`/`flake.lock` |
+
+## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `m7c5.de`, `/home/moritz` | Personale Host-/Domain-Leaks in portablen Core-Dekaden. | Generische Platzhalter (`example.com`, `/var/lib/...`) |
+| `q958`, `s740`, `r8188eu`, `rtl8xxxu`, `snd_hda_intel` | Host-/Hardware-spezifische Tokens in Core-Dekaden. | Hardware-agnostische Konfiguration im Host-Profil |
+| `hardware.opengl` | Veraltete Option seit NixOS 24.11. | `hardware.graphics` |
+| `networking.useDHCP = true` | Globaler Schalter kollidiert mit systemd-networkd. | `systemd.network.networks` pro Interface |
+| `services.xserver` | X11-Reflex; Player nutzt Wayland/`services.cage`. | Wayland/`services.cage` bzw. headless |
+| `hardware.pulseaudio`, `sound.enable` | Veralteter Audio-Stack. | PipeWire/ALSA bzw. headless |
+| `Type = "forking"`, `PIDFile` | SysV-Relikt. | `Type=simple`/`exec`/`notify` |
+| `ExecStartPre`/`preStart` mit `mkdir`/`chown`/`chmod` | Imperatives Verzeichnis-Basteln. | `StateDirectory=`/`RuntimeDirectory=`/`tmpfiles.rules` |
+| `WantedBy = [ "default.target" ]` | User-Unit-Ziel fuer System-Service. | `multi-user.target` |
+| `tls self_signed`, `acme_dns`, `proxy /` | Caddy-v1-Syntax/ACME-Bypass. | Caddy v2 + `514-acme.nix` |
+| `8.8.8.8`, `8.8.4.4` | Hardcodierter Google-DNS-Reflex. | DoT-Upstreams Quad9/Cloudflare |
+| `chmod 777`, `a+rwx` | Berechtigungs-Hack. | Minimale UPG-Rechte/UMask |
+| `builtins.readFile` auf `.cred`/`.key`/`.pem`/Secret | Zieht Klartext in den Nix-Store. | `LoadCredentialEncrypted`/`systemd-creds` |
+| `system.autoUpgrade.allowReboot = true` | Unkontrollierte Auto-Reboots. | `allowReboot = false` + kontrollierte Wartung |
+| `docker-compose`, `podman-compose` | Compose statt nativer systemd-Services. | native `systemd.services` |
+| `UseDomains = true` | DHCP-Search-Domain-Injection. | `UseDomains = false` |
+| `path:$PWD`, `--impure` | Unreine Flake-Evaluierung. | gepinnte Inputs/`flake.lock` |
+
+## VPN-Killswitch-Schutzregeln (net-vpn)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `allowedIPsAsRoutes = true` | Installiert globale Routen und hebelt UID-Policy-Routing aus. | `allowedIPsAsRoutes = false` + UID-Policy-Routing |
+| `useNetworkNamespace = true`, `interfaceNamespace`, `socketNamespace`, `NetworkNamespacePath`, `JoinsNamespaceOf` | Netns-Isolation widerspricht der UID-nftables-Architektur. | UID-nftables + `uidrange`-RPDB |
+| `checkReversePath = true`, `rp_filter = 1` | Strictes RPF verwirft asymmetrische VPN-Pakete. | `checkReversePath = "loose"` |
+| `privateKey =` in `networking.wireguard.interfaces.*` | Inline-Key im Nix-Store (Klartext-Leak). | `privateKeyFile` ueber `LoadCredentialEncrypted` |
+| `allowUnconfinedEgress = true` | Ungeschuetzter Usenet-Egress ohne VPN-Killswitch. | `medinix.usenet-confinement.enable = true` |
+| `security.acme.certs.*` mit `keyType = "ec256"` oder ohne `keyType` | ACME/Lego-Default `ec256` pinnt Wildcard-Zertifikate auf P-256; Minimum ist `ec384`. | `security.acme.certs.<name>.keyType = "ec384"` (oder `ec521`/`rsa4096`) |
+| WireGuard-Peer ohne `presharedKeyFile`/`presharedKey` (oder explizit `null`/`""`) | Ohne 256-Bit-PSK fehlt der HNDL-Schutz im Handshake (PP-26-4956). | `presharedKeyFile` aus einem TPM-versiegelten `systemd-creds`-Blob (`wg genpsk`) oder Rosenpass |
+| `KexAlgorithms` explizit nur klassisch (ohne `mlkem768x25519-sha256` / `sntrup761x25519-sha512`) | Pinning auf klassische KEX verbietet den PQC-Hybrid; Hybrid-Bezeichner sind ausdruecklich erlaubt. | `mlkem768x25519-sha256` / `sntrup761x25519-sha512` oder freie OpenSSH-Defaults |

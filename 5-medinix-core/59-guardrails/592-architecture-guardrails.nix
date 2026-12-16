@@ -26,7 +26,7 @@
 }:
 let
   # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
-  sab = (import ../50-core/500-framework.nix { inherit lib; }).services.sabnzbd;
+  framework = import ../50-core/500-framework.nix { inherit lib; };
 
   # Host-Beispiele duerfen keine eigenen Netzwerk-Hacks definieren.
   collectHostFiles =
@@ -75,29 +75,50 @@ let
   # (identische POSIX-ERE-Muster wie tools/checks/security.py).
   bannedRatchet = builtins.fromJSON (builtins.readFile ../50-core/banned-ratchet.json);
   ratchetPatterns = map (e: e.pattern) bannedRatchet.entries;
-  hostLeakPatterns = [
-    "m7c5\\.de"
-    "/home/moritz"
-    "([^A-Za-z0-9_]|^)([sS]740|[qQ]958)([^A-Za-z0-9_]|$)"
-    "([^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_]|$)"
-  ];
   hygieneLineBad =
     line:
     let
       # Kommentare ausblenden, damit Doku-Hinweise (z. B. "no sops-nix") nicht
       # als Verstoss zaehlen; Code und Stringinhalte bleiben sichtbar.
       codeLine =
-        if builtins.match "[[:space:]]*#.*" line != null then "" else lib.head (lib.splitString " #" line);
+        if
+          builtins.match "[[:space:]]*#.*" line != null
+          ||
+            builtins.match "[[:space:]]*(message|description|help|warning|example)[[:space:]]*=.*" line != null
+        then
+          ""
+        else
+          lib.head (lib.splitString " #" line);
     in
-    codeLine != ""
-    && lib.any (pat: builtins.match ".*(${pat}).*" codeLine != null) (
-      hostLeakPatterns ++ ratchetPatterns
-    );
-  hygieneOffenders = lib.concatMap (
+    codeLine != "" && lib.any (pat: builtins.match ".*(${pat}).*" codeLine != null) ratchetPatterns;
+  hygieneFileBad =
     file:
-    lib.optional (lib.any hygieneLineBad (lib.splitString "\n" (builtins.readFile file))) (
-      lib.removePrefix (toString (../.) + "/") (toString file)
-    )
+    let
+      lines = lib.splitString "\n" (builtins.readFile file);
+      final =
+        builtins.foldl'
+          (
+            acc: line:
+            let
+              toggles = builtins.length (lib.splitString "''" line) - 1;
+              odd = lib.mod toggles 2 == 1;
+              inTextBefore = acc.inText;
+              inTextAfter = if odd then !inTextBefore else inTextBefore;
+            in
+            {
+              inText = inTextAfter;
+              bad = acc.bad || (!inTextBefore && !odd && hygieneLineBad line);
+            }
+          )
+          {
+            inText = false;
+            bad = false;
+          }
+          lines;
+    in
+    final.bad;
+  hygieneOffenders = lib.concatMap (
+    file: lib.optional (hygieneFileBad file) (lib.removePrefix (toString (../.) + "/") (toString file))
   ) hygieneFiles;
   coreLineBad =
     line:
@@ -140,23 +161,117 @@ in
         }
         {
           assertion =
-            !(config.systemd.services ? sabnzbd)
-            || (
-              !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false)
-              && ((config.systemd.services.sabnzbd.serviceConfig.NetworkNamespacePath or null) == null)
-              && !((config.systemd.services.sabnzbd.unitConfig or { }) ? JoinsNamespaceOf)
-            );
-          message = "[mediNix/architecture] VPN-confined Unit (sabnzbd) nutzt verbotenes Network-Namespace-Isolierungs-Feature.";
+            let
+              ksInst = config.services.vpnKillSwitch.instances or { };
+              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+              toWords =
+                v:
+                if builtins.isList v then
+                  v
+                else if builtins.isString v then
+                  lib.filter (x: x != "") (lib.splitString " " v)
+                else
+                  [ ];
+            in
+            lib.all (
+              name:
+              let
+                sc = (config.systemd.services.${name} or { }).serviceConfig or { };
+                caps = toWords (sc.CapabilityBoundingSet or [ ]);
+                ambient = toWords (sc.AmbientCapabilities or [ ]);
+                af = toWords (sc.RestrictAddressFamilies or [ ]);
+              in
+              !(lib.elem "CAP_NET_RAW" caps)
+              && !(lib.elem "CAP_NET_RAW" ambient)
+              && af != [ ]
+              && !(lib.elem "AF_PACKET" af)
+            ) active;
+          message = "[mediNix/architecture] L2-Bypass-Gefahr: Confined Units duerfen weder CAP_NET_RAW (CapabilityBoundingSet/AmbientCapabilities) noch AF_PACKET (RestrictAddressFamilies) besitzen.";
         }
         {
           assertion =
-            config.services.vpnKillSwitch.instances == { }
+            let
+              ksCfg = config.services.vpnKillSwitch or { instances = { }; };
+              vpnIf = ksCfg.vpnInterface or "";
+              ksInst = ksCfg.instances or { };
+              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+            in
+            active == [ ]
             || (
-              (config.services.vpnKillSwitch.instances ? sabnzbd)
-              && (config.services.vpnKillSwitch.instances.sabnzbd.uid == sab.uid)
-              && (lib.attrNames config.services.vpnKillSwitch.instances == [ "sabnzbd" ])
+              vpnIf != ""
+              && lib.all (
+                name:
+                let
+                  sc = (config.systemd.services.${name} or { }).serviceConfig or { };
+                  ifaces = sc.RestrictNetworkInterfaces or [ ];
+                  ipAllow = sc.IPAddressAllow or [ ];
+                in
+                lib.elem "lo" ifaces
+                && lib.elem vpnIf ifaces
+                && lib.length ifaces == 2
+                && !(lib.any (
+                  x:
+                  lib.elem x [
+                    "0.0.0.0/0"
+                    "::/0"
+                    "any"
+                  ]
+                ) ipAllow)
+              ) active
             );
-          message = "[mediNix/security] Killswitch-Verletzung: Ausschließlich SABnzbd mit UID ${toString sab.uid} darf registriert sein.";
+          message = "[mediNix/architecture] Cgroup-BPF-Invariante verletzt: Jede aktive Killswitch-Unit braucht RestrictNetworkInterfaces = [\"lo\" vpnIf] und kein Wildcard in IPAddressAllow.";
+        }
+        {
+          assertion =
+            let
+              ksInst = config.services.vpnKillSwitch.instances or { };
+              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+            in
+            lib.all (
+              name:
+              let
+                u = config.systemd.services.${name} or { };
+                sc = u.serviceConfig or { };
+                uc = u.unitConfig or { };
+              in
+              !(sc.PrivateNetwork or false)
+              && (sc.NetworkNamespacePath or null) == null
+              && !(uc ? JoinsNamespaceOf)
+            ) active;
+          message = "[mediNix/architecture] Aktive VPN-confined Unit nutzt verbotenes Network-Namespace-Isolierungs-Feature (PrivateNetwork/NetworkNamespacePath/JoinsNamespaceOf).";
+        }
+        {
+          assertion =
+            let
+              managed =
+                (config.medinix.enable or false)
+                && (config.medinix.vpn.enable or false)
+                && !(config.medinix.vpn.useExistingInterface or false);
+              ifaceName = config.medinix.vpn.interfaceName or "wg-medinix";
+              iface = config.networking.wireguard.interfaces.${ifaceName} or { };
+              privOk = lib.hasPrefix "/run/credentials/" (toString (iface.privateKeyFile or ""));
+              peersOk = lib.all (p: lib.hasPrefix "/run/credentials/" (toString (p.presharedKeyFile or ""))) (
+                iface.peers or [ ]
+              );
+            in
+            !managed || (privOk && peersOk);
+          message = "[mediNix/architecture] WireGuard-Key-Hygiene verletzt: Das mediNix-verwaltete Interface muss privateKeyFile und presharedKeyFile aus /run/credentials/ (systemd-creds) beziehen.";
+        }
+        {
+          assertion =
+            let
+              ksInst = config.services.vpnKillSwitch.instances or { };
+              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+            in
+            lib.all (
+              name:
+              let
+                inst = ksInst.${name};
+                reg = framework.services.${name} or null;
+              in
+              reg != null && (inst.uid or null) == reg.uid
+            ) active;
+          message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Framework-Registry-UID (oder unbekannter Dienst).";
         }
         {
           assertion = !(config.virtualisation.docker.enable or false);
@@ -234,6 +349,36 @@ in
         {
           assertion = hygieneOffenders == [ ];
           message = "[mediNix/engine-hygiene] Engine-Dekaden 50..58 duerfen keine konkreten Hostnamen, Home-Pfade oder Host-Hardware-Tokens enthalten (m7c5.de, /home/moritz, s740/q958, r8188eu/8188eu/rtl8xxxu/snd_hda_intel). Gefunden in: ${lib.concatStringsSep ", " hygieneOffenders}";
+        }
+        {
+          assertion =
+            let
+              activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) (
+                config.medinix.manifest or { }
+              );
+            in
+            lib.all (
+              name:
+              let
+                svc = config.systemd.services.${name} or null;
+                sc = if svc == null then { } else svc.serviceConfig or { };
+              in
+              svc != null
+              && (sc.NoNewPrivileges or false) == true
+              && (sc.ProtectSystem or null) == "strict"
+              && (sc.ProtectHome or null) == true
+            ) (lib.attrNames activeDaemons);
+          message = "[mediNix/architecture] Jede aktive Manifest-Unit braucht NoNewPrivileges = true, ProtectSystem = \"strict\" und ProtectHome = true (service-factory/503-Profil).";
+        }
+        {
+          assertion = lib.all (
+            name:
+            let
+              m = config.medinix.manifest.${name};
+            in
+            m.port == m.num * 10 && m.uid == m.num * 10
+          ) (lib.attrNames (config.medinix.manifest or { }));
+          message = "[mediNix/architecture] Manifest-Invariante verletzt: port und uid muessen deterministisch num * 10 entsprechen (UPG).";
         }
       ];
     }

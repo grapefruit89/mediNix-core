@@ -134,6 +134,7 @@
     #     publicKey = "REPLACE_WG_SERVER_PUBLIC_KEY=";
     #     endpoint = "203.0.113.1:51820";
     #     allowedIPs = [ "0.0.0.0/0" ];
+    #     presharedKeyCredentialPath = "/var/lib/medinix/secrets/wg-psk.encrypted";
     #   };
     #   privateKeyCredentialPath = "/var/lib/medinix/secrets/wg-key.encrypted";
     # };

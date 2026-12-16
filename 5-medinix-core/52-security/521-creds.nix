@@ -39,6 +39,7 @@ let
     "dns.ddns.cloudflareTokenCredential" = cfg.dns.ddns.cloudflareTokenCredential or null;
     "ingress.tls.acmeCredential" = cfg.ingress.tls.acmeCredential or null;
     "vpn.privateKeyCredentialPath" = cfg.vpn.privateKeyCredentialPath or null;
+    "vpn.peer.presharedKeyCredentialPath" = cfg.vpn.peer.presharedKeyCredentialPath or null;
     "maintenance.backup.passwordCredentialPath" = cfg.maintenance.backup.passwordCredentialPath or null;
     "maintenance.backup.offsite.passwordCredentialPath" =
       cfg.maintenance.backup.offsite.passwordCredentialPath or null;
@@ -85,6 +86,7 @@ let
 
   vpnIf = cfg.vpn.interfaceName or (cfg.vpn.interface or "wg0");
   vpnCred = cfg.vpn.privateKeyCredentialPath or null;
+  vpnPskCred = cfg.vpn.peer.presharedKeyCredentialPath or null;
 
   ddnsEnabled = cfg.dns.ddns.enable or false;
   ddnsCred = cfg.dns.ddns.cloudflareTokenCredential or null;
@@ -119,6 +121,12 @@ let
         ((cfg.vpn.enable or false) && !(cfg.vpn.useExistingInterface or false) && vpnCred != null)
         {
           "vpn-wg-private-key" = mkSecret vpnCred "wg-private-key" "wireguard-${vpnIf}.service";
+        }
+    //
+      lib.optionalAttrs
+        ((cfg.vpn.enable or false) && !(cfg.vpn.useExistingInterface or false) && vpnPskCred != null)
+        {
+          "vpn-wg-preshared-key" = mkSecret vpnPskCred "wg-preshared-key" "wireguard-${vpnIf}.service";
         }
     // lib.optionalAttrs (ddnsEnabled && ddnsCred != null) {
       "ddns-cf-token" = mkSecret ddnsCred "cf-ddns-token" "cloudflare-ddns.service";

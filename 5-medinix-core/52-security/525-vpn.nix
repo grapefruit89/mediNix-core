@@ -22,6 +22,7 @@ let
   inherit (cfg) vpn;
   ifName = vpn.interfaceName;
   credMount = "/run/credentials/wireguard-${ifName}.service/wg-private-key";
+  pskCredMount = "/run/credentials/wireguard-${ifName}.service/wg-preshared-key";
 
   ksCfg = config.services.vpnKillSwitch;
   activeInstances = lib.filterAttrs (_n: v: v.enable) ksCfg.instances;
@@ -42,6 +43,7 @@ let
   identityBroken = lib.filter (n: !(regUidOf n == instUidOf n && sysUidOf n == instUidOf n)) (
     lib.attrNames activeInstances
   );
+
 in
 {
   options.services.vpnKillSwitch = {
@@ -100,6 +102,39 @@ in
           '';
         }
         {
+          assertion = vpn.address != [ ];
+          message = "[mediNix/525] medinix.vpn.address darf bei aktivem WireGuard-Interface nicht leer sein.";
+        }
+        {
+          assertion = vpn.peer.endpoint != "";
+          message = "[mediNix/525] medinix.vpn.peer.endpoint ist leer — Tunnel baut keinen Handshake auf.";
+        }
+        {
+          assertion = vpn.peer.allowedIPs != [ ];
+          message = "[mediNix/525] medinix.vpn.peer.allowedIPs ist leer — Cryptokey-Routing verwirft alle Pakete.";
+        }
+        {
+          assertion = vpn.privateKeyCredentialPath != vpn.peer.presharedKeyCredentialPath;
+          message = "[mediNix/525] privateKeyCredentialPath und presharedKeyCredentialPath sind identisch (Copy-Paste-Fehler).";
+        }
+        {
+          assertion = vpn.peer.presharedKeyCredentialPath != null;
+          message = ''
+            [mediNix/525] vpn.enable = true ohne presharedKeyCredentialPath:
+            Der WireGuard-Peer braucht einen 256-Bit-PSK ueber systemd-creds (HNDL-Schutz, PP-26-4956).
+            Fix: medinix.vpn.peer.presharedKeyCredentialPath auf die TPM-sealed wg-psk.cred setzen.
+          '';
+        }
+        {
+          assertion = lib.all (peer: (peer.presharedKeyFile or null) != null) (
+            (config.networking.wireguard.interfaces.${ifName} or { }).peers or [ ]
+          );
+          message = ''
+            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
+            besitzen (HNDL-Schutz, PP-26-4956).
+          '';
+        }
+        {
           assertion = (config.medinix.vpn.dns or [ ]) != [ ];
           message = "[mediNix/vpn] Schutz vor unverschlüsselten DNS-Leaks: 'medinix.vpn.dns' darf bei aktivem VPN nicht leer sein!";
         }
@@ -130,23 +165,46 @@ in
         # fester Wert stehen (526-zonen.nix erzwingt das per Assertion).
         listenPort = if vpn.listenPort != null then vpn.listenPort else 0;
 
-        peers = lib.optional (vpn.peer.publicKey != "") {
-          publicKey = vpn.peer.publicKey;
-          endpoint = vpn.peer.endpoint;
-          allowedIPs = vpn.peer.allowedIPs;
-          persistentKeepalive = vpn.peer.persistentKeepalive;
-        };
+        peers = lib.optional (vpn.peer.publicKey != "") (
+          {
+            publicKey = vpn.peer.publicKey;
+            endpoint = vpn.peer.endpoint;
+            allowedIPs = vpn.peer.allowedIPs;
+            persistentKeepalive = vpn.peer.persistentKeepalive;
+          }
+          // lib.optionalAttrs (vpn.peer.presharedKeyCredentialPath != null) {
+            presharedKeyFile = pskCredMount;
+          }
+        );
       };
 
       systemd.services."wireguard-${ifName}" = {
         serviceConfig = {
           LoadCredentialEncrypted = [
             "wg-private-key:${vpn.privateKeyCredentialPath}"
-          ];
+          ]
+          ++ lib.optional (
+            vpn.peer.presharedKeyCredentialPath != null
+          ) "wg-preshared-key:${vpn.peer.presharedKeyCredentialPath}";
           Restart = "on-failure";
           RestartSec = "5s";
         };
       };
+    })
+
+    # ── WireGuard-PSK-Pflicht fuer ALLE aktiven Peers ───────────────────────
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = lib.all (
+            iface: lib.all (peer: (peer.presharedKeyFile or null) != null) (iface.peers or [ ])
+          ) (builtins.attrValues (config.networking.wireguard.interfaces or { }));
+          message = ''
+            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
+            besitzen (HNDL-Schutz, PP-26-4956).
+          '';
+        }
+      ];
     })
 
     # ── Policy Routing & nftables Killswitch ────────────────────────────────
@@ -159,6 +217,17 @@ in
         {
           assertion = ksCfg.vpnInterface != "";
           message = "[vpnKillSwitch] vpnInterface must be defined when instances are active.";
+        }
+        {
+          assertion = !ksCfg.ipv6 || lib.any (d: lib.hasInfix ":" d) ksCfg.dnsServers;
+          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert mindestens einen IPv6-DNS-Server in dnsServers.";
+        }
+        {
+          assertion =
+            !ksCfg.ipv6
+            || vpn.useExistingInterface
+            || lib.any (cidr: lib.hasInfix ":" cidr) vpn.peer.allowedIPs;
+          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert bei flake-managed VPN mindestens ein IPv6-CIDR in vpn.peer.allowedIPs.";
         }
         {
           assertion = lib.all (n: lib.hasAttr n config.systemd.services) (lib.attrNames activeInstances);

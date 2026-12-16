@@ -99,6 +99,11 @@ in
             publicKey = lib.mkOption {
               type = lib.types.str;
             };
+            presharedKeyFile = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Pfad zu einer PSK-Datei (256-Bit, z. B. TPM-entsiegelt/systemd-creds); Pflicht fuer HNDL-Schutz.";
+            };
             allowedIPs = lib.mkOption {
               type = lib.types.listOf lib.types.str;
             };
@@ -249,6 +254,26 @@ in
             in
             ownSettings == [ ];
           message = "[mediNix/hostHygiene] Eigene logrotate-Settings erkannt! mediNix nutzt natives systemd-journald mit SystemMaxUse - Host-Logrotation ist unnoetig.";
+        }
+        {
+          assertion =
+            let
+              resolvedMdns = lib.attrByPath [ "Resolve" "MulticastDNS" ] "no" config.services.resolved.settings;
+              resolvedActive = resolvedMdns == true || toString resolvedMdns == "yes";
+              networkMdns = lib.any (
+                net:
+                let
+                  v = net.networkConfig.MulticastDNS or false;
+                in
+                v == true || toString v == "yes"
+              ) (builtins.attrValues config.systemd.network.networks);
+              installer = config.medinix.installer.enable or false;
+            in
+            !(resolvedActive || networkMdns) || cfg.network.lanDiscovery.enable || installer;
+          message = ''
+            [mediNix/network] MulticastDNS ist aktiv, obwohl weder medinix.network.lanDiscovery.enable
+            noch der Installer-Modus aktiv ist. mDNS nur ueber lanDiscovery/Installer erlauben.
+          '';
         }
       ];
     })
@@ -465,6 +490,10 @@ in
           assertion = cfg.network.lanMesh.privateKeyFile != "";
           message = "[mediNix/network] medinix.network.lanMesh.enable erfordert privateKeyFile.";
         }
+        {
+          assertion = lib.all (p: p.presharedKeyFile != null) cfg.network.lanMesh.peers;
+          message = "[mediNix/network] Jeder lanMesh-WireGuard-Peer braucht presharedKeyFile (HNDL-Schutz, PP-26-4956).";
+        }
       ];
       networking.wireguard.interfaces.${cfg.network.lanMesh.interface} = {
         ips = [ cfg.network.lanMesh.address ];
@@ -475,6 +504,7 @@ in
           {
             inherit (p) publicKey allowedIPs;
           }
+          // lib.optionalAttrs (p.presharedKeyFile != null) { inherit (p) presharedKeyFile; }
           // lib.optionalAttrs (p.endpoint != null) { inherit (p) endpoint; }
           // lib.optionalAttrs (p.persistentKeepalive != null) { inherit (p) persistentKeepalive; }
         ) cfg.network.lanMesh.peers;

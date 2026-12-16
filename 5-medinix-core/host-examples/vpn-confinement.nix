@@ -93,6 +93,9 @@
           "0.0.0.0/0"
           "::/0"
         ];
+        # TPM-sealed WireGuard PresharedKey (HNDL-Schutz, PP-26-4956)
+        # systemd-creds encrypt --with-key=tpm2+host wg-psk.key wg-psk.cred
+        presharedKeyCredentialPath = "/var/lib/credstore.encrypted/wg-psk.cred";
       };
 
       # TPM-sealed WireGuard private key

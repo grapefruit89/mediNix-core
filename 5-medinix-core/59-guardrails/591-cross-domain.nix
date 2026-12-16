@@ -21,7 +21,13 @@ let
 
   enabledPorts = lib.mapAttrsToList (_: svc: svc.port) enabledPortable;
   allowedTCP = config.networking.firewall.allowedTCPPorts or [ ];
-  leakingPorts = lib.filter (p: lib.elem p allowedTCP) enabledPorts;
+  allowedUDP = config.networking.firewall.allowedUDPPorts or [ ];
+  tcpRanges = config.networking.firewall.allowedTCPPortRanges or [ ];
+  udpRanges = config.networking.firewall.allowedUDPPortRanges or [ ];
+  inRange = p: r: p >= r.from && p <= r.to;
+  leakingPorts = lib.filter (
+    p: lib.elem p allowedTCP || lib.elem p allowedUDP || lib.any (inRange p) (tcpRanges ++ udpRanges)
+  ) enabledPorts;
 
   envVals = unit: lib.attrValues (config.systemd.services.${unit}.environment or { });
 
@@ -191,7 +197,7 @@ lib.mkIf cfg.enable {
     {
       assertion = leakingPorts == [ ];
       message = ''
-        [mediNix] service ports in networking.firewall.allowedTCPPorts: ${toString leakingPorts}
+        [mediNix] service ports in networking.firewall.allowedTCPPorts/UDPPorts/PortRanges: ${toString leakingPorts}
         Publish only through 511.
       '';
     }
@@ -292,6 +298,39 @@ lib.mkIf cfg.enable {
     {
       assertion = missingSyscallError == [ ];
       message = "[mediNix/591] Folgende Dienste haben SystemCallFilter ohne SystemCallErrorNumber: ${lib.concatStringsSep ", " missingSyscallError}. Ohne SystemCallErrorNumber = EPERM tötet SIGSYS den Dienst still!";
+    }
+    {
+      assertion = (lib.filterAttrs (_: v: v.enable) ks.instances == { }) || cfg.vpn.enable;
+      message = "[mediNix/591] Aktive vpnKillSwitch-Instanz erfordert medinix.vpn.enable = true (useExistingInterface ist nur ein Untermodus davon).";
+    }
+    {
+      assertion =
+        let
+          vpnIf = ks.vpnInterface or "";
+          activeNames = lib.attrNames (lib.filterAttrs (_: v: v.enable) ks.instances);
+          toList =
+            v:
+            if builtins.isList v then
+              v
+            else if builtins.isString v then
+              lib.filter (x: x != "") (lib.splitString " " v)
+            else
+              [ ];
+        in
+        activeNames == [ ]
+        || (
+          vpnIf != ""
+          && lib.all (
+            name:
+            let
+              u = config.systemd.services.${name} or { };
+              binds = toList (u.bindsTo or [ ]) ++ toList (u.unitConfig.BindsTo or "");
+              routeRefs = binds ++ toList (u.requires or [ ]);
+            in
+            lib.elem "wireguard-${vpnIf}.service" binds && lib.elem "medinix-vpn-route.service" routeRefs
+          ) activeNames
+        );
+      message = "[mediNix/591] Jede aktive vpnKillSwitch-Unit muss per BindsTo an wireguard-<if>.service und an medinix-vpn-route.service gebunden sein (Deadswitch-Pflicht).";
     }
   ];
 }

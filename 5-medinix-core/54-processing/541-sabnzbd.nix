@@ -194,7 +194,14 @@ in
         {
           assertion =
             !(svc.usenet-confinement.enable && vpnIf != "")
-            || !(lib.elem "0.0.0.0/0" (config.systemd.services.sabnzbd.serviceConfig.IPAddressAllow or [ ]));
+            || !(lib.any (
+              x:
+              lib.elem x [
+                "0.0.0.0/0"
+                "::/0"
+                "any"
+              ]
+            ) (config.systemd.services.sabnzbd.serviceConfig.IPAddressAllow or [ ]));
           message = ''
             [mediNix/541-sabnzbd] FEHLER: IPAddressAllow darf bei aktivem Usenet-Confinement
             kein Wildcard-Routing enthalten!
@@ -209,6 +216,14 @@ in
             Entferne "0.0.0.0/0" aus serviceConfig.IPAddressAllow (oder schalte
             medinix.usenet-confinement ab).
           '';
+        }
+        {
+          assertion = !(svc.usenet-confinement.enable && cfg.allowUnconfinedEgress);
+          message = "[mediNix/541-sabnzbd] Widerspruch: usenet-confinement.enable = true und sabnzbd.allowUnconfinedEgress = true duerfen nicht gleichzeitig aktiv sein.";
+        }
+        {
+          assertion = (config.systemd.services.sabnzbd.serviceConfig.TemporaryFileSystem or null) != null;
+          message = "[mediNix/541-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
         }
       ];
 

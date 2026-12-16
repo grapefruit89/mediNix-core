@@ -5,7 +5,7 @@
   "entries": [
     {
       "id": "ntp-timesyncd",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "systemd-timesyncd",
       "pattern": "services\\.timesyncd\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
@@ -15,7 +15,7 @@
     },
     {
       "id": "ntp-ntpd",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "services.ntp",
       "pattern": "services\\.ntp\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
@@ -25,7 +25,7 @@
     },
     {
       "id": "ntp-openntpd",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "openntpd",
       "pattern": "services\\.openntpd\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
@@ -35,7 +35,7 @@
     },
     {
       "id": "ntp-fallback",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "FallbackNTP",
       "pattern": "FallbackNTP",
       "rawString": true,
@@ -45,7 +45,7 @@
     },
     {
       "id": "ntp-pool",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "pool.ntp.org",
       "pattern": "pool\\.ntp\\.org",
       "rawString": true,
@@ -55,7 +55,7 @@
     },
     {
       "id": "ntp-dhcp-usentp",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "UseNTP",
       "pattern": "UseNTP[ \\t]*=[ \\t]*true",
       "rawString": false,
@@ -65,7 +65,7 @@
     },
     {
       "id": "ntp-chrony-no-nts",
-      "category": "time",
+      "category": "sys-time",
       "docToken": "enableNTS",
       "pattern": "enableNTS[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?false",
       "rawString": false,
@@ -75,7 +75,7 @@
     },
     {
       "id": "dns-dhcp-usedns",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "UseDNS",
       "pattern": "UseDNS[ \\t]*=[ \\t]*true",
       "rawString": false,
@@ -85,7 +85,7 @@
     },
     {
       "id": "dns-dot-weak",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "opportunistic",
       "pattern": "(DNSOverTLS|dnsovertls)[ \\t]*=[ \\t]*\"(opportunistic|no|false)\"",
       "rawString": true,
@@ -95,7 +95,7 @@
     },
     {
       "id": "dns-fallback-ip",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "FallbackDNS",
       "pattern": "FallbackDNS.*[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+",
       "rawString": true,
@@ -105,7 +105,7 @@
     },
     {
       "id": "dns-plaintext-port53",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "Klartext-DNS",
       "pattern": "(udp|tcp):[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+:53",
       "rawString": true,
@@ -115,7 +115,7 @@
     },
     {
       "id": "dns-doh-upstream",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "dns-query",
       "pattern": "https://[A-Za-z0-9.-]+/dns-query",
       "rawString": true,
@@ -125,7 +125,7 @@
     },
     {
       "id": "fw-iptables",
-      "category": "firewall",
+      "category": "net-fw",
       "docToken": "iptables",
       "pattern": "services\\.(ufw|firewalld)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(iptables|ip6tables|ufw|firewalld)([^A-Za-z0-9_]|$)|networking\\.firewall\\.extraCommands[ \\t]*=",
       "rawString": false,
@@ -135,7 +135,7 @@
     },
     {
       "id": "sched-cron",
-      "category": "scheduler",
+      "category": "sys-sched",
       "docToken": "cron",
       "pattern": "services\\.(cron|cronie|anacron|fcron)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(cron|cronie|anacron|fcron)([^A-Za-z0-9_]|$)|([^A-Za-z0-9_]|^)(anacron|fcron)([^A-Za-z0-9_]|$)",
       "rawString": false,
@@ -145,7 +145,7 @@
     },
     {
       "id": "ctr-docker-podman-lxc",
-      "category": "containers",
+      "category": "sys-runtime",
       "docToken": "Docker",
       "pattern": "virtualisation\\.(docker|podman|lxc)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(docker|podman|lxc)([^A-Za-z0-9_]|$)",
       "rawString": false,
@@ -155,7 +155,7 @@
     },
     {
       "id": "ctr-oci",
-      "category": "containers",
+      "category": "sys-runtime",
       "docToken": "oci-containers",
       "pattern": "virtualisation\\.oci-containers\\.containers[ \\t]*=[ \\t]*\\{[ \\t]*[^}]",
       "rawString": false,
@@ -165,9 +165,9 @@
     },
     {
       "id": "sec-agenix-sops",
-      "category": "secrets",
+      "category": "sec-secrets",
       "docToken": "sops-nix",
-      "pattern": "([^A-Za-z0-9_]|^)(agenix|sops-nix|sopsFile)([^A-Za-z0-9_]|$)|(sops|age)\\.secrets([^A-Za-z0-9_]|$)",
+      "pattern": "(^|[^A-Za-z0-9_])(agenix|sops-nix|sopsFile)([^A-Za-z0-9_]|$)|(security|secrets|services)[.]sops([^A-Za-z0-9_]|$)|sops[.](secrets|defaultSopsFile|age)([^A-Za-z0-9_]|$)|age[.]secrets([^A-Za-z0-9_]|$)",
       "rawString": false,
       "scope": "all",
       "reason": "Drittanbieter-Secretmanager (agenix/sops-nix) sind verboten.",
@@ -175,7 +175,7 @@
     },
     {
       "id": "net-tailscale",
-      "category": "vpn-net",
+      "category": "net-vpn",
       "docToken": "tailscale",
       "pattern": "services\\.tailscale\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.tailscale([^A-Za-z0-9_]|$)",
       "rawString": false,
@@ -185,7 +185,7 @@
     },
     {
       "id": "net-maroka-netns",
-      "category": "vpn-net",
+      "category": "net-vpn",
       "docToken": "ip netns",
       "pattern": "maroka-chan|ip[ \\t]+netns",
       "rawString": true,
@@ -195,7 +195,7 @@
     },
     {
       "id": "stor-hd-idle",
-      "category": "storage",
+      "category": "sys-storage",
       "docToken": "hd-idle",
       "pattern": "services\\.hd-idle\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.hd-idle([^A-Za-z0-9_]|$)",
       "rawString": false,
@@ -205,7 +205,7 @@
     },
     {
       "id": "stor-zfs",
-      "category": "storage",
+      "category": "sys-storage",
       "docToken": "ZFS",
       "pattern": "services\\.zfs\\.autoScrub\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.zfs([^A-Za-z0-9_]|$)",
       "rawString": true,
@@ -215,7 +215,7 @@
     },
     {
       "id": "stor-mergerfs-active",
-      "category": "storage",
+      "category": "sys-storage",
       "docToken": "mergerfs",
       "pattern": "pkgs\\.mergerfs([^A-Za-z0-9_]|$)|services\\.mergerfs|fileSystems\\..*fsType[ \\t]*=[ \\t]*\"fuse\\.mergerfs\"",
       "rawString": true,
@@ -225,9 +225,9 @@
     },
     {
       "id": "ing-nginx-traefik",
-      "category": "ingress-auth",
+      "category": "sec-auth",
       "docToken": "nginx",
-      "pattern": "services\\.(nginx|traefik)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(nginx|traefik)([^A-Za-z0-9_]|$)",
+      "pattern": "services[.](nginx|traefik)[.]enable[ \\t]*=[ \\t]*(lib[.]mkForce[ \\t]+)?true|pkgs[.](nginx|traefik)([^A-Za-z0-9_]|$)|(^|[|&;(][ \\t]*)(sudo[ \\t]+)?traefik[ \\t]+[^= \\t]",
       "rawString": false,
       "scope": "all",
       "reason": "Kein zweiter Reverse-Proxy neben Caddy.",
@@ -235,9 +235,9 @@
     },
     {
       "id": "auth-authelia-caddysec",
-      "category": "ingress-auth",
+      "category": "sec-auth",
       "docToken": "Authelia",
-      "pattern": "([^A-Za-z0-9_]|^)authelia([^A-Za-z0-9_]|$)|caddy[-_]security",
+      "pattern": "([^A-Za-z0-9_]|^)authelia([^A-Za-z0-9_]|$)|caddy[-_]security|(^|[^A-Za-z0-9_])(pomerium|vouch|greenpau)([^A-Za-z0-9_]|$)",
       "rawString": true,
       "scope": "all",
       "reason": "Fremd-IdP/Forward-Auth (Authelia, caddy-security) sind verboten.",
@@ -245,7 +245,7 @@
     },
     {
       "id": "ssh-root-login",
-      "category": "ssh",
+      "category": "sec-ssh",
       "docToken": "PermitRootLogin",
       "pattern": "PermitRootLogin[ \\t]*=[ \\t]*\"(yes|prohibit-password)\"",
       "rawString": true,
@@ -255,7 +255,7 @@
     },
     {
       "id": "ssh-password-auth",
-      "category": "ssh",
+      "category": "sec-ssh",
       "docToken": "PasswordAuthentication",
       "pattern": "(PasswordAuthentication|KbdInteractiveAuthentication)[ \\t]*=[ \\t]*true",
       "rawString": false,
@@ -265,52 +265,57 @@
     },
     {
       "id": "dns-ipv6-ra",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "IPv6AcceptRA",
       "pattern": "ipv6AcceptRAConfig\\.UseDNS[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
+      "scope": "all",
       "reason": "IPv6-RA/DHCP-DNS uebernimmt Klartext-Resolver",
       "replacement": "UseDNS = false in ipv6AcceptRAConfig"
     },
     {
       "id": "fw-iptables-cmd",
-      "category": "firewall",
+      "category": "net-fw",
       "docToken": "iptables",
       "pattern": "(^|[|&;(][ \\t]*)(sudo[ \\t]+)?(iptables|ip6tables|ufw|firewalld)[ \\t]+[^= \\t]",
       "rawString": false,
+      "scope": "all",
       "reason": "imperative Legacy-Firewall-Kommandos",
       "replacement": "networking.nftables"
     },
     {
       "id": "sched-fcron",
-      "category": "scheduler",
+      "category": "sys-sched",
       "docToken": "fcron",
       "pattern": "(^|[^A-Za-z0-9_])fcron([^A-Za-z0-9_]|$)",
       "rawString": false,
+      "scope": "all",
       "reason": "fcron ist Legacy-Scheduler",
       "replacement": "systemd.timer"
     },
     {
       "id": "sched-crontab",
-      "category": "scheduler",
+      "category": "sys-sched",
       "docToken": "crontab",
       "pattern": "(^|[^A-Za-z0-9_])crontab([^A-Za-z0-9_]|$)",
       "rawString": false,
+      "scope": "all",
       "reason": "crontab ist imperative Zeitplanung",
       "replacement": "systemd.timer"
     },
     {
       "id": "ssh-kbd-interactive",
-      "category": "ssh",
+      "category": "sec-ssh",
       "docToken": "KbdInteractiveAuthentication",
       "pattern": "KbdInteractiveAuthentication[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
+      "scope": "all",
       "reason": "SSH-KbdInteractiveAuthentication",
       "replacement": "KbdInteractiveAuthentication = false"
     },
     {
       "id": "home-arpa",
-      "category": "dns",
+      "category": "net-dns",
       "docToken": "home.arpa",
       "pattern": "home\\.arpa",
       "rawString": true,
@@ -320,7 +325,7 @@
     },
     {
       "id": "auth-sudo-password",
-      "category": "auth",
+      "category": "sec-auth",
       "docToken": "wheelNeedsPassword",
       "pattern": "wheelNeedsPassword[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
@@ -330,7 +335,7 @@
     },
     {
       "id": "auth-user-password",
-      "category": "auth",
+      "category": "sec-auth",
       "docToken": "initialPassword",
       "pattern": "(initialPassword|initialHashedPassword|hashedPasswordFile)[ \\t]*=[ \\t]*[^n]",
       "rawString": false,
@@ -340,13 +345,623 @@
     },
     {
       "id": "auth-empty-passwords",
-      "category": "ssh",
+      "category": "sec-ssh",
       "docToken": "PermitEmptyPasswords",
       "pattern": "PermitEmptyPasswords[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
       "rawString": false,
       "scope": "all",
       "reason": "Leere SSH-Passwoerter (PermitEmptyPasswords = true) sind strikt verboten.",
       "replacement": "PermitEmptyPasswords = false; reine Key-Authentifizierung."
+    },
+    {
+      "id": "crypto-des",
+      "category": "sec-crypto-legacy",
+      "docToken": "DES",
+      "pattern": "(^|[^A-Za-z0-9_-])(DES|DES-EDE|des-ede|DES-CBC|des-cbc|DES-ECB|des-ecb)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "DES ist gebrochen (PP-26-4956: sofort abschalten) — auch DES-EDE/CBC/ECB-Varianten.",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-3des",
+      "category": "sec-crypto-legacy",
+      "docToken": "3DES",
+      "pattern": "(^|[^A-Za-z0-9_])(3DES|3des|3-DES|DES-EDE3?|des-ede3?|TripleDES|tripledes)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "3DES/Triple-DES ist gebrochen und als Legacy sofort abzubauen (PP-26-4956).",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-rc4",
+      "category": "sec-crypto-legacy",
+      "docToken": "RC4",
+      "pattern": "(^|[^A-Za-z0-9_])(RC4|rc4|ARCFOUR|arcfour)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "RC4/ARCFOUR ist gebrochen (PP-26-4956: sofort abschalten).",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-blowfish",
+      "category": "sec-crypto-legacy",
+      "docToken": "Blowfish",
+      "pattern": "(^|[^A-Za-z0-9_])(Blowfish|blowfish|BF-CBC|bf-cbc)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Blowfish ist Legacy/gebrochen (PP-26-4956: sofort abschalten).",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-aes-ecb",
+      "category": "sec-crypto-legacy",
+      "docToken": "AES-ECB",
+      "pattern": "(AES|aes)[-_ ]?(128|192|256)?[-_ ]?(ECB|ecb)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "AES-ECB ist ein unauthentifizierter Blockmodus und verletzt PP-26-4956.",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-aes-cbc",
+      "category": "sec-crypto-legacy",
+      "docToken": "AES-CBC",
+      "pattern": "(AES|aes)[-_ ]?(128|192|256)?[-_ ]?(CBC|cbc)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Reines AES-CBC ohne Encrypt-then-MAC ist unauthentifiziert und laut PP-26-4956 verboten.",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (AEAD)"
+    },
+    {
+      "id": "crypto-md5",
+      "category": "sec-crypto-legacy",
+      "docToken": "MD5",
+      "pattern": "(^|[^A-Za-z0-9_])(MD5|md5)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "MD5 ist gebrochen und in Krypto-/Signatur-/TLS-/SSH-Kontexten verboten (PP-26-4956).",
+      "replacement": "SHA-384/SHA-512, SHA3-256/SHA3-512 oder BLAKE3"
+    },
+    {
+      "id": "crypto-sha1",
+      "category": "sec-crypto-legacy",
+      "docToken": "SHA-1",
+      "pattern": "(^|[^A-Za-z0-9_])(SHA-1|sha-1|SHA1|sha1)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "SHA-1 ist gebrochen und in Krypto-/Signatur-/TLS-/SSH-Kontexten verboten (PP-26-4956).",
+      "replacement": "SHA-384/SHA-512, SHA3-256/SHA3-512 oder BLAKE3"
+    },
+    {
+      "id": "crypto-dsa",
+      "category": "sec-crypto-legacy",
+      "docToken": "DSA",
+      "pattern": "(^|[^A-Za-z0-9_-])(DSA|ssh-dss)([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_])dsa-sha2-",
+      "rawString": true,
+      "scope": "all",
+      "reason": "DSA ist gebrochen/Legacy und in SSH/TLS/Signaturen verboten (PP-26-4956).",
+      "replacement": "Ed25519/Ed448 bzw. P-384/P-521 oder ML-DSA/SLH-DSA"
+    },
+    {
+      "id": "crypto-rsa-small",
+      "category": "sec-crypto-legacy",
+      "docToken": "RSA < 2048",
+      "pattern": "(^|[^A-Za-z0-9_])(RSA|rsa)[-_ ]?(512|768|1024|1536)([^0-9]|$)|ssh-keygen.*-t[ \\t]+rsa.*-b[ \\t]+(512|768|1024|1536)|rsaBits[ \\t]*=[ \\t]*(512|768|1024|1536)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "RSA < 2048 Bit ist gebrochen (PP-26-4956: sofort abschalten).",
+      "replacement": "RSA-3072/RSA-4096 nur als Legacy-Fallback; bevorzugt P-384/P-521 oder ML-DSA"
+    },
+    {
+      "id": "crypto-rsa-2048",
+      "category": "sec-crypto-legacy",
+      "docToken": "RSA-2048",
+      "pattern": "(^|[^A-Za-z0-9_-])RSA[-_ ]?2048([^A-Za-z0-9_]|$)|rsaBits[ \\t]*=[ \\t]*2048|keyType[ \\t]*=[ \\t]*[\"\\']?rsa2048[\"\\']?([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "RSA-2048 ist fuer Neu-Deployments obsolet (PP-26-4956), nur kurzfristige Legacy-Kruecke.",
+      "replacement": "RSA-3072/RSA-4096 oder P-384/P-521; langfristig ML-DSA"
+    },
+    {
+      "id": "crypto-dh-small",
+      "category": "sec-crypto-legacy",
+      "docToken": "DH < 2048",
+      "pattern": "(^|[^A-Za-z0-9_])(DH[-_ ]?(512|768|1024|1536)|dh[-_ ]?(512|768|1024|1536))([^0-9]|$)|dhparam.*(512|768|1024|1536)([^0-9]|$)|DiffieHellman.*(512|768|1024|1536)([^0-9]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Diffie-Hellman < 2048 Bit ist gebrochen (PP-26-4956: sofort abschalten).",
+      "replacement": "P-384/P-521 ECDH oder hybrider PQC-KEX (X25519MLKEM768 / SecP384r1MLKEM1024)"
+    },
+    {
+      "id": "crypto-ecdsa-soft-p256",
+      "category": "sec-crypto-legacy",
+      "docToken": "ecdsa-sha2-nistp256",
+      "pattern": "(^|[^A-Za-z0-9_-])ecdsa-sha2-nistp256([^A-Za-z0-9_]|$)|ssh-keygen.*-t[ \\t]+ecdsa",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Software-ECDSA auf P-256 ist laut PP-26-4956 fuer neue Deployments geflaggt; Hardware-FIDO2 (sk-ecdsa-...) bleibt ausgenommen.",
+      "replacement": "Ed25519/Ed448 oder P-384/P-521; Hardware-Keys bevorzugt sk-ssh-ed25519"
+    },
+    {
+      "id": "crypto-p256-curve",
+      "category": "sec-crypto-pq",
+      "docToken": "secp256r1",
+      "pattern": "(^|[^A-Za-z0-9_-])(secp256r1|prime256v1|nistp256)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "NIST P-256 (secp256r1) ist fuer ECDH/ECDSA und langlebige Vertrauensanker geflaggt (PP-26-4956).",
+      "replacement": "P-384/P-521 (secp384r1/secp521r1) oder Hybrid-PQC"
+    },
+    {
+      "id": "crypto-acme-ec256",
+      "category": "sec-crypto-pq",
+      "docToken": "ec256",
+      "pattern": "keyType[ \\t]*=[ \\t]*[\"']?(ec256|EC256)[\"']?([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "ACME/Lego-Default ec256 pinnt das Wildcard-Zertifikat auf P-256; PP-26-4956 verlangt mindestens ec384.",
+      "replacement": "security.acme.certs.<name>.keyType = \"ec384\" (oder ec521/rsa4096)"
+    },
+    {
+      "id": "crypto-wg-psk-disabled",
+      "category": "sec-crypto-pq",
+      "docToken": "presharedKeyFile",
+      "pattern": "presharedKey(File)?[ \\t]*=[ \\t]*(null|\"\")",
+      "rawString": true,
+      "scope": "all",
+      "reason": "WireGuard ohne PresharedKey (PSK) hat keinen HNDL-Schutz im Handshake (PP-26-4956).",
+      "replacement": "WireGuard-Peer mit 256-Bit-PSK ueber presharedKeyFile aus systemd-creds (oder Rosenpass)"
+    },
+    {
+      "id": "crypto-ssh-kex-classic-pin",
+      "category": "sec-crypto-pq",
+      "docToken": "KexAlgorithms",
+      "pattern": "KexAlgorithms[ \\t]*=[ \\t]*\\[[ \\t]*\"(curve25519-sha256|curve25519-sha256@libssh.org|ecdh-sha2-nistp256|ecdh-sha2-nistp384|ecdh-sha2-nistp521|diffie-hellman-group14-sha256|diffie-hellman-group16-sha512)\"[ \\t]*[]]",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Explizites Pinning auf rein klassische KexAlgorithms ohne PQC-Hybrid verletzt PP-26-4956; Hybrid-Bezeichner mlkem768x25519-sha256/sntrup761x25519-sha512 bleiben erlaubt.",
+      "replacement": "KexAlgorithms mit mlkem768x25519-sha256/sntrup761x25519-sha512 oder OpenSSH-Defaults nutzen"
+    },
+    {
+      "id": "crypto-aes-128",
+      "category": "sec-crypto-pq",
+      "docToken": "AES-128",
+      "pattern": "(^|[^A-Za-z0-9_])(AES[-_ ]?128|aes[-_ ]?128|AES128|aes128)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "AES-128 ist fuer Post-Quantum-Margen und CNSA 2.0 unterdimensioniert (PP-26-4956).",
+      "replacement": "AES-256-GCM oder ChaCha20-Poly1305 (256 Bit)"
+    },
+    {
+      "id": "crypto-tls-legacy",
+      "category": "sec-crypto-legacy",
+      "docToken": "TLSv1.0",
+      "pattern": "(^|[^A-Za-z0-9_])(SSLv2|SSLv3|ssl2|ssl3|TLSv1([.]0|[.]1|_0|_1)?|tlsv1([.]0|[.]1|_0|_1)?|TLS1([.]0|[.]1)|tls1([.]0|[.]1))([^0-9A-Za-z_.]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "SSLv2/SSLv3/TLS 1.0/TLS 1.1 sind veraltet/gebrochen und ein Downgrade-Risiko (PP-26-4956 verlangt TLS 1.3 bzw. mindestens 1.2 mit PQC-Hybrid).",
+      "replacement": "TLS 1.3 mit X25519MLKEM768 oder SecP384r1MLKEM1024; kein SSLv2/SSLv3/TLS 1.0/1.1"
+    },
+    {
+      "id": "net-cleartext-protocols",
+      "category": "net-proto",
+      "docToken": "telnet",
+      "pattern": "(^|[^A-Za-z0-9_])(telnetd?|tftpd?|atftpd|rsh|rlogin|vsftpd|proftpd)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Klartext-Legacy-Protokolle (telnet/tftp/rsh/rlogin/FTP) sind unverschluesselt und unauthentifiziert.",
+      "replacement": "SSH/SFTP (openssh) oder HTTPS/DoT; kein Klartext-Fernzugriff oder FTP"
+    },
+    {
+      "id": "net-smb1",
+      "category": "net-proto",
+      "docToken": "NT1",
+      "pattern": "(^|[^A-Za-z0-9_])(vers=1[.]0|NT1)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "SMB1/CIFS vers=1.0/NT1 ist gebrochen und unauthentifiziert angreifbar.",
+      "replacement": "SMB2/SMB3 (vers=3.1.1) oder lokale/SSH-basierte Freigaben"
+    },
+    {
+      "id": "net-llmnr-enabled",
+      "category": "net-dns",
+      "docToken": "LLMNR",
+      "pattern": "(^|[^A-Za-z0-9_])LLMNR[ \\t]*=[ \\t]*(true|\"yes\")",
+      "rawString": true,
+      "scope": "all",
+      "reason": "LLMNR=true ist eine unnoetige Broadcast-/Spoofing-Angriffsflaeche; MulticastDNS bleibt fuer lanDiscovery ausdruecklich erlaubt.",
+      "replacement": "LLMNR = false; fuer LAN-Discovery nur MulticastDNS mit lanDiscovery nutzen"
+    },
+    {
+      "id": "ssh-legacy-opts",
+      "category": "sec-ssh",
+      "docToken": "X11Forwarding",
+      "pattern": "(X11Forwarding[ \\t]*=[ \\t]*true|X11Forwarding[ \\t]+yes|(^|[^A-Za-z0-9_-])ssh-rsa([^A-Za-z0-9_]|$))",
+      "rawString": true,
+      "scope": "all",
+      "reason": "X11Forwarding=true und ssh-rsa (SHA-1-basiertes RSA) sind Legacy-/Angriffsflaechen in SSH.",
+      "replacement": "X11Forwarding = false; nur ssh-ed25519/sk-ssh-ed25519 bzw. P-384/P-521 oder Hybrid-PQC"
+    },
+    {
+      "id": "ing-other-proxies",
+      "category": "net-ingress",
+      "docToken": "haproxy",
+      "pattern": "services\\.(apache|httpd|haproxy|envoy)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(apache|httpd|haproxy|envoy)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Caddy ist der einzige Reverse-Proxy (ADR-51); Apache/httpd, HAProxy und Envoy erzeugen eine zweite Ingress-Angriffsflaeche.",
+      "replacement": "Caddy (511) mit forward_auth/oauth2-proxy"
+    },
+    {
+      "id": "auth-other-idp",
+      "category": "sec-auth",
+      "docToken": "keycloak",
+      "pattern": "(^|[^A-Za-z0-9_-])(keycloak|authentik|zitadel|dex|kanidm|logto|kratos|hydra|fusionauth|casdoor|glewlwyd)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Pocket ID ist der einzige erlaubte IdP (ADR-51); Keycloak/Authentik/Zitadel sind schwergewichtige Fremd-IdPs.",
+      "replacement": "Pocket ID (512) mit OIDC gegen oauth2-proxy (517)"
+    },
+    {
+      "id": "ctr-orchestrators",
+      "category": "sys-runtime",
+      "docToken": "nomad",
+      "pattern": "virtualisation\\.(k3s|kubernetes|nomad)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|services\\.(k3s|nomad)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|pkgs\\.(k3s|kubernetes|nomad|distrobox|flatpak)([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_-])(k3s|nomad|distrobox|flatpak)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Kubernetes/k3s/Nomad/Distrobox/Flatpak widersprechen Zero-Container und deklarativer NixOS-Verwaltung.",
+      "replacement": "native systemd.services + nixpkgs-Pakete (ADR-0002/0003)"
+    },
+    {
+      "id": "nix-imperative-env",
+      "category": "sys-nix",
+      "docToken": "nix-env",
+      "pattern": "nix-env[ \\t]+(-i|--install)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Imperatives nix-env -i/--install bricht Reproduzierbarkeit und Flake-Pinning.",
+      "replacement": "flake.nix + nixos-rebuild / deklarative Umgebung"
+    },
+    {
+      "id": "nix-channel-legacy",
+      "category": "sys-nix",
+      "docToken": "nix-channel",
+      "pattern": "nix-channel[ \\t]+--(add|update)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "nix-channel --add/--update ist Legacy-Kanalverwaltung statt gepinnter Flake-Inputs.",
+      "replacement": "flake.lock/inputs mit nix flake update"
+    },
+    {
+      "id": "sys-curl-pipe-sh",
+      "category": "sys-runtime",
+      "docToken": "curl",
+      "pattern": "(curl|wget)[^|;]*[|][ \\t]*(sh|bash)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "curl/wget direkt in sh/bash pipen ist ungepruefte Codeausfuehrung (Supply-Chain-Risiko).",
+      "replacement": "Paket aus nixpkgs oder Skript erst pruefen/pruefsummen und dann ausfuehren"
+    },
+    {
+      "id": "stor-swraid",
+      "category": "sys-storage",
+      "docToken": "mdadm",
+      "pattern": "boot\\.swraid\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|(^|[^A-Za-z0-9_-])mdadm([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Software-RAID/mdadm ist in der Single-Disk-Architektur nicht vorgesehen und erhoeht Recovery-Komplexitaet.",
+      "replacement": "native Storage-Tiering/Backup (APP-57); kein mdadm"
+    },
+    {
+      "id": "auth-tinyauth",
+      "category": "sec-auth",
+      "docToken": "tinyauth",
+      "pattern": "(^|[^A-Za-z0-9_])tinyauth([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "tinyauth hat keinen Passkey-Support und widerspricht dem Pocket-ID-OIDC-Pfad.",
+      "replacement": "oauth2-proxy (OIDC gegen Pocket ID, ADR-517)"
+    },
+    {
+      "id": "sys-logrotate",
+      "category": "sys-runtime",
+      "docToken": "logrotate",
+      "pattern": "services[.]logrotate[.]enable[ \\t]*=[ \\t]*(lib[.]mkForce[ \\t]+)?true|pkgs[.]logrotate([^A-Za-z0-9_]|$)|(^|[|&;(][ \\t]*)(sudo[ \\t]+)?logrotate[ \\t]+[^= \\t]",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Eigener logrotate widerspricht dem nativen systemd-journald-Logmanagement (ADR-500 / ADR-0002).",
+      "replacement": "systemd-journald (SystemMaxUse)"
+    },
+    {
+      "id": "sys-vector-db",
+      "category": "sys-runtime",
+      "docToken": "qmd",
+      "pattern": "(^|[^A-Za-z0-9_])(qmd|chromadb|chroma|faiss)([^A-Za-z0-9_]|$)|pkgs[.](chromadb|faiss|qmd)([^A-Za-z0-9_]|$)|(pip3?|python3?[ \\t]+-m[ \\t]+pip)[ \\t]+install.*[^A-Za-z0-9_](chromadb|faiss|qmd)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "LLM-Vektor-Datenbanken (qmd/ChromaDB/FAISS) sind unnoetige Fremd-Daemone; AGENTS.md-Karten und grep/fd reichen.",
+      "replacement": "AGENTS.md-Index + grep/fd"
+    },
+    {
+      "id": "sys-supervisor",
+      "category": "sys-runtime",
+      "docToken": "supervisord",
+      "pattern": "(^|[^A-Za-z0-9_])supervisord([^A-Za-z0-9_]|$)|supervisor[.][A-Za-z0-9_]+|(^|[^A-Za-z0-9_])pm2([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Fremde Prozessmanager (supervisord/PM2) widersprechen dem systemd-Lifecycle.",
+      "replacement": "systemd.service / systemd.timer"
+    },
+    {
+      "id": "sys-plex",
+      "category": "sys-runtime",
+      "docToken": "Plex",
+      "pattern": "services[.]plex[.]enable[ \\t]*=[ \\t]*(lib[.]mkForce[ \\t]+)?true|pkgs[.]plex([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Plex Media Server ist durch die native Jellyfin-Architektur ersetzt (ADR-551).",
+      "replacement": "Jellyfin (551)"
+    },
+    {
+      "id": "sys-nix-formatter",
+      "category": "sys-nix",
+      "docToken": "nixfmt-classic",
+      "pattern": "pkgs[.](alejandra|nixpkgs-fmt|nixfmt-classic)([^A-Za-z0-9_]|$)|formatter[.][^=]+=[ \\t]*pkgs[.](alejandra|nixpkgs-fmt|nixfmt-classic)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Nicht-RFC-Formatter (alejandra/nixpkgs-fmt/nixfmt-classic) verletzen den einheitlichen nixfmt-RFC-166-Standard.",
+      "replacement": "nixfmt / nixfmt-rfc-style"
+    },
+    {
+      "id": "sys-siem",
+      "category": "sys-runtime",
+      "docToken": "wazuh",
+      "pattern": "services[.](wazuh|graylog|elasticsearch|opensearch|kibana|logstash|splunk)[.]enable[ \\t]*=[ \\t]*(lib[.]mkForce[ \\t]+)?true|pkgs[.](wazuh|graylog|elasticsearch|opensearch|kibana|logstash|splunk)([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_])wazuh[-_](agent|manager|indexer)([^A-Za-z0-9_]|$)|(^|[^A-Za-z0-9_])graylog[-_]server([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Schwergewichtige SIEM-Plattformen (Wazuh/Graylog/ELK/Splunk) sind durch Kernel-Audit, journald und CrowdSec ersetzt.",
+      "replacement": "Kernel-Audit + journald + CrowdSec (58-observability)"
+    },
+    {
+      "id": "sys-activation-scripts",
+      "category": "sys-runtime",
+      "docToken": "system.activationScripts",
+      "pattern": "system[.]activationScripts[.][A-Za-z0-9_-]+[ \\t]*=[ \\t]*['\"].*(iptables|ip6tables|nft|chmod|chown|useradd|userdel|systemctl|rm[ \\t]+-|mv[ \\t]+/|curl[ \\t]+http|wget[ \\t]+http|nix-channel|nix-env[ \\t]+-i)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Imperative Aktivierungsskripte mit Shell-Kommandos sind durch deklarative systemd-/nftables-Optionen zu ersetzen (ADR-0002 §1, ADR-0003 §1).",
+      "replacement": "systemd.tmpfiles / systemd.services / nftables-Optionen"
+    },
+    {
+      "id": "nix-impure-eval",
+      "category": "sys-nix",
+      "docToken": "builtins.currentSystem",
+      "pattern": "builtins[.]currentSystem|builtins[.]getEnv([^A-Za-z0-9_]|$)|=[ \\t]*<nixpkgs>",
+      "rawString": false,
+      "scope": "nix",
+      "reason": "Unreine Eval-Quellen (builtins.currentSystem/getEnv/<nixpkgs>) verletzen reproduzierbare Flake-Evaluierung (ADR-0002 §2).",
+      "replacement": "flake.nix + flake.lock; System als expliziter Parameter"
+    },
+    {
+      "id": "hygiene-personal-leaks",
+      "category": "sys-hygiene",
+      "docToken": "m7c5.de",
+      "pattern": "m7c5[.]de|/home/moritz",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Hostspezifische personale Leaks (Domain/Home-Pfad) gehoeren nicht in portable Core-Dekaden 50..58.",
+      "replacement": "Generische Platzhalter/Beispiele (example.com, /var/lib/...) verwenden"
+    },
+    {
+      "id": "hygiene-host-leaks",
+      "category": "sys-hygiene",
+      "docToken": "q958",
+      "pattern": "([^A-Za-z0-9_]|^)([sS]740|[qQ]958)([^A-Za-z0-9_]|$)|([^A-Za-z0-9_]|^)(r8188eu|8188eu|rtl8xxxu|snd_hda_intel)([^A-Za-z0-9_]|$)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Host-/Hardware-spezifische Tokens (q958, s740, WLAN-/Audio-Treiber) gehoeren nicht in portable Core-Dekaden 50..58.",
+      "replacement": "Hardware-agnostische Treiber-/Host-Konfiguration im Host-Profil"
+    },
+    {
+      "id": "nix-opengl-legacy",
+      "category": "sys-nix",
+      "docToken": "hardware.opengl",
+      "pattern": "hardware[.]opengl([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "hardware.opengl ist seit NixOS 24.11 deprecated/umbenannt; LLM-Reflex aus alten Konfigurationen.",
+      "replacement": "hardware.graphics (VA-API/QuickSync)"
+    },
+    {
+      "id": "nix-usedhcp-global",
+      "category": "net-proto",
+      "docToken": "networking.useDHCP",
+      "pattern": "networking[.]useDHCP[ \\t]*=[ \\t]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Globales networking.useDHCP = true kollidiert mit systemd-networkd/10-lan-hotplug.",
+      "replacement": "systemd.network.networks pro Interface (DHCP = yes)"
+    },
+    {
+      "id": "nix-xserver-reflex",
+      "category": "sys-runtime",
+      "docToken": "services.xserver",
+      "pattern": "services[.]xserver[.](enable|displayManager|windowManager)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "X11-Reflex fuer Kiosk/Desktop; Player-Architektur nutzt Wayland mit services.cage.",
+      "replacement": "Wayland/services.cage (Player) bzw. headless (Server)"
+    },
+    {
+      "id": "nix-legacy-sound",
+      "category": "sys-runtime",
+      "docToken": "hardware.pulseaudio",
+      "pattern": "(^|[^A-Za-z0-9_])(sound[.]enable|hardware[.]pulseaudio[.]enable)[ \\t]*=[ \\t]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Veralteter Audio-Stack (sound.enable/hardware.pulseaudio); Server headless, Player PipeWire/ALSA.",
+      "replacement": "PipeWire/ALSA (Player) bzw. kein Audio (Server)"
+    },
+    {
+      "id": "systemd-forking",
+      "category": "sys-runtime",
+      "docToken": "forking",
+      "pattern": "Type[ \\t]*=[ \\t]*\"forking\"|PIDFile[ \\t]*=",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Type=forking/PIDFile ist ein SysV-Relikt; Dienste laufen im Vordergrund.",
+      "replacement": "Type=simple/exec/notify"
+    },
+    {
+      "id": "systemd-imperative-prep",
+      "category": "sys-runtime",
+      "docToken": "ExecStartPre",
+      "pattern": "(ExecStartPre|preStart)[ \\t]*=.*(mkdir|chown|chmod)[ \\t]",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Imperatives Verzeichnis-/Rechte-Basteln in ExecStartPre/preStart.",
+      "replacement": "StateDirectory=/RuntimeDirectory=/systemd.tmpfiles.rules"
+    },
+    {
+      "id": "systemd-user-target-leak",
+      "category": "sys-runtime",
+      "docToken": "default.target",
+      "pattern": "WantedBy[ \\t]*=[ \\t]*\\[[ \\t]*\"default[.]target\"",
+      "rawString": true,
+      "scope": "all",
+      "reason": "default.target ist ein User-Unit-Ziel; System-Services gehoeren in multi-user.target.",
+      "replacement": "WantedBy = [ \"multi-user.target\" ] fuer System-Units"
+    },
+    {
+      "id": "caddy-v1-reflex",
+      "category": "net-ingress",
+      "docToken": "self_signed",
+      "pattern": "(tls[ \\t]+self_signed|acme_dns[ \\t]+|proxy[ \\t]+/[ \\t])",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Caddy-v1-Syntax/ACME-Bypass; mediNix nutzt Caddy v2 mit 514-acme.nix.",
+      "replacement": "Caddy v2 + auto_https off + 514-acme.nix"
+    },
+    {
+      "id": "dns-google-hardcoded",
+      "category": "net-dns",
+      "docToken": "8.8.8.8",
+      "pattern": "(^|[^0-9.])(8[.]8[.]8[.]8|8[.]8[.]4[.]4)([^0-9.]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Google-DNS-Reflex in Beispiel-Configs verletzt DoT-Only mit Quad9/Cloudflare.",
+      "replacement": "DoT-Upstreams 9.9.9.9#dns.quad9.net / 1.1.1.1#cloudflare-dns.com"
+    },
+    {
+      "id": "sec-chmod-777",
+      "category": "sec-auth",
+      "docToken": "chmod 777",
+      "pattern": "chmod[ \\t]+(-R[ \\t]+)?(0?777|a\\+rwx)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "chmod 777/a+rwx ist ein klassischer Berechtigungs-Hack.",
+      "replacement": "Minimale UPG-Rechte/UMask 0002 bzw. 0077"
+    },
+    {
+      "id": "sec-store-secret-read",
+      "category": "sec-secrets",
+      "docToken": "builtins.readFile",
+      "pattern": "builtins[.]readFile[ \\t]+.*([.](cred|key|pem)|secret|password|token)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "builtins.readFile auf Secret-Dateien zieht Klartext in den weltlesbaren Nix-Store.",
+      "replacement": "LoadCredentialEncrypted / systemd-creds"
+    },
+    {
+      "id": "sys-auto-reboot",
+      "category": "sys-runtime",
+      "docToken": "allowReboot",
+      "pattern": "system[.]autoUpgrade[.]allowReboot[ \\t]*=[ \\t]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Unkontrollierte Auto-Reboots gefaehrden laufende Datenbank-/Transcode-Jobs.",
+      "replacement": "system.autoUpgrade.allowReboot = false; Wartung per Timer/manuell"
+    },
+    {
+      "id": "ctr-compose",
+      "category": "sys-runtime",
+      "docToken": "docker-compose",
+      "pattern": "(^|[^A-Za-z0-9_-])(docker-compose|podman-compose)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Compose-basierte Container-Orchestrierung widerspricht Zero-Container.",
+      "replacement": "native systemd.services + Sandboxing"
+    },
+    {
+      "id": "dns-dhcp-usedomains",
+      "category": "net-dns",
+      "docToken": "UseDomains",
+      "pattern": "UseDomains[ \\t]*=[ \\t]*true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "UseDomains=true erlaubt Search-Domain-Injection per DHCP/RA.",
+      "replacement": "UseDomains = false in [DHCPv4]/[DHCPv6]"
+    },
+    {
+      "id": "nix-impure-path",
+      "category": "sys-nix",
+      "docToken": "--impure",
+      "pattern": "path:[$]PWD|--impure",
+      "rawString": false,
+      "scope": "all",
+      "reason": "path:$PWD/--impure verletzt reproduzierbare Flake-Evaluierung.",
+      "replacement": "gepinnte Flake-Inputs/flake.lock; kein --impure"
+    },
+    {
+      "id": "vpn-wg-routes-hijack",
+      "category": "net-vpn",
+      "docToken": "allowedIPsAsRoutes",
+      "pattern": "allowedIPsAsRoutes[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "allowedIPsAsRoutes = true installiert globale Routen und hebelt das UID-Policy-Routing aus.",
+      "replacement": "allowedIPsAsRoutes = false + UID-Policy-Routing/Killswitch"
+    },
+    {
+      "id": "vpn-wg-netns",
+      "category": "net-vpn",
+      "docToken": "useNetworkNamespace",
+      "pattern": "(useNetworkNamespace[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|(interfaceNamespace|socketNamespace|NetworkNamespacePath|JoinsNamespaceOf)[ \\t]*=[ \\t]*[^n])",
+      "rawString": false,
+      "scope": "all",
+      "reason": "WireGuard-/Unit-Netns (useNetworkNamespace, interfaceNamespace, socketNamespace, NetworkNamespacePath, JoinsNamespaceOf) widerspricht der UID-nftables-Architektur.",
+      "replacement": "UID-nftables + uidrange-RPDB + fwmark-Killswitch (kein netns)"
+    },
+    {
+      "id": "vpn-rpfilter-strict",
+      "category": "net-vpn",
+      "docToken": "checkReversePath",
+      "pattern": "checkReversePath[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|rp_filter[ \\t]*=[ \\t]*1([^0-9]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Strictes Reverse-Path-Filtering verwirft asymmetrische Pakete im WireGuard-/Policy-Routing.",
+      "replacement": "networking.firewall.checkReversePath = \"loose\" bzw. rp_filter = 2"
+    },
+    {
+      "id": "vpn-wg-inline-privkey",
+      "category": "net-vpn",
+      "docToken": "privateKeyFile",
+      "pattern": "networking\\.wireguard\\.interfaces\\.[A-Za-z0-9_.-]+\\.privateKey[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Inline-privateKey im Nix-Store ist ein Klartext-Key-Leak; WireGuard-Keys muessen ueber systemd-creds geladen werden.",
+      "replacement": "privateKeyFile ueber LoadCredentialEncrypted / /run/credentials/"
+    },
+    {
+      "id": "vpn-allow-unconfined",
+      "category": "net-vpn",
+      "docToken": "allowUnconfinedEgress",
+      "pattern": "allowUnconfinedEgress[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "allowUnconfinedEgress = true erlaubt ungeschuetzten Usenet-Egress ohne VPN-Killswitch.",
+      "replacement": "medinix.usenet-confinement.enable = true (VPN-Killswitch aktiv)"
     }
   ]
 }

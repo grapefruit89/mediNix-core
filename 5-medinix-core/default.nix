@@ -1362,6 +1362,18 @@ in
           default = 25;
           description = "PersistentKeepalive in Sekunden.";
         };
+        presharedKeyCredentialPath = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "/var/lib/credstore.encrypted/wg-psk.cred";
+          description = ''
+            Pfad zur TPM-sealed .cred-Datei mit dem 256-Bit-WireGuard-PresharedKey
+            (systemd-creds encrypt --with-key=tpm2+host wg-psk.key wg-psk.cred).
+            Wird als LoadCredentialEncrypted in wireguard-<interfaceName>.service geladen
+            und als presharedKeyFile für den Peer verwendet (HNDL-Schutz, PP-26-4956).
+            Pflicht bei vpn.enable = true und useExistingInterface = false.
+          '';
+        };
       };
 
       privateKeyCredentialPath = lib.mkOption {
