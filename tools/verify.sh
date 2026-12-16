@@ -111,6 +111,59 @@ check_no_c_sources() {
   echo "OK: Keine C/C++-Quellen, Header oder CMakeLists.txt in 5-medinix-core."
 }
 
+# Gesetz-Gate (ersetzt NIXMETA-v3-Header-Gate):
+# Pflicht: Selbsttest, Ratschen und pruefer.py A0/A3/A4/A5/A9 ohne Findings und nicht ROT.
+# Informativ (nicht blockierend): spaetere Migrationsphasen A1/A2/A6/A8/A11.
+check_gesetz() {
+  local rc=0 json
+  echo "-- tools/gesetz/test_pruefer.py"
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/test_pruefer.py || rc=1
+  echo "-- tools/gesetz/ratschen.py"
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/ratschen.py || rc=1
+  echo "-- tools/gesetz/pruefer.py --bestand 5-medinix-core --json"
+  json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
+  printf '%s' "$json" | PYTHONDONTWRITEBYTECODE=1 python3 -c '
+import json, sys
+raw = sys.stdin.read()
+try:
+    r = json.loads(raw)
+except Exception as e:
+    print(f"FAIL: pruefer.py lieferte kein gueltiges JSON: {e}")
+    sys.exit(1)
+arts = r.get("artikel", [])
+if isinstance(arts, dict):
+    arts = list(arts.values())
+def norm(x):
+    s = str(x).strip().upper()
+    return s if s.startswith("A") else "A" + s
+by = {norm(a.get("id")): a for a in arts}
+req = ["A0", "A3", "A4", "A5", "A9"]
+bad = 0
+for aid in req:
+    a = by.get(aid)
+    if a is None:
+        print(f"FAIL {aid}: Artikel fehlt im Pruefbericht")
+        bad = 1
+        continue
+    st = a.get("status")
+    f = a.get("findings") or []
+    n = len(f) if isinstance(f, list) else 1
+    print(f"PFLICHT {aid}: status={st} findings={n}")
+    if st == "ROT" or n > 0:
+        bad = 1
+for aid in sorted(by):
+    if aid in req:
+        continue
+    a = by[aid]
+    f = a.get("findings") or []
+    n = len(f) if isinstance(f, list) else 1
+    st_info = a.get("status")
+    print(f"INFO    {aid}: status={st_info} findings={n} (nicht blockierend)")
+sys.exit(1 if bad else 0)
+' || rc=1
+  return "$rc"
+}
+
 if [ "$SECRETS_ONLY" -eq 1 ]; then
   check_secrets
   exit $?
@@ -121,7 +174,7 @@ echo "== Stufe 1: Nix-Formalie ============================================="
 # Git-ignorierte lokale Host-Dateien sind lokale
 # Overrides und gehoeren nicht in die Repo-Gates: sie haben keinen Header,
 # keine Versionshistorie und duerfen abweichen. `git check-ignore` filtert sie.
-mapfile -t nixfiles < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)
+mapfile -t nixfiles < <(find . -name '*.nix' -not -path './.git/*' -not -path './docs/archive/*' -not -path './Batches/*' -not -path './tools/gesetz/*' | sort | while IFS= read -r f; do git check-ignore -q -- "$f" || printf '%s\n' "$f"; done)
 printf '  (%d .nix-Dateien)\n' "${#nixfiles[@]}"
 run "nixfmt --check" nix fmt -- --check "${nixfiles[@]}"
 
@@ -150,7 +203,7 @@ fi
 
 echo "== Stufe 3: Repo-Gates ==============================================="
 CLI=(python3 -B tools/medinix-cli.py gate)
-run "nixmeta"             "${CLI[@]}" nixmeta
+run "gesetz"             check_gesetz
 run "dendritic"           "${CLI[@]}" dendritic
 run "skills"              "${CLI[@]}" skills
 run "tasks"               "${CLI[@]}" tasks

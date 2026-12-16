@@ -30,41 +30,30 @@
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `520-core-security` | [`520-core-security.nix`](520-core-security.nix) | active | 3/5 | - |
-| `521-creds` | [`521-creds.nix`](521-creds.nix) | active | 3/5 | - |
-| `525-vpn` | [`525-vpn.nix`](525-vpn.nix) | active | 5/5 | - |
-| `526-zonen` | [`526-zonen.nix`](526-zonen.nix) | draft | 3/5 | - |
-| `527-ssh-guard` | [`527-ssh-guard.nix`](527-ssh-guard.nix) | active | 3/5 | - |
-| `528-geoip` | [`528-geoip.nix`](528-geoip.nix) | active | 3/5 | - |
+| `core-security` | [`520-core-security.nix`](520-core-security.nix) | active | -/5 | - |
 | `creds` | [`creds.nix`](creds.nix) | active | 1/5 | - |
+| `creds` | [`521-creds.nix`](521-creds.nix) | active | -/5 | - |
+| `geoip` | [`528-geoip.nix`](528-geoip.nix) | active | -/5 | - |
+| `ssh-guard` | [`527-ssh-guard.nix`](527-ssh-guard.nix) | active | -/5 | - |
+| `vpn` | [`525-vpn.nix`](525-vpn.nix) | active | -/5 | - |
+| `zonen` | [`526-zonen.nix`](526-zonen.nix) | draft | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/500-framework`](../50-core/500-framework.nix)
-- [`50-core/502-host`](../50-core/502-host.nix)
-- [`50-core/503-policies`](../50-core/503-policies.nix)
-- [`52-security/520-core-security`](../52-security/520-core-security.nix)
-- [`52-security/525-vpn`](../52-security/525-vpn.nix)
-- [`52-security/526-zonen`](../52-security/526-zonen.nix)
-- [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  520_core_security["520-core-security"] --> 500_framework["50-core/500-framework"]
-  521_creds["521-creds"] --> creds["52-security/creds"]
-  525_vpn["525-vpn"]
-  526_zonen["526-zonen"] --> 500_framework["50-core/500-framework"]
-  526_zonen["526-zonen"] --> 525_vpn["52-security/525-vpn"]
-  527_ssh_guard["527-ssh-guard"] --> 520_core_security["52-security/520-core-security"]
-  527_ssh_guard["527-ssh-guard"] --> 526_zonen["52-security/526-zonen"]
-  528_geoip["528-geoip"] --> 502_host["50-core/502-host"]
-  528_geoip["528-geoip"] --> 503_policies["50-core/503-policies"]
-  528_geoip["528-geoip"] --> 526_zonen["52-security/526-zonen"]
+  core_security["core-security"]
   creds["creds"]
+  creds["creds"]
+  geoip["geoip"]
+  ssh_guard["ssh-guard"]
+  vpn["vpn"]
+  zonen["zonen"]
 ```
 
 

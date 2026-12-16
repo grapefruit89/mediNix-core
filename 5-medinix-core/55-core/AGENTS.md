@@ -63,37 +63,30 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `551-jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | 3/5 |  |
-| `552-audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | 2/5 | - |
-| `553-navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | 2/5 | - |
-| `557-player` | [`557-player.nix`](557-player.nix) | active | 3/5 | - |
+| `audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | -/5 | - |
+| `droppedneedle` | [`556-droppedneedle.nix`](556-droppedneedle.nix) | active | -/5 | - |
+| `jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | -/5 | - |
+| `navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | -/5 | - |
+| `player` | [`557-player.nix`](557-player.nix) | active | -/5 | - |
+| `readmeabook` | [`555-readmeabook.nix`](555-readmeabook.nix) | active | -/5 | - |
+| `seerr` | [`554-seerr.nix`](554-seerr.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/500-framework`](../50-core/500-framework.nix)
-- [`50-core/503-policies`](../50-core/503-policies.nix)
-- [`50-core/gpu`](../50-core/gpu.nix)
-- [`50-core/service-factory`](../50-core/service-factory.nix)
-- [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  551_jellyfin["551-jellyfin"] --> 500_framework["50-core/500-framework"]
-  551_jellyfin["551-jellyfin"] --> service_factory["50-core/service-factory"]
-  551_jellyfin["551-jellyfin"] --> 503_policies["50-core/503-policies"]
-  551_jellyfin["551-jellyfin"] --> creds["52-security/creds"]
-  551_jellyfin["551-jellyfin"] --> gpu["50-core/gpu"]
-  552_audiobookshelf["552-audiobookshelf"] --> creds["52-security/creds"]
-  552_audiobookshelf["552-audiobookshelf"] --> 500_framework["50-core/500-framework"]
-  552_audiobookshelf["552-audiobookshelf"] --> 503_policies["50-core/503-policies"]
-  553_navidrome["553-navidrome"] --> creds["52-security/creds"]
-  553_navidrome["553-navidrome"] --> 500_framework["50-core/500-framework"]
-  553_navidrome["553-navidrome"] --> 503_policies["50-core/503-policies"]
-  557_player["557-player"] --> gpu["50-core/gpu"]
+  audiobookshelf["audiobookshelf"]
+  droppedneedle["droppedneedle"]
+  jellyfin["jellyfin"]
+  navidrome["navidrome"]
+  player["player"]
+  readmeabook["readmeabook"]
+  seerr["seerr"]
 ```
 
 

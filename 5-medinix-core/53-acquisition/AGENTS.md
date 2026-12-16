@@ -47,12 +47,12 @@ liegt gemeinsam in `531-core-arrs.nix`.
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `531-core-arrs` | [`531-core-arrs.nix`](531-core-arrs.nix) | active | 3/5 | - |
-| `534-readarr` | [`534-readarr.nix`](534-readarr.nix) | active | 3/5 |  |
-| `535-lidarr` | [`535-lidarr.nix`](535-lidarr.nix) | active | 3/5 |  |
-| `537-recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | 3/5 | - |
-| `538-provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | 3/5 | - |
 | `arr-factory` | [`arr-factory.nix`](arr-factory.nix) | active | 3/5 | - |
+| `core-arrs` | [`531-core-arrs.nix`](531-core-arrs.nix) | active | -/5 | - |
+| `lidarr` | [`535-lidarr.nix`](535-lidarr.nix) | active | -/5 | - |
+| `provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | -/5 | - |
+| `readarr` | [`534-readarr.nix`](534-readarr.nix) | active | -/5 | - |
+| `recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -62,21 +62,22 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 - [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
-- [`53-acquisition/arr-factory`](../53-acquisition/arr-factory.nix)
+- `arr-factory`
+- `framework`
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  531_core_arrs["531-core-arrs"] --> arr_factory["53-acquisition/arr-factory"]
-  534_readarr["534-readarr"] --> arr_factory["53-acquisition/arr-factory"]
-  535_lidarr["535-lidarr"] --> arr_factory["53-acquisition/arr-factory"]
-  537_recyclarr["537-recyclarr"] --> 500_framework["50-core/500-framework"]
-  538_provisioning["538-provisioning"]
   arr_factory["arr-factory"] --> 500_framework["50-core/500-framework"]
   arr_factory["arr-factory"] --> service_factory["50-core/service-factory"]
   arr_factory["arr-factory"] --> 503_policies["50-core/503-policies"]
   arr_factory["arr-factory"] --> ingress_access["51-ingress/ingress-access"]
+  core_arrs["core-arrs"] --> arr_factory["arr-factory"]
+  lidarr["lidarr"] --> arr_factory["arr-factory"]
+  provisioning["provisioning"]
+  readarr["readarr"] --> arr_factory["arr-factory"]
+  recyclarr["recyclarr"] --> framework["framework"]
 ```
 
 

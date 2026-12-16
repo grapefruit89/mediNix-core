@@ -649,6 +649,19 @@ def g_a4_default_nix(w):
     return None
 
 
+def g_a4_unnummerierte_library(w):
+    """Gegenprobe (§0 Abs. 2a): unnummerierte Library im Dekadenordner ist
+    ein Nicht-Modul — kein A3/A4/A5-Fehler."""
+    for rel in ("52-security/creds.nix", "50-foundation/helper.nix"):
+        p = w / rel
+        p.write_text("{ ... }:\n{\n}\n", encoding="utf-8")
+    for aid in ("A3", "A4", "A5"):
+        a = status(w, aid)
+        if a["status"] != GRUEN:
+            raise AssertionError(f"{aid} nicht GRUEN: {a['status']} {a.get('findings', [])}")
+    return None
+
+
 def g_a9_imports(w):
     """Gegenprobe: Top-Level imports neben options/config bleibt GRUEN."""
     p = w / "52-security/520-host-sicherheit.nix"
@@ -662,6 +675,7 @@ def g_a9_imports(w):
 
 FAELLE = [
     ("A4", "Gegenprobe: default.nix Wurzel/packages/host-examples", g_a4_default_nix, GRUEN),
+    ("A4", "Gegenprobe: unnummerierte Library im Dekadenordner", g_a4_unnummerierte_library, GRUEN),
     ("A9", "Gegenprobe: imports neben options/config", g_a9_imports, GRUEN),
     ("A1", "zwei Identitaeten mit derselben Nummer", m_a1),
     ("A1", "zwei Identitaeten mit gleichem Unit-Namen", m_a1_unit),

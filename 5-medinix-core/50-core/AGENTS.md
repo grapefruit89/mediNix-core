@@ -72,18 +72,18 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | 3/5 | - |
-| `500-framework` | [`500-framework.nix`](500-framework.nix) | active | 3/5 | - |
-| `500-host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | 1/5 | - |
-| `501-decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | 2/5 | - |
-| `502-host` | [`502-host.nix`](502-host.nix) | active | 2/5 | - |
-| `503-policies` | [`503-policies.nix`](503-policies.nix) | active | 3/5 | - |
-| `504-roles` | [`504-roles.nix`](504-roles.nix) | active | 2/5 | - |
-| `506-smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | 3/5 | - |
-| `508-cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | 2/5 | - |
-| `509-installer` | [`509-installer.nix`](509-installer.nix) | active | 2/5 | - |
+| `cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | -/5 | - |
+| `decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | -/5 | - |
+| `framework` | [`500-framework.nix`](500-framework.nix) | active | -/5 | - |
+| `host` | [`502-host.nix`](502-host.nix) | active | -/5 | - |
+| `host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | -/5 | - |
+| `installer` | [`509-installer.nix`](509-installer.nix) | active | -/5 | - |
+| `policies` | [`503-policies.nix`](503-policies.nix) | active | -/5 | - |
 | `repl` | [`repl.nix`](repl.nix) | active | 1/5 | - |
+| `roles` | [`504-roles.nix`](504-roles.nix) | active | -/5 | - |
 | `service-contract` | [`service-contract.nix`](service-contract.nix) | active | 4/5 | - |
 | `service-factory` | [`service-factory.nix`](service-factory.nix) | active | 4/5 | - |
+| `smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -95,18 +95,18 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 ```mermaid
 graph TD
   50_core_gpu["50-core-gpu"]
-  500_framework["500-framework"]
-  500_host_baseline["500-host-baseline"]
-  501_decimal_engine["501-decimal-engine"]
-  502_host["502-host"]
-  503_policies["503-policies"]
-  504_roles["504-roles"]
-  506_smoke_tests["506-smoke-tests"]
-  508_cluster_contract["508-cluster-contract"]
-  509_installer["509-installer"]
+  cluster_contract["cluster-contract"]
+  decimal_engine["decimal-engine"]
+  framework["framework"]
+  host["host"]
+  host_baseline["host-baseline"]
+  installer["installer"]
+  policies["policies"]
   repl["repl"]
+  roles["roles"]
   service_contract["service-contract"]
   service_factory["service-factory"]
+  smoke_tests["smoke-tests"]
 ```
 
 

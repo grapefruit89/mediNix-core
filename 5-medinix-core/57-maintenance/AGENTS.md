@@ -42,32 +42,28 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `570-storage` | [`570-storage.nix`](570-storage.nix) | active | 3/5 | - |
-| `571-sqlite-wal` | [`571-sqlite-wal.nix`](571-sqlite-wal.nix) | active | 3/5 | - |
-| `575-update-notifier` | [`575-update-notifier.nix`](575-update-notifier.nix) | active | 3/5 | - |
-| `576-backup` | [`576-backup.nix`](576-backup.nix) | active | 3/5 | - |
-| `577-hygiene` | [`577-hygiene.nix`](577-hygiene.nix) | active | 3/5 | - |
-| `578-admin-triggers` | [`578-admin-triggers.nix`](578-admin-triggers.nix) | active | 2/5 | - |
+| `admin-triggers` | [`578-admin-triggers.nix`](578-admin-triggers.nix) | active | -/5 | - |
+| `backup` | [`576-backup.nix`](576-backup.nix) | active | -/5 | - |
+| `hygiene` | [`577-hygiene.nix`](577-hygiene.nix) | active | -/5 | - |
+| `sqlite-wal` | [`571-sqlite-wal.nix`](571-sqlite-wal.nix) | active | -/5 | - |
+| `storage` | [`570-storage.nix`](570-storage.nix) | active | -/5 | - |
+| `update-notifier` | [`575-update-notifier.nix`](575-update-notifier.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/500-framework`](../50-core/500-framework.nix)
-- [`50-core/503-policies`](../50-core/503-policies.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  570_storage["570-storage"] --> 503_policies["50-core/503-policies"]
-  571_sqlite_wal["571-sqlite-wal"] --> 503_policies["50-core/503-policies"]
-  571_sqlite_wal["571-sqlite-wal"] --> 500_framework["50-core/500-framework"]
-  575_update_notifier["575-update-notifier"] --> 503_policies["50-core/503-policies"]
-  576_backup["576-backup"] --> 503_policies["50-core/503-policies"]
-  576_backup["576-backup"] --> 500_framework["50-core/500-framework"]
-  577_hygiene["577-hygiene"] --> 503_policies["50-core/503-policies"]
-  578_admin_triggers["578-admin-triggers"]
+  admin_triggers["admin-triggers"]
+  backup["backup"]
+  hygiene["hygiene"]
+  sqlite_wal["sqlite-wal"]
+  storage["storage"]
+  update_notifier["update-notifier"]
 ```
 
 

@@ -430,7 +430,7 @@ print(len(n), min(n), max(n), min(n)*10, max(n)*10)"
 | `approved_by` | **Moritz** |
 | `approved_at` | **2026-12-02** |
 | `approved_fassung` | **2.13** |
-| `fingerprint` | **gesetz=4625b56bd1474b3760a6e4fb8f36ef51c8ed2cf93c25cb38bcb8bf904a45033d,profil=9a6cd1be637506e851bd214e119199fd74b44fb4e09a0eb76ade0ef167b124eb,pruefer=03398de8bd53323f216af5afd81be73b283e55dd6ff27225b0b4eb983608b20a** |
+| `fingerprint` | **gesetz=4625b56bd1474b3760a6e4fb8f36ef51c8ed2cf93c25cb38bcb8bf904a45033d,profil=9a6cd1be637506e851bd214e119199fd74b44fb4e09a0eb76ade0ef167b124eb,pruefer=bb48e8c0c241e37c1360fdabca05f4f3b001cfd100bdd5bd0a72a5f5c219af55** |
 
 Alle vier Felder sind Pflicht (Gesetz Art. 11 Abs. 7). Fehlt eines, ist das Profil **nicht**
 freigegeben — ein selbst eingetragenes `approved_by` genügt nicht.

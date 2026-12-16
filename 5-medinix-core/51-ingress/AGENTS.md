@@ -137,54 +137,53 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `511-caddy` | [`511-caddy.nix`](511-caddy.nix) | active | 5/5 | - |
-| `512-pocket-id` | [`512-pocket-id.nix`](512-pocket-id.nix) | active | 4/5 |  |
-| `513-ddns` | [`513-ddns.nix`](513-ddns.nix) | active | 3/5 | - |
-| `513-router-adapter-speedport` | [`513-router-adapter-speedport.nix`](513-router-adapter-speedport.nix) | active | 2/5 | - |
-| `514-acme` | [`514-acme.nix`](514-acme.nix) | active | 2/5 | - |
-| `515-blocky` | [`515-blocky.nix`](515-blocky.nix) | active | 3/5 |  |
-| `516-crowdsec` | [`516-crowdsec.nix`](516-crowdsec.nix) | active | 3/5 | - |
-| `517-oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | 3/5 | - |
-| `518-landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | 2/5 | - |
-| `519-ingress-guardrails` | [`519-ingress-guardrails.nix`](519-ingress-guardrails.nix) | active | 2/5 | - |
+| `acme` | [`514-acme.nix`](514-acme.nix) | active | -/5 | - |
+| `blocky` | [`515-blocky.nix`](515-blocky.nix) | active | -/5 | - |
+| `caddy` | [`511-caddy.nix`](511-caddy.nix) | active | -/5 | - |
+| `crowdsec` | [`516-crowdsec.nix`](516-crowdsec.nix) | active | -/5 | - |
+| `ddns` | [`513-ddns.nix`](513-ddns.nix) | active | -/5 | - |
 | `ingress-access` | [`ingress-access.nix`](ingress-access.nix) | active | 1/5 | - |
+| `ingress-guardrails` | [`519-ingress-guardrails.nix`](519-ingress-guardrails.nix) | active | -/5 | - |
+| `landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | -/5 | - |
+| `oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | -/5 | - |
+| `pocket-id` | [`512-pocket-id.nix`](512-pocket-id.nix) | active | -/5 | - |
+| `router-adapter-speedport` | [`513-router-adapter-speedport.nix`](513-router-adapter-speedport.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/500-framework`](../50-core/500-framework.nix)
-- [`50-core/service-factory`](../50-core/service-factory.nix)
-- [`51-ingress/511-caddy`](../51-ingress/511-caddy.nix)
-- [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
-- [`511-caddy`](511-caddy.nix)
-- [`513-ddns`](513-ddns.nix)
+- `caddy`
+- `ddns`
+- `framework`
+- `ingress-access`
+- `service-factory`
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  511_caddy["511-caddy"] --> 500_framework["50-core/500-framework"]
-  511_caddy["511-caddy"] --> ingress_access["51-ingress/ingress-access"]
-  511_caddy["511-caddy"] --> service_factory["50-core/service-factory"]
-  512_pocket_id["512-pocket-id"] --> ingress_access["51-ingress/ingress-access"]
-  512_pocket_id["512-pocket-id"] --> 500_framework["50-core/500-framework"]
-  512_pocket_id["512-pocket-id"] --> service_factory["50-core/service-factory"]
-  513_ddns["513-ddns"] --> service_factory["50-core/service-factory"]
-  513_ddns["513-ddns"] --> ingress_access["51-ingress/ingress-access"]
-  513_router_adapter_speedport["513-router-adapter-speedport"] --> 513_ddns["513-ddns"]
-  514_acme["514-acme"]
-  515_blocky["515-blocky"] --> 500_framework["50-core/500-framework"]
-  515_blocky["515-blocky"] --> service_factory["50-core/service-factory"]
-  516_crowdsec["516-crowdsec"] --> ingress_access["51-ingress/ingress-access"]
-  516_crowdsec["516-crowdsec"] --> service_factory["50-core/service-factory"]
-  516_crowdsec["516-crowdsec"] --> 500_framework["50-core/500-framework"]
-  516_crowdsec["516-crowdsec"] --> 511_caddy["51-ingress/511-caddy"]
-  517_oauth2_proxy["517-oauth2-proxy"] --> 500_framework["50-core/500-framework"]
-  518_landingpage["518-landingpage"] --> 511_caddy["511-caddy"]
-  518_landingpage["518-landingpage"] --> ingress_access["51-ingress/ingress-access"]
-  519_ingress_guardrails["519-ingress-guardrails"] --> 511_caddy["511-caddy"]
+  acme["acme"]
+  blocky["blocky"] --> framework["framework"]
+  blocky["blocky"] --> service_factory["service-factory"]
+  caddy["caddy"] --> framework["framework"]
+  caddy["caddy"] --> ingress_access["ingress-access"]
+  caddy["caddy"] --> service_factory["service-factory"]
+  crowdsec["crowdsec"] --> framework["framework"]
+  crowdsec["crowdsec"] --> ingress_access["ingress-access"]
+  crowdsec["crowdsec"] --> service_factory["service-factory"]
+  crowdsec["crowdsec"] --> caddy["caddy"]
+  ddns["ddns"] --> service_factory["service-factory"]
+  ddns["ddns"] --> ingress_access["ingress-access"]
   ingress_access["ingress-access"]
+  ingress_guardrails["ingress-guardrails"] --> caddy["caddy"]
+  landingpage["landingpage"] --> caddy["caddy"]
+  landingpage["landingpage"] --> ingress_access["ingress-access"]
+  oauth2_proxy["oauth2-proxy"] --> framework["framework"]
+  pocket_id["pocket-id"] --> ingress_access["ingress-access"]
+  pocket_id["pocket-id"] --> framework["framework"]
+  pocket_id["pocket-id"] --> service_factory["service-factory"]
+  router_adapter_speedport["router-adapter-speedport"] --> ddns["ddns"]
 ```
 
 

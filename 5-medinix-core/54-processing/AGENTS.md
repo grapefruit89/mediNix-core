@@ -41,21 +41,18 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `541-sabnzbd` | [`541-sabnzbd.nix`](541-sabnzbd.nix) | active | 2/5 | - |
+| `sabnzbd` | [`541-sabnzbd.nix`](541-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/503-policies`](../50-core/503-policies.nix)
-- [`52-security/creds`](../52-security/creds.nix)
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> 503_policies["50-core/503-policies"]
-  541_sabnzbd["541-sabnzbd"] --> creds["52-security/creds"]
+  sabnzbd["sabnzbd"]
 ```
 
 

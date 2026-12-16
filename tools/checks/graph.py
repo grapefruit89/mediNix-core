@@ -326,6 +326,9 @@ def run_docs(argv=None):
         files = get_nix_files(repo_root)
         for file_path in files:
             rel_path = file_path.relative_to(repo_root)
+            # tools/gesetz/fixture/welt/* sind Pruef-Fixtures, keine Dekadenordner.
+            if rel_path.parts[:2] == ("tools", "gesetz"):
+                continue
             folder = rel_path.parent
             if str(folder) == ".": continue
             if str(folder) not in folders:

@@ -1103,6 +1103,10 @@ def run_corridor(argv=None):
             rel = str(nix.relative_to(ROOT))
             if rel in ignored:
                 continue
+            # tools/gesetz/ enthaelt absichtliche Fixtures/Ratschen (z. B. uid = 5000;)
+            # fuer den Gesetz-Pruefer, keine medinix-Module.
+            if rel.startswith("tools/gesetz/"):
+                continue
             key = rel[len(prefix) :] if rel.startswith(prefix) else rel
             code = COMMENT.sub("", nix.read_text(encoding="utf-8"))
             for name, pattern in PATTERNS.items():
