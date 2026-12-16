@@ -172,6 +172,8 @@ def _ist_nummeriert(name):
 
 def _modul_zeile(pfad, text, d=None):
     """Baut eine lokale Tabellenzeile für eine .nix-Datei im Dekadenordner."""
+def _modul_zeile(pfad, text, d=None):
+    """Baut eine lokale Tabellenzeile für eine .nix-Datei im Dekadenordner."""
     name = pfad.name
     nummeriert = _ist_nummeriert(name)
     if d is not None:
@@ -206,8 +208,24 @@ def _hat_nix(ordner):
     return any(f.is_file() and f.suffix == ".nix" for f in ordner.iterdir())
 
 
+DEKADEN_ROLLEN = {
+    "50-core": "Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste.",
+    "51-ingress": "Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze.",
+    "52-security": "Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung.",
+    "53-acquisition": "Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge.",
+    "54-processing": "Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers.",
+    "55-core": "Der Kern des Systems — Wiedergabe und Anfrage, paarweise.",
+    "57-maintenance": "Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering.",
+    "58-observability": "Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde.",
+    "59-guardrails": "Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann.",
+}
+
+
 def _kurzrolle(ordner):
-    """Kurzrolle aus README.md/AGENTS.md (`**Zweck:**`) oder Ordnername."""
+    """Vollständige Kurzrolle je Dekade (DEKADEN_ROLLEN), sonst aus README/AGENTS."""
+    rolle = DEKADEN_ROLLEN.get(ordner.name)
+    if rolle:
+        return rolle.replace("|", "\\|")
     for dateiname in ("README.md", "AGENTS.md"):
         p = ordner / dateiname
         if not p.is_file():
@@ -228,10 +246,7 @@ def _kurzrolle(ordner):
                 else:
                     break
             rolle = " ".join(x for x in teile if x).strip()
-            rolle = re.split(r"(?<=\.)\s", rolle, maxsplit=1)[0].strip()
             rolle = rolle.replace("|", "\\|")
-            if len(rolle) > 120:
-                rolle = rolle[:117].rstrip() + "..."
             if rolle:
                 return rolle
     return ordner.name.split("-", 1)[-1].replace("-", " ")
@@ -275,12 +290,133 @@ def _paket_refs():
     return {name: sorted(referenzen[name]) for name in pakete}
 
 
+def _kopf_fuer(text, d=None):
+    if d is not None and d.get("kopf"):
+        return d["kopf"]
+    k = _kopf_aus_text(text)
+    if k:
+        return k
+    k = {}
+    for zeile in text.splitlines()[:60]:
+        mm = re.match(r"^#\s*([A-Za-z_]+)\s*:\s*(.*?)\s*$", zeile)
+        if not mm:
+            continue
+        key, val = mm.group(1).lower(), mm.group(2)
+        if key in ("provides", "requires"):
+            k[key] = _liste(val)
+        else:
+            k[key] = val.strip().strip("\"'")
+    return k
+
+
+def _baue_graph(dateien):
+    """Baut bidirektionale requires-Kanten ueber alle Dekadenordner."""
+    je_pfad = {WELT / d["datei"]: d for d in dateien}
+    eintraege = []
+    for ordner in _dekaden_ordner():
+        for p in sorted(ordner.rglob("*.nix")):
+            if not p.is_file():
+                continue
+            try:
+                text = p.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            d = je_pfad.get(p)
+            k = _kopf_fuer(text, d)
+            ident = _id(d) if d is not None else ""
+            if not ident:
+                ident = str(k.get("id", "")).strip().strip("\"'")
+            eintraege.append({
+                "ordner": ordner.name,
+                "datei": p.name,
+                "stamm": p.stem,
+                "pfad": p,
+                "id": ident,
+                "kopf": k,
+                "text": text,
+            })
+
+    provider_map = {}
+    for e in eintraege:
+        schluessel = []
+        if e["id"]:
+            schluessel.append(e["id"])
+        schluessel.append(e["stamm"])
+        schluessel.append(f"{e['ordner']}/{e['stamm']}")
+        for prov in _liste(e["kopf"].get("provides")):
+            schluessel.append(prov)
+        for key in schluessel:
+            if key:
+                provider_map.setdefault(key, (e["ordner"], e["datei"]))
+
+    lookup = {f"{e['ordner']}/{e['datei']}": e for e in eintraege}
+    out_links = {}
+    in_links = {(e["ordner"], e["datei"]): set() for e in eintraege}
+    dom_out = {o.name: set() for o in _dekaden_ordner()}
+    dom_in = {o.name: set() for o in _dekaden_ordner()}
+    for e in eintraege:
+        src_key = (e["ordner"], e["datei"])
+        liste = []
+        for label in _liste(e["kopf"].get("requires")):
+            ziel = provider_map.get(label)
+            if ziel is None:
+                rein = label[:-4] if label.endswith(".nix") else label
+                ziel = provider_map.get(rein)
+            if ziel:
+                ziel_o, ziel_f = ziel
+                liste.append((label, ziel_o, ziel_f))
+                in_links.setdefault((ziel_o, ziel_f), set()).add(src_key)
+                if src_key[0] != ziel_o:
+                    dom_out[src_key[0]].add(ziel_o)
+                    dom_in[ziel_o].add(src_key[0])
+            else:
+                liste.append((label, None, None))
+        out_links[src_key] = liste
+
+    return {
+        "eintraege": eintraege,
+        "lookup": lookup,
+        "provider_map": provider_map,
+        "out_links": out_links,
+        "in_links": {k: sorted(v) for k, v in in_links.items()},
+        "dom_out": {k: sorted(v) for k, v in dom_out.items()},
+        "dom_in": {k: sorted(v) for k, v in dom_in.items()},
+    }
+
+
+def _paket_link(name, praefix=".."):
+    default = HIER / "packages" / name / "default.nix"
+    ziel = (f"{praefix}/packages/{name}/default.nix" if default.is_file()
+            else f"{praefix}/packages/{name}")
+    return f"[packages/{name}]({ziel})"
+
+
+def _verbraucher_link(ref):
+    if ref.startswith("5-medinix-core/"):
+        rel = ref[len("5-medinix-core/"):]
+        return f"[{Path(rel).name}]({rel})"
+    return f"[{Path(ref).name}](../{ref})"
+
+
+def _datei_kanten_link(src_o, label, ziel_o, ziel_f):
+    if not ziel_o:
+        return f"`{_zelle(label)}`"
+    pfad = ziel_f if ziel_o == src_o else f"../{ziel_o}/{ziel_f}"
+    return f"[{_zelle(label)}]({pfad})"
+
+
+def _rueck_link(src_o, src_f, ziel_o):
+    pfad = src_f if src_o == ziel_o else f"../{src_o}/{src_f}"
+    return f"[{src_f}]({pfad})"
+
+
 def _karte_bauen(dateien):
+    graph = _baue_graph(dateien)
     dekaden = _dekaden_ordner()
     n_mod = n_lib = n_data = n_doc = 0
-    dekaden_zeilen = []
+    stats = {}
     for ordner in dekaden:
-        mods = libs = 0
+        mods = libs = docs = 0
         for f in ordner.iterdir():
             if f.is_file():
                 if f.suffix == ".nix":
@@ -289,19 +425,28 @@ def _karte_bauen(dateien):
                     else:
                         libs += 1
                 elif f.suffix == ".md" and f.name != "_MAP.md":
-                    n_doc += 1
+                    docs += 1
         for sub in ordner.iterdir():
             if sub.is_dir():
                 for f in sub.rglob("*"):
                     if f.is_file():
                         n_data += 1
+        stats[ordner.name] = (mods, libs, docs)
         n_mod += mods
         n_lib += libs
+        n_doc += docs
+
+    dekaden_zeilen = []
+    for ordner in dekaden:
+        mods, libs, docs = stats[ordner.name]
         if mods + libs == 0:
             continue
         rolle = _kurzrolle(ordner)
+        aus = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_out"].get(ordner.name, [])) or "—"
+        ein = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_in"].get(ordner.name, [])) or "—"
         dekaden_zeilen.append(
-            f"| [{ordner.name}]({ordner.name}/_MAP.md) | {mods} | {libs} | {rolle} |")
+            f"| [{ordner.name}]({ordner.name}/_MAP.md) | {mods} | {libs} | {docs} | "
+            f"{aus} | {ein} | {rolle} |")
 
     ex_dir = WELT / "host-examples"
     beispiele = sorted(
@@ -314,19 +459,33 @@ def _karte_bauen(dateien):
     n_pkg = len(rep_refs)
 
     kopf = [
-        "# _MAP.md — Karte des Bestands",
+        "# _MAP.md — Navigationskarte (5-medinix-core)",
+        "",
+        "Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete, Querverbindungen und Regeln; generierte Ableitung der Modulköpfe.",
         "",
         "<!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->",
         "",
-        f"**Zahlen:** {n_mod} Module · {n_lib} Libs · {n_data} Daten · {n_doc} Docs · "
+        f"**Bestand:** {n_mod} Module · {n_lib} Libs · {n_data} Daten · {n_doc} Docs · "
         f"{n_ex} Beispiele · {n_pkg} Pakete",
         "",
         "Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)",
         "",
+        "## Inhalt",
+        "",
+        f"- [Dekaden](#dekaden) ({len(dekaden_zeilen)})",
+        f"- [Wurzel & Beispiele](#wurzel--beispiele) ({n_ex} Beispiele)",
+        f"- [Pakete & Beziehungen](#pakete--beziehungen) ({n_pkg} Pakete)",
+        "- [Agentenführung](#agentenführung)",
+        "- [Regeln & Invarianten](#regeln--invarianten)",
+        "- [Datenqualität](#datenqualität)",
+        "",
+        "Dekadenkarten: " + " · ".join(
+            f"[{o.name}]({o.name}/_MAP.md)" for o in dekaden if _hat_nix(o)),
+        "",
         "## Dekaden",
         "",
-        "| Dekade | Mod | Lib | Kurzrolle |",
-        "|---|---:|---:|---|",
+        "| Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |",
+        "|---|---:|---:|---:|---|---|---|",
     ]
     kopf += dekaden_zeilen
 
@@ -336,15 +495,13 @@ def _karte_bauen(dateien):
         z = len(default.read_text(encoding="utf-8").splitlines())
         kopf.append(f"- [default.nix](default.nix) ({z} Z)")
     if beispiele:
-        eintraege = []
         for p in beispiele:
             z = len(p.read_text(encoding="utf-8").splitlines())
-            eintraege.append(f"[{p.name}](host-examples/{p.name}) ({z} Z)")
-        kopf.append("- Beispiele: " + " · ".join(eintraege))
+            kopf.append(f"- [{p.name}](host-examples/{p.name}) ({z} Z)")
     kopf.append("")
 
     kopf += [
-        "## Pakete (packages/)",
+        "## Pakete & Beziehungen",
         "",
         "Referenzen gescannt über `5-medinix-core/` und `flake.nix`.",
         "",
@@ -352,77 +509,156 @@ def _karte_bauen(dateien):
         "|---|---|",
     ]
     for name, refs in rep_refs.items():
-        ref_text = ", ".join(f"`{x}`" for x in refs) or "—"
-        kopf.append(f"| `packages/{name}` | {ref_text} |")
+        ref_text = ", ".join(_verbraucher_link(x) for x in refs) or "—"
+        kopf.append(f"| {_paket_link(name)} | {ref_text} |")
+    kopf.append("")
+
+    kopf += [
+        "## Agentenführung",
+        "",
+        "| Fragestellung | Zuerst öffnen |",
+        "|---|---|",
+        "| Neues Modul, Dezimalrahmen, Host-Baseline | [50-core/_MAP.md](50-core/_MAP.md) · [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md) |",
+        "| Ingress, Reverse Proxy, DNS, Zertifikate | [51-ingress/_MAP.md](51-ingress/_MAP.md) · [52-security/_MAP.md](52-security/_MAP.md) |",
+        "| Medienbeschaffung, Download, Wiedergabe | [53-acquisition/_MAP.md](53-acquisition/_MAP.md) · [54-processing/_MAP.md](54-processing/_MAP.md) · [55-core/_MAP.md](55-core/_MAP.md) |",
+        "| Wartung, Monitoring, Querschnitts-Guardrails | [57-maintenance/_MAP.md](57-maintenance/_MAP.md) · [58-observability/_MAP.md](58-observability/_MAP.md) · [59-guardrails/_MAP.md](59-guardrails/_MAP.md) |",
+        "| Regeln, Verbote, Profil | [AGENTS.md](../AGENTS.md) · [docs/gesetz/05-profil.md](../docs/gesetz/05-profil.md) |",
+        "",
+        "## Regeln & Invarianten",
+        "",
+        "- [AGENTS.md](../AGENTS.md)",
+        "- [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md)",
+        "- [docs/gesetz/05-profil.md](../docs/gesetz/05-profil.md)",
+        "- [50-core/BANNED_TECHNOLOGIES.md](50-core/BANNED_TECHNOLOGIES.md)",
+        "- [50-core/banned-ratchet.json](50-core/banned-ratchet.json)",
+        "",
+        "## Datenqualität",
+        "",
+        "- Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)",
+        "- Prüfung: `python3 tools/gesetz/karte.py --check` (Exit 0 = Ableitungen aktuell)",
+        "- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aufgelöst über `id`, Dateistamm, `ordner/stamm` und `provides`.",
+    ]
+    unref = [name for name, refs in rep_refs.items() if not refs]
+    if unref:
+        kopf.append("- Unreferenzierte Pakete: " + ", ".join(_paket_link(n) for n in unref))
+    else:
+        kopf.append("- Unreferenzierte Pakete: keine")
     kopf.append("")
     return "\n".join(kopf).rstrip() + "\n"
 
 
-def _ordner_karte(ordner, dateien):
-    je_pfad = {WELT / d["datei"]: d for d in dateien}
-    nummeriert = []
-    libs = []
-    begleit = []
-    unterordner = []
-    for f in sorted(ordner.iterdir()):
-        if f.is_file():
-            if f.suffix == ".nix":
-                try:
-                    text = f.read_text(encoding="utf-8")
-                except OSError:
-                    text = ""
-                d = je_pfad.get(f)
-                nr, zeile = _modul_zeile(f, text, d)
-                if nr:
-                    nummeriert.append((f.name, zeile))
-                else:
-                    libs.append((f.name, zeile))
-            elif f.name != "_MAP.md":
-                begleit.append(f)
-        elif f.is_dir():
-            unterordner.append(f)
+def _ordner_karte(ordner, dateien, graph=None):
+    if graph is None:
+        graph = _baue_graph(dateien)
+    rolle = _kurzrolle(ordner)
+    eintraege = [e for e in graph["eintraege"] if e["ordner"] == ordner.name]
 
-    def _sortierschluessel(item):
-        name = item[0]
+    def _sortierschluessel(e):
+        name = e["datei"]
         teile = name.split("-", 1)
         try:
             nr = int(teile[0])
         except ValueError:
             nr = 0
-        return (nr, name)
+        return (0 if _ist_nummeriert(name) else 1, nr, name)
+
+    eintraege.sort(key=_sortierschluessel)
 
     zeilen = [
         f"# _MAP.md — {ordner.name}",
         "",
-        "[← _MAP.md](../_MAP.md)",
+        "[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md)",
+        "",
+        f"**Kurzrolle:** {rolle}",
         "",
         "<!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->",
         "",
-        "| Datei | Art | Zeilen | Titel | provides / requires |",
-        "|---|---|---:|---|---|",
+        "## Module & Libs",
+        "",
+        "| Datei | ID | Art | Z | Titel | Nutzt (→) | Genutzt von (←) |",
+        "|---|---|---|---:|---|---|---|",
     ]
-    for _, z in sorted(nummeriert, key=_sortierschluessel) + sorted(libs):
-        zeilen.append(z)
+    for e in eintraege:
+        name = e["datei"]
+        k = e["kopf"]
+        nummeriert = _ist_nummeriert(name)
+        if nummeriert:
+            status = str(k.get("status", "")).strip().lower()
+            art = "draft" if status == "draft" else "mod"
+            titel = k.get("title") or name
+        else:
+            art = "lib"
+            titel = k.get("title") or _lib_titel(e["text"], name)
+        if isinstance(titel, list):
+            titel = titel[0] if titel else name
+        titel = _zelle(str(titel))
+        ident = _zelle(e["id"] or "—")
+        anz = len(e["text"].splitlines())
+        out = [_datei_kanten_link(ordner.name, lbl, zo, zf)
+               for lbl, zo, zf in graph["out_links"].get((ordner.name, name), [])]
+        out_text = ", ".join(out) or "—"
+        rueck = graph["in_links"].get((ordner.name, name), [])
+        ein = [_rueck_link(so, sf, ordner.name) for so, sf in rueck]
+        if len(ein) > 3:
+            ein_text = ", ".join(ein[:3]) + f" +{len(ein) - 3}"
+        else:
+            ein_text = ", ".join(ein) or "—"
+        zeilen.append(
+            f"| [{name}]({name}) | {ident} | {art} | {anz} | {titel} | {out_text} | {ein_text} |")
 
-    teile = []
-    for f in begleit:
-        teile.append(f"`{f.name}` ({_groesse(f.stat().st_size)})")
-    for sub in sorted(unterordner):
-        dateien_sub = sorted(p for p in sub.rglob("*") if p.is_file())
-        if not dateien_sub:
-            continue
-        gesamt = sum(p.stat().st_size for p in dateien_sub)
-        teile.append(f"`{sub.name}/` ({len(dateien_sub)} Dateien, {_groesse(gesamt)})")
-    if teile:
-        zeilen += ["", "> **Begleitdateien:** " + " · ".join(teile)]
+    rep_refs = _paket_refs()
+    praefix = f"5-medinix-core/{ordner.name}/"
+    pakete = [n for n, refs in rep_refs.items() if any(r.startswith(praefix) for r in refs)]
+    dom_out = graph["dom_out"].get(ordner.name, [])
+    dom_in = graph["dom_in"].get(ordner.name, [])
+    zeilen += [
+        "",
+        "## Querverbindungen",
+        "",
+        "- **Ausgehende Dekaden:** " + (
+            " · ".join(f"[{x}](../{x}/_MAP.md)" for x in dom_out) or "—"),
+        "- **Eingehende Dekaden:** " + (
+            " · ".join(f"[{x}](../{x}/_MAP.md)" for x in dom_in) or "—"),
+        "- **Genutzte Pakete:** " + (
+            " · ".join(_paket_link(n, "../..") for n in pakete) or "—"),
+    ]
+
+    vollrueck = []
+    for e in eintraege:
+        rueck = graph["in_links"].get((ordner.name, e["datei"]), [])
+        if len(rueck) > 3:
+            links = ", ".join(_rueck_link(so, sf, ordner.name) for so, sf in rueck)
+            vollrueck.append(f"- [{e['datei']}]({e['datei']}): {links}")
+    if vollrueck:
+        zeilen += ["", "### Volle Rücklinks (> 3 Verbraucher)", ""] + vollrueck
+
+    begleit = []
+    unter = []
+    for f in sorted(ordner.iterdir()):
+        if f.is_file():
+            if f.suffix != ".nix" and f.name != "_MAP.md":
+                begleit.append(f)
+        elif f.is_dir():
+            unter.extend(sorted(p for p in f.rglob("*") if p.is_file()))
+    zeilen += ["", "## Begleitdateien", ""]
+    if begleit or unter:
+        for f in begleit:
+            rel = f.relative_to(ordner).as_posix()
+            zeilen.append(f"- [{rel}]({rel}) ({_groesse(f.stat().st_size)})")
+        for f in unter:
+            rel = f.relative_to(ordner).as_posix()
+            zeilen.append(f"- [{rel}]({rel}) ({_groesse(f.stat().st_size)})")
+    else:
+        zeilen.append("—")
     return "\n".join(zeilen).rstrip() + "\n"
 
 
 def _alle_karten(dateien):
+    graph = _baue_graph(dateien)
     karten = {KARTE: _karte_bauen(dateien)}
     for ordner in _dekaden_ordner():
         if _hat_nix(ordner):
-            karten[ordner / "_MAP.md"] = _ordner_karte(ordner, dateien)
+            karten[ordner / "_MAP.md"] = _ordner_karte(ordner, dateien, graph)
     return karten
 
 
