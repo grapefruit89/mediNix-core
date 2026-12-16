@@ -740,10 +740,10 @@ in
                 || hashedFile != null
                 || initialHashed != null
                 || !(hashed == null || hashed == "!" || hashed == "*")
-              ) (lib.attrValues config.users.users);
+              ) (lib.attrValues (lib.removeAttrs config.users.users [ "root" ]));
             in
             badUsers == [ ];
-          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Interaktive Passwoerter sind gesperrt (Zero-Password-Policy: nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile).";
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Interaktive Passwoerter sind gesperrt (Zero-Password-Policy: nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile; Ausnahme: lokaler root-Break-Glass-Hash).";
         }
         {
           assertion =
