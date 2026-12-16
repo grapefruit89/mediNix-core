@@ -74,6 +74,11 @@
       "pattern": "dynamicuser",
       "path": "51-ingress/513-fritzbox-reconnect.nix",
       "reason": "Stateless Oneshot-Wartungsdienst fuer FritzBox-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
+    },
+    {
+      "pattern": "dynamicuser",
+      "path": "58-observability/580-victoria.nix",
+      "reason": "medinix-victorialogs-ingest ist ein stateless socket-proxyd ohne Dateisystemzustand; DynamicUser reuse-frei statt statischem Konto."
     }
   ],
   "manifest_edge_allowlist": {

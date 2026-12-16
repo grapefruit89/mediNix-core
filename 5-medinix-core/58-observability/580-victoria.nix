@@ -136,13 +136,6 @@ in
 
       # Optionaler, CIDR-gepinnter LAN-Ingest fuer systemd-journal-upload (HTTP/1.1)
       (lib.mkIf (vcfg.logs.ingestAllowedCidrs != [ ]) {
-        users.groups.victorialogs-ingest = { };
-        users.users.victorialogs-ingest = {
-          isSystemUser = true;
-          group = "victorialogs-ingest";
-          description = "Static UPG user for VictoriaLogs LAN ingest socket-proxyd";
-        };
-
         systemd.sockets.medinix-victorialogs-ingest = {
           description = "LAN-Ingest-Socket fuer VictoriaLogs (nur erlaubte CIDRs via nftables)";
           wantedBy = [ "sockets.target" ];
@@ -164,19 +157,37 @@ in
           ];
           serviceConfig = {
             ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:${toString vcfg.logs.port}";
+            DynamicUser = true;
             User = "victorialogs-ingest";
             Group = "victorialogs-ingest";
-            PrivateTmp = true;
-            PrivateDevices = true;
+            CapabilityBoundingSet = "";
+            AmbientCapabilities = "";
+            NoNewPrivileges = true;
             ProtectSystem = "strict";
             ProtectHome = true;
-            NoNewPrivileges = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectControlGroups = true;
+            RestrictNamespaces = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            RestrictSUIDSGID = true;
+            RestrictRealtime = true;
             RestrictAddressFamilies = [
               "AF_INET"
               "AF_INET6"
+              "AF_UNIX"
             ];
-            IPAddressDeny = [ "any" ];
-            IPAddressAllow = [ "127.0.0.1" ] ++ vcfg.logs.ingestAllowedCidrs;
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+              "~@resources"
+            ];
+            SystemCallArchitectures = "native";
+            IPAddressDeny = "any";
+            IPAddressAllow = [ "localhost" ] ++ vcfg.logs.ingestAllowedCidrs;
           };
         };
 
