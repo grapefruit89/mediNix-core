@@ -1,0 +1,9 @@
+{
+  "base_seed": 20261216,
+  "fail": 0,
+  "failure_causes": {},
+  "failure_seeds": [],
+  "pass": 500,
+  "scenario_count": 500,
+  "schema": "mediNix.network-fuzz-failures.v1"
+}

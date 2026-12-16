@@ -32,6 +32,7 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
 * **Fail-Closed Assertions:** Compile-Time-Wächter verhindern Host-Anti-Patterns (`logrotate`, unkontrollierte Auto-Reboots, Namespace-Bypässe).
 
 > **Neu im Repository?** Lies unbedingt zuerst [`docs/ONBOARDING.md`](docs/ONBOARDING.md) vor der ersten Code-Änderung!
+> **Projektstand & offene Arbeit:** [`SCRATCHBOARD.md`](SCRATCHBOARD.md) ist Pflicht-Einstieg nach [`AGENTS.md`](AGENTS.md).
 
 ## Architecture (decimal framework, ADR-0000)
 

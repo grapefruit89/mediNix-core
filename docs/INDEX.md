@@ -15,6 +15,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 
 | Frage | Ort | Gepflegt von |
 |---|---|---|
+| Was ist der aktuelle Projektstand und was ist offen? | [`SCRATCHBOARD.md`](../SCRATCHBOARD.md) — zentrales Board (vor TODO/ROADMAP) | Mensch |
 | Wie lege ich einen Dienst / Ingress / Credential an? | [`NAVIGATION.md`](NAVIGATION.md) — Aufgabe → Lese-Reihenfolge | Mensch |
 | Was ist als Nächstes zu tun? | [`archive/todo/tasks.json`](archive/todo/tasks.json) — via `medinix` / SSoT | Mensch |
 | Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `5-medinix-core/50-core/500-framework.nix`) | Mensch |

@@ -5,6 +5,8 @@ sections: [1-neuen-dienst-anlegen, 2-ingress-zugang-eines-dienstes-aendern, 3-cr
 
 # NAVIGATION — Aufgabe → Lese-Reihenfolge
 
+> **Pflicht-Einstieg vor jeder Aufgabe:** [AGENTS.md](../AGENTS.md) → [SCRATCHBOARD.md](../SCRATCHBOARD.md) → verlinkte Verträge/Specs → TODO/ROADMAP → Code.
+
 [`INDEX.md`](INDEX.md) beantwortet **„welche Frage → welcher Ort"**. Diese Datei
 beantwortet **„welche Aufgabe → welche Dateien, in welcher Reihenfolge"**.
 

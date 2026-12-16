@@ -476,12 +476,49 @@ check_karte() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/karte.py --check
 }
 
+check_scratchboard() {
+  local f="$ROOT/SCRATCHBOARD.md"
+  local heading sb_line tasks_line road_line
+  if [ ! -f "$f" ]; then
+    echo "SCRATCHBOARD.md fehlt im Repository-Root"
+    return 1
+  fi
+  for heading in "Projektziel" "Aktueller Zustand" "Offene Arbeiten" "Sicherheit" "Entscheidungen und Grenzen" "Dokumentationsnavigation" "Pflegevertrag"; do
+    if ! grep -Eq "^## .*${heading}" "$f"; then
+      echo "SCRATCHBOARD.md: Abschnitt fehlt: ${heading}"
+      return 1
+    fi
+  done
+  if ! grep -q 'SCRATCHBOARD\.md' "$ROOT/AGENTS.md"; then
+    echo "AGENTS.md verweist nicht auf SCRATCHBOARD.md"
+    return 1
+  fi
+  sb_line="$(grep -n 'SCRATCHBOARD\.md' "$ROOT/AGENTS.md" | head -n1 | cut -d: -f1)"
+  tasks_line="$(grep -n 'tasks\.json' "$ROOT/AGENTS.md" | head -n1 | cut -d: -f1)"
+  road_line="$(grep -n 'ROADMAP\.md' "$ROOT/AGENTS.md" | head -n1 | cut -d: -f1)"
+  if [ -n "$tasks_line" ] && { [ -z "$sb_line" ] || [ "$sb_line" -gt "$tasks_line" ]; }; then
+    echo "AGENTS.md: SCRATCHBOARD.md muss vor tasks.json stehen"
+    return 1
+  fi
+  if [ -n "$road_line" ] && { [ -z "$sb_line" ] || [ "$sb_line" -gt "$road_line" ]; }; then
+    echo "AGENTS.md: SCRATCHBOARD.md muss vor ROADMAP.md stehen"
+    return 1
+  fi
+  return 0
+}
+
+check_network_contract() {
+  bash tools/tests/wlan-recovery-contract.sh
+}
+
 run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "security" check_security_fast
+  run "scratchboard" check_scratchboard
+  run "network-contract" check_network_contract
   run "nixfmt-changed" check_nixfmt_changed
   run "nix-parse-changed" check_nix_parse_changed
   run "statix" check_statix
@@ -505,6 +542,8 @@ echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "systemd_hygiene" check_systemd_hygiene
+run "scratchboard" check_scratchboard
+run "network-contract" check_network_contract
 run "nixfmt --check" check_nixfmt_full
 run "gesetz" check_gesetz
 run "dendritic"           "${CLI[@]}" dendritic

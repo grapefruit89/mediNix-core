@@ -13,7 +13,7 @@
 - Remote (`ssh`/`ping`/`nixos-rebuild`) nur auf Auftrag („Deploy“, „Go“): sofort ausführen; Push ohne Freigabe tabu.
 
 ## 2. Single Source of Truth für Arbeit
-- **Scratchboard (R0):** Befunde zuerst `docs/meta/SCRATCHBOARD.md`; kein Direkt-Patching.
+- **Einstieg:** `AGENTS.md` → Root-`SCRATCHBOARD.md` → Verträge → `docs/meta/ROADMAP.md`/`docs/archive/todo/tasks.json` → Code. Befunde: `docs/meta/SCRATCHBOARD.md` (R0).
 - **Offene Arbeit: `docs/archive/todo/tasks.json` (SSoT)**, Abruf `medinix`; Tasks mit `source.ref`+`why`/`steps_open`, `gate tasks`. Ideen nur ins `why`.
 
 ## 3. Verifikations-Leiter (vor jedem Commit)

@@ -13,6 +13,7 @@ Nützliche Einstiege:
 
 | Zweck | Datei |
 |---|---|
+| Projektstand / offene Arbeit (vor TODO/ROADMAP) | [`SCRATCHBOARD.md`](../SCRATCHBOARD.md) |
 | Einstieg (welche Frage → welcher Ort) | [`INDEX.md`](INDEX.md) |
 | Aufgabe → Lese-Reihenfolge | [`NAVIGATION.md`](NAVIGATION.md) |
 | Modul-Semantik (nur wo das *Warum* fehlt) | [`MODULE-PAGES.md`](MODULE-PAGES.md) |

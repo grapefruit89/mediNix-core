@@ -2,6 +2,9 @@
 
 Zukunftsorientierte Meilensteine und Entwicklungsphasen.
 
+> **Vor dieser Roadmap lesen:** [SCRATCHBOARD.md](../../SCRATCHBOARD.md) — aktueller
+> Projektstand, offene Arbeit und Sicherheitsgrenzen.
+
 > **Regel:** Offene Einzelaufgaben leben ausschließlich in
 > `/home/moritz/repos/mediNix-core/docs/archive/todo/tasks.json` (einzige Handquelle seit 2026-11-05;
 > die früheren Sichten `docs/TODO.md` und `docs/PLAN.md` sind abgeschafft und existieren nicht mehr).

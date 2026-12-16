@@ -11,7 +11,7 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-framework.nix](500-framework.nix) | framework | mod | 327 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | — | [501-decimal-engine.nix](501-decimal-engine.nix), [506-smoke-tests.nix](506-smoke-tests.nix), [service-contract.nix](service-contract.nix) [+31](#volle-rücklinks--3-verbraucher) |
-| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1449 | Host Hygiene & Systemd Journald Baseline | — | — | — |
+| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 2239 | Host Hygiene & Systemd Journald Baseline | — | — | — |
 | [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 194 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](500-framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 343 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 566 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [service-factory.nix](service-factory.nix), [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix) [+16](#volle-rücklinks--3-verbraucher) |

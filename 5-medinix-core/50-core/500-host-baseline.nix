@@ -21,6 +21,8 @@ let
   hotplugActive = cfg.network.hotplug.enable;
   isLoopbackDns = s: s == "127.0.0.1" || s == "::1";
   hasSni = s: lib.hasInfix "#" s && builtins.match ".*#.+" s != null;
+  lanRouteMetric = 100;
+  wlanRouteMetric = 600;
 in
 {
   options.medinix.hostHygiene = {
@@ -50,6 +52,92 @@ in
       type = lib.types.bool;
       default = true;
       description = "Aktiviert Stufe 3 der Recovery (USB unbind/bind mit udevadm settle).";
+    };
+    health = lib.mkOption {
+      type = lib.types.submodule {
+        options = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Aktiviert passive Routen-/Metrik-Reconciliation und interfacegebundene TCP-Health-Probes.";
+          };
+          upstreamTargetsV4 = lib.mkOption {
+            type = lib.types.listOf (
+              lib.types.submodule {
+                options = {
+                  host = lib.mkOption { type = lib.types.str; };
+                  port = lib.mkOption { type = lib.types.port; };
+                };
+              }
+            );
+            default = [
+              {
+                host = "1.1.1.1";
+                port = 443;
+              }
+              {
+                host = "9.9.9.9";
+                port = 443;
+              }
+            ];
+            description = "Zwei oder mehr unabhaengige IPv4-TCP-Pruefziele (mindestens zwei konfigurierbar).";
+          };
+          upstreamTargetsV6 = lib.mkOption {
+            type = lib.types.listOf (
+              lib.types.submodule {
+                options = {
+                  host = lib.mkOption { type = lib.types.str; };
+                  port = lib.mkOption { type = lib.types.port; };
+                };
+              }
+            );
+            default = [
+              {
+                host = lib.concatStringsSep ":" [
+                  "2606"
+                  "4700"
+                  "4700"
+                  ""
+                  "1111"
+                ];
+                port = 443;
+              }
+              {
+                host = "2620:fe::fe";
+                port = 443;
+              }
+            ];
+            description = "Zwei oder mehr unabhaengige IPv6-TCP-Pruefziele (mindestens zwei konfigurierbar).";
+          };
+          timeoutSec = lib.mkOption {
+            type = lib.types.ints.between 1 10;
+            default = 2;
+            description = "Verbindungs-/Antworttimeout je TCP-Probe in Sekunden.";
+          };
+          failThreshold = lib.mkOption {
+            type = lib.types.ints.between 2 10;
+            default = 2;
+            description = "Anzahl aufeinanderfolgender Fehlproben vor einer Zurueckstufung (mindestens 2).";
+          };
+          successThreshold = lib.mkOption {
+            type = lib.types.ints.between 2 10;
+            default = 2;
+            description = "Anzahl aufeinanderfolgender Erfolgsproben vor Failback (mindestens 2).";
+          };
+          cooldownSec = lib.mkOption {
+            type = lib.types.ints.between 0 3600;
+            default = 120;
+            description = "Mindestabstand gegen erneute Zurueckstufung nach Failback (Flapping-Schutz).";
+          };
+          dnsProbeName = lib.mkOption {
+            type = lib.types.str;
+            default = "example.com";
+            description = "Name fuer die separate DNS-Diagnose; beeinflusst nie die Pfadgesundheit.";
+          };
+        };
+      };
+      default = { };
+      description = "Health-Probing und Routen-Reconciliation im bestehenden Recovery-Dienst.";
     };
   };
 
@@ -527,40 +615,34 @@ in
             Type = "ether";
             Kind = "!*";
           };
+          routes = lib.optional (cfg.host.networkMode == "static" && cfg.host.lanGateway != null) {
+            Destination = "0.0.0.0/0";
+            Gateway = cfg.host.lanGateway;
+            Metric = lanRouteMetric;
+          };
           networkConfig =
             if cfg.host.networkMode == "static" then
-              (
-                {
-                  Address = [ "${cfg.host.lanIp}/${toString cfg.host.lanPrefixLength}" ];
-                  IPv6AcceptRA = false;
-                  ConfigureWithoutCarrier = false;
-                  IgnoreCarrierLoss = "3s";
-                }
-                // lib.optionalAttrs (cfg.host.lanGateway != null) {
-                  Gateway = cfg.host.lanGateway;
-                }
-                // lib.optionalAttrs (cfg.host.lanNameservers != [ ]) {
-                  DNS = cfg.host.lanNameservers;
-                }
-                // {
-                  DNSDefaultRoute = false;
-                }
-              )
+              {
+                Address = [ "${cfg.host.lanIp}/${toString cfg.host.lanPrefixLength}" ];
+                IPv6AcceptRA = false;
+                ConfigureWithoutCarrier = false;
+                IgnoreCarrierLoss = "3s";
+                DNSDefaultRoute = false;
+              }
+              // lib.optionalAttrs (cfg.host.lanNameservers != [ ]) {
+                DNS = cfg.host.lanNameservers;
+              }
             else
-              (
-                {
-                  DHCP = "yes";
-                  IPv6AcceptRA = true;
-                  ConfigureWithoutCarrier = false;
-                  IgnoreCarrierLoss = "3s";
-                }
-                // {
-                  DNSDefaultRoute = false;
-                }
-              );
+              {
+                DHCP = "yes";
+                IPv6AcceptRA = true;
+                ConfigureWithoutCarrier = false;
+                IgnoreCarrierLoss = "3s";
+                DNSDefaultRoute = false;
+              };
           dhcpV4Config = lib.mkIf (cfg.host.networkMode == "dhcp") (
             {
-              RouteMetric = 100;
+              RouteMetric = lanRouteMetric;
               SendRelease = false;
               UseNTP = false;
               UseDNS = false;
@@ -576,6 +658,7 @@ in
             UseDomains = false;
           };
           ipv6AcceptRAConfig = {
+            RouteMetric = lanRouteMetric;
             UseDNS = false;
             UseDomains = false;
           };
@@ -594,11 +677,13 @@ in
             DNSDefaultRoute = false;
           };
           ipv6AcceptRAConfig = {
+            RouteMetric = wlanRouteMetric;
             UseDNS = false;
             UseDomains = false;
           };
           dhcpV4Config = {
-            RouteMetric = 600;
+            RouteMetric = wlanRouteMetric;
+            SendRelease = false;
             UseNTP = false;
             UseDNS = false;
             UseDomains = false;
@@ -893,8 +978,22 @@ in
             lib.escapeShellArg (toString config.networking.wireless.secretsFile)
           else
             "";
+        health = cfg.network.wlanRecovery.health;
+        maxRouteMetric = lib.foldl' lib.max 0 [
+          lanRouteMetric
+          wlanRouteMetric
+        ];
+        demoteMetric = maxRouteMetric + 1000;
+        upstreamTargetsV4 = lib.concatMapStringsSep " " (
+          t: "${t.host} ${toString t.port}"
+        ) health.upstreamTargetsV4;
+        upstreamTargetsV6 = lib.concatMapStringsSep " " (
+          t: "${t.host} ${toString t.port}"
+        ) health.upstreamTargetsV6;
         toolPath = lib.makeBinPath [
           pkgs.coreutils
+          pkgs.curl
+          pkgs.glibc.bin
           pkgs.gnugrep
           pkgs.util-linux
           pkgs.systemd
@@ -916,6 +1015,17 @@ in
           LOCK_FILE="$STATE_DIR/lock"
           WPA_CTL_DIR="''${MEDINIX_WPA_CTL_DIR:-/run/wpa_supplicant}"
           SECRETS_FILE=${secretsFile}
+          HEALTH_ENABLE=${if health.enable then "1" else "0"}
+          LAN_METRIC=${toString lanRouteMetric}
+          WLAN_METRIC=${toString wlanRouteMetric}
+          DEMOTE_METRIC=${toString demoteMetric}
+          HEALTH_TIMEOUT=${toString health.timeoutSec}
+          FAIL_THRESHOLD=${toString health.failThreshold}
+          OK_THRESHOLD=${toString health.successThreshold}
+          COOLDOWN_SECONDS=${toString health.cooldownSec}
+          DNS_PROBE_NAME=${lib.escapeShellArg health.dnsProbeName}
+          UPSTREAM_V4=${lib.escapeShellArg upstreamTargetsV4}
+          UPSTREAM_V6=${lib.escapeShellArg upstreamTargetsV6}
 
           is_wireless() {
             [ -d "$SYSFS_ROOT/class/net/$1" ] || return 1
@@ -975,6 +1085,10 @@ in
               DIAG="supplicant-inactive"
               return 0
             fi
+            if journalctl -u wpa_supplicant --since "-90s" --no-pager 2>/dev/null | grep -Eq '4-Way Handshake failed|pre-shared key may be incorrect|CTRL-EVENT-AUTH-REJECT|CTRL-EVENT-ASSOC-REJECT'; then
+              DIAG="auth-failed"
+              return 0
+            fi
             if ! echo "$status" | grep -q '^wpa_state='; then
               DIAG="supplicant-unresponsive"
               return 0
@@ -986,10 +1100,6 @@ in
             fi
             if [ -n "$SECRETS_FILE" ] && [ ! -r "$SECRETS_FILE" ]; then
               DIAG="secret-missing"
-              return 0
-            fi
-            if journalctl -u wpa_supplicant --since "-90s" --no-pager 2>/dev/null | grep -Eq '4-Way Handshake failed|pre-shared key may be incorrect|CTRL-EVENT-AUTH-REJECT|CTRL-EVENT-ASSOC-REJECT'; then
-              DIAG="auth-failed"
               return 0
             fi
             DIAG="ap-unreachable"
@@ -1010,11 +1120,546 @@ in
 
           clear_state() {
             state_paths "$1"
-            rm -f "$STATE_LAST" "$STATE_COUNT" "$STATE_DIR/$1.diag" 2>/dev/null || true
+            rm -f "$STATE_LAST" "$STATE_COUNT" "$STATE_DIR/$1.diag" "$STATE_DIR/$1.transient" 2>/dev/null || true
           }
 
-          is_established() {
-            echo "$1" | grep -Eq '^wpa_state=(COMPLETED|ASSOCIATING|ASSOCIATED|AUTHENTICATING|4WAY_HANDSHAKE|GROUP_HANDSHAKE)$'
+          is_connected() {
+            echo "$1" | grep -Eq '^wpa_state=COMPLETED$'
+          }
+
+          # Zwischenzustaende sind nur kurz gesund; ein haengender Zustand wird
+          # nach einer Grace-Zeit ueber den bestehenden Recovery-Pfad eskaliert.
+          is_transient() {
+            echo "$1" | grep -Eq '^wpa_state=(SCANNING|ASSOCIATING|ASSOCIATED|AUTHENTICATING|4WAY_HANDSHAKE|GROUP_HANDSHAKE)$'
+          }
+
+          # --- Generische Pfadgesundheit, Routen- und Metrik-Reconciliation ---
+          managed_iface() {
+            iface=$1
+            [ -n "$iface" ] || return 1
+            case "$iface" in */*|.|..) return 1 ;; esac
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 1
+            [ -e "$SYSFS_ROOT/class/net/$iface/device" ] || return 1
+            return 0
+          }
+
+          iface_carrier_up() {
+            c="$SYSFS_ROOT/class/net/$1/carrier"
+            if [ -r "$c" ]; then
+              [ "$(cat "$c" 2>/dev/null || echo 0)" = "1" ]
+            else
+              return 0
+            fi
+          }
+
+          iface_metric() {
+            if is_wireless "$1"; then
+              printf '%s' "$WLAN_METRIC"
+            else
+              printf '%s' "$LAN_METRIC"
+            fi
+          }
+
+          read_num() {
+            v=$(cat "$1" 2>/dev/null || true)
+            case "$v" in
+              ""|*[!0-9]*) printf '%s' "$2" ;;
+              *) printf '%s' "$v" ;;
+            esac
+          }
+
+          default_routes() {
+            family=$1
+            iface=$2
+            if [ "$family" = "4" ]; then
+              ip -4 route show default dev "$iface" 2>/dev/null || true
+            else
+              ip -6 route show default dev "$iface" 2>/dev/null || true
+            fi
+          }
+
+          route_metric_of() {
+            m=$(printf '%s\n' "$1" | grep -o 'metric [0-9][0-9]*' | head -n1 | cut -d' ' -f2)
+            if [ -n "$m" ]; then printf '%s' "$m"; else printf '1024'; fi
+          }
+
+          route_gw_of() {
+            g=$(printf '%s\n' "$1" | grep -o 'via [^ ]*' | head -n1 | cut -d' ' -f2)
+            printf '%s' "$g"
+          }
+
+          route_has_metric() {
+            family=$1
+            iface=$2
+            wanted=$3
+            lines=$(default_routes "$family" "$iface")
+            [ -n "$lines" ] || return 1
+            found=0
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              if [ "$(route_metric_of "$line")" = "$wanted" ]; then found=1; fi
+            done <<NETROUTES
+          $lines
+          NETROUTES
+            [ "$found" -eq 1 ]
+          }
+
+          route_all_metrics() {
+            family=$1
+            iface=$2
+            wanted=$3
+            lines=$(default_routes "$family" "$iface")
+            [ -n "$lines" ] || return 1
+            ok=0
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              if [ "$(route_metric_of "$line")" != "$wanted" ]; then return 1; fi
+              ok=1
+            done <<NETROUTES
+          $lines
+          NETROUTES
+            [ "$ok" -eq 1 ]
+          }
+
+          has_global_addr() {
+            family=$1
+            iface=$2
+            if [ "$family" = "4" ]; then
+              [ -n "$(ip -4 -o addr show dev "$iface" scope global 2>/dev/null | grep 'inet ')" ]
+            else
+              [ -n "$(ip -6 -o addr show dev "$iface" scope global 2>/dev/null | grep 'inet6 ')" ]
+            fi
+          }
+
+          family_active() {
+            family=$1
+            iface=$2
+            if [ "$family" = "4" ]; then
+              has_global_addr 4 "$iface"
+              return $?
+            fi
+            if has_global_addr 6 "$iface"; then return 0; fi
+            [ -n "$(default_routes 6 "$iface")" ]
+          }
+
+          route_del_line() {
+            family=$1
+            iface=$2
+            line=$3
+            m=$(route_metric_of "$line")
+            gw=$(route_gw_of "$line")
+            if [ -n "$gw" ]; then
+              if [ "$family" = "4" ]; then
+                ip -4 route del default via "$gw" dev "$iface" metric "$m" 2>/dev/null || true
+              else
+                ip -6 route del default via "$gw" dev "$iface" metric "$m" 2>/dev/null || true
+              fi
+            else
+              if [ "$family" = "4" ]; then
+                ip -4 route del default dev "$iface" metric "$m" 2>/dev/null || true
+              else
+                ip -6 route del default dev "$iface" metric "$m" 2>/dev/null || true
+              fi
+            fi
+          }
+
+          remove_defaults_except_metric() {
+            family=$1
+            iface=$2
+            keep=$3
+            lines=$(default_routes "$family" "$iface")
+            [ -n "$lines" ] || return 0
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              [ "$(route_metric_of "$line")" = "$keep" ] && continue
+              route_del_line "$family" "$iface" "$line"
+            done <<NETROUTES
+          $lines
+          NETROUTES
+          }
+
+          add_default_route() {
+            family=$1
+            iface=$2
+            gw=$3
+            metric=$4
+            if [ -n "$gw" ]; then
+              if [ "$family" = "4" ]; then
+                ip -4 route add default via "$gw" dev "$iface" metric "$metric" 2>/dev/null \
+                  || ip -4 route replace default via "$gw" dev "$iface" metric "$metric" 2>/dev/null
+              else
+                ip -6 route add default via "$gw" dev "$iface" metric "$metric" 2>/dev/null \
+                  || ip -6 route replace default via "$gw" dev "$iface" metric "$metric" 2>/dev/null
+              fi
+            else
+              if [ "$family" = "4" ]; then
+                ip -4 route add default dev "$iface" metric "$metric" 2>/dev/null \
+                  || ip -4 route replace default dev "$iface" metric "$metric" 2>/dev/null
+              else
+                ip -6 route add default dev "$iface" metric "$metric" 2>/dev/null \
+                  || ip -6 route replace default dev "$iface" metric "$metric" 2>/dev/null
+              fi
+            fi
+          }
+
+          is_demoted() {
+            [ -f "$STATE_DIR/health/$2.$1.demoted" ]
+          }
+
+          reconcile_route() {
+            family=$1
+            iface=$2
+            now=$3
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 0
+            [ "$HEALTH_ENABLE" = "1" ] || return 0
+            is_demoted "$family" "$iface" && return 0
+            family_active "$family" "$iface" || return 0
+            iface_carrier_up "$iface" || return 0
+            expected=$(iface_metric "$iface")
+            lines=$(default_routes "$family" "$iface")
+            gw=""
+            if [ -n "$lines" ]; then
+              gw=$(route_gw_of "$(printf '%s\n' "$lines" | head -n1)")
+              if [ -n "$gw" ]; then printf '%s\n' "$gw" > "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true; fi
+            else
+              gw=$(cat "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true)
+            fi
+            if route_all_metrics "$family" "$iface" "$expected"; then
+              return 0
+            fi
+            echo "[network-health] $iface v$family route-mismatch expected=$expected action=reconcile" >&2
+            if [ -n "$lines" ]; then
+              while IFS= read -r line; do
+                [ -n "$line" ] || continue
+                route_del_line "$family" "$iface" "$line"
+              done <<NETROUTES
+          $lines
+          NETROUTES
+            fi
+            networkctl reconfigure "$iface" >/dev/null 2>&1 || true
+            if ! route_has_metric "$family" "$iface" "$expected"; then
+              if [ -n "$gw" ]; then add_default_route "$family" "$iface" "$gw" "$expected" || true; fi
+            fi
+            route_all_metrics "$family" "$iface" "$expected" || remove_defaults_except_metric "$family" "$iface" "$expected"
+            printf '%s\n' "$now" > "$STATE_DIR/health/$iface.$family.reconcile" 2>/dev/null || true
+            if route_all_metrics "$family" "$iface" "$expected"; then
+              echo "[network-health] $iface v$family route-restored metric=$expected" >&2
+            else
+              echo "[network-health] $iface v$family route-restore-pending" >&2
+            fi
+          }
+
+          maintain_demoted() {
+            family=$1
+            iface=$2
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 0
+            is_demoted "$family" "$iface" || return 0
+            family_active "$family" "$iface" || return 0
+            iface_carrier_up "$iface" || return 0
+            gw=$(cat "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true)
+            if [ -z "$gw" ]; then
+              lines=$(default_routes "$family" "$iface")
+              if [ -n "$lines" ]; then
+                gw=$(route_gw_of "$(printf '%s\n' "$lines" | head -n1)")
+                if [ -n "$gw" ]; then printf '%s\n' "$gw" > "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true; fi
+              fi
+            fi
+            if ! route_has_metric "$family" "$iface" "$DEMOTE_METRIC"; then
+              if add_default_route "$family" "$iface" "$gw" "$DEMOTE_METRIC"; then
+                echo "[network-health] $iface v$family demoted-route-restored metric=$DEMOTE_METRIC" >&2
+              else
+                echo "[network-health] $iface v$family demoted-route-add-failed" >&2
+                return 1
+              fi
+            fi
+            remove_defaults_except_metric "$family" "$iface" "$DEMOTE_METRIC"
+            return 0
+          }
+
+          demote_path() {
+            family=$1
+            iface=$2
+            now=$3
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 1
+            is_demoted "$family" "$iface" && return 0
+            last_restore=$(read_num "$STATE_DIR/health/$iface.$family.last_restore" 0)
+            if [ "$last_restore" -gt 0 ] && [ $((now - last_restore)) -lt "$COOLDOWN_SECONDS" ]; then
+              echo "[network-health] $iface v$family demote-cooldown" >&2
+              return 0
+            fi
+            lines=$(default_routes "$family" "$iface")
+            [ -n "$lines" ] || return 0
+            first=$(printf '%s\n' "$lines" | head -n1)
+            gw=$(route_gw_of "$first")
+            if [ -n "$gw" ]; then printf '%s\n' "$gw" > "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true; fi
+            if ! add_default_route "$family" "$iface" "$gw" "$DEMOTE_METRIC"; then
+              echo "[network-health] $iface v$family demote-add-failed" >&2
+              return 1
+            fi
+            remove_defaults_except_metric "$family" "$iface" "$DEMOTE_METRIC"
+            printf '1\n' > "$STATE_DIR/health/$iface.$family.demoted" 2>/dev/null || true
+            printf '%s\n' "$now" > "$STATE_DIR/health/$iface.$family.demoted_at" 2>/dev/null || true
+            printf '%s\n' "$now" > "$STATE_DIR/health/$iface.$family.last_demote" 2>/dev/null || true
+            echo "[network-health] $iface v$family demoted metric=$DEMOTE_METRIC" >&2
+            return 0
+          }
+
+          restore_path() {
+            family=$1
+            iface=$2
+            now=$3
+            is_demoted "$family" "$iface" || return 0
+            expected=$(iface_metric "$iface")
+            gw=$(cat "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true)
+            if ! route_has_metric "$family" "$iface" "$expected"; then
+              if [ -n "$gw" ]; then add_default_route "$family" "$iface" "$gw" "$expected" || true; fi
+            fi
+            if route_has_metric "$family" "$iface" "$expected"; then
+              remove_defaults_except_metric "$family" "$iface" "$expected"
+              rm -f "$STATE_DIR/health/$iface.$family.demoted" "$STATE_DIR/health/$iface.$family.demoted_at" 2>/dev/null || true
+              printf '%s\n' "$now" > "$STATE_DIR/health/$iface.$family.last_restore" 2>/dev/null || true
+              printf '0\n' > "$STATE_DIR/health/$iface.$family.fail" 2>/dev/null || true
+              printf '0\n' > "$STATE_DIR/health/$iface.$family.ok" 2>/dev/null || true
+              echo "[network-health] $iface v$family restored metric=$expected" >&2
+              return 0
+            fi
+            echo "[network-health] $iface v$family restore-pending" >&2
+            return 1
+          }
+
+          probe_tcp() {
+            family=$1
+            iface=$2
+            host=$3
+            port=$4
+            if [ "$family" = "4" ]; then
+              url="http://$host:$port/"
+            else
+              url="http://[$host]:$port/"
+            fi
+            tc=$(curl --interface "$iface" --connect-timeout "$HEALTH_TIMEOUT" --max-time "$HEALTH_TIMEOUT" --silent --output /dev/null --write-out '%{time_connect}' "$url" 2>/dev/null || true)
+            case "$tc" in
+              ""|"0"|"0.000000") return 1 ;;
+              *) return 0 ;;
+            esac
+          }
+
+          upstream_probe_any() {
+            family=$1
+            iface=$2
+            if [ "$family" = "4" ]; then
+              targets="$UPSTREAM_V4"
+            else
+              targets="$UPSTREAM_V6"
+            fi
+            [ -n "$targets" ] || return 1
+            set -- $targets
+            while [ "$#" -ge 2 ]; do
+              host=$1
+              port=$2
+              shift 2
+              if probe_tcp "$family" "$iface" "$host" "$port"; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          probe_gateway_neighbor() {
+            family=$1
+            iface=$2
+            gw=$3
+            [ -n "$gw" ] || return 1
+            neigh=$(ip -"$family" neigh get "$gw" dev "$iface" 2>/dev/null || true)
+            printf '%s\n' "$neigh" | grep -q 'lladdr' || return 1
+            if printf '%s\n' "$neigh" | grep -Eq 'FAILED|INCOMPLETE'; then return 1; fi
+            return 0
+          }
+
+          managed_ifaces() {
+            for p in "$SYSFS_ROOT"/class/net/*; do
+              [ -e "$p" ] || [ -L "$p" ] || continue
+              iface=$(basename "$p")
+              [ "$iface" = "lo" ] && continue
+              managed_iface "$iface" || continue
+              printf '%s\n' "$iface"
+            done
+          }
+
+          iface_effective_metric() {
+            family=$1
+            iface=$2
+            lines=$(default_routes "$family" "$iface")
+            [ -n "$lines" ] || return 1
+            min=""
+            while IFS= read -r line; do
+              [ -n "$line" ] || continue
+              m=$(route_metric_of "$line")
+              if [ -z "$min" ] || [ "$m" -lt "$min" ]; then min=$m; fi
+            done <<NETROUTES
+          $lines
+          NETROUTES
+            [ -n "$min" ] || return 1
+            printf '%s' "$min"
+          }
+
+          preferred_iface() {
+            family=$1
+            best=""
+            best_metric=""
+            for iface in $(managed_ifaces); do
+              iface_carrier_up "$iface" || continue
+              m=$(iface_effective_metric "$family" "$iface" 2>/dev/null || true)
+              [ -n "$m" ] || continue
+              if [ -z "$best_metric" ] || [ "$m" -lt "$best_metric" ]; then
+                best=$iface
+                best_metric=$m
+              fi
+            done
+            printf '%s' "$best"
+          }
+
+          has_healthy_alternate() {
+            family=$1
+            iface=$2
+            for other in $(managed_ifaces); do
+              [ "$other" = "$iface" ] && continue
+              if is_demoted "$family" "$other"; then continue; fi
+              if [ "$(cat "$STATE_DIR/health/$other.$family.probe" 2>/dev/null || true)" = "ok" ] \
+                && [ -n "$(default_routes "$family" "$other")" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          probe_path() {
+            family=$1
+            iface=$2
+            now=$3
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 0
+            [ "$HEALTH_ENABLE" = "1" ] || return 0
+            managed_iface "$iface" || return 0
+            pfile="$STATE_DIR/health/$iface.$family.probe"
+            if ! iface_carrier_up "$iface"; then
+              printf 'skip\n' > "$pfile" 2>/dev/null || true
+              return 0
+            fi
+            if is_demoted "$family" "$iface"; then
+              maintain_demoted "$family" "$iface" || true
+            else
+              reconcile_route "$family" "$iface" "$now" || true
+            fi
+            if ! family_active "$family" "$iface"; then
+              printf 'skip\n' > "$pfile" 2>/dev/null || true
+              return 0
+            fi
+            lines=$(default_routes "$family" "$iface")
+            if [ -z "$lines" ]; then
+              printf 'fail\n' > "$pfile" 2>/dev/null || true
+              return 0
+            fi
+            first=$(printf '%s\n' "$lines" | head -n1)
+            gw=$(route_gw_of "$first")
+            if [ -n "$gw" ]; then
+              printf '%s\n' "$gw" > "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true
+            else
+              gw=$(cat "$STATE_DIR/health/$iface.$family.gw" 2>/dev/null || true)
+            fi
+            upstream_ok=0
+            if upstream_probe_any "$family" "$iface"; then upstream_ok=1; fi
+            gateway_ok=0
+            if [ "$upstream_ok" -eq 1 ]; then
+              gateway_ok=1
+            elif probe_gateway_neighbor "$family" "$iface" "$gw"; then
+              gateway_ok=1
+            fi
+            result=fail
+            if [ "$gateway_ok" -eq 1 ] && [ "$upstream_ok" -eq 1 ]; then result=ok; fi
+            old=$(cat "$pfile" 2>/dev/null || true)
+            printf '%s\n' "$result" > "$pfile" 2>/dev/null || true
+            if [ "$old" != "$result" ]; then
+              echo "[network-health] $iface v$family probe=$result gateway=$gateway_ok upstream=$upstream_ok" >&2
+            fi
+          }
+
+          dns_probe() {
+            [ "$HEALTH_ENABLE" = "1" ] || return 0
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 0
+            if timeout "$HEALTH_TIMEOUT" getent ahostsv4 "$DNS_PROBE_NAME" >/dev/null 2>&1; then
+              result=ok
+            else
+              result=fail
+            fi
+            f="$STATE_DIR/health/dns.probe"
+            old=$(cat "$f" 2>/dev/null || true)
+            printf '%s\n' "$result" > "$f" 2>/dev/null || true
+            if [ "$old" != "$result" ]; then
+              echo "[network-health] dns probe=$result name=$DNS_PROBE_NAME" >&2
+            fi
+          }
+
+          apply_health() {
+            family=$1
+            iface=$2
+            now=$3
+            mkdir -p "$STATE_DIR/health" 2>/dev/null || return 0
+            [ "$HEALTH_ENABLE" = "1" ] || return 0
+            managed_iface "$iface" || return 0
+            result=$(cat "$STATE_DIR/health/$iface.$family.probe" 2>/dev/null || true)
+            fail=$(read_num "$STATE_DIR/health/$iface.$family.fail" 0)
+            okn=$(read_num "$STATE_DIR/health/$iface.$family.ok" 0)
+            if [ "$result" = "ok" ]; then
+              fail=0
+              okn=$((okn + 1))
+              if [ "$okn" -gt "$OK_THRESHOLD" ]; then okn=$OK_THRESHOLD; fi
+              if is_demoted "$family" "$iface"; then
+                if [ "$okn" -ge "$OK_THRESHOLD" ]; then
+                  restore_path "$family" "$iface" "$now" || true
+                fi
+              fi
+              printf '%s\n' "$fail" > "$STATE_DIR/health/$iface.$family.fail" 2>/dev/null || true
+              printf '%s\n' "$okn" > "$STATE_DIR/health/$iface.$family.ok" 2>/dev/null || true
+              return 0
+            fi
+            if [ "$result" = "fail" ]; then
+              okn=0
+              fail=$((fail + 1))
+              printf '%s\n' "$fail" > "$STATE_DIR/health/$iface.$family.fail" 2>/dev/null || true
+              printf '%s\n' "$okn" > "$STATE_DIR/health/$iface.$family.ok" 2>/dev/null || true
+              if is_demoted "$family" "$iface"; then
+                maintain_demoted "$family" "$iface" || true
+                return 0
+              fi
+              if [ "$fail" -lt "$FAIL_THRESHOLD" ]; then return 0; fi
+              pref=$(preferred_iface "$family")
+              if [ "$pref" != "$iface" ]; then return 0; fi
+              if ! has_healthy_alternate "$family" "$iface"; then
+                echo "[network-health] $iface v$family fail-no-healthy-alternate" >&2
+                return 0
+              fi
+              demote_path "$family" "$iface" "$now" || true
+              return 0
+            fi
+            printf '0\n' > "$STATE_DIR/health/$iface.$family.fail" 2>/dev/null || true
+            printf '0\n' > "$STATE_DIR/health/$iface.$family.ok" 2>/dev/null || true
+            return 0
+          }
+
+          health_sweep() {
+            [ "$HEALTH_ENABLE" = "1" ] || return 0
+            ifaces=$(managed_ifaces)
+            [ -n "$ifaces" ] || return 0
+            now=$(date +%s)
+            dns_probe
+            for family in 4 6; do
+              for iface in $ifaces; do
+                probe_path "$family" "$iface" "$now"
+              done
+              for iface in $ifaces; do
+                apply_health "$family" "$iface" "$now"
+              done
+            done
           }
 
           stage1() {
@@ -1025,7 +1670,7 @@ in
             ip link set "$iface" up 2>/dev/null || true
             if ! echo "$status" | grep -q '^wpa_state='; then
               echo "[wlan-recovery] $iface no wpa state/control socket; restarting wpa_supplicant" >&2
-              systemctl try-restart wpa_supplicant.service 2>/dev/null || true
+              systemctl restart wpa_supplicant.service 2>/dev/null || true
               return 0
             fi
             wpa_cli -p "$WPA_CTL_DIR" -i "$iface" bssid_ignore clear 2>/dev/null || true
@@ -1117,7 +1762,7 @@ in
             fi
             status=$(wpa_status "$iface")
             if ! echo "$status" | grep -q '^wpa_state='; then
-              systemctl try-restart wpa_supplicant.service 2>/dev/null || true
+              systemctl restart wpa_supplicant.service 2>/dev/null || true
             fi
           }
 
@@ -1135,20 +1780,42 @@ in
             fi
             is_wireless "$iface" || return 0
             status=$(wpa_status "$iface")
-            if is_established "$status"; then
-              if [ -f "$STATE_LAST" ] || [ -f "$STATE_COUNT" ] || [ -f "$STATE_DIR/$iface.diag" ]; then
+            if is_connected "$status"; then
+              if [ -f "$STATE_LAST" ] || [ -f "$STATE_COUNT" ] || [ -f "$STATE_DIR/$iface.diag" ] || [ -f "$STATE_DIR/$iface.transient" ]; then
                 echo "[wlan-recovery] $iface healthy; clearing recovery state"
                 clear_state "$iface"
               fi
               return 0
             fi
-            if echo "$status" | grep -q '^wpa_state=SCANNING$'; then
-              return 0
+            if is_transient "$status"; then
+              transient_state=$(echo "$status" | grep '^wpa_state=' | cut -d= -f2 | head -n1)
+              mkdir -p "$STATE_DIR" 2>/dev/null || return 0
+              tnow=$(date +%s)
+              transient_file="$STATE_DIR/$iface.transient"
+              prev=$(cat "$transient_file" 2>/dev/null || true)
+              prev_state=''${prev%% *}
+              prev_since=''${prev##* }
+              case "$prev_since" in ""|*[!0-9]*) prev_since=0 ;; esac
+              if [ "$prev_state" != "$transient_state" ] || [ "$prev_since" -eq 0 ]; then
+                printf '%s %s\n' "$transient_state" "$tnow" > "$transient_file" 2>/dev/null || true
+                return 0
+              fi
+              if [ $((tnow - prev_since)) -lt 45 ]; then
+                return 0
+              fi
+            else
+              rm -f "$STATE_DIR/$iface.transient" 2>/dev/null || true
             fi
             mkdir -p "$STATE_DIR" 2>/dev/null || return 0
+            prev_diag=""
+            if [ -f "$STATE_DIR/$iface.diag" ]; then
+              prev_diag=$(cat "$STATE_DIR/$iface.diag" 2>/dev/null || true)
+            fi
             diagnose_iface "$iface" "$status"
             set_diag "$iface" "$DIAG"
             if [ "$DIAG" = "supplicant-inactive" ]; then
+              echo "[wlan-recovery] $iface supplicant inactive; starting wpa_supplicant" >&2
+              systemctl start wpa_supplicant.service 2>/dev/null || true
               return 0
             fi
             last=0
@@ -1160,6 +1827,12 @@ in
             now=$(date +%s)
             suppressed=0
             if is_escalation_suppressed "$DIAG"; then suppressed=1; fi
+            # Supprimierte Diagnosen duerfen keinen alten Eskalationszaehler
+            # in einen spaeteren echten Recovery-Fall tragen.
+            if [ "$suppressed" -eq 0 ] && is_escalation_suppressed "$prev_diag"; then
+              last=0
+              count=0
+            fi
             if [ "$suppressed" -eq 1 ]; then
               if [ "$count" -le 0 ]; then
                 wait_s=0
@@ -1203,17 +1876,22 @@ in
           flock -n 9 || exit 0
 
           case "''${1:-}" in
+            --health)
+              health_sweep
+              ;;
             --sweep)
               for p in "$SYSFS_ROOT"/class/net/*; do
                 [ -e "$p" ] || [ -L "$p" ] || continue
                 iface=$(basename "$p")
                 handle_iface "$iface"
               done
+              health_sweep
               ;;
             *)
               iface="''${IFACE:-''${1:-}}"
               [ -n "$iface" ] || exit 0
               handle_iface "$iface"
+              health_sweep
               ;;
           esac
         '';
@@ -1223,11 +1901,11 @@ in
           IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
           SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
-          [ -d "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
-          if [ ! -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] && [ ! -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ]; then
-            exit 0
+          [ -e "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
+          if [ -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/device" ]; then
+            exec ${recoveryScript} "$IFACE"
           fi
-          exec ${recoveryScript} "$IFACE"
+          exit 0
         '';
         healthyScript = ''
           #!/bin/sh
@@ -1240,13 +1918,19 @@ in
           IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
           SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
-          [ -d "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
-          if [ ! -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] && [ ! -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ]; then
+          [ -e "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
+          is_wlan=0
+          if [ -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ]; then
+            is_wlan=1
+          fi
+          if [ "$is_wlan" = "1" ]; then
+            RUN_ROOT="''${MEDINIX_RUN_DIR:-/run}"
+            rm -f "$RUN_ROOT/wlan-recovery/$IFACE.last" "$RUN_ROOT/wlan-recovery/$IFACE.count" "$RUN_ROOT/wlan-recovery/$IFACE.diag" "$RUN_ROOT/wlan-recovery/$IFACE.transient" 2>/dev/null || true
+            iw dev "$IFACE" set power_save off 2>/dev/null || true
+          elif [ ! -e "$SYSFS_ROOT/class/net/$IFACE/device" ]; then
             exit 0
           fi
-          RUN_ROOT="''${MEDINIX_RUN_DIR:-/run}"
-          rm -f "$RUN_ROOT/wlan-recovery/$IFACE.last" "$RUN_ROOT/wlan-recovery/$IFACE.count" "$RUN_ROOT/wlan-recovery/$IFACE.diag" 2>/dev/null || true
-          iw dev "$IFACE" set power_save off 2>/dev/null || true
+          exec ${recoveryScript} --health
         '';
         resumeCommands =
           if recIface != null then
@@ -1375,8 +2059,23 @@ in
         wlanNet = config.systemd.network.networks."20-wlan-hotplug";
         lanDhcp = (lanNet.networkConfig.DHCP or "no") == "yes";
         wlanDhcp = (wlanNet.networkConfig.DHCP or "no") == "yes";
-        lanMetric = lanNet.dhcpV4Config.RouteMetric or 1024;
+        lanRoutes = lanNet.routes or [ ];
+        lanStaticDefaultRoutes = lib.filter (r: (r.Destination or "") == "0.0.0.0/0") lanRoutes;
+        lanStaticMetric =
+          if lanStaticDefaultRoutes != [ ] then
+            let
+              route = lib.head lanStaticDefaultRoutes;
+            in
+            route.Metric or 1024
+          else
+            1024;
+        lanMetric = if lanDhcp then lanNet.dhcpV4Config.RouteMetric or 1024 else lanStaticMetric;
         wlanMetric = wlanNet.dhcpV4Config.RouteMetric or 1024;
+        lanHasDefault = lanDhcp || (cfg.host.networkMode == "static" && cfg.host.lanGateway != null);
+        lanV6Metric = lanNet.ipv6AcceptRAConfig.RouteMetric or 1024;
+        wlanV6Metric = wlanNet.ipv6AcceptRAConfig.RouteMetric or 1024;
+        lanIPv6RA = lanNet.networkConfig.IPv6AcceptRA or false;
+        wlanIPv6RA = wlanNet.networkConfig.IPv6AcceptRA or false;
         allowedDhcp = cfg.host.allowedDhcpServers;
         allowlistOk =
           net:
@@ -1392,6 +2091,12 @@ in
         hasWifiMarkers = cfg.host.wifiMacAddress != null || cfg.host.wifiLinkName != null;
         recoveryRule = config.services.networkd-dispatcher.rules."wlan-reset" or null;
         healthyRule = config.services.networkd-dispatcher.rules."wlan-healthy" or null;
+        health = cfg.network.wlanRecovery.health;
+        probeTargetsOk =
+          targets:
+          lib.length targets >= 2
+          && lib.length (lib.unique (map (t: t.host) targets)) == lib.length targets
+          && lib.all (t: t.host != "" && t.port > 0) targets;
       in
       {
         assertions =
@@ -1413,12 +2118,65 @@ in
               message = "[mediNix/network] Hotplug-Netze duerfen keine feste Schnittstellenbezeichnung matchen.";
             }
             {
-              assertion = if lanDhcp && wlanDhcp then lanMetric < wlanMetric else wlanMetric > 0;
+              assertion =
+                if lanHasDefault then lanMetric > 0 && wlanMetric > 0 && lanMetric < wlanMetric else wlanMetric > 0;
               message = "[mediNix/network] Ethernet muss bevorzugt sein: Ethernet-Routenmetrik (${toString lanMetric}) < WLAN-Fallback-Metrik (${toString wlanMetric}) (LAN-DHCP=${lib.boolToString lanDhcp}, WLAN-DHCP=${lib.boolToString wlanDhcp}).";
+            }
+            {
+              assertion =
+                if lanIPv6RA && wlanIPv6RA then
+                  lanV6Metric > 0 && wlanV6Metric > 0 && lanV6Metric < wlanV6Metric
+                else
+                  true;
+              message = "[mediNix/network] Ethernet muss auch fuer IPv6-Router-Advertisement bevorzugt sein: LAN-RA-Metrik (${toString lanV6Metric}) < WLAN-RA-Metrik (${toString wlanV6Metric}).";
+            }
+            {
+              assertion =
+                (lanNet.networkConfig.DNSDefaultRoute or null) == false
+                && (wlanNet.networkConfig.DNSDefaultRoute or null) == false;
+              message = "[mediNix/network] DNSDefaultRoute muss auf LAN/WLAN-Hotplug false sein (globale DNS-Aufloesung, kein linkgebundenes DNS-Default-Routing).";
+            }
+            {
+              assertion =
+                (lanNet.dhcpV4Config.UseDNS or false) == false
+                && (wlanNet.dhcpV4Config.UseDNS or false) == false
+                && (lanNet.dhcpV6Config.UseDNS or false) == false
+                && (wlanNet.dhcpV6Config.UseDNS or false) == false
+                && (lanNet.ipv6AcceptRAConfig.UseDNS or false) == false
+                && (wlanNet.ipv6AcceptRAConfig.UseDNS or false) == false;
+              message = "[mediNix/network] DHCP/RA darf kein DNS uebernehmen (UseDNS=false; DNS nur ueber systemd-resolved/DoT bzw. Blocky).";
+            }
+            {
+              assertion =
+                (!lanDhcp || (lanNet.dhcpV4Config.SendRelease or null) == false)
+                && (!wlanDhcp || (wlanNet.dhcpV4Config.SendRelease or null) == false);
+              message = "[mediNix/network] DHCP-Lease darf bei Link-Flap nicht freigegeben werden (SendRelease=false auf LAN und WLAN).";
+            }
+            {
+              assertion =
+                (lanNet.linkConfig.ActivationPolicy or "") == "up"
+                && (wlanNet.linkConfig.ActivationPolicy or "") == "up"
+                && (lanNet.linkConfig.RequiredForOnline or "") == "no"
+                && (wlanNet.linkConfig.RequiredForOnline or "") == "no";
+              message = "[mediNix/network] Hotplug-Links muessen ActivationPolicy=up und RequiredForOnline=no setzen (automatischer Link-Up, kein Boot-Block).";
+            }
+            {
+              assertion = wlanDhcp;
+              message = "[mediNix/network] WLAN-Hotplug muss DHCP=yes konfigurieren.";
             }
             {
               assertion = allowlistOk lanNet && allowlistOk wlanNet;
               message = "[mediNix/network] Konfigurierte DHCP-Allowlist darf nicht ueberschrieben werden (Host=[${lib.concatStringsSep ", " allowedDhcp}], LAN=[${lib.concatStringsSep ", " lanAllowlist}], WLAN=[${lib.concatStringsSep ", " wlanAllowlist}]).";
+            }
+            {
+              assertion = config.systemd.network.enable or false;
+              message = "[mediNix/network] Generisches Hotplug erfordert systemd-networkd (systemd.network.enable = true).";
+            }
+            {
+              assertion =
+                !(config.networking.wireless.enable or false)
+                || (config.networking.wireless.autoDetectInterfaces or true);
+              message = "[mediNix/network] WLAN-Hotplug erfordert automatische Interface-Erkennung (networking.wireless.autoDetectInterfaces = true).";
             }
           ]
           ++ lib.optionals cfg.network.wlanRecovery.enable [
@@ -1435,12 +2193,44 @@ in
               message = "[mediNix/network] WLAN-Recovery-Regeln (wlan-reset/wlan-healthy) muessen erzeugt sein.";
             }
             {
-              assertion = lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" config.services.udev.extraRules;
-              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen.";
+              assertion =
+                builtins.hasAttr "medinix-wlan-recovery" config.systemd.services
+                && builtins.hasAttr "medinix-wlan-recovery" config.systemd.timers
+                && (config.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart or "") != ""
+                && builtins.elem "timers.target" (config.systemd.timers.medinix-wlan-recovery.wantedBy or [ ]);
+              message = "[mediNix/network] WLAN-Recovery erfordert Dienst und aktivierten Timer (wantedBy timers.target).";
+            }
+            {
+              assertion = !(lib.hasInfix "KERNEL==\"wl" config.services.udev.extraRules);
+              message = "[mediNix/network] Wireless-udev-Regel darf kein Interface-Namenspraefix (wl*) verwenden.";
+            }
+            {
+              assertion =
+                lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" config.services.udev.extraRules
+                && lib.hasInfix "power_save off" config.services.udev.extraRules
+                && lib.hasInfix "ip link set %k up" config.services.udev.extraRules;
+              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen und Power-Save aus/Link-Up setzen.";
+            }
+            {
+              assertion =
+                (config.systemd.services.wpa_supplicant.serviceConfig.Restart or "") == "always"
+                && (config.systemd.services.wpa_supplicant.unitConfig.StartLimitIntervalSec or null) == 0
+                && (config.systemd.services.wpa_supplicant.serviceConfig.RuntimeDirectoryPreserve or "") == "yes";
+              message = "[mediNix/network] wpa_supplicant muss dauerhaft neu starten (Restart=always, StartLimitIntervalSec=0, RuntimeDirectoryPreserve=yes).";
             }
             {
               assertion = !(wirelessEnabled || hasWifiMarkers) || wlanConfigured;
               message = "[mediNix/network] WLAN ist aktiv/konfiguriert, aber networking.wireless.networks ist leer. Zugangsdaten konfigurieren oder WLAN-Recovery bewusst deaktivieren.";
+            }
+            {
+              assertion =
+                !health.enable
+                || (
+                  probeTargetsOk health.upstreamTargetsV4
+                  && probeTargetsOk health.upstreamTargetsV6
+                  && health.dnsProbeName != ""
+                );
+              message = "[mediNix/network] Health-Probe erfordert mindestens zwei unabhaengige IPv4- und IPv6-TCP-Pruefziele und einen DNS-Diagnosenamen.";
             }
           ];
       }

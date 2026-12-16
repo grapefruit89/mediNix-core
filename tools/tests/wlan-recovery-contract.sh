@@ -28,6 +28,7 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
       base = {
         medinix.role = "none";
+        medinix.network.hotplug.enable = true;
         medinix.network.wlanRecovery.enable = true;
         system.stateVersion = "24.11";
         networking.hostName = "contract";
@@ -49,6 +50,11 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
       cfgMissingSecret = (mkCfg ({ ... }: {
         networking.wireless.secretsFile = "/nonexistent/medinix-wireless.env";
       })).config;
+      cfgStatic = (mkCfg ({ ... }: {
+        medinix.host.networkMode = "static";
+        medinix.host.lanIp = "192.0.2.10";
+        medinix.host.lanGateway = "192.0.2.1";
+      })).config;
       recoveryOf = c:
         let
           execStart = toString c.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart;
@@ -56,6 +62,10 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
         builtins.head (lib.splitString " " execStart);
       recovery = recoveryOf cfg;
       recoveryMissingSecret = recoveryOf cfgMissingSecret;
+      cfgSecret = (mkCfg ({ ... }: {
+        networking.wireless.secretsFile = "@SECRET_PATH@";
+      })).config;
+      recoverySecret = recoveryOf cfgSecret;
       svc = cfg.systemd.services.medinix-wlan-recovery.serviceConfig;
 
       assertionBase = {
@@ -113,14 +123,163 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
           networking.wireless.enable = lib.mkForce false;
           medinix.host.wifiLinkName = "wlan0";
         });
+        missing_wifi_networks = failed ({ lib, ... }: {
+          networking.wireless.enable = lib.mkForce true;
+          networking.wireless.networks = lib.mkForce { };
+        });
+        no_wlan_ok = failed ({ lib, ... }: {
+          networking.wireless.enable = lib.mkForce false;
+          networking.wireless.networks = lib.mkForce { };
+        });
+        wlan_recovery_disabled_ok = failed ({ lib, ... }: {
+          medinix.network.wlanRecovery.enable = lib.mkForce false;
+          networking.wireless.enable = lib.mkForce false;
+          networking.wireless.networks = lib.mkForce { };
+          medinix.host.wifiLinkName = "wlan0";
+        });
+        static_lan_ok = failed {
+          medinix.host.networkMode = "static";
+          medinix.host.lanIp = "192.0.2.10";
+          medinix.host.lanGateway = "192.0.2.1";
+        };
+        static_lan_metric_bad = failed {
+          medinix.host.networkMode = "static";
+          medinix.host.lanIp = "192.0.2.10";
+          medinix.host.lanGateway = "192.0.2.1";
+          systemd.network.networks."10-lan-hotplug".routes = lib.mkForce [
+            {
+              Destination = "0.0.0.0/0";
+              Gateway = "192.0.2.1";
+              Metric = 700;
+            }
+          ];
+        };
+        static_lan_route_missing = failed {
+          medinix.host.networkMode = "static";
+          medinix.host.lanIp = "192.0.2.10";
+          medinix.host.lanGateway = "192.0.2.1";
+          systemd.network.networks."10-lan-hotplug".routes = lib.mkForce [ ];
+        };
+        metric_lan_v6 = failed {
+          systemd.network.networks."10-lan-hotplug".ipv6AcceptRAConfig.RouteMetric = lib.mkForce 700;
+        };
+        dns_default_route_bad = failed {
+          systemd.network.networks."20-wlan-hotplug".networkConfig.DNSDefaultRoute = lib.mkForce true;
+        };
+        use_dns_bad = failed ({ lib, ... }: {
+          systemd.network.networks."20-wlan-hotplug".ipv6AcceptRAConfig = lib.mkForce {
+            RouteMetric = 600;
+            UseDNS = !false;
+            UseDomains = false;
+          };
+        });
+        send_release_bad = failed {
+          systemd.network.networks."20-wlan-hotplug".dhcpV4Config.SendRelease = lib.mkForce true;
+        };
+        activation_policy_bad = failed {
+          systemd.network.networks."20-wlan-hotplug".linkConfig.ActivationPolicy = lib.mkForce "manual";
+        };
+        wpa_restart_bad = failed ({ lib, ... }: {
+          systemd.services.wpa_supplicant.serviceConfig.Restart = lib.mkForce "on-failure";
+        });
+        networkd_disabled = failed ({ lib, ... }: {
+          systemd.network.enable = lib.mkForce false;
+        });
+        autodetect_disabled = failed ({ lib, ... }: {
+          networking.wireless.autoDetectInterfaces = lib.mkForce false;
+        });
+        fixed_lan_name = failed ({ lib, ... }: {
+          systemd.network.networks."10-lan-hotplug".matchConfig.Name = lib.mkForce "eno1";
+        });
+        fixed_wlan_name = failed ({ lib, ... }: {
+          systemd.network.networks."20-wlan-hotplug".matchConfig.Name = lib.mkForce "wlan0";
+        });
+        health_single_target = failed {
+          medinix.network.wlanRecovery.health.upstreamTargetsV4 = lib.mkForce [
+            { host = "1.1.1.1"; port = 443; }
+          ];
+        };
+        health_duplicate_v6 = failed {
+          medinix.network.wlanRecovery.health.upstreamTargetsV6 = lib.mkForce [
+            { host = "2620:fe::fe"; port = 443; }
+            { host = "2620:fe::fe"; port = 853; }
+          ];
+        };
+        health_dns_empty = failed {
+          medinix.network.wlanRecovery.health.dnsProbeName = lib.mkForce "";
+        };
       };
       fixture = pkgs.runCommand "wlan-recovery-contract-fixture" { } ''
         mkdir -p $out
         cp ${recovery} $out/wlan-recovery
         cp ${recoveryMissingSecret} $out/wlan-recovery-secret-missing
+        cp ${recoverySecret} $out/wlan-recovery-with-secret
         cp ${pkgs.writeText "wlan-reset.sh" cfg.services.networkd-dispatcher.rules."wlan-reset".script} $out/wlan-reset
         cp ${pkgs.writeText "wlan-healthy.sh" cfg.services.networkd-dispatcher.rules."wlan-healthy".script} $out/wlan-healthy
-        chmod +x $out/wlan-recovery $out/wlan-recovery-secret-missing $out/wlan-reset $out/wlan-healthy
+        chmod +x $out/wlan-recovery $out/wlan-recovery-secret-missing $out/wlan-recovery-with-secret $out/wlan-reset $out/wlan-healthy
+        cat > $out/network.json <<'EOF'
+        ${builtins.toJSON {
+          systemdNetworkEnable = cfg.systemd.network.enable or false;
+          networkmanager = cfg.networking.networkmanager.enable or false;
+          iwd = cfg.networking.wireless.iwd.enable or false;
+          useDHCP = cfg.networking.useDHCP or false;
+          autoDetectInterfaces = cfg.networking.wireless.autoDetectInterfaces or null;
+          lanMatch = cfg.systemd.network.networks."10-lan-hotplug".matchConfig;
+          wlanMatch = cfg.systemd.network.networks."20-wlan-hotplug".matchConfig;
+          lanDhcp = cfg.systemd.network.networks."10-lan-hotplug".networkConfig.DHCP or null;
+          wlanDhcp = cfg.systemd.network.networks."20-wlan-hotplug".networkConfig.DHCP or null;
+          lanMetric = cfg.systemd.network.networks."10-lan-hotplug".dhcpV4Config.RouteMetric or null;
+          wlanMetric = cfg.systemd.network.networks."20-wlan-hotplug".dhcpV4Config.RouteMetric or null;
+          lanV6Metric = cfg.systemd.network.networks."10-lan-hotplug".ipv6AcceptRAConfig.RouteMetric or null;
+          wlanV6Metric = cfg.systemd.network.networks."20-wlan-hotplug".ipv6AcceptRAConfig.RouteMetric or null;
+          lanUseDNS = cfg.systemd.network.networks."10-lan-hotplug".dhcpV4Config.UseDNS or null;
+          wlanUseDNS = cfg.systemd.network.networks."20-wlan-hotplug".dhcpV4Config.UseDNS or null;
+          lanV6UseDNS = cfg.systemd.network.networks."10-lan-hotplug".ipv6AcceptRAConfig.UseDNS or null;
+          wlanV6UseDNS = cfg.systemd.network.networks."20-wlan-hotplug".ipv6AcceptRAConfig.UseDNS or null;
+          lanDNSDefaultRoute = cfg.systemd.network.networks."10-lan-hotplug".networkConfig.DNSDefaultRoute or null;
+          wlanDNSDefaultRoute = cfg.systemd.network.networks."20-wlan-hotplug".networkConfig.DNSDefaultRoute or null;
+          lanSendRelease = cfg.systemd.network.networks."10-lan-hotplug".dhcpV4Config.SendRelease or null;
+          wlanSendRelease = cfg.systemd.network.networks."20-wlan-hotplug".dhcpV4Config.SendRelease or null;
+          lanActivationPolicy = cfg.systemd.network.networks."10-lan-hotplug".linkConfig.ActivationPolicy or null;
+          wlanActivationPolicy = cfg.systemd.network.networks."20-wlan-hotplug".linkConfig.ActivationPolicy or null;
+          lanRequiredForOnline = cfg.systemd.network.networks."10-lan-hotplug".linkConfig.RequiredForOnline or null;
+          wlanRequiredForOnline = cfg.systemd.network.networks."20-wlan-hotplug".linkConfig.RequiredForOnline or null;
+          lanIPv6AcceptRA = cfg.systemd.network.networks."10-lan-hotplug".networkConfig.IPv6AcceptRA or null;
+          wlanIPv6AcceptRA = cfg.systemd.network.networks."20-wlan-hotplug".networkConfig.IPv6AcceptRA or null;
+          lanAllowList = cfg.systemd.network.networks."10-lan-hotplug".dhcpV4Config.AllowList or [ ];
+          wlanAllowList = cfg.systemd.network.networks."20-wlan-hotplug".dhcpV4Config.AllowList or [ ];
+          allowedDhcpServers = cfg.medinix.host.allowedDhcpServers or [ ];
+          dispatcherEnable = cfg.services.networkd-dispatcher.enable or false;
+          dispatcherRules = builtins.mapAttrs (_n: r: {
+            onState = r.onState or [ ];
+            hasScript = (r.script or "") != "";
+          }) cfg.services.networkd-dispatcher.rules;
+          recoveryService = builtins.hasAttr "medinix-wlan-recovery" cfg.systemd.services;
+          recoveryTimer = builtins.hasAttr "medinix-wlan-recovery" cfg.systemd.timers;
+          timerWantedBy = cfg.systemd.timers.medinix-wlan-recovery.wantedBy or [ ];
+          timerOnBootSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnBootSec or "";
+          timerOnUnitActiveSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnUnitActiveSec or "";
+          wpaServiceRestart = cfg.systemd.services.wpa_supplicant.serviceConfig.Restart or "";
+          wpaStartLimitIntervalSec = cfg.systemd.services.wpa_supplicant.unitConfig.StartLimitIntervalSec or null;
+          wpaRuntimeDirectoryPreserve = cfg.systemd.services.wpa_supplicant.serviceConfig.RuntimeDirectoryPreserve or "";
+          healthEnable = cfg.medinix.network.wlanRecovery.health.enable or false;
+          healthUpstreamV4 = map (t: { host = t.host; port = t.port; }) (cfg.medinix.network.wlanRecovery.health.upstreamTargetsV4 or [ ]);
+          healthUpstreamV6 = map (t: { host = t.host; port = t.port; }) (cfg.medinix.network.wlanRecovery.health.upstreamTargetsV6 or [ ]);
+          healthTimeoutSec = cfg.medinix.network.wlanRecovery.health.timeoutSec or null;
+          healthFailThreshold = cfg.medinix.network.wlanRecovery.health.failThreshold or null;
+          healthSuccessThreshold = cfg.medinix.network.wlanRecovery.health.successThreshold or null;
+          healthCooldownSec = cfg.medinix.network.wlanRecovery.health.cooldownSec or null;
+          healthDnsProbeName = cfg.medinix.network.wlanRecovery.health.dnsProbeName or "";
+        }}
+        EOF
+        cat > $out/network-static.json <<'EOF'
+        ${builtins.toJSON {
+          lanNetworkConfig = cfgStatic.systemd.network.networks."10-lan-hotplug".networkConfig;
+          lanRoutes = cfgStatic.systemd.network.networks."10-lan-hotplug".routes or [ ];
+          lanV6Metric = cfgStatic.systemd.network.networks."10-lan-hotplug".ipv6AcceptRAConfig.RouteMetric or null;
+          lanDhcp = cfgStatic.systemd.network.networks."10-lan-hotplug".networkConfig.DHCP or null;
+        }}
+        EOF
         cat > $out/udev-rules <<'EOF'
         ${cfg.services.udev.extraRules}
         EOF
@@ -141,7 +300,7 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
     };
 }
 NIX
-sed -i "s|@REPO@|$REPO_ROOT|g" "$TMP/wrapper/flake.nix"
+sed -i -e "s|@REPO@|$REPO_ROOT|g" -e "s|@SECRET_PATH@|$TMP/secret.env|g" "$TMP/wrapper/flake.nix"
 FIX="$(nix build --no-link --print-out-paths "path:$TMP/wrapper#packages.x86_64-linux.fixture")"
 
 pass=0
@@ -182,10 +341,95 @@ if grep -q 'ENV{DEVTYPE}=="wlan"' "$FIX/udev-rules"; then
 else
   bad "udev-Regel ohne DEVTYPE-Match"
 fi
+if grep -q 'power_save off' "$FIX/udev-rules" \
+  && grep -q 'ip link set %k up' "$FIX/udev-rules"; then
+  ok "udev-Regel setzt Power-Save aus und Link-Up bei WLAN-Hotplug"
+else
+  bad "udev-Regel ohne Power-Save/Link-Up"
+fi
 if grep -q '/sys/class/net/wl\*' "$FIX/resume-commands"; then
   bad "Resume-Schleife nutzt Interface-Namenspraefix"
 else
   ok "Resume-Schleife nutzt Sysfs-Erkennung"
+fi
+if grep -q '/sys/class/net/\*' "$FIX/resume-commands" \
+  && grep -q 'power_save off' "$FIX/resume-commands" \
+  && grep -q 'bssid_ignore clear' "$FIX/resume-commands" \
+  && grep -q 'reassociate' "$FIX/resume-commands" \
+  && grep -q 'phy80211' "$FIX/resume-commands"; then
+  ok "Resume-Pfad erkennt Wireless dynamisch und reassoziiert"
+else
+  bad "Resume-Pfad erkennt Wireless nicht dynamisch oder reassoziiert nicht"
+fi
+if grep -Eq 'wlan0|eno1|rtl8xxxu|0bda:8179|a8:42:a1|1-8\.4|s740|q958' \
+  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret" \
+  "$FIX/wlan-reset" "$FIX/wlan-healthy" "$FIX/udev-rules" "$FIX/resume-commands"; then
+  bad "generierte Netzwerkartefakte enthalten feste Host-/Hardware-Kennungen"
+else
+  ok "generierte Netzwerkartefakte sind host-/hardwareunabhaengig"
+fi
+if grep -Eq 'wlan0|eno1|rtl8xxxu|0bda:8179|a8:42:a1|1-8\.4|s740|q958|KERNEL=="wl' \
+  "$REPO_ROOT/5-medinix-core/50-core/500-host-baseline.nix"; then
+  bad "generischer Netzwerk-Core enthaelt feste Host-/Hardware-Kennungen"
+else
+  ok "generischer Netzwerk-Core enthaelt keine festen Host-/Hardware-Kennungen"
+fi
+recovery_services="$(grep -R -l --include='*.nix' 'systemd\.services\.medinix-wlan-recovery' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]')"
+recovery_timers="$(grep -R -l --include='*.nix' 'systemd\.timers\.medinix-wlan-recovery' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]')"
+if [ "$recovery_services" = "1" ] && [ "$recovery_timers" = "1" ]; then
+  ok "genau eine Recovery-Dienst-/Timer-Definition im Core"
+else
+  bad "konkurrierende oder fehlende Recovery-Dienst-/Timer-Definition (services=$recovery_services timers=$recovery_timers)"
+fi
+if python3 - "$FIX/network.json" > "$TMP/network-results.txt" <<'PYEOF'
+import json, sys
+n = json.load(open(sys.argv[1]))
+checks = [
+    ("Netz-Konfig: systemd-networkd aktiv, kein konkurrierender Manager", n["systemdNetworkEnable"] and not n["networkmanager"] and not n["iwd"] and not n["useDHCP"]),
+    ("Ethernet-Hotplug generisch: Type=ether, Kind=!*, DHCP, kein Name", n["lanMatch"].get("Type") == "ether" and n["lanMatch"].get("Kind") == "!*" and "Name" not in n["lanMatch"] and n["lanDhcp"] == "yes"),
+    ("WLAN-Hotplug generisch: Type=wlan, DHCP, kein Name", n["wlanMatch"].get("Type") == "wlan" and "Name" not in n["wlanMatch"] and n["wlanDhcp"] == "yes"),
+    ("Prioritaet IPv4: Ethernet-Metrik < WLAN-Fallback-Metrik", isinstance(n["lanMetric"], int) and isinstance(n["wlanMetric"], int) and 0 < n["lanMetric"] < n["wlanMetric"]),
+    ("Prioritaet IPv6-RA: Ethernet-Metrik < WLAN-Fallback-Metrik", isinstance(n["lanV6Metric"], int) and isinstance(n["wlanV6Metric"], int) and 0 < n["lanV6Metric"] < n["wlanV6Metric"]),
+    ("DNS: kein DHCP/RA-DNS und DNSDefaultRoute=false", n["lanUseDNS"] is False and n["wlanUseDNS"] is False and n["lanV6UseDNS"] is False and n["wlanV6UseDNS"] is False and n["lanDNSDefaultRoute"] is False and n["wlanDNSDefaultRoute"] is False),
+    ("DHCP: Lease wird bei Link-Flap nicht freigegeben (SendRelease=false)", n["lanSendRelease"] is False and n["wlanSendRelease"] is False),
+    ("Link-Autonomie: ActivationPolicy=up und RequiredForOnline=no", n["lanActivationPolicy"] == "up" and n["wlanActivationPolicy"] == "up" and n["lanRequiredForOnline"] == "no" and n["wlanRequiredForOnline"] == "no"),
+    ("DHCP-Allowlist bleibt auf LAN und WLAN erhalten", n["lanAllowList"] == n["allowedDhcpServers"] and n["wlanAllowList"] == n["allowedDhcpServers"]),
+    ("WLAN-Autoerkennung aktiv", n["autoDetectInterfaces"] is True),
+    ("Recovery-Komponenten aktiv und rebootfest", n["dispatcherEnable"] and n["recoveryService"] and n["recoveryTimer"] and "timers.target" in n["timerWantedBy"] and n["timerOnBootSec"] != "" and n["timerOnUnitActiveSec"] != "" and n["wpaServiceRestart"] == "always" and n["wpaStartLimitIntervalSec"] == 0 and n["wpaRuntimeDirectoryPreserve"] == "yes"),
+    ("Dispatcher-Regeln wlan-reset/wlan-healthy vollstaendig", bool(n["dispatcherRules"].get("wlan-reset", {}).get("hasScript")) and bool(n["dispatcherRules"].get("wlan-healthy", {}).get("hasScript")) and all(s in n["dispatcherRules"]["wlan-reset"]["onState"] for s in ("no-carrier", "off", "dormant")) and all(s in n["dispatcherRules"]["wlan-healthy"]["onState"] for s in ("routable", "configured"))),
+    ("Health-Ziele: mindestens zwei unabhaengige TCP-Ziele je IPv4/IPv6", n["healthEnable"] is True and isinstance(n["healthUpstreamV4"], list) and len(n["healthUpstreamV4"]) >= 2 and len({t["host"] for t in n["healthUpstreamV4"]}) == len(n["healthUpstreamV4"]) and all(t["host"] and t["port"] > 0 for t in n["healthUpstreamV4"]) and isinstance(n["healthUpstreamV6"], list) and len(n["healthUpstreamV6"]) >= 2 and len({t["host"] for t in n["healthUpstreamV6"]}) == len(n["healthUpstreamV6"]) and all(t["host"] and t["port"] > 0 for t in n["healthUpstreamV6"])),
+    ("Health-Hysterese: Schwellen >=2, Timeout/Cooldown/DNS-Name gesetzt", isinstance(n["healthTimeoutSec"], int) and 1 <= n["healthTimeoutSec"] <= 10 and isinstance(n["healthFailThreshold"], int) and n["healthFailThreshold"] >= 2 and isinstance(n["healthSuccessThreshold"], int) and n["healthSuccessThreshold"] >= 2 and isinstance(n["healthCooldownSec"], int) and n["healthCooldownSec"] > 0 and bool(n["healthDnsProbeName"])),
+]
+for name, ok in checks:
+    print(("PASS" if ok else "FAIL") + "\t" + name)
+PYEOF
+then
+  while IFS=$'\t' read -r status name; do
+    if [ "$status" = "PASS" ]; then ok "$name"; else bad "$name"; fi
+  done < "$TMP/network-results.txt"
+else
+  bad "Netz-Konfigurationsauswertung fehlgeschlagen"
+fi
+if python3 - "$FIX/network-static.json" > "$TMP/network-static-results.txt" <<'PYEOF'
+import json, sys
+s = json.load(open(sys.argv[1]))
+routes = s.get("lanRoutes") or []
+metrics = [r.get("Metric") for r in routes if r.get("Destination") == "0.0.0.0/0"]
+checks = [
+    ("Statisches LAN: Default-Route explizit mit Metrik 100", metrics == [100]),
+    ("Statisches LAN: kein Gateway-Duplikat im networkConfig", "Gateway" not in s.get("lanNetworkConfig", {})),
+    ("Statisches LAN: kein DHCP aktiv", s.get("lanDhcp") is None),
+    ("Statisches LAN: IPv6-RA-Metrik 100 gesetzt", s.get("lanV6Metric") == 100),
+]
+for name, ok in checks:
+    print(("PASS" if ok else "FAIL") + "\t" + name)
+PYEOF
+then
+  while IFS=$'\t' read -r status name; do
+    if [ "$status" = "PASS" ]; then ok "$name"; else bad "$name"; fi
+  done < "$TMP/network-static-results.txt"
+else
+  bad "Statische LAN-Konfigurationsauswertung fehlgeschlagen"
 fi
 
 SYS="$TMP/sys"
@@ -202,6 +446,7 @@ echo "wpa_cli $*" >> "$STUB_LOG"
 last=""
 for a in "$@"; do last=$a; done
 if [ "$last" = "status" ]; then
+  if [ -n "${FAKE_WPA_STATUS_RAW:-}" ]; then printf '%s\n' "$FAKE_WPA_STATUS_RAW"; exit 0; fi
   if [ -n "${FAKE_WPA_FILE:-}" ] && [ -f "$FAKE_WPA_FILE" ]; then cat "$FAKE_WPA_FILE"; else echo "wpa_state=${FAKE_WPA_STATE:-DISCONNECTED}"; fi
 elif [ "$last" = "list_networks" ]; then
   networks="${FAKE_WPA_NETWORKS-0 TestNet any}"
@@ -307,9 +552,10 @@ reset_case
 mkdir -p "$RUN/wlan-recovery"
 echo 1 > "$RUN/wlan-recovery/wlan0.count"
 echo 1 > "$RUN/wlan-recovery/wlan0.last"
+echo "SCANNING 1" > "$RUN/wlan-recovery/wlan0.transient"
 echo 1 > "$RUN/wlan-recovery/eno1.count"
 if env -u IFACE "$FIX/wlan-healthy" wlan0; then ok "healthy mit Argument"; else bad "healthy mit Argument"; fi
-if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && [ ! -e "$RUN/wlan-recovery/wlan0.last" ] && grep -q 'iw dev wlan0 set power_save off' "$LOG"; then
+if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && [ ! -e "$RUN/wlan-recovery/wlan0.last" ] && [ ! -e "$RUN/wlan-recovery/wlan0.transient" ] && grep -q 'iw dev wlan0 set power_save off' "$LOG"; then
   ok "healthy loescht Zustand und setzt Power-Save"
 else
   bad "healthy Wirkung unvollstaendig"
@@ -334,6 +580,11 @@ if [ "$(cat "$RUN/wlan-recovery/wlan0.count" 2>/dev/null || true)" = "1" ] && gr
   ok "Stufe 1 zuerst, kein Link-Reset"
 else
   bad "Stufe 1 falsch"
+fi
+if grep -q 'bssid_ignore clear' "$LOG" && grep -q 'reassociate' "$LOG"; then
+  ok "Stufe 1 reconnectet nach Beacon-Loss (bssid_ignore clear + reassociate)"
+else
+  bad "Stufe 1 Reconnect-Kommando fehlt"
 fi
 reset_case_snapshot="$(cat "$RUN/wlan-recovery/wlan0.count" 2>/dev/null || echo none)"
 : > "$LOG"
@@ -521,9 +772,11 @@ mkdir -p "$RUN/wlan-recovery"
 echo 53000 > "$NOW"
 FAKE_WPA_SERVICE_ACTIVE=0 "$FIX/wlan-recovery" wlan0 > "$TMP/suppinactive.out" 2>&1
 if grep -q 'configuration/supplicant unavailable' "$TMP/suppinactive.out" \
+  && grep -q 'supplicant inactive; starting wpa_supplicant' "$TMP/suppinactive.out" \
+  && grep -q 'systemctl start wpa_supplicant.service' "$LOG" \
   && [ ! -e "$RUN/wlan-recovery/wlan0.count" ] \
   && ! grep -q 'attempt-action' "$TMP/suppinactive.out"; then
-  ok "Supplicant inaktiv: verstaendliche Meldung, keine Aktion"
+  ok "Supplicant inaktiv: verstaendliche Meldung und Startversuch, kein Zustandsverbrauch"
 else
   bad "Supplicant inaktiv nicht sauber behandelt"
 fi
@@ -547,11 +800,39 @@ mkdir -p "$SYS/class/net/wlan0/wireless"
 mkdir -p "$RUN/wlan-recovery"
 echo 123 > "$RUN/wlan-recovery/wlan0.count"
 echo 456 > "$RUN/wlan-recovery/wlan0.last"
+echo "ASSOCIATING 1" > "$RUN/wlan-recovery/wlan0.transient"
 FAKE_WPA_STATE=COMPLETED "$FIX/wlan-recovery" wlan0 > "$TMP/healthy.out" 2>&1
-if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && [ ! -e "$RUN/wlan-recovery/wlan0.last" ] && ! grep -q 'ip link' "$LOG"; then
+if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && [ ! -e "$RUN/wlan-recovery/wlan0.last" ] && [ ! -e "$RUN/wlan-recovery/wlan0.transient" ] && ! grep -q 'ip link' "$LOG"; then
   ok "Gesunde Verbindung beendet Recovery und loescht Zustand"
 else
   bad "Gesunde Verbindung laesst Zustand stehen oder greift ein"
+fi
+
+# 7b) Zwischenzustand SCANNING: 45-s-Grace, danach Eskalation ueber bestehenden Pfad
+reset_case
+mkdir -p "$SYS/class/net/wlan0/wireless"
+echo 60000 > "$NOW"
+FAKE_WPA_STATE=SCANNING "$FIX/wlan-recovery" wlan0 > "$TMP/transient1.out" 2>&1
+if [ -f "$RUN/wlan-recovery/wlan0.transient" ] && [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && ! grep -q 'attempt-action' "$TMP/transient1.out"; then
+  ok "SCANNING startet 45-s-Grace ohne Aktion"
+else
+  bad "SCANNING Grace nicht gestartet"
+fi
+echo 60030 > "$NOW"
+FAKE_WPA_STATE=SCANNING "$FIX/wlan-recovery" wlan0 > "$TMP/transient2.out" 2>&1
+if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && ! grep -q 'attempt-action' "$TMP/transient2.out"; then
+  ok "SCANNING innerhalb Grace ohne Aktion"
+else
+  bad "SCANNING Grace zu kurz"
+fi
+echo 60046 > "$NOW"
+FAKE_WPA_STATE=SCANNING "$FIX/wlan-recovery" wlan0 > "$TMP/transient3.out" 2>&1
+if [ "$(cat "$RUN/wlan-recovery/wlan0.count" 2>/dev/null || true)" = "1" ] \
+  && grep -q 'attempt=1 stage=1' "$TMP/transient3.out" \
+  && grep -q 'reassociate' "$LOG"; then
+  ok "Haengendes SCANNING eskaliert nach Grace"
+else
+  bad "Haengendes SCANNING nicht eskaliert"
 fi
 
 # 8) Nix-Eval-Assertions: positive und negative Invarianten
@@ -561,13 +842,32 @@ d = json.load(open(sys.argv[1]))
 checks = [
     ("Assertion positiv: Standardkonfiguration", not d["positive"], d["positive"]),
     ("Assertion positiv: eigene DHCP-Allowlist erhalten", not d["custom_allowlist_ok"], d["custom_allowlist_ok"]),
+    ("Assertion positiv: Host ohne WLAN-Konfiguration gueltig", not d["no_wlan_ok"], d["no_wlan_ok"]),
+    ("Assertion positiv: explizite Ausnahme wlanRecovery aus gueltig", not d["wlan_recovery_disabled_ok"], d["wlan_recovery_disabled_ok"]),
+    ("Assertion positiv: statisches LAN mit WLAN gueltig", not d["static_lan_ok"], d["static_lan_ok"]),
     ("Assertion negativ: NetworkManager-Konflikt", bool(d["networkmanager"]) and any("NetworkManager" in m for m in d["networkmanager"]), d["networkmanager"]),
     ("Assertion negativ: iwd-Konflikt", bool(d["iwd"]) and any("iwd" in m for m in d["iwd"]), d["iwd"]),
     ("Assertion negativ: useDHCP-Konflikt", bool(d["usedhcp"]) and any("useDHCP" in m for m in d["usedhcp"]), d["usedhcp"]),
     ("Assertion negativ: Ethernet-Metrik nicht bevorzugt", bool(d["metric_lan"]) and any("bevorzugt" in m for m in d["metric_lan"]), d["metric_lan"]),
     ("Assertion negativ: WLAN-Metrik nicht Fallback", bool(d["metric_wlan"]) and any("bevorzugt" in m for m in d["metric_wlan"]), d["metric_wlan"]),
+    ("Assertion negativ: statische LAN-Metrik nicht bevorzugt", bool(d["static_lan_metric_bad"]) and any("bevorzugt" in m for m in d["static_lan_metric_bad"]), d["static_lan_metric_bad"]),
+    ("Assertion negativ: statische Default-Route fehlt", bool(d["static_lan_route_missing"]) and any("bevorzugt" in m for m in d["static_lan_route_missing"]), d["static_lan_route_missing"]),
+    ("Assertion negativ: IPv6-RA-Metrik nicht bevorzugt", bool(d["metric_lan_v6"]) and any("IPv6-Router-Advertisement" in m for m in d["metric_lan_v6"]), d["metric_lan_v6"]),
+    ("Assertion negativ: DNSDefaultRoute aktiv", bool(d["dns_default_route_bad"]) and any("DNSDefaultRoute" in m for m in d["dns_default_route_bad"]), d["dns_default_route_bad"]),
+    ("Assertion negativ: DHCP/RA UseDNS aktiv", bool(d["use_dns_bad"]) and any("UseDNS" in m for m in d["use_dns_bad"]), d["use_dns_bad"]),
+    ("Assertion negativ: DHCP-SendRelease aktiv", bool(d["send_release_bad"]) and any("SendRelease" in m for m in d["send_release_bad"]), d["send_release_bad"]),
+    ("Assertion negativ: Link-ActivationPolicy nicht autonom", bool(d["activation_policy_bad"]) and any("ActivationPolicy" in m for m in d["activation_policy_bad"]), d["activation_policy_bad"]),
+    ("Assertion negativ: wpa_supplicant nicht dauerhaft neu startend", bool(d["wpa_restart_bad"]) and any("wpa_supplicant" in m for m in d["wpa_restart_bad"]), d["wpa_restart_bad"]),
     ("Assertion negativ: DHCP-Allowlist ueberschrieben", bool(d["allowlist_mismatch"]) and any("Allowlist" in m for m in d["allowlist_mismatch"]), d["allowlist_mismatch"]),
     ("Assertion negativ: WLAN-Konfiguration fehlt", bool(d["missing_wifi_config"]) and any("networks ist leer" in m for m in d["missing_wifi_config"]), d["missing_wifi_config"]),
+    ("Assertion negativ: WLAN-Netze leer", bool(d["missing_wifi_networks"]) and any("networks ist leer" in m for m in d["missing_wifi_networks"]), d["missing_wifi_networks"]),
+    ("Assertion negativ: systemd-networkd deaktiviert", bool(d["networkd_disabled"]) and any("systemd-networkd" in m for m in d["networkd_disabled"]), d["networkd_disabled"]),
+    ("Assertion negativ: WLAN-Autoerkennung deaktiviert", bool(d["autodetect_disabled"]) and any("autoDetectInterfaces" in m for m in d["autodetect_disabled"]), d["autodetect_disabled"]),
+    ("Assertion negativ: fester LAN-Interfacename", bool(d["fixed_lan_name"]) and any("Schnittstellenbezeichnung" in m for m in d["fixed_lan_name"]), d["fixed_lan_name"]),
+    ("Assertion negativ: fester WLAN-Interfacename", bool(d["fixed_wlan_name"]) and any("Schnittstellenbezeichnung" in m for m in d["fixed_wlan_name"]), d["fixed_wlan_name"]),
+    ("Assertion negativ: Health nur ein IPv4-Ziel", bool(d["health_single_target"]) and any("Health-Probe" in m for m in d["health_single_target"]), d["health_single_target"]),
+    ("Assertion negativ: Health doppelte IPv6-Ziele", bool(d["health_duplicate_v6"]) and any("Health-Probe" in m for m in d["health_duplicate_v6"]), d["health_duplicate_v6"]),
+    ("Assertion negativ: Health leerer DNS-Diagnosename", bool(d["health_dns_empty"]) and any("Health-Probe" in m for m in d["health_dns_empty"]), d["health_dns_empty"]),
 ]
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "\t" + name + ("" if ok else " -> " + str(detail)))
@@ -581,10 +881,489 @@ else
 fi
 
 # 9) Keine Geheimnis-Ausgabe im Recovery-Skript
-if grep -Eq 'cat[^#]*SECRETS_FILE|echo[^#]*SECRETS_FILE|printenv' "$FIX/wlan-recovery"; then
+if grep -Eq 'cat[^#]*SECRETS_FILE|echo[^#]*SECRETS_FILE|printenv' \
+  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret"; then
   bad "Recovery-Skript koennte Secrets ausgeben"
 else
   ok "Recovery-Skript prueft Secrets nur auf Lesbarkeit, ohne Ausgabe"
+fi
+
+# 10) Zusaetzliche Vertragstests: Backoff-Deckel, Diagnose, Secret-Sentinel
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 6 > "$RUN/wlan-recovery/wlan0.count"
+echo 1000 > "$RUN/wlan-recovery/wlan0.last"
+echo 1599 > "$NOW"
+"$FIX/wlan-recovery" wlan0 > "$TMP/cap-wait.out" 2>&1
+if [ "$(cat "$RUN/wlan-recovery/wlan0.count")" = "6" ] && ! grep -q 'attempt-action' "$TMP/cap-wait.out"; then
+  ok "Backoff-Deckel 600 s blockt zu frueh"
+else
+  bad "Backoff-Deckel 600 s nicht wirksam"
+fi
+echo 1600 > "$NOW"
+"$FIX/wlan-recovery" wlan0 > "$TMP/cap-run.out" 2>&1
+if [ "$(cat "$RUN/wlan-recovery/wlan0.count")" = "7" ] && grep -q 'attempt=7 stage=1' "$TMP/cap-run.out"; then
+  ok "Nach 600-s-Deckel greift Recovery wieder"
+else
+  bad "Recovery nach 600-s-Deckel fehlerhaft"
+fi
+
+reset_case
+mkdir -p "$SYS/class/net/wlan0/wireless"
+echo 53500 > "$NOW"
+FAKE_WPA_STATUS_RAW="no status available" "$FIX/wlan-recovery" wlan0 > "$TMP/suppunresp.out" 2>&1
+if grep -q 'diagnosis=supplicant-unresponsive' "$TMP/suppunresp.out" \
+  && grep -q 'attempt=1 stage=1' "$TMP/suppunresp.out" \
+  && grep -q 'reason=supplicant-unresponsive' "$TMP/suppunresp.out" \
+  && grep -q 'restarting wpa_supplicant' "$TMP/suppunresp.out" \
+  && grep -q 'systemctl restart wpa_supplicant.service' "$LOG" \
+  && ! grep -Eq 'ip link set wlan0 down|stage3' "$TMP/suppunresp.out"; then
+  ok "Supplicant antwortet nicht: eindeutige Diagnose, Stufe 1, kein USB-Reset"
+else
+  bad "Supplicant-unresponsive nicht sauber behandelt"
+fi
+
+reset_case
+mkdir -p "$SYS/class/net/wlan0/wireless"
+echo 53600 > "$NOW"
+FAKE_WPA_JOURNAL="wlan0: WPA: 4-Way Handshake failed - pre-shared key may be incorrect" "$FIX/wlan-recovery" wlan0 > "$TMP/authsupp.out" 2>&1
+if grep -q 'WLAN authentication failed' "$TMP/authsupp.out" \
+  && grep -q 'attempt=1 stage=1' "$TMP/authsupp.out" \
+  && grep -q 'reason=auth-failed' "$TMP/authsupp.out" \
+  && grep -q 'reassociate' "$LOG" \
+  && ! grep -Eq 'ip link set wlan0 down|udevadm settle|stage3' "$TMP/authsupp.out"; then
+  ok "Auth-Fehler: Diagnose gewinnt, Stufe 1, kein Link-/USB-Reset"
+else
+  bad "Auth-Fehler nicht vor Eskalation geschuetzt"
+fi
+
+reset_case
+mkdir -p "$SYS/class/net/wlan0/wireless"
+echo 53700 > "$NOW"
+FAKE_WPA_STATUS_RAW="no status available" \
+  FAKE_WPA_JOURNAL="wlan0: WPA: 4-Way Handshake failed - pre-shared key may be incorrect" \
+  "$FIX/wlan-recovery" wlan0 > "$TMP/authsupp2.out" 2>&1
+if grep -q 'WLAN authentication failed' "$TMP/authsupp2.out" \
+  && grep -q 'attempt=1 stage=1' "$TMP/authsupp2.out" \
+  && grep -q 'reason=auth-failed' "$TMP/authsupp2.out" \
+  && grep -q 'restarting wpa_supplicant' "$TMP/authsupp2.out" \
+  && ! grep -Eq 'ip link set wlan0 down|udevadm settle|stage3' "$TMP/authsupp2.out"; then
+  ok "Auth-Fehler plus unresponsive: Stufe 1, kein Eskalationsreset"
+else
+  bad "Auth-Fehler plus unresponsive eskaliert unzulaessig"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo "auth-failed" > "$RUN/wlan-recovery/wlan0.diag"
+echo 53800 > "$NOW"
+"$FIX/wlan-recovery" wlan0 > "$TMP/suppreset.out" 2>&1
+if grep -q 'WLAN AP unreachable' "$TMP/suppreset.out" \
+  && grep -q 'attempt=1 stage=1 cooldown=0' "$TMP/suppreset.out" \
+  && ! grep -Eq 'ip link set wlan0 down|stage3' "$TMP/suppreset.out"; then
+  ok "Supprimierter Altzaehler springt nicht in Stufe 2/3"
+else
+  bad "Supprimierter Altzaehler verfaelscht Eskalation"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 1 > "$RUN/wlan-recovery/wlan0.count"
+rm -rf "$SYS/class/net/wlan0"
+"$FIX/wlan-recovery" wlan0 > "$TMP/devicemissing.out" 2>&1
+if grep -q 'device disappeared from sysfs' "$TMP/devicemissing.out" \
+  && [ "$(cat "$RUN/wlan-recovery/wlan0.diag" 2>/dev/null || true)" = "device-missing" ] \
+  && ! grep -q 'attempt-action' "$TMP/devicemissing.out"; then
+  ok "Geraeteverlust: Diagnose device-missing, keine Aktion"
+else
+  bad "Geraeteverlust nicht sauber diagnostiziert"
+fi
+mkdir -p "$SYS/class/net/wlan0/wireless"
+
+SECRET_SENTINEL="contract-secret-sentinel-$$"
+printf 'PSK=%s\n' "$SECRET_SENTINEL" > "$TMP/secret.env"
+reset_case
+mkdir -p "$RUN/wlan-recovery" "$SYS/class/net/wlan0/wireless"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 52500 > "$NOW"
+"$FIX/wlan-recovery-with-secret" wlan0 > "$TMP/secret-readable.out" 2>&1
+if ! grep -q "$SECRET_SENTINEL" "$TMP/secret-readable.out" "$LOG"; then
+  ok "Lesbare Secret-Datei: kein Secret-Inhalt in Ausgabe oder Stubs"
+else
+  bad "Secret-Inhalt gelangte in Ausgabe oder Logs"
+fi
+
+# 10) Health-/Routing-Vertrag: interfacegebundene TCP-Probes, zwei unabhaengige
+#     Ziele je IP-Familie, getrennte Gateway-/DNS-Diagnose, Routen-Reconciliation
+#     und Failover/Failback mit Hysterese, Cooldown und Schutz des letzten Pfads.
+if grep -q -- '--interface' "$FIX/wlan-recovery" \
+  && grep -q 'UPSTREAM_V4=.*1\.1\.1\.1.*9\.9\.9\.9' "$FIX/wlan-recovery" \
+  && grep -q 'UPSTREAM_V6=.*2606:4700:4700::1111.*2620:fe::fe' "$FIX/wlan-recovery" \
+  && ! grep -Eq '(^|[^[:alnum:]_])ping([^[:alnum:]_]|$)|CAP_NET_RAW' "$FIX/wlan-recovery"; then
+  ok "Health-Skript: zwei unabhaengige Ziele je Familie, Interface-Bindung, kein ICMP/CAP_NET_RAW"
+else
+  bad "Health-Skript: Interface-/Zielbindung oder ICMP-Ausschluss fehlt"
+fi
+if grep -q 'LAN_METRIC=100' "$FIX/wlan-recovery" \
+  && grep -q 'WLAN_METRIC=600' "$FIX/wlan-recovery" \
+  && grep -q 'route show default dev' "$FIX/wlan-recovery" \
+  && grep -q 'neigh get' "$FIX/wlan-recovery" \
+  && grep -q 'networkctl reconfigure' "$FIX/wlan-recovery" \
+  && grep -q 'getent ahostsv4' "$FIX/wlan-recovery"; then
+  ok "Health-Skript: Routen-/Metrik-Reconciliation, Gateway-Neighbor und getrennte DNS-Probe"
+else
+  bad "Health-Skript: Routing-/Gateway-/DNS-Pruefpfad unvollstaendig"
+fi
+
+HS="$TMP/hstate"
+export SIM_STATE="$HS"
+cat > "$STUBS/ip" <<'SH'
+#!/bin/sh
+echo "ip $*" >> "$STUB_LOG"
+ST="$SIM_STATE"
+fam=4
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -4) fam=4; shift ;;
+    -6) fam=6; shift ;;
+    -o|-br|-j|-n) shift ;;
+    *) break ;;
+  esac
+done
+cmd="${1:-}"
+[ -n "$cmd" ] || exit 0
+shift
+routefile="$ST/routes.v$fam"
+case "$cmd" in
+  link) exit 0 ;;
+  addr)
+    iface=""
+    prev=""
+    for a in "$@"; do
+      [ "$prev" = "dev" ] && iface="$a"
+      prev="$a"
+    done
+    if [ -n "$iface" ] && [ "$(cat "$ST/carrier.$iface" 2>/dev/null || echo 0)" = "1" ] && [ "$(cat "$ST/bound.$iface" 2>/dev/null || echo 0)" = "1" ]; then
+      if [ "$fam" = "4" ]; then
+        echo "2: $iface    inet 192.0.2.10/24 scope global dynamic $iface"
+      else
+        echo "2: $iface    inet6 2001:db8::10/64 scope global dynamic"
+      fi
+    fi
+    exit 0
+    ;;
+  neigh)
+    [ "${1:-}" = "get" ] || exit 0
+    gw="${2:-}"
+    shift 2
+    iface=""
+    while [ $# -gt 0 ]; do
+      if [ "$1" = "dev" ] && [ $# -ge 2 ]; then iface="$2"; shift 2; else shift; fi
+    done
+    if [ -n "$iface" ] && [ -n "$gw" ] \
+      && [ "$(cat "$ST/carrier.$iface" 2>/dev/null || echo 0)" = "1" ] \
+      && [ "$(cat "$ST/bound.$iface" 2>/dev/null || echo 0)" = "1" ] \
+      && [ "$(cat "$ST/gateway_ok.$iface.$fam" 2>/dev/null || echo 0)" = "1" ] \
+      && grep -q "^$iface " "$routefile" 2>/dev/null; then
+      echo "$gw dev $iface lladdr aa:bb:cc:dd:ee:ff REACHABLE"
+      exit 0
+    fi
+    exit 2
+    ;;
+  route)
+    op="${1:-}"
+    [ -n "$op" ] || exit 0
+    shift
+    touch "$routefile"
+    gw=""
+    iface=""
+    metric=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        via) gw="${2:-}"; shift 2 ;;
+        dev) iface="${2:-}"; shift 2 ;;
+        metric) metric="${2:-}"; shift 2 ;;
+        *) shift ;;
+      esac
+    done
+    case "$op" in
+      show)
+        while read -r if m g; do
+          [ -n "$if" ] || continue
+          if [ -n "$iface" ] && [ "$if" != "$iface" ]; then continue; fi
+          if [ "$g" = "-" ]; then echo "default dev $if metric $m"; else echo "default via $g dev $if metric $m"; fi
+        done < "$routefile"
+        exit 0
+        ;;
+      add|replace)
+        [ -n "$iface" ] && [ -n "$metric" ] || exit 2
+        [ -n "$gw" ] || gw="-"
+        grep -v "^$iface $metric " "$routefile" > "$routefile.tmp" 2>/dev/null || true
+        echo "$iface $metric $gw" >> "$routefile.tmp"
+        mv "$routefile.tmp" "$routefile"
+        exit 0
+        ;;
+      del)
+        if [ -n "$iface" ] && [ -n "$metric" ]; then
+          grep -v "^$iface $metric " "$routefile" > "$routefile.tmp" 2>/dev/null || true
+        elif [ -n "$iface" ]; then
+          grep -v "^$iface " "$routefile" > "$routefile.tmp" 2>/dev/null || true
+        else
+          : > "$routefile.tmp"
+        fi
+        mv "$routefile.tmp" "$routefile"
+        exit 0
+        ;;
+    esac
+    exit 0
+    ;;
+esac
+exit 0
+SH
+cat > "$STUBS/networkctl" <<'SH'
+#!/bin/sh
+echo "networkctl $*" >> "$STUB_LOG"
+ST="$SIM_STATE"
+[ "${HS_NETWORKCTL_NOOP:-0}" = "1" ] && exit 0
+if [ "${1:-}" = "reconfigure" ] && [ -n "${2:-}" ]; then
+  iface="$2"
+  if [ "$(cat "$ST/carrier.$iface" 2>/dev/null || echo 0)" = "1" ] && [ "$(cat "$ST/bound.$iface" 2>/dev/null || echo 0)" = "1" ]; then
+    metric=$(cat "$ST/metric.$iface" 2>/dev/null || true)
+    if [ -n "$metric" ]; then
+      for fam in 4 6; do
+        rf="$ST/routes.v$fam"
+        gw=$(cat "$ST/gw.$iface.$fam" 2>/dev/null || true)
+        [ -n "$gw" ] || continue
+        touch "$rf"
+        grep -v "^$iface " "$rf" > "$rf.tmp" 2>/dev/null || true
+        echo "$iface $metric $gw" >> "$rf.tmp"
+        mv "$rf.tmp" "$rf"
+      done
+    fi
+  fi
+fi
+exit 0
+SH
+cat > "$STUBS/curl" <<'SH'
+#!/bin/sh
+echo "curl $*" >> "$STUB_LOG"
+ST="$SIM_STATE"
+iface=""
+url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --interface) iface="${2:-}"; shift 2 ;;
+    --connect-timeout|--max-time|--output|--write-out) shift 2 ;;
+    --silent) shift ;;
+    http://*|https://*) url="$1"; shift ;;
+    *) shift ;;
+  esac
+done
+[ -n "$iface" ] && [ -n "$url" ] || exit 7
+if [ -n "${HS_CURL_FAIL_MATCH:-}" ]; then
+  case "$url" in *"$HS_CURL_FAIL_MATCH"*) exit 7 ;; esac
+fi
+fam=4
+case "$url" in *\[*) fam=6 ;; esac
+[ "$(cat "$ST/carrier.$iface" 2>/dev/null || echo 0)" = "1" ] || exit 7
+[ "$(cat "$ST/bound.$iface" 2>/dev/null || echo 0)" = "1" ] || exit 7
+[ "$(cat "$ST/gateway_ok.$iface.$fam" 2>/dev/null || echo 0)" = "1" ] || exit 7
+[ "$(cat "$ST/internet_ok.$iface.$fam" 2>/dev/null || echo 0)" = "1" ] || exit 7
+grep -q "^$iface " "$ST/routes.v$fam" 2>/dev/null || exit 7
+echo "0.012345"
+exit 0
+SH
+cat > "$STUBS/getent" <<'SH'
+#!/bin/sh
+echo "getent $*" >> "$STUB_LOG"
+if [ "$(cat "$SIM_STATE/dns_ok" 2>/dev/null || echo 0)" = "1" ]; then
+  echo "93.184.216.34 STREAM ${2:-example.com}"
+  exit 0
+fi
+exit 2
+SH
+chmod +x "$STUBS"/*
+
+hs_reset() {
+  reset_case
+  rm -rf "$SYS/class/net/eno1" "$SYS/class/net/wlan0" "$HS"
+  mkdir -p "$SYS/class/net/eno1/device" "$SYS/class/net/wlan0/wireless" "$SYS/class/net/wlan0/device" "$HS"
+  printf '1\n' > "$SYS/class/net/eno1/carrier"
+  printf '1\n' > "$SYS/class/net/wlan0/carrier"
+  printf '192.168.2.1\n' > "$HS/gw.eno1.4"
+  printf 'fe80::1\n' > "$HS/gw.eno1.6"
+  printf '192.168.2.2\n' > "$HS/gw.wlan0.4"
+  printf 'fe80::2\n' > "$HS/gw.wlan0.6"
+  printf '100\n' > "$HS/metric.eno1"
+  printf '600\n' > "$HS/metric.wlan0"
+  printf '1\n' > "$HS/carrier.eno1"
+  printf '1\n' > "$HS/carrier.wlan0"
+  printf '1\n' > "$HS/bound.eno1"
+  printf '1\n' > "$HS/bound.wlan0"
+  for iface in eno1 wlan0; do
+    for fam in 4 6; do
+      printf '1\n' > "$HS/gateway_ok.$iface.$fam"
+      printf '1\n' > "$HS/internet_ok.$iface.$fam"
+    done
+  done
+  printf '1\n' > "$HS/dns_ok"
+  printf 'eno1 100 192.168.2.1\nwlan0 600 192.168.2.2\n' > "$HS/routes.v4"
+  printf 'eno1 100 fe80::1\nwlan0 600 fe80::2\n' > "$HS/routes.v6"
+}
+hs_run() {
+  echo "$1" > "$NOW"
+  "$FIX/wlan-recovery" --health > "$2" 2>&1 || true
+}
+
+hs_reset
+echo 60000 > "$NOW"
+HS_CURL_FAIL_MATCH="1.1.1.1" "$FIX/wlan-recovery" --health > "$TMP/h-two-targets.out" 2>&1 || true
+if grep -q 'curl --interface eno1 .*http://1.1.1.1:443/' "$LOG" \
+  && grep -q 'curl --interface eno1 .*http://9.9.9.9:443/' "$LOG" \
+  && grep -q 'curl --interface wlan0 ' "$LOG" \
+  && grep -q 'eno1 v4 probe=ok gateway=1 upstream=1' "$TMP/h-two-targets.out" \
+  && grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4"; then
+  ok "Health-Probe: Interface-Bindung und Ausweichen auf zweites unabhaengiges TCP-Ziel"
+else
+  bad "Health-Probe: Interface-Bindung/Zweit-Ziel-Ausweichen fehlerhaft"
+fi
+
+hs_reset
+printf '0\n' > "$HS/gateway_ok.eno1.4"
+printf '0\n' > "$HS/internet_ok.eno1.4"
+hs_run 60000 "$TMP/h-fail1.out"
+if grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4" \
+  && ! grep -q ' 1600 ' "$HS/routes.v4" \
+  && [ ! -e "$RUN/wlan-recovery/health/eno1.4.demoted" ]; then
+  ok "Failover wartet auf mindestens zwei fehlgeschlagene Pruefungen"
+else
+  bad "Failover hat vor der zweiten Fehlprobe umgeschaltet"
+fi
+hs_run 60030 "$TMP/h-fail2.out"
+if grep -q '^eno1 1600 192.168.2.1$' "$HS/routes.v4" \
+  && ! grep -q '^eno1 100 ' "$HS/routes.v4" \
+  && grep -q '^eno1 100 fe80::1$' "$HS/routes.v6" \
+  && [ -f "$RUN/wlan-recovery/health/eno1.4.demoted" ] \
+  && [ ! -e "$RUN/wlan-recovery/health/eno1.6.demoted" ]; then
+  ok "Failover nach zwei Fehlern: nur IPv4-Zielpfad demotet, IPv6 getrennt"
+else
+  bad "Failover nach zwei Fehlern oder IPv4/IPv6-Trennung fehlerhaft"
+fi
+printf '1\n' > "$HS/gateway_ok.eno1.4"
+printf '1\n' > "$HS/internet_ok.eno1.4"
+hs_run 60060 "$TMP/h-ok1.out"
+if grep -q '^eno1 1600 192.168.2.1$' "$HS/routes.v4" \
+  && [ -f "$RUN/wlan-recovery/health/eno1.4.demoted" ]; then
+  ok "Failback wartet auf mindestens zwei erfolgreiche Pruefungen"
+else
+  bad "Failback hat vor der zweiten Erfolgsprobe zurueckgeschaltet"
+fi
+: > "$LOG"
+hs_run 60090 "$TMP/h-ok2.out"
+if grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4" \
+  && ! grep -q '^eno1 1600 ' "$HS/routes.v4" \
+  && [ ! -e "$RUN/wlan-recovery/health/eno1.4.demoted" ] \
+  && [ "$(cat "$RUN/wlan-recovery/health/eno1.4.last_restore" 2>/dev/null || true)" = "60090" ]; then
+  ok "Failback nach zwei Erfolgen: Metrik 100 zurueck, Temp-Route entfernt"
+else
+  bad "Failback nach zwei Erfolgen fehlerhaft"
+fi
+add_line=$(grep -n 'ip -4 route add default via 192.168.2.1 dev eno1 metric 100' "$LOG" | head -n1 | cut -d: -f1)
+del_line=$(grep -n 'ip -4 route del default via 192.168.2.1 dev eno1 metric 1600' "$LOG" | head -n1 | cut -d: -f1)
+if [ -n "$add_line" ] && [ -n "$del_line" ] && [ "$add_line" -lt "$del_line" ]; then
+  ok "Failback: neue Route vor Entfernen der Temp-Route angelegt"
+else
+  bad "Failback-Reihenfolge unsicher (add=$add_line del=$del_line)"
+fi
+
+printf '0\n' > "$HS/gateway_ok.eno1.4"
+printf '0\n' > "$HS/internet_ok.eno1.4"
+hs_run 60100 "$TMP/h-cooldown1.out"
+hs_run 60130 "$TMP/h-cooldown2.out"
+if grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4" \
+  && ! grep -q ' 1600 ' "$HS/routes.v4"; then
+  ok "Cooldown verhindert sofortiges erneutes Demoten nach Failback"
+else
+  bad "Cooldown nach Failback wirkungslos"
+fi
+hs_run 60220 "$TMP/h-cooldown3.out"
+if grep -q '^eno1 1600 192.168.2.1$' "$HS/routes.v4"; then
+  ok "Nach abgelaufenem Cooldown greift Failover wieder"
+else
+  bad "Failover nach Cooldown-Ablauf ausgeblieben"
+fi
+
+hs_reset
+rm -rf "$SYS/class/net/wlan0"
+printf '0\n' > "$HS/gateway_ok.eno1.4"
+printf '0\n' > "$HS/internet_ok.eno1.4"
+hs_run 60000 "$TMP/h-last1.out"
+hs_run 60030 "$TMP/h-last2.out"
+hs_run 60060 "$TMP/h-last3.out"
+if grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4" \
+  && ! grep -q ' 1600 ' "$HS/routes.v4" \
+  && [ ! -e "$RUN/wlan-recovery/health/eno1.4.demoted" ] \
+  && grep -q 'probe=fail' "$TMP/h-last1.out" "$TMP/h-last2.out" "$TMP/h-last3.out"; then
+  ok "Letzter Pfad bleibt erhalten: kein Demoten/Entfernen ohne gesunden Alternativpfad"
+else
+  bad "Letzter Pfad wurde unzulaessig demotet oder entfernt"
+fi
+
+hs_reset
+printf '1\n' > "$HS/gateway_ok.eno1.4"
+printf '0\n' > "$HS/internet_ok.eno1.4"
+hs_run 60000 "$TMP/h-gw-up.out"
+if grep -q 'eno1 v4 probe=fail gateway=1 upstream=0' "$TMP/h-gw-up.out" \
+  && grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4"; then
+  ok "Gateway und Upstream getrennt diagnostiziert (Gateway erreichbar, Upstream tot)"
+else
+  bad "Gateway-/Upstream-Diagnose nicht getrennt"
+fi
+
+hs_reset
+printf '0\n' > "$HS/dns_ok"
+hs_run 60000 "$TMP/h-dns1.out"
+if grep -q 'dns probe=fail' "$TMP/h-dns1.out" \
+  && grep -q 'eno1 v4 probe=ok' "$TMP/h-dns1.out" \
+  && ! grep -q 'probe=fail gateway' "$TMP/h-dns1.out" \
+  && grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4"; then
+  ok "DNS-Ausfall bleibt getrennt und gilt nicht als Link-/Pfadausfall"
+else
+  bad "DNS-Ausfall kontaminiert Pfadgesundheit"
+fi
+printf '1\n' > "$HS/dns_ok"
+hs_run 60030 "$TMP/h-dns2.out"
+if grep -q 'dns probe=ok' "$TMP/h-dns2.out"; then
+  ok "DNS-Diagnose erholt sich unabhaengig"
+else
+  bad "DNS-Diagnose nach Wiederherstellung fehlerhaft"
+fi
+
+hs_reset
+printf 'eno1 100 192.168.2.1\nwlan0 50 192.168.2.2\n' > "$HS/routes.v4"
+echo 60000 > "$NOW"
+HS_NETWORKCTL_NOOP=1 "$FIX/wlan-recovery" --health > "$TMP/h-metric.out" 2>&1 || true
+if grep -q '^wlan0 600 192.168.2.2$' "$HS/routes.v4" \
+  && ! grep -q '^wlan0 50 ' "$HS/routes.v4" \
+  && grep -q 'networkctl reconfigure wlan0' "$LOG" \
+  && grep -q 'ip -4 route add default via 192.168.2.2 dev wlan0 metric 600' "$LOG"; then
+  ok "Falsche WLAN-Metrik wird ueber networkctl/ip-Fallback auf 600 reconciled"
+else
+  bad "Metrik-Reconciliation fehlerhaft"
+fi
+
+hs_reset
+printf 'wlan0 600 192.168.2.2\n' > "$HS/routes.v4"
+hs_run 60000 "$TMP/h-missing.out"
+if grep -q '^eno1 100 192.168.2.1$' "$HS/routes.v4" \
+  && grep -q 'networkctl reconfigure eno1' "$LOG" \
+  && grep -q 'eno1 v4 probe=ok' "$TMP/h-missing.out"; then
+  ok "Fehlende Default-Route wird erkannt und wiederhergestellt"
+else
+  bad "Fehlende Default-Route nicht wiederhergestellt"
 fi
 
 printf '\nVertragstest: %d PASS, %d FAIL\n' "$pass" "$fail"
