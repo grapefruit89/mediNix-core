@@ -11,27 +11,28 @@ anchors: [separation-of-concerns, producer, twelve-factor-app, single-source-of-
 
 > **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
 
-Domain 56 trägt die **Expositions-Apps**: Dienste, die Wünsche entgegennehmen und
-im Web stehen, aber selbst keine Medien ausliefern. Sie sind das Gegenstück zu den
-Media-Engines in `55-core/` (Jellyfin, Audiobookshelf, Navidrome).
+Domain 56 ist eine **leere Reserve-Dekade**. Die früheren Expositions-Apps
+(Seerr, ReadMeABook, DroppedNeedle) liegen jetzt als Anfrage-Module in `55-core/`
+(`554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`) neben den
+Media-Engines (Jellyfin, Audiobookshelf, Navidrome).
 
 ## Zustand
 
 | Was | Wert |
 | :--- | :--- |
-| Dienste | **564** Seerr · **565** ReadMeABook · **566** DroppedNeedle |
-| Module | `564-seerr.nix` · `565-readmeabook.nix` · `566-droppedneedle.nix` |
-| Ports / UIDs | `5640` / `5650` / `5660` (Nummer × 10) |
+| Dienste | keine — leere Reserve-Dekade |
+| Module | keine; die Anfrage-Module liegen in `55-core/` (`554`–`556`) |
+| Ports / UIDs | keine in dieser Dekade (Anfrage-Ports `5540`/`5550`/`5560` in `55-core/`) |
 | Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `50-core/500-framework.nix` |
 
-Jede Datei ist ein eigenständiges NixOS-Modul mit eigenem NIXMETA-Header, eigener
-`id` und eigenem ADR-Link. Es gibt hier **keine Sammeldatei**.
+Hier liegen bewusst keine NixOS-Module. Jedes Anfrage-Modul ist eine eigenständige
+Datei mit eigenem NIXMETA-Header, eigener `id` und eigenem ADR-Link in `55-core/`.
 
 ## Historie
 
 | Früher | Heute |
 | :--- | :--- |
-| `55-core/564-seerr.nix`, `565-readmeabook.nix`, `566-droppedneedle.nix` | `56-exposition/` — dieselben drei Dateien, neue Dekade. |
+| Anfrage-Module lagen kurzzeitig in `56-exposition/` | Zurück in `55-core/`: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `56-exposition/` bleibt leere Reserve-Dekade. |
 | `561-exposition-apps.nix` (Bündel vom 2026-12-11) | Aufgelöst: ein Programm, eine Datei. |
 
 Die **Optionspfade sind unverändert** (`medinix.seerr.*`, `medinix.readmeabook.*`,
@@ -40,7 +41,7 @@ nicht den Vertrag mit der Host-Config.
 
 ## Besonderheiten
 
-- **565/566 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
+- **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
   Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
   ReadMeABook braucht zusätzlich eine `databaseUrlFile` mit `DATABASE_URL`
@@ -51,7 +52,7 @@ nicht den Vertrag mit der Host-Config.
 ## Einen neuen Dienst hier anlegen
 
 1. Freie Nummer im Band `56x` wählen und in `50-core/500-framework.nix` eintragen (SSoT).
-2. Modul `56-exposition/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00) —
+2. Modul `55-core/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00) —
    eine Datei pro Programm, keine Sammeldatei.
 3. ADR `docs/adr/ADR-<nnn>-<slug>.md` schreiben und in `docs/adr/llm-index.json` registrieren.
 4. `docs/UPSTREAM-SOURCES.md` um die Upstream-Quelle ergänzen.

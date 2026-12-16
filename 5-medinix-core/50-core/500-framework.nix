@@ -133,9 +133,9 @@ let
         jellyfin = mkService "jellyfin" 551 "dotnet-gpu" "stream";
         audiobookshelf = mkService "audiobookshelf" 552 "nodejs" "stream";
         navidrome = mkUdsService "navidrome" 553 "nodejs" "stream" "navidrome";
-        readmeabook = mkService "readmeabook" 565 "nodejs" "public";
-        seerr = mkService "seerr" 564 "nodejs" "public";
-        droppedneedle = mkService "droppedneedle" 566 "network" "public";
+        seerr = mkService "seerr" 554 "nodejs" "public";
+        readmeabook = mkService "readmeabook" 555 "nodejs" "public";
+        droppedneedle = mkService "droppedneedle" 556 "network" "public";
 
         # L1a: "base", nicht "network". 582 uebergibt "base" bewusst (der Dienst
         # pollt HTTP-Endpunkte; `network` braechte IPAddressDeny/SocketBind* und

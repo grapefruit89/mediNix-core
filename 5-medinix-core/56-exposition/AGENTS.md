@@ -9,9 +9,10 @@
 - Role: `Producer` · `Separation of Concerns` (Anfrage getrennt von Wiedergabe)
 - Governance: `Single Source of Truth` (Dienste leben in `50-core/500-framework.nix`, nicht in einem Ordnernamen)
 
-**Ein Programm, eine Datei:** **564** `564-seerr.nix`, **565** `565-readmeabook.nix`,
-**566** `566-droppedneedle.nix`. Jede Datei hat einen eigenen NIXMETA-Header, eine
-eigene `id` und einen eigenen ADR-Link. Nummern, Ports (`5640`/`5650`/`5660`) und
+**Ein Programm, eine Datei:** `56-exposition` ist eine **leere Reserve-Dekade**; die drei Anfrage-Module
+liegen in `55-core/` als `554-seerr.nix`, `555-readmeabook.nix`,
+`556-droppedneedle.nix`. Jede Datei hat einen eigenen NIXMETA-Header, eine
+eigene `id` und einen eigenen ADR-Link. Nummern, Ports (`5540`/`5550`/`5560`) und
 Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 
 **Nicht verantwortlich für:**
@@ -19,7 +20,7 @@ Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 - Beschaffung/Indexer → `53-acquisition`
 
 Ein neuer Dienst hier braucht: eine freie Nummer im Band `56x`, einen Eintrag in
-`50-core/500-framework.nix`, ein Modul `56-exposition/NNN-<dienst>.nix` mit
+`50-core/500-framework.nix`, ein Modul `55-core/NNN-<dienst>.nix` mit
 NIXMETA-Header und eine ADR — keine Sammeldatei.
 
 
@@ -30,33 +31,18 @@ NIXMETA-Header und eine ADR — keine Sammeldatei.
 
 ## Module Map
 
-| ID | Modul-Datei | Status | Komplexitaet | Ports |
-|---|---|---|---|---|
-| `564-seerr` | [`564-seerr.nix`](564-seerr.nix) | active | 2/5 |  |
-| `565-readmeabook` | [`565-readmeabook.nix`](565-readmeabook.nix) | active | 4/5 |  |
-| `566-droppedneedle` | [`566-droppedneedle.nix`](566-droppedneedle.nix) | active | 4/5 |  |
+Keine Module — `56-exposition` ist eine leere Reserve-Dekade. Die Anfrage-Module liegen in `55-core/`: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`.
 
 ## Interne Abhaengigkeiten (Requires)
 
-Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
-
-- [`50-core/500-framework`](../50-core/500-framework.nix)
-- [`50-core/503-policies`](../50-core/503-policies.nix)
-- [`52-security/creds`](../52-security/creds.nix)
+Keine eigenen Module — daher keine Abhaengigkeiten.
 
 ## Dependency Graph
 
 ```mermaid
 graph TD
-  564_seerr["564-seerr"] --> 503_policies["50-core/503-policies"]
-  565_readmeabook["565-readmeabook"] --> 500_framework["50-core/500-framework"]
-  565_readmeabook["565-readmeabook"] --> 503_policies["50-core/503-policies"]
-  565_readmeabook["565-readmeabook"] --> creds["52-security/creds"]
-  566_droppedneedle["566-droppedneedle"] --> 500_framework["50-core/500-framework"]
-  566_droppedneedle["566-droppedneedle"] --> 503_policies["50-core/503-policies"]
-  566_droppedneedle["566-droppedneedle"] --> creds["52-security/creds"]
+  %% 56-exposition ist eine leere Reserve-Dekade; Module liegen in 55-core/554-556.
 ```
-
 
 ---
 *Maschinell erzeugt durch `python3 tools/medinix-cli.py meta generate-docs` aus den NIXMETA-Headern der oben verlinkten `.nix`-Dateien. Handgepflegt ist nur der Teil ueber der AUTO-GENERATED-Markierung.*

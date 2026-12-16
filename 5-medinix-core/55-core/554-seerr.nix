@@ -1,7 +1,7 @@
 # ---
 # id: "seerr"
-# num: 564
-# title: "Seerr — Request Management (56-exposition, Service 564)"
+# num: 554
+# title: "Seerr — Request Management (55-core, Service 554)"
 # status: active
 # anchors: ["least-privilege", "separation-of-concerns"]
 # upstream: "github:seerr-team/seerr"
@@ -9,11 +9,10 @@
 # version_source: "nixpkgs"
 # provides: ["seerr"]
 # ---
-# 56-exposition/564-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
+# 55-core/554-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
 #
-# Dendritische Struktur: ein Programm, eine Datei. Die Nummer 564 gehoert zur
-# Dekade 56, weil Seerr eine Expositions-App ist (Anfrage) und keine
-# Wiedergabe-Engine; der Dezimalrahmen (Port = UID = 5640) bleibt unberuehrt.
+# Dendritische Struktur: ein Programm, eine Datei. Die Nummer 554 gehoert zur
+# Dekade 55 (core); der Dezimalrahmen (Port = UID = 5540) bleibt unberuehrt.
 {
   config,
   lib,
@@ -56,12 +55,13 @@ in
     {
       medinix.manifest.seerr = {
         inherit (cfg) enable;
-        num = 564;
+        num = 554;
         accessGroup = "public";
         # ADR-51: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
         # Auth-Flows (kein forward_auth). Das ist die ausdrueckliche Ack, die die
         # 511-Assertion fuer public-ohne-Auth verlangt.
         allowUnauthenticated = true;
+        needsSharedGroup = false;
 
         ui = {
           title = "Seerr";

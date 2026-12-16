@@ -1,6 +1,6 @@
 # ---
 # id: "readmeabook"
-# num: 565
+# num: 555
 # title: "ReadMeABook — Audiobook Requests (Next.js + Prisma)"
 # status: active
 # anchors: ["least-privilege", "separation-of-concerns"]
@@ -9,7 +9,7 @@
 # version_source: "github-release"
 # provides: ["readmeabook"]
 # ---
-# 56-exposition/565-readmeabook.nix — Anfrage-Portal fuer Hoerbuecher, Paar zu
+# 55-core/555-readmeabook.nix — Anfrage-Portal fuer Hoerbuecher, Paar zu
 # Audiobookshelf (552). Dendritische Struktur: ein Programm, eine Datei.
 {
   config,
@@ -79,11 +79,12 @@ in
     {
       medinix.manifest.readmeabook = {
         inherit (cfg) enable;
-        inherit (reg) num;
-        # Wie Seerr (564): eigenes Login, bewusst AUSSERHALB von forward_auth
+        num = 555;
+        # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB von forward_auth
         # (ADR-51).
         accessGroup = "public";
         allowUnauthenticated = true;
+        needsSharedGroup = false;
 
         ui = {
           title = "ReadMeABook";
@@ -119,7 +120,7 @@ in
         {
           assertion = cfg.package != null;
           message = ''
-            [mediNix/565-readmeabook] enable = true, aber kein Paket gesetzt.
+            [mediNix/555-readmeabook] enable = true, aber kein Paket gesetzt.
             ReadMeABook ist nicht in nixpkgs; reiche die Repo-Derivation herein:
             medinix.readmeabook.package = inputs.mediNix-core.packages.<system>.readmeabook;
           '';
@@ -127,7 +128,7 @@ in
         {
           assertion = cfg.databaseUrlFile != null;
           message = ''
-            [mediNix/565-readmeabook] databaseUrlFile fehlt. ReadMeABook braucht
+            [mediNix/555-readmeabook] databaseUrlFile fehlt. ReadMeABook braucht
             PostgreSQL; setze eine EnvironmentFile mit DATABASE_URL
             (z. B. /run/credentials/readmeabook.service/db.env).
           '';
@@ -135,13 +136,13 @@ in
         {
           assertion = cfg.databaseUrlFile == null || builtins.pathExists cfg.databaseUrlFile;
           message = ''
-            [mediNix/565-readmeabook] databaseUrlFile zeigt auf eine nicht
+            [mediNix/555-readmeabook] databaseUrlFile zeigt auf eine nicht
             existierende Datei: ${toString cfg.databaseUrlFile}
           '';
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/565-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
         }
       ];
 
