@@ -96,9 +96,14 @@ let
   );
 
   networkXmlSeed = pkgs.writeText "jellyfin-network.xml" (
-    builtins.replaceStrings [ "@JELLYFIN_PORT@" "@JELLYFIN_URL@" ] [ (toString port) jellyfinUrl ] (
-      builtins.readFile ./data/jellyfin-network.xml
-    )
+    builtins.replaceStrings
+      [ "@JELLYFIN_PORT@" "@JELLYFIN_IP@" "@JELLYFIN_URL@" ]
+      [
+        (toString port)
+        ip
+        jellyfinUrl
+      ]
+      (builtins.readFile ./data/jellyfin-network.xml)
   );
 
   brandingXmlSeed = ./data/jellyfin-branding.xml;
@@ -342,6 +347,15 @@ in
             ${pkgs.coreutils}/bin/cp '${networkXmlSeed}' '${stateDir}/config/network.xml'
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/network.xml'
           fi
+          # Jellyfin ueberschreibt ASPNETCORE_URLS mit seinen Kestrel-Endpunkten.
+          # Die Bind-Adresse muss daher als LocalNetworkAddresses in network.xml
+          # stehen und die abgeleitete Adresse auf lo existieren.
+          ${pkgs.gnused}/bin/sed -i \
+            -e '/<LocalNetworkAddresses>/,/<\/LocalNetworkAddresses>/d' \
+            '${stateDir}/config/network.xml'
+          ${pkgs.gnused}/bin/sed -i \
+            -e 's|</InternalHttpPort>|</InternalHttpPort>\n  <LocalNetworkAddresses>\n    <string>${ip}</string>\n  </LocalNetworkAddresses>|' \
+            '${stateDir}/config/network.xml'
 
           # First-boot guard: Jellyfin must initialize its SQLite schema (ActivityLog etc.)
           # unseeded. Pre-seeding system.xml triggers migration against a non-existent DB (L7/docs/RUNBOOK.md §1).
@@ -431,6 +445,12 @@ in
             TemporaryFileSystem = "/transcode:size=4G,mode=0750,uid=${toString uid},gid=${toString gid}";
             LoadCredentialEncrypted = lib.mkIf (adminCred != null) [
               "jellyfin-admin-pw:${adminCred}"
+            ];
+            # Jellyfin filtert LocalNetworkAddresses gegen die lokal bekannten
+            # Interface-Adressen; der abgeleitete Loopback-Punkt muss auf lo
+            # stehen, sonst faellt Kestrel auf 0.0.0.0 zurueck.
+            ExecStartPre = [
+              "+${pkgs.iproute2}/bin/ip addr replace ${ip}/32 dev lo"
             ];
           }
         ];

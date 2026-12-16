@@ -4,6 +4,9 @@
   <EnableIPv6>false</EnableIPv6>
   <EnableRemoteAccess>true</EnableRemoteAccess>
   <InternalHttpPort>@JELLYFIN_PORT@</InternalHttpPort>
+  <LocalNetworkAddresses>
+    <string>@JELLYFIN_IP@</string>
+  </LocalNetworkAddresses>
   <KnownProxies>
     <string>127.0.0.0/8</string>
     <string>10.0.0.0/8</string>
