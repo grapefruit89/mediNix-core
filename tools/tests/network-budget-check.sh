@@ -37,15 +37,22 @@ fi
 journalctl -u networkd-dispatcher -u medinix-wlan-recovery -u wpa_supplicant -u systemd-networkd \
   --since "$SINCE" --no-pager -o short-unix 2>/dev/null \
 | awk -v budget_ms="$BUDGET_MS" '
-function add_dispatch(ms) {
+function record_dispatch(iface, now) {
+  if (!(iface in disp)) return
+  ms = (now - disp[iface]) * 1000
+  delete disp[iface]
   if (ms < 0) return
+  # Ein Dispatcher-Aufruf, der ohne unmittelbare Aktion endet (z.B. Healthy
+  # oder Cooldown), darf nicht mit einem spaeteren manuellen/Timer-Lauf
+  # verpaart werden.
+  if (ms > 5000) return
   dispatch_n++
   dispatch_sum += ms
   if (dispatch_n == 1 || ms < dispatch_min) dispatch_min = ms
   if (ms > dispatch_max) dispatch_max = ms
   if (ms > budget_ms) {
     dispatch_bad++
-    printf "FAIL internal dispatch latency %.0f ms > %.0f ms at %s\n", ms, budget_ms, $0
+    printf "FAIL internal dispatch latency %.0f ms > %.0f ms\n", ms, budget_ms
   }
 }
 function add_sweep(ms) {
@@ -80,8 +87,7 @@ function add_external(kind, iface, ms) {
     sub(/.*\[wlan-recovery\] /, "", iface)
     sub(/ .*/, "", iface)
     if (iface in disp) {
-      add_dispatch((now - disp[iface]) * 1000)
-      delete disp[iface]
+      record_dispatch(iface, now)
     } else if (last_sweep > 0) {
       add_sweep((now - last_sweep) * 1000)
       last_sweep = 0
@@ -95,10 +101,13 @@ function add_external(kind, iface, ms) {
     sub(/.*\[wlan-recovery\] /, "", iface)
     sub(/ .*/, "", iface)
     action[iface] = now
-    if (iface in disp) {
-      add_dispatch((now - disp[iface]) * 1000)
-      delete disp[iface]
-    }
+    record_dispatch(iface, now)
+  }
+  if ($0 ~ /\[wlan-recovery\] .* healthy; clearing recovery state/) {
+    iface = $0
+    sub(/.*\[wlan-recovery\] /, "", iface)
+    sub(/ .*/, "", iface)
+    delete disp[iface]
   }
   if ($0 ~ /wpa_supplicant.*: .*Trying to authenticate/) {
     iface = $0
