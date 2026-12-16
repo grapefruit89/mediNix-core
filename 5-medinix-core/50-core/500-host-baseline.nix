@@ -888,6 +888,11 @@ in
             cfg.network.wlanRecovery.interface
           else
             cfg.host.wifiLinkName;
+        secretsFile =
+          if (config.networking.wireless.secretsFile or null) != null then
+            lib.escapeShellArg (toString config.networking.wireless.secretsFile)
+          else
+            "";
         toolPath = lib.makeBinPath [
           pkgs.coreutils
           pkgs.gnugrep
@@ -910,6 +915,7 @@ in
           STATE_DIR="$RUN_ROOT/wlan-recovery"
           LOCK_FILE="$STATE_DIR/lock"
           WPA_CTL_DIR="''${MEDINIX_WPA_CTL_DIR:-/run/wpa_supplicant}"
+          SECRETS_FILE=${secretsFile}
 
           is_wireless() {
             [ -d "$SYSFS_ROOT/class/net/$1" ] || return 1
@@ -920,6 +926,83 @@ in
             wpa_cli -p "$WPA_CTL_DIR" -i "$1" status 2>/dev/null || true
           }
 
+          wpa_networks() {
+            wpa_cli -p "$WPA_CTL_DIR" -i "$1" list_networks 2>/dev/null || true
+          }
+
+          set_diag() {
+            iface=$1
+            diag=$2
+            diag_file="$STATE_DIR/$iface.diag"
+            old=$(cat "$diag_file" 2>/dev/null || true)
+            if [ "$old" = "$diag" ]; then
+              return 0
+            fi
+            if [ -z "$diag" ]; then
+              rm -f "$diag_file" 2>/dev/null || true
+              return 0
+            fi
+            echo "$diag" > "$diag_file" 2>/dev/null || true
+            case "$diag" in
+              no-wlan-config)
+                echo "[wlan-recovery] $iface no configured WLAN network; skipping USB reset escalation" >&2
+                ;;
+              secret-missing)
+                echo "[wlan-recovery] $iface configured WLAN secret file missing or unreadable; skipping USB reset escalation" >&2
+                ;;
+              auth-failed)
+                echo "[wlan-recovery] $iface WLAN authentication failed (check credentials); skipping USB reset escalation" >&2
+                ;;
+              supplicant-inactive)
+                echo "[wlan-recovery] $iface WLAN configuration/supplicant unavailable; recovery waiting" >&2
+                ;;
+              ap-unreachable)
+                echo "[wlan-recovery] $iface WLAN AP unreachable; normal recovery active" >&2
+                ;;
+              device-missing)
+                echo "[wlan-recovery] $iface device disappeared from sysfs" >&2
+                ;;
+              *)
+                echo "[wlan-recovery] $iface diagnosis=$diag" >&2
+                ;;
+            esac
+          }
+
+          diagnose_iface() {
+            iface=$1
+            status=$2
+            if ! systemctl is-active --quiet wpa_supplicant.service 2>/dev/null; then
+              DIAG="supplicant-inactive"
+              return 0
+            fi
+            if ! echo "$status" | grep -q '^wpa_state='; then
+              DIAG="supplicant-unresponsive"
+              return 0
+            fi
+            networks=$(wpa_networks "$iface")
+            if ! echo "$networks" | grep -Eq '^[0-9]+[[:space:]]'; then
+              DIAG="no-wlan-config"
+              return 0
+            fi
+            if [ -n "$SECRETS_FILE" ] && [ ! -r "$SECRETS_FILE" ]; then
+              DIAG="secret-missing"
+              return 0
+            fi
+            if journalctl -u wpa_supplicant --since "-90s" --no-pager 2>/dev/null | grep -Eq '4-Way Handshake failed|pre-shared key may be incorrect|CTRL-EVENT-AUTH-REJECT|CTRL-EVENT-ASSOC-REJECT'; then
+              DIAG="auth-failed"
+              return 0
+            fi
+            DIAG="ap-unreachable"
+            return 0
+          }
+
+          is_escalation_suppressed() {
+            case "$1" in
+              no-wlan-config|secret-missing|auth-failed|supplicant-inactive) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
           state_paths() {
             STATE_LAST="$STATE_DIR/$1.last"
             STATE_COUNT="$STATE_DIR/$1.count"
@@ -927,7 +1010,7 @@ in
 
           clear_state() {
             state_paths "$1"
-            rm -f "$STATE_LAST" "$STATE_COUNT" 2>/dev/null || true
+            rm -f "$STATE_LAST" "$STATE_COUNT" "$STATE_DIR/$1.diag" 2>/dev/null || true
           }
 
           is_established() {
@@ -1044,11 +1127,16 @@ in
             case "$iface" in
               */*|.|..) return 0 ;;
             esac
-            is_wireless "$iface" || return 0
             state_paths "$iface"
+            if [ ! -e "$SYSFS_ROOT/class/net/$iface" ]; then
+              [ -d "$STATE_DIR" ] || return 0
+              set_diag "$iface" "device-missing"
+              return 0
+            fi
+            is_wireless "$iface" || return 0
             status=$(wpa_status "$iface")
             if is_established "$status"; then
-              if [ -f "$STATE_LAST" ] || [ -f "$STATE_COUNT" ]; then
+              if [ -f "$STATE_LAST" ] || [ -f "$STATE_COUNT" ] || [ -f "$STATE_DIR/$iface.diag" ]; then
                 echo "[wlan-recovery] $iface healthy; clearing recovery state"
                 clear_state "$iface"
               fi
@@ -1057,8 +1145,12 @@ in
             if echo "$status" | grep -q '^wpa_state=SCANNING$'; then
               return 0
             fi
-            systemctl is-active --quiet wpa_supplicant.service 2>/dev/null || return 0
             mkdir -p "$STATE_DIR" 2>/dev/null || return 0
+            diagnose_iface "$iface" "$status"
+            set_diag "$iface" "$DIAG"
+            if [ "$DIAG" = "supplicant-inactive" ]; then
+              return 0
+            fi
             last=0
             count=0
             if [ -f "$STATE_LAST" ]; then last=$(cat "$STATE_LAST" 2>/dev/null || echo 0); fi
@@ -1066,7 +1158,17 @@ in
             case "$last" in ""|*[!0-9]*) last=0 ;; esac
             case "$count" in ""|*[!0-9]*) count=0 ;; esac
             now=$(date +%s)
-            if [ "$count" -le 0 ]; then
+            suppressed=0
+            if is_escalation_suppressed "$DIAG"; then suppressed=1; fi
+            if [ "$suppressed" -eq 1 ]; then
+              if [ "$count" -le 0 ]; then
+                wait_s=0
+              elif [ "$count" -le 1 ]; then
+                wait_s=300
+              else
+                wait_s=600
+              fi
+            elif [ "$count" -le 0 ]; then
               wait_s=0
             elif [ "$count" -le 2 ]; then
               wait_s=45
@@ -1083,10 +1185,11 @@ in
               return 0
             fi
             stage=$((count % 3 + 1))
+            if [ "$suppressed" -eq 1 ]; then stage=1; fi
             next_count=$((count + 1))
             echo "$now" > "$STATE_LAST" 2>/dev/null || true
             echo "$next_count" > "$STATE_COUNT" 2>/dev/null || true
-            echo "[wlan-recovery] $iface unhealthy; attempt=$next_count stage=$stage cooldown=$wait_s"
+            echo "[wlan-recovery] $iface unhealthy; attempt=$next_count stage=$stage cooldown=$wait_s reason=$DIAG"
             case "$stage" in
               1) stage1 "$iface" "$status" ;;
               2) stage2 "$iface" ;;
@@ -1142,7 +1245,7 @@ in
             exit 0
           fi
           RUN_ROOT="''${MEDINIX_RUN_DIR:-/run}"
-          rm -f "$RUN_ROOT/wlan-recovery/$IFACE.last" "$RUN_ROOT/wlan-recovery/$IFACE.count" 2>/dev/null || true
+          rm -f "$RUN_ROOT/wlan-recovery/$IFACE.last" "$RUN_ROOT/wlan-recovery/$IFACE.count" "$RUN_ROOT/wlan-recovery/$IFACE.diag" 2>/dev/null || true
           iw dev "$IFACE" set power_save off 2>/dev/null || true
         '';
         resumeCommands =
@@ -1189,20 +1292,34 @@ in
           };
         };
 
+        # Rechte-/Faehigkeitenmatrix (bewusst schmal):
+        # - udev: Geraeteereignis, power_save/link-up nur fuer DEVTYPE=wlan
+        # - systemd-networkd: Link/DHCP (Metrik 100/600, generischer Match)
+        # - wpa_supplicant: Authentifizierung/PSK, laeuft als eigener Benutzer
+        # - networkd-dispatcher: Event-Weiterleitung an das Recovery-Skript
+        # - medinix-wlan-recovery.service: root nur fuer Link-/USB-Sysfs-Reset;
+        #   CapabilityBoundingSet auf CAP_NET_ADMIN + CAP_DAC_OVERRIDE begrenzt
+        #   (wpa_cli-Socket ist wpa_supplicant:wpa_supplicant 0770), Sandbox aktiv.
         systemd.services.medinix-wlan-recovery = {
           description = "mediNix generic WLAN recovery sweep";
           serviceConfig = {
             Type = "oneshot";
             ExecStart = "${recoveryScript} --sweep";
+            CapabilityBoundingSet = [
+              "CAP_NET_ADMIN"
+              "CAP_DAC_OVERRIDE"
+            ];
             NoNewPrivileges = true;
             PrivateTmp = true;
             ProtectHome = true;
+            ProtectHostname = true;
             ProtectSystem = "strict";
             ReadWritePaths = [ "/run" ];
             ProtectControlGroups = true;
             ProtectKernelModules = true;
             ProtectKernelLogs = true;
             ProtectClock = true;
+            RestrictNamespaces = true;
             RestrictRealtime = true;
             RestrictSUIDSGID = true;
             LockPersonality = true;
@@ -1213,6 +1330,7 @@ in
               "AF_INET"
               "AF_INET6"
             ];
+            SystemCallArchitectures = "native";
             UMask = "0077";
           };
         };
@@ -1247,6 +1365,84 @@ in
             script = healthyScript;
           };
         };
+      }
+    ))
+
+    # ── Network Availability Contract: Fail-Closed-Invarianten ────────────
+    (lib.mkIf (cfg.network.hotplug.enable || cfg.network.wlanRecovery.enable) (
+      let
+        lanNet = config.systemd.network.networks."10-lan-hotplug";
+        wlanNet = config.systemd.network.networks."20-wlan-hotplug";
+        lanDhcp = (lanNet.networkConfig.DHCP or "no") == "yes";
+        wlanDhcp = (wlanNet.networkConfig.DHCP or "no") == "yes";
+        lanMetric = lanNet.dhcpV4Config.RouteMetric or 1024;
+        wlanMetric = wlanNet.dhcpV4Config.RouteMetric or 1024;
+        allowedDhcp = cfg.host.allowedDhcpServers;
+        allowlistOk =
+          net:
+          let
+            usesDhcp = (net.networkConfig.DHCP or "no") == "yes";
+          in
+          !usesDhcp || (net.dhcpV4Config.AllowList or [ ]) == allowedDhcp;
+        lanAllowlist = lanNet.dhcpV4Config.AllowList or [ ];
+        wlanAllowlist = wlanNet.dhcpV4Config.AllowList or [ ];
+        wirelessEnabled = config.networking.wireless.enable or false;
+        wirelessNetworks = config.networking.wireless.networks or { };
+        wlanConfigured = wirelessEnabled && wirelessNetworks != { };
+        hasWifiMarkers = cfg.host.wifiMacAddress != null || cfg.host.wifiLinkName != null;
+        recoveryRule = config.services.networkd-dispatcher.rules."wlan-reset" or null;
+        healthyRule = config.services.networkd-dispatcher.rules."wlan-healthy" or null;
+      in
+      {
+        assertions =
+          lib.optionals cfg.network.hotplug.enable [
+            {
+              assertion = !(config.networking.networkmanager.enable or false);
+              message = "[mediNix/network] NetworkManager ist mit generischem Hotplug verboten (konkurrierender Netzwerkmanager).";
+            }
+            {
+              assertion = !(config.networking.wireless.iwd.enable or false);
+              message = "[mediNix/network] iwd ist mit generischem Hotplug verboten (konkurrierender Netzwerkmanager).";
+            }
+            {
+              assertion = !(config.networking.useDHCP or false);
+              message = "[mediNix/network] networking.useDHCP muss mit generischem Hotplug aus sein (sonst konkurrierendes dhcpcd).";
+            }
+            {
+              assertion = !(lanNet.matchConfig ? Name) && !(wlanNet.matchConfig ? Name);
+              message = "[mediNix/network] Hotplug-Netze duerfen keine feste Schnittstellenbezeichnung matchen.";
+            }
+            {
+              assertion = if lanDhcp && wlanDhcp then lanMetric < wlanMetric else wlanMetric > 0;
+              message = "[mediNix/network] Ethernet muss bevorzugt sein: Ethernet-Routenmetrik (${toString lanMetric}) < WLAN-Fallback-Metrik (${toString wlanMetric}) (LAN-DHCP=${lib.boolToString lanDhcp}, WLAN-DHCP=${lib.boolToString wlanDhcp}).";
+            }
+            {
+              assertion = allowlistOk lanNet && allowlistOk wlanNet;
+              message = "[mediNix/network] Konfigurierte DHCP-Allowlist darf nicht ueberschrieben werden (Host=[${lib.concatStringsSep ", " allowedDhcp}], LAN=[${lib.concatStringsSep ", " lanAllowlist}], WLAN=[${lib.concatStringsSep ", " wlanAllowlist}]).";
+            }
+          ]
+          ++ lib.optionals cfg.network.wlanRecovery.enable [
+            {
+              assertion = config.services.networkd-dispatcher.enable;
+              message = "[mediNix/network] WLAN-Recovery erfordert networkd-dispatcher.";
+            }
+            {
+              assertion =
+                recoveryRule != null
+                && healthyRule != null
+                && recoveryRule.script != ""
+                && healthyRule.script != "";
+              message = "[mediNix/network] WLAN-Recovery-Regeln (wlan-reset/wlan-healthy) muessen erzeugt sein.";
+            }
+            {
+              assertion = lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" config.services.udev.extraRules;
+              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen.";
+            }
+            {
+              assertion = !(wirelessEnabled || hasWifiMarkers) || wlanConfigured;
+              message = "[mediNix/network] WLAN ist aktiv/konfiguriert, aber networking.wireless.networks ist leer. Zugangsdaten konfigurieren oder WLAN-Recovery bewusst deaktivieren.";
+            }
+          ];
       }
     ))
   ];

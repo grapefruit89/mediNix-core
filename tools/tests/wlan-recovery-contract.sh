@@ -14,49 +14,135 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-cat > "$TMP/fixture.nix" <<'NIX'
-let
-  flake = builtins.getFlake ("path:" + "@REPO@");
-  pkgs = flake.inputs.nixpkgs.legacyPackages.x86_64-linux;
-  system = flake.inputs.nixpkgs.lib.nixosSystem {
-    system = "x86_64-linux";
-    modules = [
-      flake.nixosModules.default
-      {
+mkdir -p "$TMP/wrapper"
+cat > "$TMP/wrapper/flake.nix" <<'NIX'
+{
+  description = "contract fixture";
+  inputs = {
+    mediNix-core.url = "path:@REPO@";
+    nixpkgs.follows = "mediNix-core/nixpkgs";
+  };
+  outputs = { self, nixpkgs, mediNix-core, ... }:
+    let
+      lib = nixpkgs.lib;
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      base = {
         medinix.role = "none";
         medinix.network.wlanRecovery.enable = true;
         system.stateVersion = "24.11";
         networking.hostName = "contract";
+        networking.useDHCP = false;
+        networking.wireless.enable = true;
+        networking.wireless.networks."TestNet".pskRaw = "ext:test";
         nixpkgs.config.allowUnfree = true;
         boot.loader.grub.enable = false;
         fileSystems."/" = {
           device = "none";
           fsType = "tmpfs";
         };
-      }
-    ];
-  };
-  cfg = system.config;
-  execStart = toString cfg.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart;
-  recovery = builtins.head (pkgs.lib.splitString " " execStart);
-in
-pkgs.runCommand "wlan-recovery-contract-fixture" { } ''
-  mkdir -p $out
-  cp ${recovery} $out/wlan-recovery
-  cp ${pkgs.writeText "wlan-reset.sh" cfg.services.networkd-dispatcher.rules."wlan-reset".script} $out/wlan-reset
-  cp ${pkgs.writeText "wlan-healthy.sh" cfg.services.networkd-dispatcher.rules."wlan-healthy".script} $out/wlan-healthy
-  chmod +x $out/wlan-recovery $out/wlan-reset $out/wlan-healthy
-  cat > $out/udev-rules <<'EOF'
-  ${cfg.services.udev.extraRules}
-  EOF
-  cat > $out/resume-commands <<'EOF'
-  ${cfg.powerManagement.resumeCommands}
-  EOF
-''
-NIX
+      };
+      mkCfg = extra: lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [ mediNix-core.nixosModules.default base extra ];
+      };
+      cfg = (mkCfg { }).config;
+      cfgMissingSecret = (mkCfg ({ ... }: {
+        networking.wireless.secretsFile = "/nonexistent/medinix-wireless.env";
+      })).config;
+      recoveryOf = c:
+        let
+          execStart = toString c.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart;
+        in
+        builtins.head (lib.splitString " " execStart);
+      recovery = recoveryOf cfg;
+      recoveryMissingSecret = recoveryOf cfgMissingSecret;
+      svc = cfg.systemd.services.medinix-wlan-recovery.serviceConfig;
 
-sed -i "s|@REPO@|$REPO_ROOT|g" "$TMP/fixture.nix"
-FIX="$(nix build --no-link --print-out-paths --impure --expr "import $TMP/fixture.nix")"
+      assertionBase = {
+        medinix.role = "none";
+        medinix.network.hotplug.enable = true;
+        medinix.network.wlanRecovery.enable = true;
+        system.stateVersion = "24.11";
+        networking.hostName = "contract";
+        networking.useDHCP = false;
+        networking.wireless.enable = true;
+        networking.wireless.networks."TestNet".pskRaw = "ext:test";
+        nixpkgs.config.allowUnfree = true;
+        boot.loader.grub.enable = false;
+        fileSystems."/" = {
+          device = "none";
+          fsType = "tmpfs";
+        };
+      };
+      failed = extra:
+        let
+          sys = lib.nixosSystem {
+            system = "x86_64-linux";
+            modules = [ mediNix-core.nixosModules.default assertionBase extra ];
+          };
+          hits = builtins.filter
+            (a: !a.assertion && lib.hasPrefix "[mediNix/network]" a.message)
+            sys.config.assertions;
+        in
+        map (a: a.message) hits;
+      assertionResult = {
+        positive = failed { };
+        custom_allowlist_ok = failed {
+          medinix.host.allowedDhcpServers = [ "10.20.30.1" ];
+        };
+        networkmanager = failed ({ lib, ... }: {
+          networking.networkmanager.enable = lib.mkForce true;
+        });
+        iwd = failed ({ lib, ... }: {
+          networking.wireless.iwd.enable = lib.mkForce true;
+        });
+        usedhcp = failed ({ lib, ... }: {
+          networking.useDHCP = lib.mkForce true;
+        });
+        metric_lan = failed {
+          systemd.network.networks."10-lan-hotplug".dhcpV4Config.RouteMetric = lib.mkForce 700;
+        };
+        metric_wlan = failed {
+          systemd.network.networks."20-wlan-hotplug".dhcpV4Config.RouteMetric = lib.mkForce 50;
+        };
+        allowlist_mismatch = failed ({ lib, ... }: {
+          medinix.host.allowedDhcpServers = [ "10.20.30.1" ];
+          systemd.network.networks."10-lan-hotplug".dhcpV4Config.AllowList = lib.mkForce [ "192.0.2.99" ];
+        });
+        missing_wifi_config = failed ({ lib, ... }: {
+          networking.wireless.enable = lib.mkForce false;
+          medinix.host.wifiLinkName = "wlan0";
+        });
+      };
+      fixture = pkgs.runCommand "wlan-recovery-contract-fixture" { } ''
+        mkdir -p $out
+        cp ${recovery} $out/wlan-recovery
+        cp ${recoveryMissingSecret} $out/wlan-recovery-secret-missing
+        cp ${pkgs.writeText "wlan-reset.sh" cfg.services.networkd-dispatcher.rules."wlan-reset".script} $out/wlan-reset
+        cp ${pkgs.writeText "wlan-healthy.sh" cfg.services.networkd-dispatcher.rules."wlan-healthy".script} $out/wlan-healthy
+        chmod +x $out/wlan-recovery $out/wlan-recovery-secret-missing $out/wlan-reset $out/wlan-healthy
+        cat > $out/udev-rules <<'EOF'
+        ${cfg.services.udev.extraRules}
+        EOF
+        cat > $out/resume-commands <<'EOF'
+        ${cfg.powerManagement.resumeCommands}
+        EOF
+        cat > $out/service-security <<'EOF'
+        caps=${builtins.concatStringsSep "," (svc.CapabilityBoundingSet or [ ])}
+        protect=${toString (svc.ProtectSystem or "")}
+        readwrite=${builtins.concatStringsSep "," (svc.ReadWritePaths or [ ])}
+        nonewpriv=${if svc.NoNewPrivileges or false then "true" else "false"}
+        EOF
+        cp ${pkgs.writeText "assertions.json" (builtins.toJSON assertionResult)} $out/assertions.json
+      '';
+    in
+    {
+      packages.x86_64-linux.fixture = fixture;
+    };
+}
+NIX
+sed -i "s|@REPO@|$REPO_ROOT|g" "$TMP/wrapper/flake.nix"
+FIX="$(nix build --no-link --print-out-paths "path:$TMP/wrapper#packages.x86_64-linux.fixture")"
 
 pass=0
 fail=0
@@ -68,9 +154,18 @@ bad() {
   fail=$((fail + 1))
   printf 'FAIL  %s\n' "$1" >&2
 }
-for f in wlan-recovery wlan-reset wlan-healthy; do
+for f in wlan-recovery wlan-recovery-secret-missing wlan-reset wlan-healthy; do
   if sh -n "$FIX/$f"; then ok "syntax $f"; else bad "syntax $f"; fi
 done
+
+if grep -q '^caps=CAP_NET_ADMIN,CAP_DAC_OVERRIDE$' "$FIX/service-security" \
+  && grep -q '^protect=strict$' "$FIX/service-security" \
+  && grep -q '^readwrite=/run$' "$FIX/service-security" \
+  && grep -q '^nonewpriv=true$' "$FIX/service-security"; then
+  ok "Recovery-Dienst: schmale Faehigkeiten und Sandbox"
+else
+  bad "Recovery-Dienst: Faehigkeiten/Sandbox unerwartet: $(tr '\n' ' ' < "$FIX/service-security")"
+fi
 
 if grep -Eq 'wlan0|rtl8xxxu|0bda:8179|a8:42:a1|s740' "$FIX/wlan-recovery"; then
   bad "recovery script enthaelt host-/hardware-spezifische Kennung"
@@ -108,6 +203,11 @@ last=""
 for a in "$@"; do last=$a; done
 if [ "$last" = "status" ]; then
   if [ -n "${FAKE_WPA_FILE:-}" ] && [ -f "$FAKE_WPA_FILE" ]; then cat "$FAKE_WPA_FILE"; else echo "wpa_state=${FAKE_WPA_STATE:-DISCONNECTED}"; fi
+elif [ "$last" = "list_networks" ]; then
+  networks="${FAKE_WPA_NETWORKS-0 TestNet any}"
+  [ -n "$networks" ] || exit 0
+  echo "network id / ssid / bssid / flags"
+  printf '%s\n' "$networks"
 fi
 exit 0
 SH
@@ -124,12 +224,23 @@ SH
 cat > "$STUBS/systemctl" <<'SH'
 #!/bin/sh
 echo "systemctl $*" >> "$STUB_LOG"
+case "$*" in
+  *"is-active"*)
+    if [ "${FAKE_WPA_SERVICE_ACTIVE:-1}" = "0" ]; then exit 3; fi
+    ;;
+esac
 exit 0
 SH
 cat > "$STUBS/udevadm" <<'SH'
 #!/bin/sh
 echo "udevadm $*" >> "$STUB_LOG"
 if [ -n "${FAKE_UDEV_HOOK:-}" ] && [ -x "$FAKE_UDEV_HOOK" ]; then "$FAKE_UDEV_HOOK" "$@"; fi
+exit 0
+SH
+cat > "$STUBS/journalctl" <<'SH'
+#!/bin/sh
+echo "journalctl $*" >> "$STUB_LOG"
+if [ -n "${FAKE_WPA_JOURNAL:-}" ]; then printf '%s\n' "$FAKE_WPA_JOURNAL"; fi
 exit 0
 SH
 cat > "$STUBS/date" <<'SH'
@@ -362,6 +473,74 @@ else
   bad "Sweep ohne WLAN-Adapter fehlerhaft"
 fi
 
+# 6b) Preflight-Diagnose: Eskalation unterdruecken, Recovery aber nicht blockieren
+reset_case
+mkdir -p "$RUN/wlan-recovery" "$SYS/class/net/wlan0/wireless"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 50000 > "$NOW"
+FAKE_WPA_NETWORKS="" "$FIX/wlan-recovery" wlan0 > "$TMP/noconf.out" 2>&1
+if grep -q 'no configured WLAN network' "$TMP/noconf.out" \
+  && grep -q 'attempt=3 stage=1' "$TMP/noconf.out" \
+  && ! grep -Eq 'ip link set wlan0 down|stage3' "$TMP/noconf.out"; then
+  ok "Keine WLAN-Konfiguration: klare Meldung, Stufe 1 bleibt, keine Eskalation"
+else
+  bad "Keine WLAN-Konfiguration nicht sauber behandelt"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 51000 > "$NOW"
+FAKE_WPA_JOURNAL="wlan0: WPA: 4-Way Handshake failed - pre-shared key may be incorrect" "$FIX/wlan-recovery" wlan0 > "$TMP/authfail.out" 2>&1
+if grep -q 'WLAN authentication failed' "$TMP/authfail.out" \
+  && grep -q 'reason=auth-failed' "$TMP/authfail.out" \
+  && ! grep -Eq 'ip link set wlan0 down|stage3' "$TMP/authfail.out"; then
+  ok "Falsches Passwort: klare Diagnose, kein USB-Reset"
+else
+  bad "Authentifizierungsfehler nicht sauber behandelt"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 52000 > "$NOW"
+"$FIX/wlan-recovery-secret-missing" wlan0 > "$TMP/secretmiss.out" 2>&1
+if grep -q 'secret file missing or unreadable' "$TMP/secretmiss.out" \
+  && grep -q 'reason=secret-missing' "$TMP/secretmiss.out" \
+  && ! grep -Eq 'ip link set wlan0 down|stage3' "$TMP/secretmiss.out"; then
+  ok "Fehlende Secret-Datei: klare Diagnose, kein USB-Reset"
+else
+  bad "Fehlende Secret-Datei nicht sauber behandelt"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 53000 > "$NOW"
+FAKE_WPA_SERVICE_ACTIVE=0 "$FIX/wlan-recovery" wlan0 > "$TMP/suppinactive.out" 2>&1
+if grep -q 'configuration/supplicant unavailable' "$TMP/suppinactive.out" \
+  && [ ! -e "$RUN/wlan-recovery/wlan0.count" ] \
+  && ! grep -q 'attempt-action' "$TMP/suppinactive.out"; then
+  ok "Supplicant inaktiv: verstaendliche Meldung, keine Aktion"
+else
+  bad "Supplicant inaktiv nicht sauber behandelt"
+fi
+
+reset_case
+mkdir -p "$RUN/wlan-recovery"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 54000 > "$NOW"
+"$FIX/wlan-recovery" wlan0 > "$TMP/apdown.out" 2>&1
+if grep -q 'attempt=3 stage=3' "$TMP/apdown.out" \
+  && grep -q 'stage3 skipped: no sysfs device' "$TMP/apdown.out"; then
+  ok "AP nicht erreichbar: normale Eskalation nicht durch Preflight blockiert"
+else
+  bad "AP-nicht-erreichbar-Pfad blockiert"
+fi
+
 # 7) Gesunder Zustand loescht Recovery-Zustand
 reset_case
 mkdir -p "$SYS/class/net/wlan0/wireless"
@@ -373,6 +552,39 @@ if [ ! -e "$RUN/wlan-recovery/wlan0.count" ] && [ ! -e "$RUN/wlan-recovery/wlan0
   ok "Gesunde Verbindung beendet Recovery und loescht Zustand"
 else
   bad "Gesunde Verbindung laesst Zustand stehen oder greift ein"
+fi
+
+# 8) Nix-Eval-Assertions: positive und negative Invarianten
+if python3 - "$FIX/assertions.json" > "$TMP/assertion-results.txt" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+checks = [
+    ("Assertion positiv: Standardkonfiguration", not d["positive"], d["positive"]),
+    ("Assertion positiv: eigene DHCP-Allowlist erhalten", not d["custom_allowlist_ok"], d["custom_allowlist_ok"]),
+    ("Assertion negativ: NetworkManager-Konflikt", bool(d["networkmanager"]) and any("NetworkManager" in m for m in d["networkmanager"]), d["networkmanager"]),
+    ("Assertion negativ: iwd-Konflikt", bool(d["iwd"]) and any("iwd" in m for m in d["iwd"]), d["iwd"]),
+    ("Assertion negativ: useDHCP-Konflikt", bool(d["usedhcp"]) and any("useDHCP" in m for m in d["usedhcp"]), d["usedhcp"]),
+    ("Assertion negativ: Ethernet-Metrik nicht bevorzugt", bool(d["metric_lan"]) and any("bevorzugt" in m for m in d["metric_lan"]), d["metric_lan"]),
+    ("Assertion negativ: WLAN-Metrik nicht Fallback", bool(d["metric_wlan"]) and any("bevorzugt" in m for m in d["metric_wlan"]), d["metric_wlan"]),
+    ("Assertion negativ: DHCP-Allowlist ueberschrieben", bool(d["allowlist_mismatch"]) and any("Allowlist" in m for m in d["allowlist_mismatch"]), d["allowlist_mismatch"]),
+    ("Assertion negativ: WLAN-Konfiguration fehlt", bool(d["missing_wifi_config"]) and any("networks ist leer" in m for m in d["missing_wifi_config"]), d["missing_wifi_config"]),
+]
+for name, ok, detail in checks:
+    print(("PASS" if ok else "FAIL") + "\t" + name + ("" if ok else " -> " + str(detail)))
+PYEOF
+then
+  while IFS=$'\t' read -r status name; do
+    if [ "$status" = "PASS" ]; then ok "$name"; else bad "$name"; fi
+  done < "$TMP/assertion-results.txt"
+else
+  bad "Assertions-Auswertung fehlgeschlagen"
+fi
+
+# 9) Keine Geheimnis-Ausgabe im Recovery-Skript
+if grep -Eq 'cat[^#]*SECRETS_FILE|echo[^#]*SECRETS_FILE|printenv' "$FIX/wlan-recovery"; then
+  bad "Recovery-Skript koennte Secrets ausgeben"
+else
+  ok "Recovery-Skript prueft Secrets nur auf Lesbarkeit, ohne Ausgabe"
 fi
 
 printf '\nVertragstest: %d PASS, %d FAIL\n' "$pass" "$fail"
