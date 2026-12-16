@@ -23,15 +23,15 @@ Dekadenkarten: [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) ·
 
 | Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |
 |---|---:|---:|---:|---|---|---|
-| [50-core](50-core/_MAP.md) | 9 | 4 | 3 | — | [51-ingress](51-ingress/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
-| [51-ingress](51-ingress/_MAP.md) | 10 | 1 | 3 | [50-core](50-core/_MAP.md) | [53-acquisition](53-acquisition/_MAP.md) | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
-| [52-security](52-security/_MAP.md) | 6 | 1 | 2 | — | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
+| [50-core](50-core/_MAP.md) | 9 | 4 | 3 | — | [51-ingress](51-ingress/_MAP.md) · [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
+| [51-ingress](51-ingress/_MAP.md) | 10 | 1 | 3 | [50-core](50-core/_MAP.md) | [53-acquisition](53-acquisition/_MAP.md) · [58-observability](58-observability/_MAP.md) | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
+| [52-security](52-security/_MAP.md) | 6 | 1 | 2 | [50-core](50-core/_MAP.md) | [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-acquisition](53-acquisition/_MAP.md) | 5 | 1 | 2 | [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
-| [54-processing](54-processing/_MAP.md) | 1 | 0 | 2 | — | — | Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers. |
-| [55-core](55-core/_MAP.md) | 7 | 0 | 3 | — | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
-| [57-maintenance](57-maintenance/_MAP.md) | 6 | 0 | 4 | — | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
-| [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | — | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
-| [59-guardrails](59-guardrails/_MAP.md) | 2 | 0 | 2 | — | — | Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann. |
+| [54-processing](54-processing/_MAP.md) | 1 | 0 | 2 | [50-core](50-core/_MAP.md) · [52-security](52-security/_MAP.md) | — | Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers. |
+| [55-core](55-core/_MAP.md) | 7 | 0 | 3 | [50-core](50-core/_MAP.md) · [52-security](52-security/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
+| [57-maintenance](57-maintenance/_MAP.md) | 6 | 0 | 4 | [50-core](50-core/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
+| [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
+| [59-guardrails](59-guardrails/_MAP.md) | 2 | 0 | 2 | [50-core](50-core/_MAP.md) | — | Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann. |
 
 ## Wurzel & Beispiele
 
@@ -81,6 +81,6 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
-- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aufgelöst über `id`, Dateistamm, `ordner/stamm` und `provides`.
-- Graph-Integrität: 27 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
+- Graph-Integrität: 84 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

@@ -290,27 +290,78 @@ def _paket_refs():
     return {name: sorted(referenzen[name]) for name in pakete}
 
 
+def _adr_links_aus_text(text):
+    """Extrahiert ADR-Referenzen aus '# links: / #   adr: ADR-52, ADR-0000'."""
+    adrs = []
+    in_links = False
+    for zeile in text.splitlines()[:60]:
+        if re.match(r"^#\s*links\s*:\s*$", zeile):
+            in_links = True
+            continue
+        if in_links:
+            m = re.match(r"^#\s{2,}adr\s*:\s*(.+?)\s*$", zeile, re.I)
+            if m:
+                for teil in re.split(r"[,;\s]+", m.group(1)):
+                    t = teil.strip().strip("\"'")
+                    if re.match(r"^ADR-[0-9A-Za-z-]+$", t):
+                        adrs.append(t)
+                continue
+            if not re.match(r"^#\s{2,}\S", zeile):
+                in_links = False
+    return adrs
+
+
 def _kopf_fuer(text, d=None):
     if d is not None and d.get("kopf"):
-        return d["kopf"]
-    k = _kopf_aus_text(text)
-    if k:
-        return k
-    k = {}
-    for zeile in text.splitlines()[:60]:
-        mm = re.match(r"^#\s*([A-Za-z_]+)\s*:\s*(.*?)\s*$", zeile)
-        if not mm:
-            continue
-        key, val = mm.group(1).lower(), mm.group(2)
-        if key in ("provides", "requires"):
-            k[key] = _liste(val)
+        k = dict(d["kopf"])
+    else:
+        k = _kopf_aus_text(text)
+        if k:
+            k = dict(k)
         else:
-            k[key] = val.strip().strip("\"'")
+            k = {}
+            for zeile in text.splitlines()[:60]:
+                mm = re.match(r"^#\s*([A-Za-z_]+)\s*:\s*(.*?)\s*$", zeile)
+                if not mm:
+                    continue
+                key, val = mm.group(1).lower(), mm.group(2)
+                if key in ("provides", "requires", "anchors"):
+                    k[key] = _liste(val)
+                else:
+                    k[key] = val.strip().strip("\"'")
+    adrs = _adr_links_aus_text(text)
+    if adrs:
+        k["adr_links"] = adrs
     return k
 
 
+def _nix_imports(pfad, text, dekaden_namen):
+    """Findet echte Nix-import-Kanten innerhalb von 5-medinix-core (kommentarbereinigt, ohne Selbst-Imports)."""
+    ohne_block = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    code_zeilen = [re.sub(r"(^|\s)#.*$", "", z) for z in ohne_block.splitlines()]
+    code = "\n".join(code_zeilen)
+    welt_real = WELT.resolve()
+    selbst = pfad.resolve()
+    ziele = set()
+    for rel in re.findall(r"\bimport\s+(\.\.?/[A-Za-z0-9_./-]+\.nix)\b", code):
+        try:
+            ziel = (pfad.parent / rel).resolve()
+        except OSError:
+            continue
+        if ziel == selbst or not ziel.is_file():
+            continue
+        try:
+            rel_welt = ziel.relative_to(welt_real)
+        except ValueError:
+            continue
+        if len(rel_welt.parts) >= 2 and rel_welt.parts[0] in dekaden_namen:
+            ziele.add((rel_welt.parts[0], "/".join(rel_welt.parts[1:])))
+    return sorted(ziele)
+
+
 def _baue_graph(dateien):
-    """Baut bidirektionale requires-Kanten ueber alle Dekadenordner (mit Eindeutigkeits- & Symmetrie-Daten)."""
+    """Baut bidirektionale Kanten (# requires + Nix-imports) ueber alle Dekadenordner."""
+    dekaden_namen = {o.name for o in _dekaden_ordner()}
     je_pfad = {WELT / d["datei"]: d for d in dateien}
     eintraege = []
     for ordner in _dekaden_ordner():
@@ -385,6 +436,7 @@ def _baue_graph(dateien):
     for e in eintraege:
         src_key = (e["ordner"], e["datei"])
         liste = []
+        seen_targets = set()
         for label in _liste(e["kopf"].get("requires")):
             rein = label[:-4] if label.endswith(".nix") else label
             if label in ambiguous_providers or rein in ambiguous_providers:
@@ -402,14 +454,27 @@ def _baue_graph(dateien):
                 ziel = fallback_provider_map.get(label) or fallback_provider_map.get(rein)
             if ziel:
                 ziel_o, ziel_f = ziel
-                liste.append((label, ziel_o, ziel_f))
-                in_links.setdefault((ziel_o, ziel_f), set()).add(src_key)
-                if src_key[0] != ziel_o:
-                    dom_out[src_key[0]].add(ziel_o)
-                    dom_in[ziel_o].add(src_key[0])
+                if (ziel_o, ziel_f) not in seen_targets:
+                    seen_targets.add((ziel_o, ziel_f))
+                    liste.append((label, ziel_o, ziel_f))
+                    in_links.setdefault((ziel_o, ziel_f), set()).add(src_key)
+                    if src_key[0] != ziel_o:
+                        dom_out[src_key[0]].add(ziel_o)
+                        dom_in[ziel_o].add(src_key[0])
             else:
                 unresolved_requires.append((f"{src_key[0]}/{src_key[1]}", label))
                 liste.append((label, None, None))
+        for ziel_o, ziel_f in _nix_imports(e["pfad"], e["text"], dekaden_namen):
+            if (ziel_o, ziel_f) in seen_targets:
+                continue
+            seen_targets.add((ziel_o, ziel_f))
+            ziel_e = lookup.get(f"{ziel_o}/{ziel_f}")
+            lbl = (ziel_e["id"] if ziel_e and ziel_e.get("id") else Path(ziel_f).stem)
+            liste.append((lbl, ziel_o, ziel_f))
+            in_links.setdefault((ziel_o, ziel_f), set()).add(src_key)
+            if src_key[0] != ziel_o:
+                dom_out[src_key[0]].add(ziel_o)
+                dom_in[ziel_o].add(src_key[0])
         out_links[src_key] = liste
 
     provider_map = dict(fallback_provider_map)
@@ -612,7 +677,7 @@ def _karte_bauen(dateien, graph=None):
         "",
         "- Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)",
         "- Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)",
-        "- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aufgelöst über `id`, Dateistamm, `ordner/stamm` und `provides`.",
+        "- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.",
         f"- Graph-Integrität: {sum(len(v) for v in graph['in_links'].values())} bidirektionale Kanten · {len(graph['ambiguous_providers'])} mehrdeutige Provider · {len(graph['unresolved_requires'])} unaufgelöste `requires`",
     ]
     unref = [name for name, refs in rep_refs.items() if not refs]
@@ -624,10 +689,62 @@ def _karte_bauen(dateien, graph=None):
     return "\n".join(kopf).rstrip() + "\n"
 
 
+def _dekaden_adr(ordner_name):
+    prefix = ordner_name.split("-", 1)[0]
+    adrs = sorted((HIER / "docs/adr").glob(f"ADR-{prefix}-*.md"))
+    return adrs[0] if adrs else None
+
+
+def _anchor_links(anchors):
+    out = []
+    for a in _liste(anchors):
+        if (HIER / "docs/anchors" / f"{a}.md").is_file():
+            out.append(f"[{a}](../../docs/anchors/{a}.md)")
+        else:
+            out.append(f"`{a}`")
+    return ", ".join(out) or "—"
+
+
+def _upstream_paket_zelle(k):
+    up = str(k.get("upstream", "")).strip()
+    if not up or up == "intern":
+        return "intern"
+    teile = [_upstream(up)]
+    ch = k.get("changelog")
+    if ch:
+        teile.append(_changelog(ch))
+    pkg = k.get("package")
+    if pkg:
+        teile.append(f"pkg:`{pkg}`")
+    return " · ".join(t for t in teile if t and t != "—") or "intern"
+
+
+def _doku_links_zelle(k):
+    out = []
+    for code in k.get("adr_links") or []:
+        hits = sorted((HIER / "docs/adr").glob(f"{code}-*.md"))
+        if not hits:
+            hits = sorted((HIER / "docs/adr").glob(f"{code}.md"))
+        if hits:
+            out.append(f"[{code}](../../docs/adr/{hits[0].name})")
+        else:
+            out.append(f"`{code}`")
+    raw_links = k.get("links")
+    if isinstance(raw_links, list):
+        for u in raw_links:
+            s = str(u).strip()
+            if s.startswith(("http://", "https://")):
+                out.append(f"[Link]({s})")
+    elif isinstance(raw_links, str) and raw_links.strip().startswith(("http://", "https://")):
+        out.append(f"[Link]({raw_links.strip()})")
+    return ", ".join(out) or "—"
+
+
 def _ordner_karte(ordner, dateien, graph=None):
     if graph is None:
         graph = _baue_graph(dateien)
     rolle = _kurzrolle(ordner)
+    dek_adr = _dekaden_adr(ordner.name)
     eintraege = [e for e in graph["eintraege"] if e["ordner"] == ordner.name]
 
     def _sortierschluessel(e):
@@ -641,10 +758,18 @@ def _ordner_karte(ordner, dateien, graph=None):
 
     eintraege.sort(key=_sortierschluessel)
 
+    toc = (
+        "[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · "
+        "[Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · "
+        "[Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md)"
+    )
+    if dek_adr:
+        toc += f" · [{dek_adr.stem}](../../docs/adr/{dek_adr.name})"
+
     zeilen = [
         f"# _MAP.md — {ordner.name}",
         "",
-        "[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md)",
+        toc,
         "",
         f"**Kurzrolle:** {rolle}",
         "",
@@ -652,16 +777,23 @@ def _ordner_karte(ordner, dateien, graph=None):
         "",
         "## Module & Libs",
         "",
-        "| Datei | ID | Art | Z | Titel | Nutzt (→) | Genutzt von (←) |",
-        "|---|---|---|---:|---|---|---|",
+        "| Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |",
+        "|---|---|---|---:|---|---|---|---|",
+    ]
+    meta_zeilen = [
+        "",
+        "## Metadaten-Header",
+        "",
+        "| Datei | Status | Anchors | Upstream / Paket | Doku & Links |",
+        "|---|---|---|---|---|",
     ]
     for e in eintraege:
         name = e["datei"]
         k = e["kopf"]
         nummeriert = _ist_nummeriert(name)
+        status_val = str(k.get("status", "")).strip() or ("active" if nummeriert else "library")
         if nummeriert:
-            status = str(k.get("status", "")).strip().lower()
-            art = "draft" if status == "draft" else "mod"
+            art = "draft" if status_val.lower() == "draft" else "mod"
             titel = k.get("title") or name
         else:
             art = "lib"
@@ -670,6 +802,7 @@ def _ordner_karte(ordner, dateien, graph=None):
             titel = titel[0] if titel else name
         titel = _zelle(str(titel))
         ident = _zelle(e["id"] or "—")
+        bietet = _zelle(", ".join(_liste(k.get("provides"))) or "—")
         anz = len(e["text"].splitlines())
         out = [_datei_kanten_link(ordner.name, lbl, zo, zf)
                for lbl, zo, zf in graph["out_links"].get((ordner.name, name), [])]
@@ -681,17 +814,21 @@ def _ordner_karte(ordner, dateien, graph=None):
         else:
             ein_text = ", ".join(ein) or "—"
         zeilen.append(
-            f"| [{name}]({name}) | {ident} | {art} | {anz} | {titel} | {out_text} | {ein_text} |")
+            f"| [{name}]({name}) | {ident} | {art} | {anz} | {titel} | {bietet} | {out_text} | {ein_text} |")
+        meta_zeilen.append(
+            f"| [{name}]({name}) | {_zelle(status_val)} | {_anchor_links(k.get('anchors'))} | "
+            f"{_upstream_paket_zelle(k)} | {_doku_links_zelle(k)} |")
+    zeilen += meta_zeilen
 
     rep_refs = _paket_refs()
     praefix = f"5-medinix-core/{ordner.name}/"
     pakete = [n for n, refs in rep_refs.items() if any(r.startswith(praefix) for r in refs)]
     dom_out = graph["dom_out"].get(ordner.name, [])
     dom_in = graph["dom_in"].get(ordner.name, [])
+    zeilen += ["", "## Querverbindungen", ""]
+    if dek_adr:
+        zeilen.append(f"- **Dekaden-ADR:** [{dek_adr.name}](../../docs/adr/{dek_adr.name})")
     zeilen += [
-        "",
-        "## Querverbindungen",
-        "",
         "- **Ausgehende Dekaden:** " + (
             " · ".join(f"[{x}](../{x}/_MAP.md)" for x in dom_out) or "—"),
         "- **Eingehende Dekaden:** " + (
