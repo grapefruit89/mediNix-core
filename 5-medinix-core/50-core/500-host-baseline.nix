@@ -329,6 +329,7 @@ in
           && blockyOk;
       in
       {
+        security.sudo.wheelNeedsPassword = lib.mkDefault false;
         assertions = [
           {
             assertion = if blockyActive then blockyModeOk else resolvedOk;

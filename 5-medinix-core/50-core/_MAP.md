@@ -7,7 +7,7 @@
 | Datei | Art | Zeilen | Titel | provides / requires |
 |---|---|---:|---|---|
 | [500-framework.nix](500-framework.nix) | mod | 324 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — |
-| [500-host-baseline.nix](500-host-baseline.nix) | mod | 981 | Host Hygiene & Systemd Journald Baseline | — |
+| [500-host-baseline.nix](500-host-baseline.nix) | mod | 982 | Host Hygiene & Systemd Journald Baseline | — |
 | [501-decimal-engine.nix](501-decimal-engine.nix) | mod | 194 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — |
 | [502-host.nix](502-host.nix) | mod | 343 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — |
 | [503-policies.nix](503-policies.nix) | mod | 566 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — |

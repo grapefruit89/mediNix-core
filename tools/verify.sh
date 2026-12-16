@@ -365,9 +365,7 @@ resolve_lint_bin() {
   bin="$cache/$name"
   if [ ! -x "$bin" ]; then
     mkdir -p "$cache" || return 1
-    out="$(nix build --no-link --print-out-paths --impure \
-      --extra-experimental-features "nix-command flakes" \
-      --expr "let f = builtins.getFlake \"path:$ROOT\"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.$name" 2>/dev/null)" || return 1
+    out="$(nix build --no-link --print-out-paths --extra-experimental-features "nix-command flakes" --inputs-from "path:$ROOT" "nixpkgs#$name" 2>/dev/null)" || return 1
     out="$(printf '%s\n' "$out" | tail -1)"
     [ -x "$out/bin/$name" ] || return 1
     ln -sfn "$out/bin/$name" "$bin" || return 1
