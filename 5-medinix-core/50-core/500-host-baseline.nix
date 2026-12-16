@@ -68,6 +68,8 @@ in
     };
   };
 
+  # Optionaler Ausbaupfad: Standard bleibt KISS `.local` via `lanDiscovery` + 508-cluster-contract.nix (ohne aktives WireGuard).
+  # Trust-Bootstrap bei Aktivierung per `hostctl enroll` oder 256-Bit-Join-Key auf `MEDINIX_CFG` (nicht USB-Seriennummern).
   options.medinix.network.lanMesh = {
     enable = lib.mkEnableOption "Optionale, anonyme Peer-to-Peer WireGuard-LAN-Verbindung (Zero-Custom-Code)";
     interface = lib.mkOption {
