@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: graph
+# role: gate
+# entry: python3 -B tools/checks/graph.py
 """tools/checks/graph.py — Metadaten-Graph: Doku-Generierung, Manifest-Kanten, ADRs, Markdown-Links.
 
 Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen

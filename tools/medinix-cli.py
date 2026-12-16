@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: medinix-cli
+# role: gate
+# entry: python3 -B tools/medinix-cli.py
 """tools/medinix-cli.py — ein Einstieg fuer Gate, Meta, Audit und Bundle.
 
 Die Pruef-Logik liegt in ``tools/checks/`` (fuenf fachliche Module). Dieses CLI

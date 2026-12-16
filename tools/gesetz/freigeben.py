@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: freigeben
+# role: gesetz
+# entry: python3 tools/gesetz/freigeben.py
 """freigeben.py — bereitet die Freigabe des Profils vor (Gesetz Art. 11 Abs. 7).
 
 Die Freigabe ist ein Datensatz aus vier Feldern. Drei davon sind mechanisch

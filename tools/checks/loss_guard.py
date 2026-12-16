@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: loss_guard
+# role: gate
+# entry: python3 -B tools/checks/loss_guard.py
 """Detect unsafe line deletions in clinically modified tracked files.
 
 Compares modified files (HEAD vs. worktree) and reports files where

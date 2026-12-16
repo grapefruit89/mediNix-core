@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: pruefer
+# role: gesetz
+# entry: python3 tools/gesetz/pruefer.py
 """pruefer.py — misst die neue Welt gegen das Gesetz.
 
 Prüfgegenstand ist ausschließlich `5-medinix-core/`. Das Gesetz (00-gesetz.md) ist primär, das

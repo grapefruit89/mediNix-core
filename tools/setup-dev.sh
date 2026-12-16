@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# tool: setup-dev
+# role: utility
+# entry: bash tools/setup-dev.sh
 # ---
 # id: "setup-dev"
 # title: "Einmal-Einrichtung nach dem Clone (Hooks + Skills)"

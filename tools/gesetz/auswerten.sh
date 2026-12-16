@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# tool: auswerten
+# role: gesetz
+# entry: bash tools/gesetz/auswerten.sh
 # Auswertbarkeit prüfen — die zweite Vorbedingung (Gesetz Art. 10 Abs. 7).
 #
 # Die Form prüft tools/pruefer.py. Dieses Skript prüft die Bedeutung:

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# tool: verify
+# role: gate
+# entry: bash tools/verify.sh
 # ---
 # id: "verify"
 # title: "Volle lokale Pruef-Leiter (CI-paritaetisch)"

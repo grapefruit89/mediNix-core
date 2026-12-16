@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: security
+# role: gate
+# entry: python3 -B tools/checks/security.py
 """tools/checks/security.py — Verbotene Technologien, Zero-Polling, systemd-Haertung, NixOS-Idiome.
 
 Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen

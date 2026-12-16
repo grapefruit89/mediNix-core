@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: governance
+# role: gate
+# entry: python3 -B tools/checks/governance.py
 """tools/checks/governance.py — Skills, Tasks, Quellen, Korridor, Nixmap, Anker und AI-Cockpit.
 
 Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen

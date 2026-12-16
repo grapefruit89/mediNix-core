@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: nixmeta
+# role: gate
+# entry: python3 -B tools/checks/nixmeta.py
 """tools/checks/nixmeta.py — NIXMETA-Header, §14-Klassifikation und Dendritik-Gesetz.
 
 Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: test_pruefer
+# role: gesetz
+# entry: python3 tools/gesetz/test_pruefer.py
 """test_pruefer.py — der Prüfer wird am Prüfer geprüft.
 
 Zwei Behauptungen, die belegt werden müssen:

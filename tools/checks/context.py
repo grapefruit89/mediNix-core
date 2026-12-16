@@ -1,4 +1,7 @@
 #!/usr/bin/env -S python3 -B
+# tool: context
+# role: gate
+# entry: python3 -B tools/checks/context.py
 """tools/checks/context.py — LLM-Bundle und Repo-Tree-Export.
 
 Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen

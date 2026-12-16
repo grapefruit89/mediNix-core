@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: ratschen
+# role: ratchet
+# entry: python3 tools/gesetz/ratschen.py
 """ratschen.py — feste Prüffälle gegen den Bestand.
 
 Die Fälle liegen als vollständige `.nix`-Dateien in `tools/ratschen/` und tragen

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# tool: structure_ratchet
+# role: ratchet
+# entry: python3 tools/checks/structure_ratchet.py
 """Struktur-Ratsche fuer die NixOS-Auswertung mediNix-stack-eval.
 
 Vergleicht das aktuelle Inventar (Optionen, Services, Assertions) mit der
