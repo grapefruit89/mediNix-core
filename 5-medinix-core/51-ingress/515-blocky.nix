@@ -200,8 +200,12 @@ in
             # braucht die feste UID 5150 (ADR-0000 §4: UID = Port = Primär-GID,
             # UPG + Peer-Isolation), deshalb mkForce false. Siehe Todo 17.
             DynamicUser = lib.mkForce false;
-            # S-07: DNS-Resolver lauscht auf Port 53 (UDP und TCP)
-            SocketBindAllow = [ "53" ];
+            # S-07: DNS-Resolver lauscht auf Port 53 (UDP und TCP);
+            # Metrik-/HTTP-Endpoint bindet an die abgeleitete Loopback-IP.
+            SocketBindAllow = [
+              "53"
+              "ipv4:tcp:${reg.ip}:5150"
+            ];
             # Kritische Infrastruktur: DNS darf unter Speicherdruck nie sterben
             Restart = lib.mkDefault "always";
             RestartSec = lib.mkDefault "5s";
