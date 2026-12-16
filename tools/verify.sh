@@ -414,8 +414,67 @@ check_deadnix() {
   return 0
 }
 
+check_ruff() {
+  local bin out rc hits diag
+  if ! bin="$(resolve_lint_bin ruff)"; then
+    echo "HINWEIS: ruff nicht verfuegbar (Audit uebersprungen)."
+    return 0
+  fi
+  out="$("$bin" check tools/ packages/hostctl/ 2>&1)"; rc=$?
+  diag="$(printf '%s\n' "$out" | grep -E '^[^:]+:[0-9]+:[0-9]+:' || true)"
+  hits="$(printf '%s\n' "$diag" | grep -c . || true)"
+  if [ "$hits" -eq 0 ]; then
+    hits="$(printf '%s\n' "$out" | sed -n 's/.*Found \([0-9][0-9]*\) error.*/\1/p' | tail -1)"
+    [ -n "$hits" ] || hits="0"
+  fi
+  if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
+    echo "AUDIT-WARNUNG: ruff meldet ${hits} Alt-Treffer in tools/ packages/hostctl/ (rc=$rc, noch kein harter Fail)."
+    printf '%s\n' "$out" | head -10 | sed 's/^/  /'
+    return 0
+  fi
+  echo "OK: ruff 0 Treffer in tools/ packages/hostctl/."
+  return 0
+}
+
+check_shellcheck() {
+  local bin out rc hits diag files=()
+  if ! bin="$(resolve_lint_bin shellcheck)"; then
+    echo "HINWEIS: shellcheck nicht verfuegbar (Audit uebersprungen)."
+    return 0
+  fi
+  shopt -s nullglob
+  files=(tools/*.sh tools/gesetz/*.sh)
+  shopt -u nullglob
+  if [ "${#files[@]}" -eq 0 ]; then
+    echo "OK: shellcheck 0 Treffer (0 Dateien)."
+    return 0
+  fi
+  out="$("$bin" "${files[@]}" 2>&1)"; rc=$?
+  diag="$(printf '%s\n' "$out" | grep -E '^In .* line [0-9]+:' || true)"
+  hits="$(printf '%s\n' "$diag" | grep -c . || true)"
+  if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
+    echo "AUDIT-WARNUNG: shellcheck meldet ${hits} Alt-Treffer in tools/*.sh tools/gesetz/*.sh (rc=$rc, noch kein harter Fail)."
+    if [ -n "$diag" ]; then
+      printf '%s\n' "$diag" | head -10 | sed 's/^/  /'
+    else
+      printf '%s\n' "$out" | head -10 | sed 's/^/  /'
+    fi
+    return 0
+  fi
+  echo "OK: shellcheck 0 Treffer in tools/*.sh tools/gesetz/*.sh."
+  return 0
+}
+
 check_systemd_security() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_security.py check
+}
+
+check_systemd_verify() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_security.py verify
+}
+
+check_karte() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/karte.py --check
 }
 
 run_fast_stage() {
@@ -428,6 +487,8 @@ run_fast_stage() {
   run "nix-parse-changed" check_nix_parse_changed
   run "statix" check_statix
   run "deadnix" check_deadnix
+  run "ruff" check_ruff
+  run "shellcheck" check_shellcheck
   collect_jobs
 }
 
@@ -467,6 +528,8 @@ run "links"      "${CLI[@]}" links
 run "secrets"         check_secrets
 run "structure_ratchet" check_structure_ratchet
 run "systemd_security" check_systemd_security
+run "systemd_verify" check_systemd_verify
+run "karte_check" check_karte
 collect_jobs
 echo "== Stufe 2: Flake-Checks (parallel) =========================="
 run "flake-checks" check_flake_all

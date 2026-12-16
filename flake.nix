@@ -2255,6 +2255,9 @@
             jq
             mkdocs
             python3Packages.mkdocs-material
+            pkgs.ruff
+            pkgs.shellcheck
+            pkgs.nix-eval-jobs
           ];
           shellHook = ''
             export OPENCODE_PROJECT="mediNix-core"

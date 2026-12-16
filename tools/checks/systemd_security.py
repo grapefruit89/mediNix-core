@@ -225,7 +225,7 @@ def parse_security_text(raw: str, known_names: set[str], name_basename: dict[str
     return entries
 
 
-def evaluate_live(repo_root: Path) -> dict:
+def eval_units(repo_root: Path) -> dict:
     flake_src = (repo_root / "flake.nix").read_text(encoding="utf-8")
     testhost = extract_binding(flake_src, "testHostAccess")
     base = extract_binding(flake_src, "baseModules")
@@ -260,29 +260,39 @@ def evaluate_live(repo_root: Path) -> dict:
     units = json.loads(proc.stdout)
     if not isinstance(units, dict):
         raise RuntimeError("nix eval lieferte kein Unit-Objekt")
+    return units
+
+
+def extract_service_paths(units: dict, td: str) -> tuple[list[str], dict[str, str]]:
+    paths: list[str] = []
+    name_basename: dict[str, str] = {}
+    for name in sorted(units):
+        text = units[name]
+        if "@." in name:
+            continue
+        if not isinstance(text, str) or not text:
+            continue
+        base_name = Path(name).name
+        if not base_name.endswith(".service"):
+            continue
+        if not re.search(
+            r"(?m)^\s*(ExecStart|ExecStop|SuccessAction)\s*=", text
+        ):
+            continue
+        p = Path(td) / base_name
+        p.write_text(text, encoding="utf-8")
+        paths.append(str(p))
+        name_basename[base_name] = name
+    if not paths:
+        raise RuntimeError("Keine .service-Units aus mediNix-stack-eval extrahiert")
+    return paths, name_basename
+
+
+def evaluate_live(repo_root: Path) -> dict:
+    units = eval_units(repo_root)
 
     with tempfile.TemporaryDirectory(prefix="medinix-systemd-security-") as td:
-        paths: list[str] = []
-        name_basename: dict[str, str] = {}
-        for name in sorted(units):
-            text = units[name]
-            if "@." in name:
-                continue
-            if not isinstance(text, str) or not text:
-                continue
-            base_name = Path(name).name
-            if not base_name.endswith(".service"):
-                continue
-            if not re.search(
-                r"(?m)^\s*(ExecStart|ExecStop|SuccessAction)\s*=", text
-            ):
-                continue
-            p = Path(td) / base_name
-            p.write_text(text, encoding="utf-8")
-            paths.append(str(p))
-            name_basename[base_name] = name
-        if not paths:
-            raise RuntimeError("Keine .service-Units aus mediNix-stack-eval extrahiert")
+        paths, name_basename = extract_service_paths(units, td)
 
         env = dict(os.environ)
         env["LC_ALL"] = "C"
@@ -529,6 +539,12 @@ def selftest() -> int:
     assert parsed_text["a.service"] == {"exposure": 9.4, "predicate": "UNSAFE"}
     assert parsed_text["b.service"] == {"exposure": 2.0, "predicate": "OK"}
 
+    verify_parsed = parse_verify_output(
+        "Unknown key 'StartLimitIntervalSec' in section [Service], ignoring.\n"
+    )
+    verify_total = sum(sum(per_unit.values()) for per_unit in verify_parsed.values())
+    assert verify_total >= 1, "verify-Parser muss Unknown key erfassen"
+
     table = render_table(base)
     assert table.splitlines()[0] == "| Unit | Score (0–10) | Bewertung |"
     assert table.splitlines()[2].startswith("| a.service | 5.0 |")
@@ -567,6 +583,138 @@ def selftest() -> int:
     return 0
 
 
+
+OFFLINE_NOISE_RES = (
+    re.compile(r"is not executable: No such file or directory"),
+    re.compile(r"Command .* is not executable"),
+    re.compile(r"Failed to load"),
+    re.compile(r"Unit .* not found"),
+)
+
+VERIFY_ERROR_TYPES = (
+    "Ordering cycle",
+    "Assignment outside of section",
+    "Unknown section",
+    "Unknown key",
+    "Failed to parse",
+    "has a bad unit file setting",
+    "Invalid",
+)
+
+UNIT_NAME_RE = re.compile(r"([A-Za-z0-9_.@-]+\.service)\b")
+
+CLI_ERROR_RES = (
+    re.compile(r"Option .+ is only supported"),
+    re.compile(r"Unknown option"),
+    re.compile(r"unrecognized option", re.IGNORECASE),
+    re.compile(r"invalid option", re.IGNORECASE),
+    re.compile(r"Failed to parse command line"),
+    re.compile(r"Too few arguments"),
+)
+
+
+def _detect_cli_error(raw: str) -> str | None:
+    for line in raw.splitlines():
+        if any(rx.search(line) for rx in CLI_ERROR_RES):
+            return line.strip()
+    return None
+
+
+def _is_offline_noise(line: str) -> bool:
+    return any(rx.search(line) for rx in OFFLINE_NOISE_RES)
+
+
+def _classify_verify_line(line: str) -> str | None:
+    for label in VERIFY_ERROR_TYPES:
+        if label in line:
+            return label
+    return None
+
+
+def parse_verify_output(raw: str) -> dict[str, dict[str, int]]:
+    grouped: dict[str, dict[str, int]] = {}
+    for line in raw.splitlines():
+        if not line.strip() or _is_offline_noise(line):
+            continue
+        label = _classify_verify_line(line)
+        if label is None:
+            continue
+        m = UNIT_NAME_RE.search(line)
+        unit = m.group(1) if m else "unbekannt"
+        per_unit = grouped.setdefault(label, {})
+        per_unit[unit] = per_unit.get(unit, 0) + 1
+    return grouped
+
+
+def render_verify_groups(grouped: dict[str, dict[str, int]]) -> list[str]:
+    lines: list[str] = []
+    total = sum(sum(units.values()) for units in grouped.values())
+    all_units = {u for units in grouped.values() for u in units}
+    lines.append(
+        f"systemd-analyze verify: {total} Fund(e) in {len(all_units)} Unit(s), "
+        f"{len(grouped)} Fehlertyp(en)."
+    )
+    for label in sorted(grouped, key=lambda k: (-sum(grouped[k].values()), k)):
+        per_unit = grouped[label]
+        count = sum(per_unit.values())
+        unit_names = sorted(per_unit, key=lambda u: (-per_unit[u], u))
+        lines.append(f"  {label}: {count} ({', '.join(unit_names)})")
+    return lines
+
+
+def cmd_verify(root: Path, strict: bool = False) -> int:
+    units = eval_units(root)
+    with tempfile.TemporaryDirectory(prefix="medinix-systemd-verify-") as td:
+        paths, _name_basename = extract_service_paths(units, td)
+        env = dict(os.environ)
+        env["LC_ALL"] = "C"
+        proc = subprocess.run(
+            [
+                "systemd-analyze",
+                "verify",
+                "--recursive-errors=no",
+                *sorted(paths),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+            env=env,
+        )
+        raw = proc.stdout + "\n" + proc.stderr
+        cli_error = _detect_cli_error(proc.stdout) or _detect_cli_error(proc.stderr)
+        if cli_error:
+            sys.stderr.write(proc.stderr or proc.stdout)
+            raise RuntimeError(f"systemd-analyze verify CLI-Fehler: {cli_error}")
+    grouped = parse_verify_output(raw)
+    total = sum(sum(per_unit.values()) for per_unit in grouped.values())
+    if total == 0 and proc.returncode != 0:
+        suspicious = [
+            line.strip()
+            for line in proc.stderr.splitlines()
+            if line.strip() and not _is_offline_noise(line)
+        ]
+        if suspicious:
+            sys.stderr.write(proc.stderr)
+            raise RuntimeError(
+                f"systemd-analyze verify Exit {proc.returncode} ohne auswertbare Befunde: "
+                f"{suspicious[0]}"
+            )
+    if total == 0:
+        print("OK: systemd-analyze verify 0 Funde.")
+        return 0
+    for line in render_verify_groups(grouped):
+        print(line)
+    if strict:
+        print(f"FAIL: systemd-analyze verify meldet {total} Fund(e) (--strict).")
+        return 1
+    print(
+        f"AUDIT-WARNUNG: systemd-analyze verify meldet {total} Alt-Fund(e) "
+        "(Audit-Warnmodus, noch kein harter Fail)."
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Systemd-Sicherheits-Ratsche fuer mediNix-stack-eval"
@@ -591,6 +739,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Vollstaendige Markdown-Tabelle ausgeben",
     )
     sub.add_parser("init", help="Baseline initial schreiben")
+    p_verify = sub.add_parser(
+        "verify", help="systemd-analyze verify (Offline-Syntax/Direktiven)"
+    )
+    p_verify.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 bei mindestens einem Fund",
+    )
     return parser
 
 
@@ -602,6 +758,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "init":
             return cmd_init(root)
+        if args.command == "verify":
+            return cmd_verify(root, strict=bool(getattr(args, "strict", False)))
         show_table = bool(
             getattr(args, "table_root", False) or getattr(args, "table_check", False)
         )
