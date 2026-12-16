@@ -611,7 +611,10 @@ in
             UseDNS = false;
             UseDomains = false;
           };
-          linkConfig.RequiredForOnline = "no";
+          linkConfig = {
+            ActivationPolicy = "up";
+            RequiredForOnline = "no";
+          };
         };
       };
 
@@ -908,7 +911,7 @@ in
           NOW=$(date +%s)
           if [ -f "$STAMP" ]; then
             LAST=$(cat "$STAMP" 2>/dev/null || echo 0)
-            [ $((NOW - LAST)) -ge 45 ] || exit 0
+            [ $((NOW - LAST)) -ge 5 ] || exit 0
           fi
           echo "$NOW" > "$STAMP" || exit 0
 
