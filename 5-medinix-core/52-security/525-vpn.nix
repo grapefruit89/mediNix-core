@@ -390,6 +390,7 @@ in
               description = "mediNix VPN Policy Routing";
               wantedBy = [ "multi-user.target" ];
               wants = [ "network-online.target" ];
+              partOf = [ "wireguard-${vpnIf}.service" ];
               requires = [
                 "wireguard-${vpnIf}.service"
                 "nftables.service"

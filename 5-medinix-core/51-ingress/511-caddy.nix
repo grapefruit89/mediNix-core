@@ -597,6 +597,11 @@ lib.mkMerge [
   })
 
   (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
+  (lib.mkIf (ingressActive && !useGlobal) {
+    systemd.services.caddy-media.reloadTriggers = [
+      config.environment.etc."caddy-media/Caddyfile".source
+    ];
+  })
 
   (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
     users.groups.caddy = { };

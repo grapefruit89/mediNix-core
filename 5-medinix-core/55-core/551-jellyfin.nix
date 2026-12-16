@@ -35,6 +35,13 @@ let
   creds = import ../52-security/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";
   profiles = import ../50-core/503-policies.nix { inherit lib; };
+  # dotnet-gpu bringt die allgemeine Internet-Freigabe mit. Jellyfin bindet
+  # ausschliesslich an seine Loopback-Adresse; die IP-Felder deshalb vor dem
+  # Merge entfernen und unten exakt setzen (Listen wuerden sonst addieren).
+  jellyfinProfile = lib.removeAttrs profiles.dotnet-gpu [
+    "IPAddressDeny"
+    "IPAddressAllow"
+  ];
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib config; };
   adminCred =
     if cfg.adminPasswordFile != null then
@@ -385,7 +392,7 @@ in
           ''}
         '';
         serviceConfig = lib.mkMerge [
-          profiles.dotnet-gpu
+          jellyfinProfile
           memoryPolicy.jellyfin
           {
             # --webdir NICHT setzen: der Wrapper von pkgs.jellyfin bringt
@@ -396,12 +403,16 @@ in
             Group = "jellyfin"; # UPG (ADR-0000 §4): media nur als Supplementary
             UMask = "0002";
             # systemd >= 262 erzwingt SocketBindAllow auch beim bind() (vorher nur
-            # connect/send). Jellyfin bindet 0.0.0.0 und laesst sich nicht auf eine
-            # Adresse festlegen; das Profil setzt SocketBindDeny="any" ohne Allow,
-            # deshalb scheiterte der Start mit SocketException(13). Port-Regel ohne
-            # Adresse, damit der Bind erlaubt ist.
+            # connect/send). Die Bind-Adresse kommt aus ASPNETCORE_URLS; diese
+            # Port-Regel erlaubt den Bind auf dem abgeleiteten Loopback-Port.
             SocketBindAllow = [
               "ipv4:tcp:${toString port}"
+            ];
+            # cgroup-BPF-Schranke: nur die abgeleitete Loopback-Adresse ist
+            # erlaubt, direkte LAN-Zugriffe auf den Port werden abgewiesen.
+            IPAddressDeny = "any";
+            IPAddressAllow = [
+              "${meta.ip}/32"
             ];
             SupplementaryGroups = [
               "video"
@@ -424,6 +435,7 @@ in
           }
         ];
         environment = {
+          ASPNETCORE_URLS = "http://${meta.ip}:${toString meta.port}";
           JELLYFIN_PublishedServerUrl =
             if svc.domain != null then "https://jellyfin.${svc.domain}" else "http://jellyfin.lan";
           JELLYFIN_NetworkConfiguration__LocalNetworkAddresses = ip;
