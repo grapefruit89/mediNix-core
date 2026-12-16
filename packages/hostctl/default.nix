@@ -73,6 +73,9 @@ let
         user = hostMeta.user or "medinix";
         port = hostMeta.port or 22;
         sshKey = hostMeta.sshKey or "";
+        signedDeploy = hostMeta.signedDeploy or false;
+        signingKeyEncrypted = hostMeta.signingKeyEncrypted or "";
+        signingKeyName = hostMeta.signingKeyName or "";
         role = mCfg.role or "none";
         secretsDir = toString (mCfg.secretsDir or "/var/lib/medinix/secrets");
         secretsRequired = lib.attrByPath [ "secrets" "required" ] { } mCfg;

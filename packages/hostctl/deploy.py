@@ -1,6 +1,8 @@
 import os
 import shlex
+import shutil
 import subprocess
+import tempfile
 
 from .common import (
     EXIT_DEGRADED,
@@ -148,6 +150,192 @@ def _status(host_cfg, args, ip):
     return EXIT_DEGRADED if degraded else EXIT_OK
 
 
+def _short_error(proc):
+    raw = proc.stderr or proc.stdout or ""
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8", "replace")
+    return raw.strip()[:500]
+
+
+def _decrypt_signing_key(host_cfg):
+    encrypted_raw = (
+        os.environ.get("MEDINIX_SIGNING_KEY_ENC")
+        or host_cfg.get("signingKeyEncrypted")
+        or ""
+    )
+    encrypted = os.path.expanduser(os.path.expandvars(str(encrypted_raw)))
+    key_name = (
+        os.environ.get("MEDINIX_SIGNING_KEY_NAME")
+        or host_cfg.get("signingKeyName")
+        or "q958-deploy-1"
+    )
+    if not encrypted or not os.path.isfile(encrypted):
+        raise HostctlError(
+            EXIT_ERR, f"signing key file not found: {encrypted or '<unset>'}"
+        )
+    creds = shutil.which("systemd-creds")
+    if creds is None:
+        raise HostctlError(EXIT_ERR, "systemd-creds not found in PATH")
+    proc = subprocess.run(
+        [creds, "decrypt", f"--name={key_name}", encrypted, "-"],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        err = (proc.stderr or b"").decode("utf-8", "replace").strip()
+        raise HostctlError(
+            EXIT_ERR,
+            f"signing key decrypt failed (rc={proc.returncode}): {err[:300]}",
+        )
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+    os.makedirs(runtime_dir, mode=0o700, exist_ok=True)
+    fd, path = tempfile.mkstemp(prefix="medinix-sign-", dir=runtime_dir)
+    try:
+        os.chmod(path, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(proc.stdout)
+    except BaseException:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+        raise
+    return path
+
+
+def _signed_switch(host_cfg, args, ip, flake_ref):
+    host_name = args.host
+    as_json = bool(getattr(args, "json", False))
+    user = _target_user(host_cfg)
+    installable = (
+        f"{flake_ref}#nixosConfigurations.{host_name}.config.system.build.toplevel"
+    )
+
+    build = subprocess.run(
+        ["nix", "build", "--no-link", "--print-out-paths", installable],
+        env=_env(host_cfg),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if build.returncode != 0:
+        raise HostctlError(
+            EXIT_ERR,
+            f"nix build failed on {host_name} (rc={build.returncode}): "
+            f"{_short_error(build)}",
+        )
+    drv = (_text(build).strip().splitlines() or [""])[-1].strip()
+    if not drv.startswith("/nix/store/"):
+        raise HostctlError(
+            EXIT_ERR, f"unexpected nix build output on {host_name}: {drv!r}"
+        )
+
+    key_path = _decrypt_signing_key(host_cfg)
+    try:
+        sign = subprocess.run(
+            ["nix", "store", "sign", "--key-file", key_path, "--recursive", drv],
+            env=_env(host_cfg),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if sign.returncode != 0:
+            raise HostctlError(
+                EXIT_ERR,
+                f"nix store sign failed (rc={sign.returncode}): {_short_error(sign)}",
+            )
+    finally:
+        try:
+            os.unlink(key_path)
+        except FileNotFoundError:
+            pass
+
+    copy = subprocess.run(
+        ["nix", "copy", "--to", f"ssh://{user}@{ip}", drv],
+        env=_env(host_cfg),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if copy.returncode != 0:
+        raise HostctlError(
+            EXIT_ERR,
+            f"nix copy failed to {ip} (rc={copy.returncode}): {_short_error(copy)}",
+        )
+
+    activate = run_ssh(
+        host_cfg,
+        ip,
+        f"sudo /run/current-system/sw/bin/medinix-activate {shlex.quote(drv)}",
+        check=False,
+    )
+    if activate.returncode != 0:
+        detail = _short_error(activate) or _text(activate).strip()
+        data = {
+            "host": host_name,
+            "target": ip,
+            "action": "switch",
+            "signed": True,
+            "system": drv,
+            "activated": False,
+            "confirmed": False,
+            "rc": activate.returncode,
+        }
+        text_lines = [
+            f"signed activation failed on {host_name}: {detail}",
+            "dead-man timer, if armed, remains active",
+        ]
+        emit(data, as_json=as_json, text_lines=text_lines)
+        return EXIT_ERR
+
+    fresh = run_ssh(
+        host_cfg, ip, "readlink -f /run/current-system", fresh=True, check=False
+    )
+    fresh_system = _text(fresh).strip()
+    fresh_ok = fresh.returncode == 0 and fresh_system == drv
+    confirmed = False
+    if fresh_ok:
+        confirm = run_ssh(
+            host_cfg,
+            ip,
+            "sudo /run/current-system/sw/bin/medinix-confirm-deploy",
+            fresh=True,
+            check=False,
+        )
+        confirmed = confirm.returncode == 0
+
+    data = {
+        "host": host_name,
+        "target": ip,
+        "action": "switch",
+        "signed": True,
+        "system": drv,
+        "activated": True,
+        "fresh_ssh_ok": fresh_ok,
+        "fresh_system": fresh_system,
+        "confirmed": confirmed,
+        "degraded": not confirmed,
+    }
+    if confirmed:
+        text_lines = [
+            f"signed deploy complete on {host_name}",
+            f"system: {drv}",
+            "dead-man timer confirmed and disarmed",
+        ]
+    elif not fresh_ok:
+        text_lines = [
+            f"signed deploy activated on {host_name} but fresh SSH check failed",
+            "dead-man timer remains armed for automatic rollback",
+        ]
+    else:
+        text_lines = [
+            f"signed deploy activated on {host_name} but confirm failed",
+            "dead-man timer remains armed for automatic rollback",
+        ]
+    emit(data, as_json=as_json, text_lines=text_lines)
+    return EXIT_OK if confirmed else EXIT_ERR
+
+
 def _safe_switch(host_cfg, args, ip, flake_ref):
     host_name = args.host
     as_json = bool(getattr(args, "json", False))
@@ -292,6 +480,8 @@ def run_deploy(manifest: dict, args) -> int:
             yes=getattr(args, "yes", False),
         )
         with host_lock(args.host):
+            if action == "switch" and host_cfg.get("signedDeploy"):
+                return _signed_switch(host_cfg, args, ip, flake_ref)
             proc = _run_rebuild(action, host_cfg, args, ip, flake_ref)
         return EXIT_OK if proc.returncode == 0 else EXIT_ERR
 
