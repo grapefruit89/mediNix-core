@@ -9,7 +9,7 @@
 | [570-storage.nix](570-storage.nix) | mod | 563 | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) | — |
 | [571-sqlite-wal.nix](571-sqlite-wal.nix) | mod | 168 | SQLite WAL High-Performance Tuning + periodic Checkpoints | → sqlite-wal |
 | [575-update-notifier.nix](575-update-notifier.nix) | mod | 69 | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy | → update-notifier |
-| [576-backup.nix](576-backup.nix) | mod | 308 | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) | → backup |
+| [576-backup.nix](576-backup.nix) | mod | 311 | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) | → backup |
 | [577-hygiene.nix](577-hygiene.nix) | mod | 192 | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) | → hygiene |
 | [578-admin-triggers.nix](578-admin-triggers.nix) | mod | 86 | Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo) | → admin-triggers |
 

@@ -34,7 +34,8 @@ let
     else
       cfg.${name}.enable or false;
 
-  stateful = lib.filterAttrs (_: s: s.stateDir != null) registry.services;
+  # ntfy mountet /var/lib/ntfy als ephemeres 256M-tmpfs (581-ntfy.nix) — kein Backup-State.
+  stateful = lib.filterAttrs (n: s: s.stateDir != null && n != "ntfy") registry.services;
   enabledStateful = lib.filterAttrs (n: _: optEnable n) stateful;
 
   mediaStateDirs = lib.mapAttrsToList (_: s: s.stateDir) enabledStateful;
@@ -206,6 +207,8 @@ in
           "--exclude=incomplete"
           "--exclude=Downloads"
           "--exclude=logs"
+          "--exclude=MediaCover"
+          "--exclude=Backups"
         ];
       };
 

@@ -197,8 +197,13 @@ in
               User = "navidrome";
               RuntimeDirectory = "navidrome";
               RuntimeDirectoryMode = "0770";
+              CacheDirectory = "navidrome";
+              CacheDirectoryMode = "0750";
               UMask = "0007";
-              ReadWritePaths = [ stateDir ];
+              ReadWritePaths = [
+                stateDir
+                "/var/cache/navidrome"
+              ];
               BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/music:${svc.storage.mediaRoot}/music" ];
               InaccessiblePaths = [ "-${creds.storeDir}" ];
             }
@@ -211,6 +216,7 @@ in
           ND_ADDRESS = "unix:${reg.uds_path}";
           ND_MUSICFOLDER = "${svc.storage.mediaRoot}/music";
           ND_DATAFOLDER = stateDir;
+          ND_CACHEFOLDER = "/var/cache/navidrome";
           ND_ENABLEUSERSONSIGNUP = "false";
         };
       };

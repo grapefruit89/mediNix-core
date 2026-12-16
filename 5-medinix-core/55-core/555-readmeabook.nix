@@ -33,7 +33,7 @@ let
   # (`src/lib/utils/cover-art-url.ts`, `src/lib/services/thumbnail-cache.service.ts`).
   # Statt /app zu beschreiben, wird der StateDir dorthin gebunden.
   bindPaths = [
-    "${stateDir}/cache:/app/cache"
+    "/var/cache/readmeabook:/app/cache"
     "${stateDir}/config:/app/config"
   ];
 in
@@ -148,9 +148,9 @@ in
 
       systemd.tmpfiles.rules = [
         "d '${stateDir}' 0750 readmeabook readmeabook -"
-        "d '${stateDir}/cache' 0750 readmeabook readmeabook -"
-        "d '${stateDir}/cache/thumbnails' 0750 readmeabook readmeabook -"
-        "d '${stateDir}/cache/library' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook/thumbnails' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook/library' 0750 readmeabook readmeabook -"
         "d '${stateDir}/config' 0700 readmeabook readmeabook -"
       ];
 
@@ -200,7 +200,12 @@ in
             WorkingDirectory = stateDir;
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
             SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
-            ReadWritePaths = [ stateDir ];
+            CacheDirectory = "readmeabook";
+            CacheDirectoryMode = "0750";
+            ReadWritePaths = [
+              stateDir
+              "/var/cache/readmeabook"
+            ];
             BindPaths = bindPaths;
             BindReadOnlyPaths =
               let
