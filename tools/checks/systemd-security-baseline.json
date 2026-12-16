@@ -1,0 +1,266 @@
+{
+  "format": 1,
+  "target": "mediNix-stack-eval",
+  "units": {
+    "acme-example.com.service": {
+      "exposure": 1.5,
+      "predicate": "OK"
+    },
+    "acme-order-renew-example.com.service": {
+      "exposure": 1.5,
+      "predicate": "OK"
+    },
+    "acme-setup.service": {
+      "exposure": 1.5,
+      "predicate": "OK"
+    },
+    "audiobookshelf.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "blocky.service": {
+      "exposure": 1.6,
+      "predicate": "OK"
+    },
+    "caddy-media.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "chronyd.service": {
+      "exposure": 3.3,
+      "predicate": "OK"
+    },
+    "cloudflare-ddns.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "console-getty.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "cpufreq.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "crowdsec-firewall-bouncer-register.service": {
+      "exposure": 1.0,
+      "predicate": "OK"
+    },
+    "crowdsec-firewall-bouncer.service": {
+      "exposure": 1.6,
+      "predicate": "OK"
+    },
+    "crowdsec-setup.service": {
+      "exposure": 3.3,
+      "predicate": "OK"
+    },
+    "crowdsec.service": {
+      "exposure": 1.8,
+      "predicate": "OK"
+    },
+    "dhcpcd.service": {
+      "exposure": 2.0,
+      "predicate": "OK"
+    },
+    "exportarr-lidarr.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "exportarr-prowlarr.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "exportarr-radarr.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "exportarr-readarr.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "exportarr-sonarr.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "gatus.service": {
+      "exposure": 1.6,
+      "predicate": "OK"
+    },
+    "generate-shutdown-ramfs.service": {
+      "exposure": 7.4,
+      "predicate": "MEDIUM"
+    },
+    "jellyfin.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "lidarr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "linger-users.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "mediNix-backup-check.service": {
+      "exposure": 0.8,
+      "predicate": "SAFE"
+    },
+    "mediNix-mover.service": {
+      "exposure": 1.6,
+      "predicate": "OK"
+    },
+    "mediNix-provision.service": {
+      "exposure": 1.5,
+      "predicate": "OK"
+    },
+    "mediNix-runtime-guard.service": {
+      "exposure": 1.5,
+      "predicate": "OK"
+    },
+    "mediNix-sqlite-passive.service": {
+      "exposure": 0.8,
+      "predicate": "SAFE"
+    },
+    "mediNix-sqlite-truncate.service": {
+      "exposure": 0.8,
+      "predicate": "SAFE"
+    },
+    "mediNix-update-notifier.service": {
+      "exposure": 1.4,
+      "predicate": "OK"
+    },
+    "medinix-disk-power.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "medinix-disk-spindown.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "medinix-orphan-cleanup.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "medinix-storage-preflight.service": {
+      "exposure": 0.8,
+      "predicate": "SAFE"
+    },
+    "navidrome.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "network-local-commands.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "nftables.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "nix-gc.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "nix-optimise.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "nscd.service": {
+      "exposure": 8.2,
+      "predicate": "EXPOSED"
+    },
+    "ntfy-http.service": {
+      "exposure": 8.7,
+      "predicate": "EXPOSED"
+    },
+    "ntfy.service": {
+      "exposure": 1.7,
+      "predicate": "OK"
+    },
+    "overlook.service": {
+      "exposure": 1.6,
+      "predicate": "OK"
+    },
+    "pocket-id.service": {
+      "exposure": 1.1,
+      "predicate": "OK"
+    },
+    "post-boot.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "prepare-kexec.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "prometheus-node-exporter.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "prowlarr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "radarr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "readarr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "recyclarr.service": {
+      "exposure": 3.9,
+      "predicate": "OK"
+    },
+    "reload-systemd-vconsole-setup.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "resolvconf.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "restic-backups-mediNix.service": {
+      "exposure": 9.2,
+      "predicate": "UNSAFE"
+    },
+    "sabnzbd.service": {
+      "exposure": 1.2,
+      "predicate": "OK"
+    },
+    "seerr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "sleep-actions.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "smartd.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "sonarr.service": {
+      "exposure": 1.3,
+      "predicate": "OK"
+    },
+    "suid-sgid-wrappers.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "systemd-tmpfiles-resetup.service": {
+      "exposure": 9.4,
+      "predicate": "UNSAFE"
+    },
+    "victorialogs.service": {
+      "exposure": 1.0,
+      "predicate": "OK"
+    },
+    "victoriametrics.service": {
+      "exposure": 1.0,
+      "predicate": "OK"
+    }
+  }
+}

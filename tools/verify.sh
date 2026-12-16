@@ -109,6 +109,9 @@ collect_jobs() {
     [ -f "$RUN_TMP/$i.rc" ] && rc="$(cat "$RUN_TMP/$i.rc")"
     if [ "$rc" -eq 0 ]; then
       printf '  \033[32mOK\033[0m    %s\n' "$name"
+      if [ -f "$RUN_TMP/$i.out" ] && grep -q '^AUDIT-WARNUNG:' "$RUN_TMP/$i.out"; then
+        grep '^AUDIT-WARNUNG:' "$RUN_TMP/$i.out" | sed 's/^/        /'
+      fi
       pass=$((pass + 1))
     else
       printf '  \033[31mROT\033[0m   %s\n' "$name"
@@ -350,6 +353,71 @@ if [ "$SECRETS_ONLY" -eq 1 ]; then
   exit $?
 fi
 
+resolve_lint_bin() {
+  local name="$1" key cache bin out
+  if command -v "$name" >/dev/null 2>&1; then
+    command -v "$name"
+    return 0
+  fi
+  key="$(sha256sum flake.lock 2>/dev/null | cut -c1-16)"
+  [ -n "$key" ] || key="nohash"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/medinix-verify-bins/$key"
+  bin="$cache/$name"
+  if [ ! -x "$bin" ]; then
+    mkdir -p "$cache" || return 1
+    out="$(nix build --no-link --print-out-paths --impure \
+      --extra-experimental-features "nix-command flakes" \
+      --expr "let f = builtins.getFlake \"path:$ROOT\"; pkgs = f.inputs.nixpkgs.legacyPackages.x86_64-linux; in pkgs.$name" 2>/dev/null)" || return 1
+    out="$(printf '%s\n' "$out" | tail -1)"
+    [ -x "$out/bin/$name" ] || return 1
+    ln -sfn "$out/bin/$name" "$bin" || return 1
+  fi
+  printf '%s\n' "$bin"
+  return 0
+}
+
+check_statix() {
+  local bin out rc hits
+  if ! bin="$(resolve_lint_bin statix)"; then
+    echo "HINWEIS: statix nicht verfuegbar (Audit uebersprungen)."
+    return 0
+  fi
+  out="$("$bin" check 5-medinix-core 2>&1)"; rc=$?
+  hits="$(printf '%s\n' "$out" | grep -cE '^\[W[0-9]+\]|^Warning:' || true)"
+  if [ "$hits" -eq 0 ]; then
+    hits="$(printf '%s\n' "$out" | sed -n 's/.*Found \([0-9][0-9]*\) issues.*/\1/p' | tail -1)"
+    [ -n "$hits" ] || hits="0"
+  fi
+  if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
+    echo "AUDIT-WARNUNG: statix meldet ${hits} Alt-Treffer in 5-medinix-core/ (rc=$rc, noch kein harter Fail)."
+    printf '%s\n' "$out" | head -20 | sed 's/^/  /'
+    return 0
+  fi
+  echo "OK: statix 0 Treffer in 5-medinix-core/."
+  return 0
+}
+
+check_deadnix() {
+  local bin out rc hits
+  if ! bin="$(resolve_lint_bin deadnix)"; then
+    echo "HINWEIS: deadnix nicht verfuegbar (Audit uebersprungen)."
+    return 0
+  fi
+  out="$("$bin" 5-medinix-core 2>&1)"; rc=$?
+  hits="$(printf '%s\n' "$out" | grep -cE ':[0-9]+:[0-9]+' || true)"
+  if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
+    echo "AUDIT-WARNUNG: deadnix meldet ${hits} Alt-Treffer in 5-medinix-core/ (rc=$rc, noch kein harter Fail)."
+    printf '%s\n' "$out" | head -20 | sed 's/^/  /'
+    return 0
+  fi
+  echo "OK: deadnix 0 Treffer in 5-medinix-core/."
+  return 0
+}
+
+check_systemd_security() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_security.py check
+}
+
 run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
@@ -358,6 +426,8 @@ run_fast_stage() {
   run "security" check_security_fast
   run "nixfmt-changed" check_nixfmt_changed
   run "nix-parse-changed" check_nix_parse_changed
+  run "statix" check_statix
+  run "deadnix" check_deadnix
   collect_jobs
 }
 
@@ -396,6 +466,7 @@ run "cockpit"          "${CLI[@]}" cockpit
 run "links"      "${CLI[@]}" links
 run "secrets"         check_secrets
 run "structure_ratchet" check_structure_ratchet
+run "systemd_security" check_systemd_security
 collect_jobs
 echo "== Stufe 2: Flake-Checks (parallel) =========================="
 run "flake-checks" check_flake_all
