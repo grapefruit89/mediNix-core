@@ -589,6 +589,7 @@ OFFLINE_NOISE_RES = (
     re.compile(r"Command .* is not executable"),
     re.compile(r"Failed to load"),
     re.compile(r"Unit .* not found"),
+    re.compile(r"Command 'man .*' failed"),
 )
 
 VERIFY_ERROR_TYPES = (

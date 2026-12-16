@@ -165,7 +165,9 @@ else
       after = [ "network.target" ];
       requires = [ "network.target" ];
       unitConfig = {
-        OnFailure = [ "alert-ntfy@%n.service" ];
+        OnFailure = [ "alert-ntfy@%p.service" ];
+        StartLimitBurst = lib.mkDefault 5;
+        StartLimitIntervalSec = lib.mkDefault 60;
       };
       serviceConfig = lib.mkMerge [
         # 0) Standard-Logging: alles in Journal (kein /var/log-File, kein stdout-Verlust)

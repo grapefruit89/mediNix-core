@@ -399,7 +399,7 @@ in
         script = mkDdnsScript "check";
 
         unitConfig = {
-          OnFailure = [ "alert-ntfy@%n.service" ];
+          OnFailure = [ "alert-ntfy@%p.service" ];
         };
 
         serviceConfig = {
@@ -455,7 +455,7 @@ in
           script = mkDdnsScript "reconnect";
 
           unitConfig = {
-            OnFailure = [ "alert-ntfy@%n.service" ];
+            OnFailure = [ "alert-ntfy@%p.service" ];
           };
 
           serviceConfig = {

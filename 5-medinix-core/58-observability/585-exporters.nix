@@ -56,7 +56,7 @@ let
         ];
         requires = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           # network-Profile: Go binary, port binding via CAP_NET_BIND_SERVICE
           profiles.network

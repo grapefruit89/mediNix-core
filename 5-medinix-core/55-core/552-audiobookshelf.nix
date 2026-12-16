@@ -158,15 +158,15 @@ in
       users.groups.media.gid = sharedGid;
 
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 audiobookshelf media -"
-        "d '${metadataDir}' 0775 audiobookshelf media -"
+        "d '${stateDir}' 0750 audiobookshelf audiobookshelf -"
+        "d '${metadataDir}' 0775 audiobookshelf audiobookshelf -"
       ];
 
       systemd.services.audiobookshelf = {
         after = [ "network-online.target" ];
         requires = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           profiles.nodejs
           memoryPolicy.audiobookshelf

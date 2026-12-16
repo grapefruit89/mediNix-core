@@ -131,10 +131,10 @@ let
     lib.mapAttrs (name: _: cfg.sources.${name}) nativeAppSpecs
   );
 
-  nativeSourceEntries = lib.mapAttrs (name: src: [
+  nativeSourceEntries = lib.mapAttrs (_: src: [
     (
       {
-        url = src.url;
+        inherit (src) url;
       }
       // lib.optionalAttrs (src.credentialFile != null) {
         key = "\${${src.envVar}}";
@@ -152,9 +152,9 @@ let
     lib.genAttrs externalNames (name: cfg.sources.${name})
   );
 
-  externalSourceEntries = lib.mapAttrs (name: src: [
+  externalSourceEntries = lib.mapAttrs (_: src: [
     (
-      lib.optionalAttrs (src.url != "") { url = src.url; }
+      lib.optionalAttrs (src.url != "") { inherit (src) url; }
       // lib.optionalAttrs (src.credentialFile != null) {
         token = "\${${src.envVar}}";
       }
@@ -244,7 +244,7 @@ let
   credBindings = lib.mapAttrsToList (name: src: {
     secretName = "overlook-${name}";
     credName = if builtins.hasAttr name nativeAppSpecs then "${name}-api-key" else "overlook-${name}";
-    envVar = src.envVar;
+    inherit (src) envVar;
     path = src.credentialFile;
   }) allCredSources;
 
@@ -345,7 +345,7 @@ in
           map (b: {
             name = b.secretName;
             value = {
-              path = b.path;
+              inherit (b) path;
               credentialName = b.credName;
               service = "overlook.service";
             };

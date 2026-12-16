@@ -154,8 +154,8 @@ in
           profiles.script
           {
             Type = "oneshot";
-            RateLimitBurst = 5;
-            RateLimitIntervalSec = "30s";
+            LogRateLimitBurst = 5;
+            LogRateLimitIntervalSec = "30s";
           }
         ];
         path = [

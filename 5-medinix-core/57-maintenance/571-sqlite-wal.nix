@@ -136,8 +136,8 @@ lib.mkIf (svc.enable && cfg.enable) {
         User = "root"; # needs write to state dirs
         UMask = "002";
         ExecStart = lib.getExe passiveScript;
-        RateLimitBurst = 5;
-        RateLimitIntervalSec = "30s";
+        LogRateLimitBurst = 5;
+        LogRateLimitIntervalSec = "30s";
       }
     ];
   };
@@ -160,8 +160,8 @@ lib.mkIf (svc.enable && cfg.enable) {
         User = "root";
         UMask = "002";
         ExecStart = lib.getExe truncateScript;
-        RateLimitBurst = 5;
-        RateLimitIntervalSec = "30s";
+        LogRateLimitBurst = 5;
+        LogRateLimitIntervalSec = "30s";
       }
     ];
   };

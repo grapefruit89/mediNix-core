@@ -424,7 +424,7 @@ let
   };
 in
 lib.mkMerge [
-  (lib.mkIf (ingressActive) {
+  (lib.mkIf ingressActive {
     assertions = [
       {
         assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
@@ -606,7 +606,7 @@ lib.mkMerge [
   })
 
   # Caddy-User (global = caddy, standalone = caddy-media) in alle UDS-Service-Gruppen
-  (lib.mkIf (ingressActive) (
+  (lib.mkIf ingressActive (
     let
       caddyUser = if useGlobal then "caddy" else "caddy-media";
       udsServices = lib.filterAttrs (_: svc: svc.uds_socket or false) registry;

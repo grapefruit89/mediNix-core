@@ -8,7 +8,7 @@
 |---|---|---:|---|---|
 | [580-victoria.nix](580-victoria.nix) | mod | 285 | VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580) | — |
 | [581-ntfy.nix](581-ntfy.nix) | mod | 146 | ntfy — internal notification backend | → ntfy |
-| [582-gatus.nix](582-gatus.nix) | mod | 436 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | → gatus |
+| [582-gatus.nix](582-gatus.nix) | mod | 466 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | → gatus |
 | [583-runtime-guard.nix](583-runtime-guard.nix) | mod | 126 | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) | → runtime-guard |
 | [584-post-boot-watchdog.nix](584-post-boot-watchdog.nix) | mod | 89 | Post-Boot Watchdog — once 180s after boot: restart failed services | → post-boot-watchdog |
 | [585-exporters.nix](585-exporters.nix) | mod | 108 | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) | → exporters |

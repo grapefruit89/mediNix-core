@@ -149,7 +149,7 @@ in
     # ── Wayland-Kiosk: EIN GUI-Dienst, kein X11/DE ───────────────────────
     services.cage = {
       enable = true;
-      user = p.user;
+      inherit (p) user;
       program = "${jellyfinKiosk}/bin/jellyfin-kiosk";
       environment = {
         QT_QPA_PLATFORM = "wayland";

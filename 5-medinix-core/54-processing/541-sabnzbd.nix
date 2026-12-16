@@ -256,7 +256,7 @@ in
           "wireguard-${vpnIf}.service"
         ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         preStart = ''
           DOWNLOAD_PATH="${svc.storage.downloadDir}"
           ${pkgs.coreutils}/bin/mkdir -p "$DOWNLOAD_PATH"

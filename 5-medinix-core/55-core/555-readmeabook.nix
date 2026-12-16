@@ -147,11 +147,11 @@ in
       ];
 
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 readmeabook media -"
-        "d '${stateDir}/cache' 0750 readmeabook media -"
-        "d '${stateDir}/cache/thumbnails' 0750 readmeabook media -"
-        "d '${stateDir}/cache/library' 0750 readmeabook media -"
-        "d '${stateDir}/config' 0700 readmeabook media -"
+        "d '${stateDir}' 0750 readmeabook readmeabook -"
+        "d '${stateDir}/cache' 0750 readmeabook readmeabook -"
+        "d '${stateDir}/cache/thumbnails' 0750 readmeabook readmeabook -"
+        "d '${stateDir}/cache/library' 0750 readmeabook readmeabook -"
+        "d '${stateDir}/config' 0700 readmeabook readmeabook -"
       ];
 
       # Migration VOR dem Start: eigener Oneshot, nicht `ExecStartPre`, damit ein
@@ -189,7 +189,7 @@ in
         wants = [ "network-online.target" ];
         requires = [ "readmeabook-migrate.service" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           profiles.network
           (memoryPolicy.readmeabook or { })

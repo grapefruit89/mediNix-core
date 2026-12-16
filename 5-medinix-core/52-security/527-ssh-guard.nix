@@ -334,7 +334,7 @@ in
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe guard;
-          OnFailure = lib.optional ntfy.enable "alert-ntfy@%n.service";
+          OnFailure = lib.optional ntfy.enable "alert-ntfy@%p.service";
         };
       };
 

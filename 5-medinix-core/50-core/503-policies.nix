@@ -108,8 +108,8 @@ let
       # mkDefault: spezifische Module duerfen abweichen (z. B. 585-exporters: 10s),
       # ohne dass zwei plain Definitionen kollidieren.
       RestartSec = lib.mkDefault "5s";
-      StartLimitBurst = 5;
-      StartLimitIntervalSec = 60;
+      # StartLimit* gelten nur in [Unit] (unitConfig); base ist ein
+      # serviceConfig-Profil (service-factory.nix), daher hier nicht setzbar.
       SuccessExitStatus = [
         0
         143

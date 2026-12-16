@@ -171,8 +171,8 @@
       "predicate": "EXPOSED"
     },
     "ntfy-http.service": {
-      "exposure": 8.7,
-      "predicate": "EXPOSED"
+      "exposure": 1.3,
+      "predicate": "OK"
     },
     "ntfy.service": {
       "exposure": 1.7,

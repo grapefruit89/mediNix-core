@@ -203,7 +203,7 @@ let
   gatusConfig = {
     web = {
       address = "127.0.0.1";
-      port = port;
+      inherit port;
     };
     metrics = true;
     ui = {
@@ -407,11 +407,41 @@ in
         after = [ "ntfy.service" ];
         serviceConfig = {
           ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${ntfyReg.uds_path}";
+          User = "ntfy";
+          Group = "ntfy";
           SupplementaryGroups = [ "ntfy" ];
+          CapabilityBoundingSet = "";
+          AmbientCapabilities = "";
           NoNewPrivileges = true;
-          PrivateTmp = true;
           ProtectSystem = "strict";
           ProtectHome = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectKernelLogs = true;
+          ProtectHostname = true;
+          RestrictNamespaces = true;
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          RestrictSUIDSGID = true;
+          RestrictRealtime = true;
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
+          SystemCallFilter = [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+          SystemCallArchitectures = "native";
+          UMask = "0077";
+          IPAddressDeny = "any";
+          IPAddressAllow = [ "localhost" ];
         };
       };
     })

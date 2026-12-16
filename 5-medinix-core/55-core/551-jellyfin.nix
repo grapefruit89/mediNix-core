@@ -299,14 +299,14 @@ in
       users.groups.media.gid = gid;
 
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 jellyfin media -"
-        "d '${metadataDir}' 0775 jellyfin media -"
-        "d '${jellyfinMetadataDir}' 0775 jellyfin media -"
+        "d '${stateDir}' 0750 jellyfin jellyfin -"
+        "d '${metadataDir}' 0775 jellyfin jellyfin -"
+        "d '${jellyfinMetadataDir}' 0775 jellyfin jellyfin -"
       ]
       ++ lib.optionals cfg.sso.enable [
-        "d '${stateDir}/plugins' 0755 jellyfin media -"
+        "d '${stateDir}/plugins' 0755 jellyfin jellyfin -"
         "L+ '${stateDir}/plugins/SSO-Auth_5.1.1' - - - - ${ssoPlugin}"
-        "d '${stateDir}/plugins/configurations' 0755 jellyfin media -"
+        "d '${stateDir}/plugins/configurations' 0755 jellyfin jellyfin -"
       ];
 
       systemd.services.jellyfin = {
@@ -320,7 +320,7 @@ in
         after = [ "network-online.target" ];
         requires = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         preStart = ''
           # network.xml ist schema-unabhaengig und MUSS immer geseedet werden:
           # ohne sie startet Jellyfin auf 0.0.0.0:8096, wogegen die

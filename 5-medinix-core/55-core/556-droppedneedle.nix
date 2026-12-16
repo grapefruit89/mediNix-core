@@ -117,7 +117,7 @@ in
       ];
 
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 droppedneedle media -"
+        "d '${stateDir}' 0750 droppedneedle droppedneedle -"
       ];
 
       systemd.services.droppedneedle = {
@@ -125,7 +125,7 @@ in
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           profiles.network
           (memoryPolicy.droppedneedle or { })

@@ -18,6 +18,6 @@
 | [gpu.nix](gpu.nix) | lib | 240 | GPU hardware acceleration abstraction | → gpuLib |
 | [repl.nix](repl.nix) | lib | 34 | Nix-REPL mit gepinnten nixpkgs | — |
 | [service-contract.nix](service-contract.nix) | lib | 495 | Manifest-Schema und Compliance-Assertions | — |
-| [service-factory.nix](service-factory.nix) | lib | 244 | Systemd-native Service Factory (mkService, isolation=systemd-only) | → mkService |
+| [service-factory.nix](service-factory.nix) | lib | 246 | Systemd-native Service Factory (mkService, isolation=systemd-only) | → mkService |
 
 > **Begleitdateien:** `AGENTS.md` (5.5K) · `BANNED_TECHNOLOGIES.md` (19K) · `README.md` (1.0K) · `banned-ratchet.json` (13K)

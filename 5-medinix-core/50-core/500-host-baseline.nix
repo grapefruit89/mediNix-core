@@ -800,7 +800,7 @@ in
       {
         services.prometheus.exporters.node = {
           enable = true;
-          port = ne.port;
+          inherit (ne) port;
           listenAddress = if ne.allowedCidrs == [ ] then "127.0.0.1" else "0.0.0.0";
           openFirewall = false;
         };

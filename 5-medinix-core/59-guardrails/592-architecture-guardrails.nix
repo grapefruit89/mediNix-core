@@ -269,7 +269,7 @@ in
           message = "[mediNix/architecture] services.cron ist veraltet & unsicher — nur systemd.timers erlaubt.";
         }
         {
-          assertion = (config.networking.nftables.enable or false);
+          assertion = config.networking.nftables.enable or false;
           message = "[mediNix/architecture] Legacy iptables ist veraltet & unsicher — networking.nftables.enable = true ist Pflicht.";
         }
       ];

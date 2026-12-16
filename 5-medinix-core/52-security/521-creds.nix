@@ -98,7 +98,7 @@ let
   bkpOffsite = bkp.offsite or { };
   bkpEnabled = bkp.enable or false;
   bkpCred = bkp.passwordCredentialPath or null;
-  bkpOffsiteEnabled = (bkpOffsite.enable or false);
+  bkpOffsiteEnabled = bkpOffsite.enable or false;
   bkpOffsiteCred = bkpOffsite.passwordCredentialPath or null;
   bkpOffsiteRclone = bkpOffsite.rcloneConfigFile or null;
 
@@ -168,7 +168,7 @@ in
 
   config = lib.mkIf cfg.enable {
     medinix.secrets = {
-      required = required;
+      inherit required;
       secretsDir = lib.mkDefault creds.storeDir;
       arrApiKeyFile = lib.mkDefault (sealed "arr-apikey");
       sonarrApiKeyFile = lib.mkDefault (sealed "sonarr-apikey");

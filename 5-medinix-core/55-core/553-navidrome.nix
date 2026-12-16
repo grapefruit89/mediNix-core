@@ -165,14 +165,14 @@ in
       users.groups.media.gid = sharedGid;
 
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 navidrome media -"
+        "d '${stateDir}' 0750 navidrome navidrome -"
       ];
 
       systemd.services.navidrome = {
         after = [ "network-online.target" ];
         requires = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           profiles.nodejs
           memoryPolicy.navidrome

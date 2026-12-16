@@ -172,7 +172,7 @@ check_loss_guard() {
 }
 
 check_systemd_hygiene() {
-  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py --strict
 }
 
 check_gesetz_fast() {
@@ -387,9 +387,9 @@ check_statix() {
     [ -n "$hits" ] || hits="0"
   fi
   if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
-    echo "AUDIT-WARNUNG: statix meldet ${hits} Alt-Treffer in 5-medinix-core/ (rc=$rc, noch kein harter Fail)."
+    echo "FAIL: statix meldet ${hits} Treffer in 5-medinix-core/ (rc=$rc)."
     printf '%s\n' "$out" | head -20 | sed 's/^/  /'
-    return 0
+    return 1
   fi
   echo "OK: statix 0 Treffer in 5-medinix-core/."
   return 0
@@ -401,12 +401,12 @@ check_deadnix() {
     echo "HINWEIS: deadnix nicht verfuegbar (Audit uebersprungen)."
     return 0
   fi
-  out="$("$bin" 5-medinix-core 2>&1)"; rc=$?
+  out="$("$bin" --fail 5-medinix-core 2>&1)"; rc=$?
   hits="$(printf '%s\n' "$out" | grep -cE ':[0-9]+:[0-9]+' || true)"
   if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
-    echo "AUDIT-WARNUNG: deadnix meldet ${hits} Alt-Treffer in 5-medinix-core/ (rc=$rc, noch kein harter Fail)."
+    echo "FAIL: deadnix meldet ${hits} Treffer in 5-medinix-core/ (rc=$rc)."
     printf '%s\n' "$out" | head -20 | sed 's/^/  /'
-    return 0
+    return 1
   fi
   echo "OK: deadnix 0 Treffer in 5-medinix-core/."
   return 0
@@ -468,7 +468,7 @@ check_systemd_security() {
 }
 
 check_systemd_verify() {
-  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_security.py verify
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_security.py verify --strict
 }
 
 check_karte() {

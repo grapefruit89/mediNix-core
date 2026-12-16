@@ -276,7 +276,7 @@ let
                   after = [ "network.target" ] ++ lib.optionals (role == "media-manager") [ "prowlarr.service" ];
                   requires = [ "network.target" ];
                   wantedBy = [ "multi-user.target" ];
-                  onFailure = [ "alert-ntfy@%n.service" ];
+                  onFailure = [ "alert-ntfy@%p.service" ];
                   environment = arrSettings.mkArrEnv (lib.toUpper name) {
                     server = {
                       inherit port;

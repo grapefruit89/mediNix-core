@@ -94,7 +94,7 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 root media -"
+        "d '${stateDir}' 0750 seerr seerr -"
       ];
 
       systemd.services.seerr = {
@@ -104,7 +104,7 @@ in
         ];
         wants = [ "network-online.target" ];
         wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%n.service" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
         serviceConfig = lib.mkMerge [
           profiles.nodejs
           memoryPolicy.seerr
