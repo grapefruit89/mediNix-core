@@ -59,6 +59,19 @@ let
     ];
   };
 
+  extraScrapeIps = map (t: lib.head (lib.splitString ":" t)) vcfg.metrics.extraScrapeTargets;
+  extraScrapeAllIpv4 = lib.all (
+    h: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+" h != null
+  ) extraScrapeIps;
+  metricsNetworkHardening =
+    if extraScrapeAllIpv4 then
+      {
+        IPAddressDeny = "any";
+        IPAddressAllow = [ "localhost" ] ++ extraScrapeIps;
+      }
+    else
+      { };
+
   ingestCidrSet = "{ ${lib.concatStringsSep ", " vcfg.logs.ingestAllowedCidrs} }";
 in
 {
@@ -132,6 +145,74 @@ in
             scrape_configs = exportarrScrapeConfigs ++ localNodeScrape ++ extraScrape;
           };
         };
+
+        systemd.services.victorialogs.serviceConfig = {
+          CapabilityBoundingSet = lib.mkDefault "";
+          AmbientCapabilities = lib.mkDefault "";
+          NoNewPrivileges = lib.mkDefault true;
+          ProtectSystem = lib.mkForce "strict";
+          ProtectHome = lib.mkDefault true;
+          PrivateTmp = lib.mkDefault true;
+          PrivateDevices = lib.mkDefault true;
+          ProtectKernelTunables = lib.mkDefault true;
+          ProtectKernelModules = lib.mkDefault true;
+          ProtectControlGroups = lib.mkDefault true;
+          ProtectClock = lib.mkDefault true;
+          ProtectKernelLogs = lib.mkDefault true;
+          ProtectHostname = lib.mkDefault true;
+          RestrictNamespaces = lib.mkDefault true;
+          LockPersonality = lib.mkDefault true;
+          MemoryDenyWriteExecute = lib.mkDefault true;
+          RestrictSUIDSGID = lib.mkDefault true;
+          RestrictRealtime = lib.mkDefault true;
+          RestrictAddressFamilies = lib.mkDefault [
+            "AF_INET"
+            "AF_INET6"
+          ];
+          SystemCallFilter = lib.mkDefault [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+          SystemCallArchitectures = lib.mkDefault "native";
+          UMask = lib.mkDefault "0077";
+          IPAddressDeny = "any";
+          IPAddressAllow = [ "localhost" ];
+        };
+
+        systemd.services.victoriametrics.serviceConfig = {
+          CapabilityBoundingSet = lib.mkDefault "";
+          AmbientCapabilities = lib.mkDefault "";
+          NoNewPrivileges = lib.mkDefault true;
+          ProtectSystem = lib.mkForce "strict";
+          ProtectHome = lib.mkDefault true;
+          PrivateTmp = lib.mkDefault true;
+          PrivateDevices = lib.mkDefault true;
+          ProtectKernelTunables = lib.mkDefault true;
+          ProtectKernelModules = lib.mkDefault true;
+          ProtectControlGroups = lib.mkDefault true;
+          ProtectClock = lib.mkDefault true;
+          ProtectKernelLogs = lib.mkDefault true;
+          ProtectHostname = lib.mkDefault true;
+          RestrictNamespaces = lib.mkDefault true;
+          LockPersonality = lib.mkDefault true;
+          MemoryDenyWriteExecute = lib.mkDefault true;
+          RestrictSUIDSGID = lib.mkDefault true;
+          RestrictRealtime = lib.mkDefault true;
+          RestrictAddressFamilies = lib.mkDefault [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+          ];
+          SystemCallFilter = lib.mkDefault [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+          SystemCallArchitectures = lib.mkDefault "native";
+          UMask = lib.mkDefault "0077";
+        }
+        // metricsNetworkHardening;
       }
 
       # Optionaler, CIDR-gepinnter LAN-Ingest fuer systemd-journal-upload (HTTP/1.1)

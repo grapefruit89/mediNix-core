@@ -321,8 +321,30 @@ in
             makestep 1.0 3
           '';
         };
+        systemd.services.chronyd.serviceConfig = {
+          ProtectHome = true;
+          PrivateTmp = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectControlGroups = true;
+          ProtectKernelLogs = true;
+          ProtectHostname = true;
+          RestrictNamespaces = true;
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          RestrictSUIDSGID = true;
+          RestrictRealtime = true;
+          RestrictAddressFamilies = [
+            "AF_INET"
+            "AF_INET6"
+            "AF_UNIX"
+            "AF_NETLINK"
+          ];
+          SystemCallArchitectures = "native";
+        };
         # Natives nftables statt Legacy-iptables fuer alle Rollen.
         networking.nftables.enable = lib.mkDefault true;
+        services.nscd.enableNsncd = lib.mkDefault true;
 
         # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
         boot.loader.systemd-boot.configurationLimit = lib.mkDefault 10;
@@ -608,6 +630,39 @@ in
         enable = true;
         settings.Upload.URL = cfg.observability.journalUpload.url;
       };
+
+      systemd.services.systemd-journal-upload.serviceConfig = {
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        ProtectClock = true;
+        ProtectKernelLogs = true;
+        ProtectHostname = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        RestrictSUIDSGID = true;
+        RestrictRealtime = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+          "~@resources"
+        ];
+        SystemCallArchitectures = "native";
+        UMask = "0077";
+      };
     })
 
     # ── Prometheus node_exporter (alle Rollen inkl. player, CIDR-gepinnt) ──
@@ -622,6 +677,38 @@ in
           port = ne.port;
           listenAddress = if ne.allowedCidrs == [ ] then "127.0.0.1" else "0.0.0.0";
           openFirewall = false;
+        };
+
+        systemd.services.prometheus-node-exporter.serviceConfig = {
+          CapabilityBoundingSet = lib.mkForce "";
+          AmbientCapabilities = lib.mkDefault "";
+          NoNewPrivileges = lib.mkDefault true;
+          ProtectHome = lib.mkForce true;
+          PrivateTmp = lib.mkDefault true;
+          ProtectKernelModules = lib.mkForce true;
+          ProtectControlGroups = lib.mkForce true;
+          ProtectClock = lib.mkForce true;
+          ProtectKernelLogs = lib.mkDefault true;
+          ProtectHostname = lib.mkDefault true;
+          RestrictNamespaces = lib.mkDefault true;
+          LockPersonality = lib.mkDefault true;
+          MemoryDenyWriteExecute = lib.mkDefault true;
+          RestrictSUIDSGID = lib.mkDefault true;
+          RestrictRealtime = lib.mkDefault true;
+          RestrictAddressFamilies = lib.mkForce [
+            "AF_INET"
+            "AF_INET6"
+            "AF_NETLINK"
+          ];
+          SystemCallFilter = lib.mkForce [
+            "@system-service"
+            "~@privileged"
+            "~@resources"
+          ];
+          SystemCallArchitectures = lib.mkDefault "native";
+          UMask = lib.mkForce "0077";
+          IPAddressDeny = "any";
+          IPAddressAllow = [ "localhost" ] ++ ne.allowedCidrs;
         };
 
         networking.firewall.extraInputRules = lib.mkIf (ne.allowedCidrs != [ ]) ''
