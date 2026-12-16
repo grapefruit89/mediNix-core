@@ -93,48 +93,54 @@ sowie das generische Netzwerkverhalten (Hotplug, Failover, Recovery).
 - **Unverändert übernommen:** bestehende Recovery-Architektur, systemd-networkd,
   wpa_supplicant, udev, networkd-dispatcher; keine neue Parallelarchitektur.
 
-### Deployment-Abnahme (2026-12-16)
+### Deployment-Abnahme (2026-12-17)
 
-- **Core-Stand:** Vorbereiteter Core-Commit auf Basis `e9b3d2f` mit
-  Netzwerk-/Health-/Routing-Schicht, Assertions, Vertragstests,
-  Verify-/Scratchboard-Gates und zugehöriger Doku. Stand nach der
-  Health-/Routing-/Vertrag-v3-Reparatur (2026-12-17, **nicht deployt**):
+- **Core-Stand:** `673b24d2f0cd41f1fc3530ead715697a13df92f4`
+  (`feat(network): sticky v3 health routing and failover safety net`) ist auf
+  `origin/main` gepusht. Stand nach der Health-/Routing-/Vertrag-v3-Reparatur:
   `verify.sh --full` **29/29 PASS**; Vertragstest **120 PASS / 0 FAIL**;
-  Fuzzer **500/500 PASS** (Seed `20261216`); Host-Builds mit
-  `--override-input mediNix-core path:/home/moritz/repos/mediNix-core` und
-  `--no-write-lock-file` **PASS** (S740
-  `/nix/store/250n1n0vw4zim9x6l2vj94fqfqpd801c-nixos-system-s740-27.05.20261129.e713fda`,
-  Q958 `/nix/store/89rfp1z4xmrxc5qnhjfxsln3cr3vb4jc-nixos-system-q958-27.05.20261129.e713fda`).
+  Fuzzer **500/500 PASS** (Seed `20261216`); Host-Builds mit aktualisiertem
+  Hosts-Lock ohne Override **PASS**.
   Der Arbeitsbaum enthält zusätzlich weiterhin fremde/parallele Änderungen
   außerhalb dieses Netzwerk-Scopes (u.a. 51-/52-/53-Domänen sowie
   Pocket-ID-/CVE-/Banned-Ratchet-Anpassungen), die nicht überschrieben und
   nicht in den Netzwerk-Commit aufgenommen wurden.
 - **Hosts-Lock:** `Nobara-PC: /home/moritz/repos/mediNix-hosts/flake.lock`
-  stand zuvor auf `dirtyRev e9b3d2f-dirty`, `narHash`
-  `sha256-kz9webyGUhlyrBYHLTMclMCceK4FJg5xgHtrHXnhLkI=`. Im Rahmen der
-  S740-Deployment-Vorbereitung wird der Lock auf den neuen Core-Commit
-  aktualisiert; der Lock selbst wird nicht committet (kein Deployment).
-- **S740:** signierter `hostctl`-Deploy **PASS** (2026-12-16 21:26,
-  Deadman bestätigt/entschärft); aktive Generation
-  `/nix/store/61ak5abvngmyj55q467b827v5dg5g2-nixos-system-s740-27.05.20261129.e713fda`
-  (Profil-Generation 65; Rollback-Generation 64 erhalten); `stage-b`.
-- **Q958:** signierter `hostctl`-Deploy **PASS** (2026-12-16 21:47,
-  Deadman bestätigt/entschärft); aktive Generation
+  steht auf `rev 673b24d2f0cd41f1fc3530ead715697a13df92f4`, `narHash`
+  `sha256-XRWHTswrJ3k+ttE74lPwYM8ny2oAdLWJIhhKCfW/SwQ=`, `revCount 1042`
+  (`ref refs/heads/main`, `url file:///home/moritz/repos/mediNix-core`).
+  Der Lock ist im Hosts-Repo-Commit `e8e21d6`
+  (`chore(lock): update mediNix-core to 673b24d`) auf `origin/main` gepusht.
+  S740- und Q958-Builds erfolgten gegen diesen Lock ohne Override.
+- **S740:** signierter `hostctl`-Deploy **PASS** (2026-12-17, Deadman
+  bestätigt/entschärft); aktive Generation
+  `/nix/store/250n1n0vw4zim9x6l2vj94fqfqpd801c-nixos-system-s740-27.05.20261129.e713fda`;
+  vorherige Generation
+  `/nix/store/61ak5abvngmyj55q467bga827v5dg5g2-nixos-system-s740-27.05.20261129.e713fda`
+  bleibt als Rollback-Fallback; `stage-b`. Baseline nach Deploy: `eno1` mit
+  Default-Route metric 100, `wlan0` mit Default-Route metric 600, IPv6-Default
+  über `eno1` metric 100; Internet über `eno1` und `wlan0` je HTTP 200;
+  `systemd-networkd`, `networkd-dispatcher`, `wpa_supplicant` und
+  `medinix-wlan-recovery.timer` aktiv; keine failed Units (`wpa_cli` als
+  `medinix` ohne Root-Recht nicht lesbar, Dienststatus `active/running`).
+- **Q958:** signierter `hostctl`-Deploy **PASS** (2026-12-17, Deadman
+  bestätigt/entschärft); aktive Generation
+  `/nix/store/89rfp1z4xmrxc5qnhjfxsln3cr3vb4jc-nixos-system-q958-27.05.20261129.e713fda`;
+  vorherige Generation
   `/nix/store/6lxk5jpxlmzw5kpackg2ik5p7ll580zi-nixos-system-q958-27.05.20261129.e713fda`
-  (Generation 51; Signatur `q958-deploy-1`); `stage-b`; kein
-  WLAN-Fehlerbetrieb (keine WLAN-Hardware).
-- **Nicht deployt (Vertrag v3 + Health/Routing, 2026-12-17):** Beide Hosts laufen
-  weiter auf den oben genannten live getesteten Generationen. Die neuen
-  Core-Einstellungen (IPv6-RA-Metrik 100/600, statische LAN-Route mit Metrik 100,
-  `SendRelease=false`, Zwischenzustands-Grace, Supplicant-Start sowie passive
-  Routen-/Metrik-Reconciliation und Health-/Failover-Schicht) sind nur lokal
-  gebaut/getestet und noch nicht deployt; Live-S740 hat noch IPv6-Default-Routen
-  mit Metrik 1024.
+  bleibt als Rollback-Fallback; `stage-b`; kein WLAN-Fehlerbetrieb.
+  Baseline nach Deploy: `eno1` `192.168.2.73/24`, statische Default-Route
+  metric 100; Internet HTTP 200; keine failed Units.
+- **Deployt (Vertrag v3 + Health/Routing, 2026-12-17):** Beide Hosts laufen auf
+  den neuen Generationen; die physischen Abnahmetests auf S740 stehen noch aus
+  (Abschnitt 3).
 
-### Runtime-Abnahme (reale Geräte, Stand 2026-12-16)
+### Runtime-Abnahme (reale Geräte, Stand 2026-12-17; physische Tests der Vorversion 2026-12-16)
 
 | Host | Test | Status | Nachweis / Grenze |
 |---|---|---|---|
+| S740 | Deployment-Baseline neue Generation (2026-12-17) | PASS | Zielgeneration aktiv, `stage-b`, `eno1` metric 100, `wlan0` metric 600, IPv6-Default `eno1` metric 100, Internet über beide Interfaces HTTP 200, keine failed Units |
+| Q958 | Deployment-Baseline neue Generation (2026-12-17) | PASS | Zielgeneration aktiv, `stage-b`, `eno1` `192.168.2.73/24` statische Route metric 100, Internet HTTP 200, keine failed Units |
 | S740 | Link-Down/Up-Recovery (nicht physisch) | PASS | Live-Recovery 2,51 s; Stufe 1/2 |
 | S740 | Ethernet-Failover und Rückkehr (Link-Ebene) | PASS | Failover 32 ms; Rückkehr 7,5 s inkl. externem DHCP |
 | S740 | USB-Stufe-3-Treiber-Unbind/Bind | PASS | 6,65 s; **kein** physischer USB-Hotplug |
@@ -150,12 +156,11 @@ sowie das generische Netzwerkverhalten (Hotplug, Failover, Recovery).
 | Q958 | Reboot | **OPEN** | nicht real durchgeführt (kein privilegierter Remote-Reboot-Weg) |
 | Q958 | Suspend/Resume | **OPEN** | nicht real durchgeführt (S3 vorhanden, Root-/Konsolenzugriff nötig) |
 | Q958 | WLAN-USB-Hotplug | **N/A** | keine WLAN-Hardware |
-| S740 | Health-/Failover-/Failback mit echten TCP-/Gateway-/DNS-Zielen | **OPEN** | nur deterministisch simuliert (Fuzzer 500/500, Vertragstest 120/120); kein physischer Test/Deploy in diesem Auftrag |
+| S740 | Health-/Failover-/Failback mit echten TCP-/Gateway-/DNS-Zielen | **OPEN** | Deploy 2026-12-17 erfolgt; physischer Test mit realen Zielen noch offen (simuliert: Fuzzer 500/500, Vertragstest 120/120) |
 
 **Nur geplant/ungetestet:** S740 WLAN-USB-Stick physisch, S740 Health-/Failover-
 Abnahme mit realen Zielen, Q958-Reboot/Resume, Q958 physisches Ethernet-Kabel,
-die in Abschnitt 3/4 genannten Sicherheits- und Deployment-Restpunkte (inkl.
-paralleler S740-Hosts-Commit `f0e0b99`, nicht deployt).
+die in Abschnitt 3/4 genannten Sicherheits- und Deployment-Restpunkte.
 
 ## 3. Offene Arbeiten
 
@@ -167,13 +172,12 @@ paralleler S740-Hosts-Commit `f0e0b99`, nicht deployt).
 | Aufgabe | Priorität | Abhängigkeit | Abnahmekriterium |
 |---|---|---|---|
 | Physische WLAN-USB-Abnahme S740: USB-Stick physisch ziehen/stecken/neu verbinden | Hoch | physischer Zugang | `wlan0` erscheint/verschwindet automatisch; Wiederverbindung, DHCP, `wpa_state=COMPLETED`; keine failed Units; kein manueller Eingriff |
-| Vertrag-v3- und Health-/Routing-Core-Änderungen auf S740/Q958 deployen und physisch nachtesten | Hoch | separater Deploy-Go (in diesem Lauf kein Commit/Deploy); Hosts-Lock nach Core-Commit neu erzeugen | signierter Deploy + Bestätigung; S740 IPv6-RA-Metriken 100/600, Q958 statische Route Metric 100; physische Tests A/B/C erneut, Health-/Failover-Abnahme mit echten TCP-/Gateway-/DNS-Zielen, USB-Hotplug, Q958-Kabel/Reboot/Resume |
+| Physische Vertrag-v3-/Health-Abnahme auf S740 nach Deploy 2026-12-17 | Hoch | physischer Zugang + Durchführung der angekündigten Kabel-/USB-/Reboot-/WLAN-Aktionen; Deploy auf S740/Q958 am 2026-12-17 erfolgt | physische Tests Kabel/Stick/Reboot/WLAN-Abbruch/Stabilität mit Dokumentation von Default-Routen, Metriken 100/600, Interface-Zuständen, wpa_supplicant-Status und Internet; Gateway/Upstream/DNS-Fälle gemäß separatem Go |
 | Health-/Failover-/Failback-Verhalten mit realen Netzzielen auf S740 abnehmen | Mittel | separater Deploy-Go und physischer Zugang; im aktuellen Lauf nur simuliert (Fuzzer 500/500, Vertragstest 120/120) | reale Stoerung von Gateway/Upstream/DNS getrennt nachweisen: Failover erst nach 2 Fehlproben, Rueckkehr nach 2 Erfolgen/Cooldown, keine bleibende 1600-Metrik, letzter Pfad unangetastet, keine Failed Units |
 | Q958 Reboot und Resume real testen (statisch, ohne WLAN) | Mittel | lokaler Root-/Konsolenzugriff oder Break-glass | nach Reboot/Resume `192.168.2.73/24`, statische Default-Route, Gateway erreichbar, Timer aktiv, kein WLAN-Recovery-Fehler, keine failed Units |
 | Q958 physisches Ethernet-Kabel ziehen/stecken testen | Mittel | physischer Zugang; statischer Host ohne WLAN-Fallback | nach Einstecken selbstständig `eno1` UP, `192.168.2.73/24`, statische Route, Gateway erreichbar, keine failed Units |
 | Q958 Legacy-Baum `/etc/nixos` inventarisieren und bereinigen | Hoch | lesende Inventur (inkl. `access/`, Break-glass-Bezug) ohne Secret-Ausgabe; Backup-Entscheidung | Inventarbericht; Backup root-only; Entfernung oder root-only Stilllegung; Q958-Netzwerk/Deploy weiter gesund |
 | Signatur-Replay-Bewertung (Herkunft/Integrität ≠ Aktualität) | Mittel | Prüfung des vorhandenen `medinix-confirm-deploy`/Bestätigungswegs | dokumentierte Entscheidung, ob bestehende Kontrollen reichen; keine neue Anti-Replay-Infrastruktur ohne Bedarf |
-| S740 parallelen Hosts-Commit `f0e0b99` (Root-Break-glass-Hash-Cleanup) nur im separaten Sicherheitsauftrag deployen | Mittel | separater Security-Go; aktueller Hosts-Build ergäbe `/nix/store/hmz5c5jc7bnzg0xls90m6dxdq7mpl3qh-nixos-system-s740-27.05.20261129.e713fda` statt live `61ak5abv…` | signierter Deploy + Bestätigung + Netzwerk-/Dienstreprüfung; nicht Teil des Netzwerkauftrags |
 | Weitere Core-Aufgaben | — | siehe `docs/archive/todo/tasks.json` | dortige Abnahmekriterien |
 
 ## 4. Sicherheit
@@ -196,31 +200,37 @@ paralleler S740-Hosts-Commit `f0e0b99`, nicht deployt).
   Build- und Freigabeinstanz; Hosts nur Laufzeit-/Deployment-Ziele.
 - **Signierte Deployment-Artefakte:** Build-PC signiert Systempfade; Hosts prüfen
   vor Aktivierung; für Q958/S740 aktiv (`signedDeploy`, `s740-deploy-1`,
-  `q958-deploy-1`); Hosts-Lock aktuell an uncommitteten Core-Arbeitsbaum
-  gebunden (`dirtyRev`, nach Core-Commit auf saubere Revision aktualisieren).
+  `q958-deploy-1`); Hosts-Lock auf Core-Commit
+  `673b24d2f0cd41f1fc3530ead715697a13df92f4` festgeschrieben (Hosts-Commit
+  `e8e21d6`).
 - **Einschränkung lokaler Host-Konfigurationsänderungen:** S740 und Q958 sind
   Stufe B (`stage-b`); Q958-Legacy-`/etc/nixos` bleibt bis zur Inventur offen.
 - **sudo-/Deployment-Lockdown:** auf S740 und Q958 aktiv (nur drei Deploy-Wrapper,
   `trusted-users = [root]`, `require-sigs = true`, `max-jobs = 0`, kein Root-SSH).
 - **Break-Glass- und Recovery-Konzept:** Deadman-Rollback und signierter
   Build-PC-Rückweg aktiv; Q958 hat root-only Break-glass-Hash; auf S740 ist der
-  verwaiste Root-Hash deaktiviert (Hosts-Repo-Commit `f0e0b99`, noch nicht deployt).
+  verwaiste Root-Hash deaktiviert (Hosts-Repo-Commit `f0e0b99`, mit Hosts-Commit
+  `e8e21d6` am 2026-12-17 auf S740/Q958 deployt).
 - **Q958 Legacy-`/etc/nixos`:** Altbestand untersuchen (inkl. `access/` und
   möglicher Break-glass-Daten), erst nach Inventur und Backup entscheiden.
 - **S740 parallele Hosts-Änderung:** Commit `f0e0b99` (Root-Break-glass-Hash-
-  Cleanup) nicht im Netzwerkauftrag deployt; live bleibt die physikalisch
-  getestete Generation `61ak5abv…`.
+  Cleanup) war Bestandteil des am 2026-12-17 über Hosts-Commit `e8e21d6`
+  deployten Stands; aktive Generation `250n1n0v…`.
 - **Bekannte Grenzen von Signatur und Replay:** Signatur belegt Herkunft und
   Integrität, nicht Aktualität; alte signierte Generationen können je nach
   Ablage erneut aktivierbar sein; vollständiger Root-/Konsolenzugriff umgeht
   lokale Schutzmechanismen.
 
-### Status externer Host-Arbeiten (Stand 2026-12-16, vor Bearbeitung neu prüfen)
+### Status externer Host-Arbeiten (Stand 2026-12-17, vor Bearbeitung neu prüfen)
 
 - Q958: Signed-Deploy/Lockdown Stufe B live bestätigt; TPM2-versiegelter
-  Deploy-Schlüssel im Hosts-Repo (`70742fb`); aktive Generation `6lxk5jpx…`.
-- S740: Signed-Deploy/Lockdown Stufe B live (`stage-b`, Generation `61ak5abv…`);
-  paralleler Hosts-Commit `f0e0b99` (Root-Hash-Cleanup) noch nicht deployt.
+  Deploy-Schlüssel im Hosts-Repo (`70742fb`); aktive Generation
+  `89rfp1z4xmrxc5qnhjfxsln3cr3vb4jc-nixos-system-q958-27.05.20261129.e713fda`
+  (vorherige `6lxk5jpx…` als Fallback); Hosts-Commit `e8e21d6` deployt.
+- S740: Signed-Deploy/Lockdown Stufe B live (`stage-b`, Generation
+  `250n1n0vw4zim9x6l2vj94fqfqpd801c-nixos-system-s740-27.05.20261129.e713fda`;
+  vorherige `61ak5abvngmyj55q467bga827v5dg5g2…` als Fallback); Hosts-Commit
+  `e8e21d6` inklusive `f0e0b99` deployt; physische Abnahme offen.
 
 ### Audits/Entscheidungen ausstehend
 
