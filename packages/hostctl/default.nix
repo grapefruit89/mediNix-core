@@ -2,7 +2,7 @@
 # id: "medinix-hostctl-default"
 # title: "mediNix Multi-Host-CLI Factory (mkHostTooling)"
 # domain: 50
-# folder: "packages/medinix-hostctl"
+# folder: "packages/hostctl"
 # status: active
 # kind: package
 # complexity: 3
@@ -111,8 +111,8 @@ let
 
     installPhase = ''
       runHook preInstall
-      mkdir -p "$out/lib" "$out/bin"
-      cp -r ${./medinix_hostctl} "$out/lib/medinix_hostctl"
+      mkdir -p "$out/lib/hostctl" "$out/bin"
+      cp ${./.}/*.py "$out/lib/hostctl/"
 
       cat > "$out/bin/medinix-hostctl" <<EOF
       #!/bin/sh
@@ -121,7 +121,7 @@ let
       export MEDINIX_HOSTCTL_MANIFEST="${manifestFile}"
       export MEDINIX_HOSTCTL_FLAKE_REF="${flakeRef}"
       export MEDINIX_HOSTCTL_CONTROL_BIN="$out/bin/medinix-control"
-      exec ${pkgs.python3}/bin/python3 -m medinix_hostctl "\$@"
+      exec ${pkgs.python3}/bin/python3 -m hostctl "\$@"
       EOF
 
       for subcmd in deploy secrets diag control usb; do

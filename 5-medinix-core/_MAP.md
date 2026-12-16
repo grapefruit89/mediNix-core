@@ -133,8 +133,8 @@ Abgeleitet aus `callPackage`-Treffern in `flake.nix` und `5-medinix-core/`.
 | `packages/arr-provision` | `5-medinix-core/53-acquisition/538-provisioning.nix`, `flake.nix` |
 | `packages/droppedneedle` | `flake.nix` |
 | `packages/geoip-allow` | `5-medinix-core/52-security/528-geoip.nix` |
+| `packages/hostctl` | — |
 | `packages/learn-remote` | — |
 | `packages/medinix-cli` | `5-medinix-core/default.nix`, `flake.nix` |
-| `packages/medinix-hostctl` | — |
 | `packages/overlook` | `5-medinix-core/58-observability/589-overlook.nix`, `flake.nix` |
 | `packages/readmeabook` | `flake.nix` |

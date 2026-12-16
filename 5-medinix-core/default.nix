@@ -1508,7 +1508,7 @@ in
 
     # mediNix Health CLI (Build-Zeit aus Registry generiert)
     environment.systemPackages = lib.mkIf cfg.cli.enable [
-      (pkgs.callPackage ./packages/medinix-cli {
+      (pkgs.callPackage ../packages/medinix-cli {
         inherit lib;
         registryJson = builtins.toJSON (import ./50-core/500-framework.nix { inherit lib; }).services;
         mediaRoot = cfg.storage.mediaRoot;

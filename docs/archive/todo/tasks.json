@@ -2674,7 +2674,7 @@
       "legacy": false,
       "source": {
         "type": "host-build",
-        "ref": "5-medinix-core/packages/medinix-hostctl/medinix_hostctl/secrets.py",
+        "ref": "packages/hostctl/secrets.py",
         "date": "2026-11-07",
         "evidence": [
           "sonarr.service: LoadCredentialEncrypted=sonarr-api-key:/var/lib/medinix/secrets/sonarr-apikey.encrypted",

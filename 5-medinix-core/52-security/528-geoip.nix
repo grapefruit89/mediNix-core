@@ -43,7 +43,7 @@ let
   cfg = config.medinix.security.geoip;
   internal = config.medinix.security.internalCidrs;
   managed = config.medinix.hostIntegration.nftables == "managed";
-  generator = pkgs.callPackage ../packages/geoip-allow { };
+  generator = pkgs.callPackage ../../packages/geoip-allow { };
 in
 {
   options.medinix.security.geoip = {

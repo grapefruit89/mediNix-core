@@ -490,6 +490,10 @@ def run_polling(argv=None):
             "Hardware-DSL-Synchronisation: Physischer DSLAM/PPPoE-Reconnect des Speedport-Routers "
             "benötigt 20-25s Leitungspuffer auf Kupferkabel-Ebene."
         ),
+        "packages/learn-remote/learn_remote.py": (
+            "Interaktives Tastenbelegungs-Werkzeug: 0,15s-Pause zwischen Abfragen der "
+            "Hardware-Tastaturereignisse ist UI-Entprellung, kein Warten auf Dienste."
+        ),
     }
 
     SHELL_SLEEP = re.compile(

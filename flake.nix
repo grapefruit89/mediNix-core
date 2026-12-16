@@ -93,7 +93,7 @@
           flakeRef ? ".",
           installerImageAttr ? ".#packages.x86_64-linux.installer-img",
         }:
-        import ./5-medinix-core/packages/medinix-hostctl {
+        import ./packages/hostctl {
           inherit
             pkgs
             nixosConfigurations
@@ -420,30 +420,29 @@
       in
       {
         # mediNIX Health CLI (Build-Zeit aus Registry generiert)
-        packages.medinix = pkgs.callPackage ./5-medinix-core/packages/medinix-cli {
+        packages.medinix = pkgs.callPackage ./packages/medinix-cli {
           inherit lib registryJson;
         };
 
         # Declarative API provisioning for the media stack (from old repo)
-        packages.arr-provision = pkgs.callPackage ./5-medinix-core/packages/arr-provision/default.nix { };
+        packages.arr-provision = pkgs.callPackage ./packages/arr-provision/default.nix { };
 
         # 556 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
         # Toolchain NUR hier: rust-overlay 1.100.0, der Rest des Flakes bleibt bei
         # nixpkgs (Begruendung im Paket-Header).
-        packages.droppedneedle = pkgs.callPackage ./5-medinix-core/packages/droppedneedle {
+        packages.droppedneedle = pkgs.callPackage ./packages/droppedneedle {
           rustToolchain = (pkgs.extend (import rust-overlay)).rust-bin.stable."1.100.0".default;
           inherit (pkgs) makeRustPlatform;
         };
 
         # 555 ReadMeABook — Hoerbuch-Request-Portal (Next.js + Prisma + PostgreSQL).
-        packages.readmeabook = pkgs.callPackage ./5-medinix-core/packages/readmeabook { };
+        packages.readmeabook = pkgs.callPackage ./packages/readmeabook { };
 
         # Overlook — Homelab-Dashboard (Go, ein Binary; Modul 589)
-        packages.overlook = pkgs.callPackage ./5-medinix-core/packages/overlook { };
+        packages.overlook = pkgs.callPackage ./packages/overlook { };
 
         # arr-provision Unittests (verifiziert API-Reactor und Provisioning-Logik)
-        checks.arr-provision =
-          (pkgs.callPackage ./5-medinix-core/packages/arr-provision/default.nix { }).passthru.tests;
+        checks.arr-provision = (pkgs.callPackage ./packages/arr-provision/default.nix { }).passthru.tests;
 
         # ── Ratsche: evaluiert das gesamte Modul mit allen Optionen ─────────
         # Fängt jeden attribute-missing / Typ-Fehler sofort (z.B. falscher

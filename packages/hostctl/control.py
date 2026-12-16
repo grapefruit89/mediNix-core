@@ -91,12 +91,12 @@ def run_control(manifest: dict, args) -> int:
         if verb is None:
             return EXIT_OK
         return subprocess.run(
-            [sys.executable, "-m", "medinix_hostctl", "usb", verb]
+            [sys.executable, "-m", "hostctl", "usb", verb]
         ).returncode
     host = _pick("Host auswaehlen", [(h, h) for h in hosts])
     if host is None:
         return EXIT_OK
     group, verb = dict(ACTIONS)[label]
     return subprocess.run(
-        [sys.executable, "-m", "medinix_hostctl", group, host, verb]
+        [sys.executable, "-m", "hostctl", group, host, verb]
     ).returncode

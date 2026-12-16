@@ -19,8 +19,8 @@ let
   flagFile = "/var/lib/mediNix-state/provisioned";
   manifest = config.medinix.manifest or { };
   registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
-  # packages/ liegt seit 2026-12-11 INNERHALB von 5-medinix-core/: ein Aufstieg.
-  arrProv = pkgs.callPackage ../packages/arr-provision { };
+  # packages/ liegt im Repo-Root (seit 2026-12-16): ein Aufstieg.
+  arrProv = pkgs.callPackage ../../packages/arr-provision { };
   cred = name: src: "${name}:${src}";
   credPath = name: "/run/credentials/mediNix-provision.service/${name}";
 

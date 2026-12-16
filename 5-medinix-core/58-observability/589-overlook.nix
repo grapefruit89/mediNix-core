@@ -38,7 +38,7 @@ let
     ;
 
   conn = import ../50-core/service-factory.nix { inherit lib config pkgs; };
-  overlook = pkgs.callPackage ../packages/overlook { };
+  overlook = pkgs.callPackage ../../packages/overlook { };
 
   domain = svc.host.domain;
   serviceUrl = name: if domain != null then "https://${name}.${domain}" else "http://${name}.lan";
