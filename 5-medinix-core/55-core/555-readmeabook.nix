@@ -203,7 +203,7 @@ in
             # Next standalone schreibt/liest relativ zum Arbeitsverzeichnis.
             WorkingDirectory = stateDir;
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
             CacheDirectory = "readmeabook";
             CacheDirectoryMode = "0750";
             ReadWritePaths = [

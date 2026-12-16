@@ -182,7 +182,7 @@ in
             ];
             BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/audiobooks:${svc.storage.mediaRoot}/audiobooks" ];
             InaccessiblePaths = [ "-${creds.storeDir}" ];
-            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
           }
         ];
         environment = {

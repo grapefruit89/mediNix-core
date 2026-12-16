@@ -54,7 +54,7 @@ let
       let
         unitCfg = config.systemd.services.${n}.serviceConfig or { };
         allow = unitCfg.SocketBindAllow or [ ];
-        expected = "ipv4:tcp:${m.ip}:${toString m.port}";
+        expected = "ipv4:tcp:${toString m.port}";
       in
       lib.optional (allow != [ expected ]) "${n}: ${builtins.toJSON allow} (erwartet [ \"${expected}\" ])"
     ) activeTcpManifestServices
@@ -208,7 +208,7 @@ lib.mkIf cfg.enable {
       assertion = tcpBindViolations == [ ];
       message = ''
         [mediNix/591] SocketBindAllow-Invariante verletzt: Jeder aktive TCP-Manifest-Dienst muss exakt
-        "ipv4:tcp:<meta.ip>:<meta.port>" erlauben (keine Wildcards, keine IPv6-/Port-Pauschalen):
+        "ipv4:tcp:<meta.port>" erlauben (keine Wildcards, keine IPv6-/Port-Pauschalen):
         ${lib.concatStringsSep "\n        " tcpBindViolations}
       '';
     }

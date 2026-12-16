@@ -314,7 +314,7 @@ in
           }
           # S-06 / S-07: Least-Privilege Socket-Binding (ausschließlich auf den SABnzbd-Port binden)
           {
-            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
           }
           # Defense-in-Depth: cgroup-BPF-Socketfilter im Linux-Kernel
           (lib.mkIf (svc.usenet-confinement.enable && vpnIf != "") {

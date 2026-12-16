@@ -112,7 +112,7 @@ in
             ExecStart = lib.getExe seerrPkg;
             WorkingDirectory = stateDir;
             ReadWritePaths = [ stateDir ];
-            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
             ExecStartPre = [
               (pkgs.writeShellScript "seerr-wal-enable" ''
                 for db in "${stateDir}/db/db.sqlite3" "${stateDir}/db.sqlite3"; do

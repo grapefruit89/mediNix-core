@@ -105,7 +105,7 @@ let
         # IP+Port: Der Dienst darf ausschliesslich auf seiner abgeleiteten
         # Loopback-Adresse binden (auch mit allowConfigWrite = true).
         SocketBindAllow = [
-          "ipv4:tcp:${svc.ip}:${toString targetPort}"
+          "ipv4:tcp:${toString targetPort}"
         ];
       }
     else

@@ -401,7 +401,7 @@ in
             # deshalb scheiterte der Start mit SocketException(13). Port-Regel ohne
             # Adresse, damit der Bind erlaubt ist.
             SocketBindAllow = [
-              "ipv4:tcp:${ip}:${toString port}"
+              "ipv4:tcp:${toString port}"
             ];
             SupplementaryGroups = [
               "video"

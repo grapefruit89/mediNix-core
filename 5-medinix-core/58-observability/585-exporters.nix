@@ -61,7 +61,7 @@ let
           # network-Profile: Go binary, port binding via CAP_NET_BIND_SERVICE
           profiles.network
           {
-            SocketBindAllow = [ "ipv4:tcp:${m.ip}:${toString exporterPort}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString exporterPort}" ];
             SocketBindDeny = [ "any" ];
             ExecStart =
               "${pkgs.exportarr}/bin/exportarr ${name} --interface ${m.ip} --port ${toString exporterPort} --url http://${m.ip}:${toString m.port}"

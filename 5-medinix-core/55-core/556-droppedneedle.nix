@@ -135,7 +135,7 @@ in
             ExecStart = lib.getExe package;
             User = "droppedneedle";
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${ip}:${toString port}" ];
+            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
             ReadWritePaths = [ stateDir ];
             BindReadOnlyPaths =
               let

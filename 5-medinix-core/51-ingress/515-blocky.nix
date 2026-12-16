@@ -204,7 +204,7 @@ in
             # Metrik-/HTTP-Endpoint bindet an die abgeleitete Loopback-IP.
             SocketBindAllow = [
               "53"
-              "ipv4:tcp:${reg.ip}:5150"
+              "ipv4:tcp:5150"
             ];
             # Kritische Infrastruktur: DNS darf unter Speicherdruck nie sterben
             Restart = lib.mkDefault "always";
