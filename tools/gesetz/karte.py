@@ -310,7 +310,7 @@ def _kopf_fuer(text, d=None):
 
 
 def _baue_graph(dateien):
-    """Baut bidirektionale requires-Kanten ueber alle Dekadenordner."""
+    """Baut bidirektionale requires-Kanten ueber alle Dekadenordner (mit Eindeutigkeits- & Symmetrie-Daten)."""
     je_pfad = {WELT / d["datei"]: d for d in dateien}
     eintraege = []
     for ordner in _dekaden_ordner():
@@ -326,9 +326,10 @@ def _baue_graph(dateien):
             ident = _id(d) if d is not None else ""
             if not ident:
                 ident = str(k.get("id", "")).strip().strip("\"'")
+            rel_in_ordner = p.relative_to(ordner).as_posix()
             eintraege.append({
                 "ordner": ordner.name,
-                "datei": p.name,
+                "datei": rel_in_ordner,
                 "stamm": p.stem,
                 "pfad": p,
                 "id": ident,
@@ -336,32 +337,69 @@ def _baue_graph(dateien):
                 "text": text,
             })
 
-    provider_map = {}
+    fallback_provider_candidates = {}
+    strict_provider_candidates = {}
     for e in eintraege:
-        schluessel = []
+        ziel = (e["ordner"], e["datei"])
+        strikte = []
         if e["id"]:
-            schluessel.append(e["id"])
-        schluessel.append(e["stamm"])
-        schluessel.append(f"{e['ordner']}/{e['stamm']}")
+            strikte.append(e["id"])
         for prov in _liste(e["kopf"].get("provides")):
-            schluessel.append(prov)
-        for key in schluessel:
+            strikte.append(prov)
+        for key in strikte:
             if key:
-                provider_map.setdefault(key, (e["ordner"], e["datei"]))
+                strict_provider_candidates.setdefault(key, set()).add(ziel)
+        for key in (e["stamm"], f"{e['ordner']}/{e['stamm']}"):
+            if key:
+                fallback_provider_candidates.setdefault(key, set()).add(ziel)
+
+    strict_provider_map = {
+        key: next(iter(ziele))
+        for key, ziele in strict_provider_candidates.items()
+        if len(ziele) == 1
+    }
+    fallback_provider_map = {
+        key: next(iter(ziele))
+        for key, ziele in fallback_provider_candidates.items()
+        if len(ziele) == 1
+    }
+    ambiguous_providers = {
+        key: sorted(ziele)
+        for key, ziele in strict_provider_candidates.items()
+        if len(ziele) > 1
+    }
+    ambiguous_fallback = {
+        key: sorted(ziele)
+        for key, ziele in fallback_provider_candidates.items()
+        if len(ziele) > 1
+    }
 
     lookup = {f"{e['ordner']}/{e['datei']}": e for e in eintraege}
     out_links = {}
     in_links = {(e["ordner"], e["datei"]): set() for e in eintraege}
     dom_out = {o.name: set() for o in _dekaden_ordner()}
     dom_in = {o.name: set() for o in _dekaden_ordner()}
+    unresolved_requires = []
+    ambiguous_requires = []
+
     for e in eintraege:
         src_key = (e["ordner"], e["datei"])
         liste = []
         for label in _liste(e["kopf"].get("requires")):
-            ziel = provider_map.get(label)
-            if ziel is None:
-                rein = label[:-4] if label.endswith(".nix") else label
-                ziel = provider_map.get(rein)
+            rein = label[:-4] if label.endswith(".nix") else label
+            if label in ambiguous_providers or rein in ambiguous_providers:
+                treffer = ambiguous_providers.get(label) or ambiguous_providers.get(rein)
+                ambiguous_requires.append((f"{src_key[0]}/{src_key[1]}", label, treffer))
+                liste.append((label, None, None))
+                continue
+            ziel = strict_provider_map.get(label) or strict_provider_map.get(rein)
+            if not ziel:
+                if label in ambiguous_fallback or rein in ambiguous_fallback:
+                    treffer = ambiguous_fallback.get(label) or ambiguous_fallback.get(rein)
+                    ambiguous_requires.append((f"{src_key[0]}/{src_key[1]}", label, treffer))
+                    liste.append((label, None, None))
+                    continue
+                ziel = fallback_provider_map.get(label) or fallback_provider_map.get(rein)
             if ziel:
                 ziel_o, ziel_f = ziel
                 liste.append((label, ziel_o, ziel_f))
@@ -370,18 +408,55 @@ def _baue_graph(dateien):
                     dom_out[src_key[0]].add(ziel_o)
                     dom_in[ziel_o].add(src_key[0])
             else:
+                unresolved_requires.append((f"{src_key[0]}/{src_key[1]}", label))
                 liste.append((label, None, None))
         out_links[src_key] = liste
+
+    provider_map = dict(fallback_provider_map)
+    provider_map.update(strict_provider_map)
 
     return {
         "eintraege": eintraege,
         "lookup": lookup,
         "provider_map": provider_map,
+        "ambiguous_providers": ambiguous_providers,
+        "ambiguous_requires": ambiguous_requires,
+        "unresolved_requires": unresolved_requires,
         "out_links": out_links,
         "in_links": {k: sorted(v) for k, v in in_links.items()},
         "dom_out": {k: sorted(v) for k, v in dom_out.items()},
         "dom_in": {k: sorted(v) for k, v in dom_in.items()},
     }
+
+
+def _pruefe_graph(graph):
+    """Prueft Provider-Eindeutigkeit, aufgeloeste requires und bidirektionale Symmetrie."""
+    fehler = []
+    for key, ziele in sorted(graph["ambiguous_providers"].items()):
+        pfade = ", ".join(f"{o}/{f}" for o, f in ziele)
+        fehler.append(f"Mehrdeutiger Provider '{key}': {pfade}")
+    for src, label, ziele in graph["ambiguous_requires"]:
+        pfade = ", ".join(f"{o}/{f}" for o, f in ziele)
+        fehler.append(f"Mehrdeutiges requires in {src}: '{label}' -> {pfade}")
+    for src, label in graph["unresolved_requires"]:
+        fehler.append(f"Unaufgeloestes requires in {src}: '{label}'")
+
+    vorwaerts = {
+        (src, (zo, zf))
+        for src, outs in graph["out_links"].items()
+        for _, zo, zf in outs
+        if zo is not None and zf is not None
+    }
+    rueckwaerts = {
+        (src, dst)
+        for dst, ins in graph["in_links"].items()
+        for src in ins
+    }
+    if vorwaerts != rueckwaerts:
+        fehler.append(
+            f"Bidirektionale Graph-Asymmetrie: vorwaerts={len(vorwaerts)}, rueckwaerts={len(rueckwaerts)}"
+        )
+    return fehler
 
 
 def _paket_link(name, praefix=".."):
@@ -407,11 +482,12 @@ def _datei_kanten_link(src_o, label, ziel_o, ziel_f):
 
 def _rueck_link(src_o, src_f, ziel_o):
     pfad = src_f if src_o == ziel_o else f"../{src_o}/{src_f}"
-    return f"[{src_f}]({pfad})"
+    return f"[{Path(src_f).name}]({pfad})"
 
 
-def _karte_bauen(dateien):
-    graph = _baue_graph(dateien)
+def _karte_bauen(dateien, graph=None):
+    if graph is None:
+        graph = _baue_graph(dateien)
     dekaden = _dekaden_ordner()
     n_mod = n_lib = n_data = n_doc = 0
     stats = {}
@@ -535,8 +611,9 @@ def _karte_bauen(dateien):
         "## Datenqualität",
         "",
         "- Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)",
-        "- Prüfung: `python3 tools/gesetz/karte.py --check` (Exit 0 = Ableitungen aktuell)",
+        "- Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)",
         "- Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aufgelöst über `id`, Dateistamm, `ordner/stamm` und `provides`.",
+        f"- Graph-Integrität: {sum(len(v) for v in graph['in_links'].values())} bidirektionale Kanten · {len(graph['ambiguous_providers'])} mehrdeutige Provider · {len(graph['unresolved_requires'])} unaufgelöste `requires`",
     ]
     unref = [name for name, refs in rep_refs.items() if not refs]
     if unref:
@@ -600,7 +677,7 @@ def _ordner_karte(ordner, dateien, graph=None):
         rueck = graph["in_links"].get((ordner.name, name), [])
         ein = [_rueck_link(so, sf, ordner.name) for so, sf in rueck]
         if len(ein) > 3:
-            ein_text = ", ".join(ein[:3]) + f" +{len(ein) - 3}"
+            ein_text = ", ".join(ein[:3]) + f" [+{len(ein) - 3}](#volle-rücklinks--3-verbraucher)"
         else:
             ein_text = ", ".join(ein) or "—"
         zeilen.append(
@@ -653,9 +730,10 @@ def _ordner_karte(ordner, dateien, graph=None):
     return "\n".join(zeilen).rstrip() + "\n"
 
 
-def _alle_karten(dateien):
-    graph = _baue_graph(dateien)
-    karten = {KARTE: _karte_bauen(dateien)}
+def _alle_karten(dateien, graph=None):
+    if graph is None:
+        graph = _baue_graph(dateien)
+    karten = {KARTE: _karte_bauen(dateien, graph)}
     for ordner in _dekaden_ordner():
         if _hat_nix(ordner):
             karten[ordner / "_MAP.md"] = _ordner_karte(ordner, dateien, graph)
@@ -667,7 +745,8 @@ def baue_alle():
     dateien = pruefer.lies_welt(WELT)
     reg = pruefer.lies_registry(dateien, p["identitaetsquelle"])
     namen = {e["name"] for e in reg}
-    karten = _alle_karten(dateien)
+    graph = _baue_graph(dateien)
+    karten = _alle_karten(dateien, graph)
 
     sortiert = sorted(dateien, key=lambda x: (x["num"] or 0, x["datei"]))
     externe = [d for d in sortiert if _extern(d)]
@@ -731,28 +810,41 @@ def baue():
 
 
 def main(argv):
+    p = pruefer.lies_profil()
+    dateien = pruefer.lies_welt(WELT)
+    graph = _baue_graph(dateien)
     karten, quellen_md, manifest = baue_alle()
     ableitungen = list(karten.items())
     ableitungen.append((QUELLEN, quellen_md))
     ableitungen.append((MANIFEST, manifest))
 
     if "--check" in argv:
+        graph_fehler = _pruefe_graph(graph)
         veraltet = []
-        for p, soll in ableitungen:
-            ist = p.read_bytes() if p.exists() else b""
+        for path, soll in ableitungen:
+            ist = path.read_bytes() if path.exists() else b""
             if ist != soll.encode("utf-8"):
-                veraltet.append(str(p))
+                veraltet.append(str(path))
+        if graph_fehler:
+            print(f"GRAPH-FEHLER ({len(graph_fehler)}):")
+            for gf in graph_fehler:
+                print(f"  {gf}")
         if veraltet:
             print("KARTE VERALTET — neu erzeugen mit: python3 tools/gesetz/karte.py --write")
             for v in veraltet:
                 print(f"  {v}")
+        if graph_fehler or veraltet:
             return 1
-        print("KARTE AKTUELL — alle Ableitungen stimmen mit den Koepfen ueberein.")
+        print(
+            f"KARTE AKTUELL — Paritaet & Graph-Gate bestanden "
+            f"({sum(len(v) for v in graph['in_links'].values())} bidirektionale Kanten, "
+            f"0 mehrdeutige Provider, 0 unaufgeloeste requires)."
+        )
         return 0
 
-    for p, soll in ableitungen:
-        p.write_text(soll, encoding="utf-8")
-        print(f"geschrieben: {p}")
+    for path, soll in ableitungen:
+        path.write_text(soll, encoding="utf-8")
+        print(f"geschrieben: {path}")
     return 0
 
 

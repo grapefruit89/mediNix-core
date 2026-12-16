@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|
-| [500-framework.nix](500-framework.nix) | framework | mod | 324 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [515-blocky.nix](../51-ingress/515-blocky.nix) +4 |
+| [500-framework.nix](500-framework.nix) | framework | mod | 324 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [515-blocky.nix](../51-ingress/515-blocky.nix) [+4](#volle-rücklinks--3-verbraucher) |
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 984 | Host Hygiene & Systemd Journald Baseline | — | — |
 | [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 194 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | — |
 | [502-host.nix](502-host.nix) | host | mod | 343 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — | — |
@@ -22,7 +22,7 @@
 | [gpu.nix](gpu.nix) | 50-core-gpu | lib | 240 | GPU hardware acceleration abstraction | — | — |
 | [repl.nix](repl.nix) | repl | lib | 34 | Nix-REPL mit gepinnten nixpkgs | — | — |
 | [service-contract.nix](service-contract.nix) | service-contract | lib | 495 | Manifest-Schema und Compliance-Assertions | — | — |
-| [service-factory.nix](service-factory.nix) | service-factory | lib | 246 | Systemd-native Service Factory (mkService, isolation=systemd-only) | — | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [513-ddns.nix](../51-ingress/513-ddns.nix) +3 |
+| [service-factory.nix](service-factory.nix) | service-factory | lib | 246 | Systemd-native Service Factory (mkService, isolation=systemd-only) | — | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [513-ddns.nix](../51-ingress/513-ddns.nix) [+3](#volle-rücklinks--3-verbraucher) |
 
 ## Querverbindungen
 

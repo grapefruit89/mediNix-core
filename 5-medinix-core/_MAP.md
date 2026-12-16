@@ -80,6 +80,7 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 ## Datenqualität
 
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
-- Prüfung: `python3 tools/gesetz/karte.py --check` (Exit 0 = Ableitungen aktuell)
+- Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aufgelöst über `id`, Dateistamm, `ordner/stamm` und `provides`.
+- Graph-Integrität: 27 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

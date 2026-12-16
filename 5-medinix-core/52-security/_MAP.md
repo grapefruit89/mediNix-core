@@ -16,7 +16,7 @@
 | [526-zonen.nix](526-zonen.nix) | zonen | draft | 353 | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad | — | — |
 | [527-ssh-guard.nix](527-ssh-guard.nix) | ssh-guard | mod | 360 | SSH-Aussperrschutz: Assertions für Port, Key und Policy | — | — |
 | [528-geoip.nix](528-geoip.nix) | geoip | mod | 209 | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern | — | — |
-| [creds.nix](creds.nix) | creds | lib | 69 | systemd-creds path contract | — | — |
+| [creds.nix](creds.nix) | creds-helper | lib | 69 | systemd-creds path contract | — | — |
 
 ## Querverbindungen
 

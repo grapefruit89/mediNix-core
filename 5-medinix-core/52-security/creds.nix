@@ -1,5 +1,5 @@
 # ---
-# id: "creds"
+# id: "creds-helper"
 # title: "systemd-creds path contract"
 # domain: 52
 # folder: 52-security

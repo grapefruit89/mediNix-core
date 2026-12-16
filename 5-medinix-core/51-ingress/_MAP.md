@@ -20,7 +20,7 @@
 | [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 199 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | [framework](../50-core/500-framework.nix) | — |
 | [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 172 | Family icon page — HTML organ of 511 | [caddy](511-caddy.nix), [ingress-access](ingress-access.nix) | — |
 | [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 110 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | [caddy](511-caddy.nix) | — |
-| [ingress-access.nix](ingress-access.nix) | ingress-access | lib | 97 | Ein Produzent fuer die effektive vHost-Exposure (Vhost-Override gewinnt) | — | [511-caddy.nix](511-caddy.nix), [512-pocket-id.nix](512-pocket-id.nix), [513-ddns.nix](513-ddns.nix) +3 |
+| [ingress-access.nix](ingress-access.nix) | ingress-access | lib | 97 | Ein Produzent fuer die effektive vHost-Exposure (Vhost-Override gewinnt) | — | [511-caddy.nix](511-caddy.nix), [512-pocket-id.nix](512-pocket-id.nix), [513-ddns.nix](513-ddns.nix) [+3](#volle-rücklinks--3-verbraucher) |
 
 ## Querverbindungen
 
