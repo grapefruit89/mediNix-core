@@ -126,6 +126,63 @@ lib.mkMerge [
         notes = "Alerting Backend für systemd und Gatus.";
       };
     };
+
+    # Gatus kann keinen Unix-Socket ansprechen (Go-HTTP-Client). Statt ntfy
+    # wieder auf TCP lauschen zu lassen, gibt es eine reine Loopback-Bruecke:
+    # socket-proxyd haengt am Socket und leitet jede Verbindung an den
+    # ntfy-UDS. Nur 127.0.0.1, nur solange Gatus/*arr laufen.
+    systemd.sockets."ntfy-http" = {
+      description = "Loopback-HTTP-Bruecke zu ntfy (Gatus & *arr-Alerts)";
+      wantedBy = [ "sockets.target" ];
+      socketConfig = {
+        ListenStream = "127.0.0.1:${toString reg.port}";
+        Accept = false;
+      };
+    };
+
+    systemd.services."ntfy-http" = {
+      description = "socket-proxyd: 127.0.0.1:${toString reg.port} -> ${reg.uds_path}";
+      requires = [ "ntfy-http.socket" ];
+      after = [ "ntfy.service" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${reg.uds_path}";
+        User = "ntfy";
+        Group = "ntfy";
+        SupplementaryGroups = [ "ntfy" ];
+        CapabilityBoundingSet = "";
+        AmbientCapabilities = "";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectKernelTunables = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        ProtectClock = true;
+        ProtectKernelLogs = true;
+        ProtectHostname = true;
+        RestrictNamespaces = true;
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        RestrictSUIDSGID = true;
+        RestrictRealtime = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+          "~@resources"
+        ];
+        SystemCallArchitectures = "native";
+        UMask = "0077";
+        IPAddressDeny = "any";
+        IPAddressAllow = [ "localhost" ];
+      };
+    };
   })
 
   # Unit nativ ueber die Factory: UPG (User = ntfy), media als Zusatzgruppe,

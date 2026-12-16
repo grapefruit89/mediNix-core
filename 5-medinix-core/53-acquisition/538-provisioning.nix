@@ -17,6 +17,7 @@
 let
   cfg = config.medinix;
   flagFile = "/var/lib/mediNix-state/provisioned";
+  ntfyEnabled = config.medinix.observability.ntfy.enable or false;
   manifest = config.medinix.manifest or { };
   registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
   # packages/ liegt im Repo-Root (seit 2026-12-16): ein Aufstieg.
@@ -142,8 +143,10 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") != "none") manifest
     )
     ++ lib.optional (manifest.jellyfin.enable or false) "jellyfin.service"
-    ++ lib.optional (manifest.seerr.enable or false) "seerr.service";
+    ++ lib.optional (manifest.seerr.enable or false) "seerr.service"
+    ++ lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
     wantedBy = [ "multi-user.target" ];
+    wants = lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
     unitConfig.ConditionPathExists = lib.mkIf (!cfg.maintenance.provisioning.enforce) (
       if cfg.maintenance.provisioning.force then null else "!${flagFile}"
     );
@@ -193,6 +196,9 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       SYNC_SABNZBD = if hasDownloader then "1" else "0";
       SYNC_JELLYFIN = if (manifest.jellyfin.enable or false) then "1" else "0";
       SYNC_SEERR = if (manifest.seerr.enable or false) then "1" else "0";
+      NTFY_ENABLED = if ntfyEnabled then "1" else "0";
+      NTFY_PORT = toString registry.ntfy.port;
+      NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
       SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
       RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
       PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);

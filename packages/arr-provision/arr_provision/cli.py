@@ -218,6 +218,12 @@ def run_seerr() -> int:
     return 0
 
 
+def run_notifications() -> int:
+    from arr_provision.notifications_sync import main as fn
+    fn()
+    return 0
+
+
 def run_all(args: argparse.Namespace) -> int:
     """Run all provisioning steps in dependency order."""
     if not args.no_preflight:
@@ -266,6 +272,13 @@ def run_all(args: argparse.Namespace) -> int:
     else:
         logger.debug("Step 8/8 Seerr skipped (SYNC_SEERR != 1)")
 
+    # 9. Notifications (local Ntfy upsert in Sonarr, Radarr, Prowlarr)
+    if os.environ.get("NTFY_ENABLED", "0").strip().lower() in ("1", "true"):
+        logger.info("── Step 9/9: arr-provision notifications ──")
+        run_notifications()
+    else:
+        logger.debug("Step 9/9 Notifications skipped (NTFY_ENABLED != 1)")
+
     if not args.dry_run and args.flag_file:
         _write_flag_file(args.flag_file)
 
@@ -304,6 +317,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("profiles", parents=[common], help="Apply TRaSH quality profiles to media")
     subparsers.add_parser("jellyfin", parents=[common], help="Configure Jellyfin libraries, users, and options")
     subparsers.add_parser("seerr", parents=[common], help="Configure Seerr connections and settings")
+    subparsers.add_parser("notifications", parents=[common], help="Upsert local Ntfy notifications in Sonarr, Radarr, Prowlarr")
 
     return parser
 

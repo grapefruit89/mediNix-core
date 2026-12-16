@@ -388,62 +388,6 @@ in
         (pkgs.formats.yaml { }).generate "gatus-config.yaml"
           gatusConfig;
 
-      # Gatus kann keinen Unix-Socket ansprechen (Go-HTTP-Client). Statt ntfy
-      # wieder auf TCP lauschen zu lassen, gibt es eine reine Loopback-Bruecke:
-      # socket-proxyd haengt am Socket und leitet jede Verbindung an den
-      # ntfy-UDS. Nur 127.0.0.1, nur solange Gatus und ntfy laufen.
-      systemd.sockets."ntfy-http" = lib.mkIf ntfyEnabled {
-        description = "Loopback-HTTP-Bruecke zu ntfy (nur fuer Gatus)";
-        wantedBy = [ "sockets.target" ];
-        socketConfig = {
-          ListenStream = "127.0.0.1:${toString ntfyReg.port}";
-          Accept = false;
-        };
-      };
-
-      systemd.services."ntfy-http" = lib.mkIf ntfyEnabled {
-        description = "socket-proxyd: 127.0.0.1:${toString ntfyReg.port} -> ${ntfyReg.uds_path}";
-        requires = [ "ntfy-http.socket" ];
-        after = [ "ntfy.service" ];
-        serviceConfig = {
-          ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${ntfyReg.uds_path}";
-          User = "ntfy";
-          Group = "ntfy";
-          SupplementaryGroups = [ "ntfy" ];
-          CapabilityBoundingSet = "";
-          AmbientCapabilities = "";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectControlGroups = true;
-          ProtectClock = true;
-          ProtectKernelLogs = true;
-          ProtectHostname = true;
-          RestrictNamespaces = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          RestrictSUIDSGID = true;
-          RestrictRealtime = true;
-          RestrictAddressFamilies = [
-            "AF_INET"
-            "AF_INET6"
-            "AF_UNIX"
-          ];
-          SystemCallFilter = [
-            "@system-service"
-            "~@privileged"
-            "~@resources"
-          ];
-          SystemCallArchitectures = "native";
-          UMask = "0077";
-          IPAddressDeny = "any";
-          IPAddressAllow = [ "localhost" ];
-        };
-      };
     })
 
     # Nativ statt services.gatus (siehe gatusConfig oben). ownsAccount = false:
@@ -462,5 +406,11 @@ in
         Environment = [ "GATUS_CONFIG_PATH=/etc/gatus/config.yaml" ];
       };
     }))
+
+    # Gatus erreicht ntfy ueber die Loopback-Bruecke (ntfy-http.socket).
+    (lib.mkIf (cfg.enable && ntfyEnabled) {
+      systemd.services.gatus.wants = [ "ntfy-http.socket" ];
+      systemd.services.gatus.after = [ "ntfy-http.socket" ];
+    })
   ];
 }
