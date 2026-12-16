@@ -127,17 +127,20 @@ in
           message = "[mediNix/525] privateKeyCredentialPath und presharedKeyCredentialPath sind identisch (Copy-Paste-Fehler).";
         }
         {
-          assertion = vpn.peer.presharedKeyCredentialPath != null;
+          assertion = vpn.peer.presharedKeyCredentialPath != null || vpn.peer.allowMissingPresharedKey;
           message = ''
             [mediNix/525] vpn.enable = true ohne presharedKeyCredentialPath:
             Der WireGuard-Peer braucht einen 256-Bit-PSK ueber systemd-creds (HNDL-Schutz, PP-26-4956).
-            Fix: medinix.vpn.peer.presharedKeyCredentialPath auf die TPM-sealed wg-psk.cred setzen.
+            Fix: medinix.vpn.peer.presharedKeyCredentialPath auf die TPM-sealed wg-psk.cred setzen,
+            oder bei Providern ohne PSK-Unterstuetzung allowMissingPresharedKey nur hostseitig setzen.
           '';
         }
         {
-          assertion = lib.all (peer: (peer.presharedKeyFile or null) != null) (
-            (config.networking.wireguard.interfaces.${ifName} or { }).peers or [ ]
-          );
+          assertion =
+            vpn.peer.allowMissingPresharedKey
+            || lib.all (peer: (peer.presharedKeyFile or null) != null) (
+              (config.networking.wireguard.interfaces.${ifName} or { }).peers or [ ]
+            );
           message = ''
             [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
             besitzen (HNDL-Schutz, PP-26-4956).
@@ -206,8 +209,20 @@ in
       assertions = [
         {
           assertion = lib.all (
-            iface: lib.all (peer: (peer.presharedKeyFile or null) != null) (iface.peers or [ ])
-          ) (builtins.attrValues (config.networking.wireguard.interfaces or { }));
+            ifaceName:
+            lib.all (
+              peer:
+              let
+                managedOverride =
+                  cfg.vpn.enable
+                  && !cfg.vpn.useExistingInterface
+                  && ifaceName == ifName
+                  && (peer.publicKey or "") == cfg.vpn.peer.publicKey
+                  && cfg.vpn.peer.allowMissingPresharedKey;
+              in
+              managedOverride || (peer.presharedKeyFile or null) != null
+            ) ((config.networking.wireguard.interfaces.${ifaceName} or { }).peers or [ ])
+          ) (builtins.attrNames (config.networking.wireguard.interfaces or { }));
           message = ''
             [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
             besitzen (HNDL-Schutz, PP-26-4956).

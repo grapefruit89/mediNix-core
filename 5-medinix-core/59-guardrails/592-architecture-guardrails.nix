@@ -250,9 +250,16 @@ in
               ifaceName = config.medinix.vpn.interfaceName or "wg-medinix";
               iface = config.networking.wireguard.interfaces.${ifaceName} or { };
               privOk = lib.hasPrefix "/run/credentials/" (toString (iface.privateKeyFile or ""));
-              peersOk = lib.all (p: lib.hasPrefix "/run/credentials/" (toString (p.presharedKeyFile or ""))) (
-                iface.peers or [ ]
-              );
+              allowMissingPsk = config.medinix.vpn.peer.allowMissingPresharedKey or false;
+              managedPeerPub = config.medinix.vpn.peer.publicKey or "";
+              peerOk =
+                p:
+                let
+                  pk = p.presharedKeyFile or null;
+                  managedOverride = allowMissingPsk && (p.publicKey or "") == managedPeerPub;
+                in
+                if pk == null then managedOverride else lib.hasPrefix "/run/credentials/" (toString pk);
+              peersOk = lib.all peerOk (iface.peers or [ ]);
             in
             !managed || (privOk && peersOk);
           message = "[mediNix/architecture] WireGuard-Key-Hygiene verletzt: Das mediNix-verwaltete Interface muss privateKeyFile und presharedKeyFile aus /run/credentials/ (systemd-creds) beziehen.";

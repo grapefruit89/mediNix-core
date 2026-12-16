@@ -1374,6 +1374,7 @@ in
             Pflicht bei vpn.enable = true und useExistingInterface = false.
           '';
         };
+        allowMissingPresharedKey = lib.mkEnableOption "Expliziter Poka-Yoke-Override: Erlaubt WireGuard-Peers ohne 256-Bit-PSK (nur wenn der VPN-Provider keinen PresharedKey unterstuetzt). Default false = Fail-Closed.";
       };
 
       privateKeyCredentialPath = lib.mkOption {

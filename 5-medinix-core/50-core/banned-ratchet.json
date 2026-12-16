@@ -962,6 +962,16 @@
       "scope": "all",
       "reason": "allowUnconfinedEgress = true erlaubt ungeschuetzten Usenet-Egress ohne VPN-Killswitch.",
       "replacement": "medinix.usenet-confinement.enable = true (VPN-Killswitch aktiv)"
+    },
+    {
+      "id": "vpn-allow-missing-psk",
+      "category": "net-vpn",
+      "docToken": "allowMissingPresharedKey",
+      "pattern": "allowMissingPresharedKey[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "allowMissingPresharedKey = true erlaubt WireGuard-Peers ohne 256-Bit-PSK (HNDL-Schutz, PP-26-4956).",
+      "replacement": "presharedKeyFile aus systemd-creds unter /run/credentials/ oder Provider mit PSK-Unterstuetzung"
     }
   ]
 }
