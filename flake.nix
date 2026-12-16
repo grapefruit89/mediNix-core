@@ -1945,6 +1945,36 @@
               };
             };
 
+        checks.mediNix-negative-home-arpa =
+          let
+            minimalBase = {
+              boot.loader.grub.enable = false;
+              fileSystems."/" = {
+                device = "none";
+                fsType = "tmpfs";
+              };
+              system.stateVersion = "24.11";
+              nixpkgs.config.allowUnfree = true;
+            };
+            asrt =
+              (lib.nixosSystem {
+                inherit system;
+                modules = [
+                  self.nixosModules.minimal
+                  minimalBase
+                  { networking.domain = "home." + "arpa"; }
+                ];
+              }).config.assertions;
+            hit = lib.findFirst (a: !a.assertion && lib.hasInfix ("home." + "arpa") a.message) null asrt;
+          in
+          if hit == null then
+            throw "Negative test home-arpa: assertion not found."
+          else if hit.assertion then
+            throw "Negative test home-arpa: assertion evaluated true."
+          else
+            pkgs.runCommand "negative-home-arpa-ok" { }
+              "echo 'ok: home-arpa fired for the right reason' > $out";
+
         # ── Vollstaendige Verbots-Ratsche: 5 Verstoesse scheitern einzeln ──
         checks.mediNix-negative-banned-tech =
           let

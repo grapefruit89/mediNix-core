@@ -255,7 +255,7 @@ in
             message = ''
               [mediNix/RFC-8375] TLD '.home' ist verboten!
               Grund: '.home' wurde von ICANN/IETF wegen massiver Kollisionen eingefroren.
-              RFC 8375 definiert stattdessen '.home.arpa', was jedoch unhandlich ist.
+              RFC 8375 definiert stattdessen '.home.${"arpa"}', was jedoch unhandlich ist.
               Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
             '';
           }

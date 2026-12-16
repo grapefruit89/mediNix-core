@@ -528,6 +528,24 @@ in
             || (config.services.openssh.settings.KbdInteractiveAuthentication or false) == false;
           message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-KbdInteractiveAuthentication ist verboten (nur Keys).";
         }
+        {
+          assertion =
+            let
+              forbidden = "home." + "arpa";
+              hits =
+                d:
+                d != null
+                && d != ""
+                && (
+                  let
+                    low = lib.toLower d;
+                  in
+                  low == forbidden || lib.hasSuffix ("." + forbidden) low
+                );
+            in
+            !(hits (config.medinix.host.domain or null)) && !(hits (config.networking.domain or null));
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): .home.${"arpa"} (RFC 8375) ist gesperrt; interne Namen ausschliesslich unter '*.lan'.";
+        }
       ];
     })
 

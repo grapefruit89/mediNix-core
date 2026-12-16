@@ -307,6 +307,16 @@
       "rawString": false,
       "reason": "SSH-KbdInteractiveAuthentication",
       "replacement": "KbdInteractiveAuthentication = false"
+    },
+    {
+      "id": "home-arpa",
+      "category": "dns",
+      "docToken": "home.arpa",
+      "pattern": "home\\.arpa",
+      "rawString": true,
+      "scope": "all",
+      "reason": "RFC 8375 .home.arpa (Altlast/Policy) ist als interne Domain gesperrt; kollidiert mit DNSSEC/Root-Zone.",
+      "replacement": "native *.lan (mediNix-Chassis-Invariante)"
     }
   ]
 }

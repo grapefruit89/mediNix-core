@@ -172,3 +172,4 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 | `networking.firewall.extraCommands` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
 | `sops.secrets` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
 | `sopsFile` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
+| `home.arpa` | RFC 8375 Heimnetz-Domäne (Altlast/Policy) ist strikt gesperrt; kollidiert mit DNSSEC/Root-Zone. | native `*.lan` (siehe banned-ratchet.json) |
