@@ -829,8 +829,8 @@ in
           SystemCallFilter = lib.mkForce [
             "@system-service"
             "~@privileged"
-            "~@resources"
           ];
+          SystemCallErrorNumber = lib.mkDefault "EPERM";
           SystemCallArchitectures = lib.mkDefault "native";
           UMask = lib.mkForce "0077";
           IPAddressDeny = "any";
