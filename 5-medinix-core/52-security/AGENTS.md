@@ -31,8 +31,8 @@
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `core-security` | [`520-core-security.nix`](520-core-security.nix) | active | -/5 | - |
-| `creds` | [`creds.nix`](creds.nix) | active | 1/5 | - |
 | `creds` | [`521-creds.nix`](521-creds.nix) | active | -/5 | - |
+| `creds-helper` | [`creds.nix`](creds.nix) | active | 1/5 | - |
 | `geoip` | [`528-geoip.nix`](528-geoip.nix) | active | -/5 | - |
 | `ssh-guard` | [`527-ssh-guard.nix`](527-ssh-guard.nix) | active | -/5 | - |
 | `vpn` | [`525-vpn.nix`](525-vpn.nix) | active | -/5 | - |
@@ -49,7 +49,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 graph TD
   core_security["core-security"]
   creds["creds"]
-  creds["creds"]
+  creds_helper["creds-helper"]
   geoip["geoip"]
   ssh_guard["ssh-guard"]
   vpn["vpn"]
