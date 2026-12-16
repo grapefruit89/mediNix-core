@@ -168,6 +168,10 @@ check_loss_guard() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/loss_guard.py
 }
 
+check_systemd_hygiene() {
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py
+}
+
 check_gesetz_fast() {
   local json
   json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
@@ -349,6 +353,7 @@ fi
 run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
+  run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "security" check_security_fast
   run "nixfmt-changed" check_nixfmt_changed
@@ -369,6 +374,7 @@ fi
 echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
+run "systemd_hygiene" check_systemd_hygiene
 run "nixfmt --check" check_nixfmt_full
 run "gesetz" check_gesetz
 run "dendritic"           "${CLI[@]}" dendritic
