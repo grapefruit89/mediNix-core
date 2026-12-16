@@ -2,61 +2,75 @@
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-| Identitaet | Versionsquelle | Upstream | Changelog | Weitere | Paket |
+[_MAP.md](_MAP.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
+
+## Inhalt
+
+- [Externe Upstreams (19)](#externe-upstreams)
+- [Interne Module (37)](#interne-module)
+
+## Externe Upstreams
+
+| ID | Datei | Versionsquelle | Upstream | Changelog | Paket |
 |---|---|---|---|---|---|
-| framework | — | intern | — | — | — |
-| host-baseline | — | intern | — | — | — |
-| decimal-engine | — | intern | — | — | — |
-| host | — | intern | — | — | — |
-| policies | — | intern | — | — | — |
-| roles | — | intern | — | — | — |
-| smoke-tests | — | intern | — | — | — |
-| cluster-contract | — | intern | — | — | — |
-| installer | — | intern | — | — | — |
-| caddy | nixpkgs | [caddyserver/caddy](https://github.com/caddyserver/caddy) | [releases](https://github.com/caddyserver/caddy/releases) | — | caddy |
-| pocket-id | nixpkgs | [pocket-id/pocket-id](https://github.com/pocket-id/pocket-id) | [releases](https://github.com/pocket-id/pocket-id/releases) | — | pocket-id |
-| ddns | — | intern | — | — | — |
-| router-adapter-speedport | — | intern | — | — | — |
-| acme | — | intern | — | — | — |
-| blocky | nixpkgs | [0xERR0R/blocky](https://github.com/0xERR0R/blocky) | [releases](https://github.com/0xERR0R/blocky/releases) | — | blocky |
-| crowdsec | nixpkgs | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec) | [releases](https://github.com/crowdsecurity/crowdsec/releases) | — | crowdsec |
-| oauth2-proxy | nixpkgs | [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy) | [releases](https://github.com/oauth2-proxy/oauth2-proxy/releases) | — | oauth2-proxy |
-| landingpage | — | intern | — | — | — |
-| ingress-guardrails | — | intern | — | — | — |
-| core-security | — | intern | — | — | — |
-| creds | — | intern | — | — | — |
-| vpn | — | intern | — | — | — |
-| zonen | — | intern | — | — | — |
-| ssh-guard | — | intern | — | — | — |
-| geoip | — | intern | — | — | — |
-| core-arrs | — | intern | — | — | — |
-| readarr | nixpkgs | [Readarr/Readarr](https://github.com/Readarr/Readarr) | [releases](https://github.com/Readarr/Readarr/releases) | — | readarr |
-| lidarr | nixpkgs | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) | [releases](https://github.com/Lidarr/Lidarr/releases) | — | lidarr |
-| recyclarr | nixpkgs | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) | [releases](https://github.com/recyclarr/recyclarr/releases) | — | recyclarr |
-| provisioning | — | intern | — | — | — |
-| sabnzbd | nixpkgs | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) | [releases](https://github.com/sabnzbd/sabnzbd/releases) | — | sabnzbd |
-| jellyfin | nixpkgs | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) | [releases](https://github.com/jellyfin/jellyfin/releases) | — | jellyfin |
-| audiobookshelf | nixpkgs | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) | [releases](https://github.com/advplyr/audiobookshelf/releases) | — | audiobookshelf |
-| navidrome | nixpkgs | [navidrome/navidrome](https://github.com/navidrome/navidrome) | [releases](https://github.com/navidrome/navidrome/releases) | — | navidrome |
-| seerr | nixpkgs | [seerr-team/seerr](https://github.com/seerr-team/seerr) | [releases](https://github.com/seerr-team/seerr/releases) | — | — |
-| readmeabook | github-release | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) | [releases](https://github.com/kikootwo/ReadMeABook/releases) | — | — |
-| droppedneedle | github-release | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) | [releases](https://github.com/DroppedNeedle/DroppedNeedle/releases) | — | — |
-| player | — | intern | — | — | — |
-| storage | — | intern | — | — | — |
-| sqlite-wal | — | intern | — | — | — |
-| update-notifier | — | intern | — | — | — |
-| backup | — | intern | — | — | — |
-| hygiene | — | intern | — | — | — |
-| admin-triggers | — | intern | — | — | — |
-| victoria | nixpkgs | [VictoriaMetrics/VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) | [releases](https://github.com/VictoriaMetrics/VictoriaMetrics/releases) | — | — |
-| ntfy | nixpkgs | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | [releases](https://github.com/binwiederhier/ntfy/releases) | — | ntfy-sh |
-| gatus | nixpkgs | [TwiN/gatus](https://github.com/TwiN/gatus) | [releases](https://github.com/TwiN/gatus/releases) | — | gatus |
-| runtime-guard | — | intern | — | — | — |
-| post-boot-watchdog | — | intern | — | — | — |
-| exporters | — | intern | — | — | — |
-| vpn-selftest | — | intern | — | — | — |
-| disk-health | — | intern | — | — | — |
-| audit-policy | — | intern | — | — | — |
-| overlook | github-release | [bnlqn/overlook](https://github.com/bnlqn/overlook) | [releases](https://github.com/bnlqn/overlook/releases) | — | — |
-| cross-domain | — | intern | — | — | — |
-| architecture-guardrails | — | intern | — | — | — |
+| caddy | [511-caddy.nix](51-ingress/511-caddy.nix) | nixpkgs | [caddyserver/caddy](https://github.com/caddyserver/caddy) | [releases](https://github.com/caddyserver/caddy/releases) | caddy |
+| pocket-id | [512-pocket-id.nix](51-ingress/512-pocket-id.nix) | nixpkgs | [pocket-id/pocket-id](https://github.com/pocket-id/pocket-id) | [releases](https://github.com/pocket-id/pocket-id/releases) | pocket-id |
+| blocky | [515-blocky.nix](51-ingress/515-blocky.nix) | nixpkgs | [0xERR0R/blocky](https://github.com/0xERR0R/blocky) | [releases](https://github.com/0xERR0R/blocky/releases) | blocky |
+| crowdsec | [516-crowdsec.nix](51-ingress/516-crowdsec.nix) | nixpkgs | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec) | [releases](https://github.com/crowdsecurity/crowdsec/releases) | crowdsec |
+| oauth2-proxy | [517-oauth2-proxy.nix](51-ingress/517-oauth2-proxy.nix) | nixpkgs | [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy) | [releases](https://github.com/oauth2-proxy/oauth2-proxy/releases) | oauth2-proxy |
+| readarr | [534-readarr.nix](53-acquisition/534-readarr.nix) | nixpkgs | [Readarr/Readarr](https://github.com/Readarr/Readarr) | [releases](https://github.com/Readarr/Readarr/releases) | readarr |
+| lidarr | [535-lidarr.nix](53-acquisition/535-lidarr.nix) | nixpkgs | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) | [releases](https://github.com/Lidarr/Lidarr/releases) | lidarr |
+| recyclarr | [537-recyclarr.nix](53-acquisition/537-recyclarr.nix) | nixpkgs | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) | [releases](https://github.com/recyclarr/recyclarr/releases) | recyclarr |
+| sabnzbd | [541-sabnzbd.nix](54-processing/541-sabnzbd.nix) | nixpkgs | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) | [releases](https://github.com/sabnzbd/sabnzbd/releases) | sabnzbd |
+| jellyfin | [551-jellyfin.nix](55-core/551-jellyfin.nix) | nixpkgs | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) | [releases](https://github.com/jellyfin/jellyfin/releases) | jellyfin |
+| audiobookshelf | [552-audiobookshelf.nix](55-core/552-audiobookshelf.nix) | nixpkgs | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) | [releases](https://github.com/advplyr/audiobookshelf/releases) | audiobookshelf |
+| navidrome | [553-navidrome.nix](55-core/553-navidrome.nix) | nixpkgs | [navidrome/navidrome](https://github.com/navidrome/navidrome) | [releases](https://github.com/navidrome/navidrome/releases) | navidrome |
+| seerr | [554-seerr.nix](55-core/554-seerr.nix) | nixpkgs | [seerr-team/seerr](https://github.com/seerr-team/seerr) | [releases](https://github.com/seerr-team/seerr/releases) | — |
+| readmeabook | [555-readmeabook.nix](55-core/555-readmeabook.nix) | github-release | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) | [releases](https://github.com/kikootwo/ReadMeABook/releases) | — |
+| droppedneedle | [556-droppedneedle.nix](55-core/556-droppedneedle.nix) | github-release | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) | [releases](https://github.com/DroppedNeedle/DroppedNeedle/releases) | — |
+| victoria | [580-victoria.nix](58-observability/580-victoria.nix) | nixpkgs | [VictoriaMetrics/VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) | [releases](https://github.com/VictoriaMetrics/VictoriaMetrics/releases) | — |
+| ntfy | [581-ntfy.nix](58-observability/581-ntfy.nix) | nixpkgs | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | [releases](https://github.com/binwiederhier/ntfy/releases) | ntfy-sh |
+| gatus | [582-gatus.nix](58-observability/582-gatus.nix) | nixpkgs | [TwiN/gatus](https://github.com/TwiN/gatus) | [releases](https://github.com/TwiN/gatus/releases) | gatus |
+| overlook | [589-overlook.nix](58-observability/589-overlook.nix) | github-release | [bnlqn/overlook](https://github.com/bnlqn/overlook) | [releases](https://github.com/bnlqn/overlook/releases) | — |
+
+## Interne Module
+
+| ID | Datei | Titel |
+|---|---|---|
+| framework | [500-framework.nix](50-core/500-framework.nix) | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) |
+| host-baseline | [500-host-baseline.nix](50-core/500-host-baseline.nix) | Host Hygiene & Systemd Journald Baseline |
+| decimal-engine | [501-decimal-engine.nix](50-core/501-decimal-engine.nix) | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) |
+| host | [502-host.nix](50-core/502-host.nix) | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) |
+| policies | [503-policies.nix](50-core/503-policies.nix) | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) |
+| roles | [504-roles.nix](50-core/504-roles.nix) | Rollen-Preset: medinix.role (none\|minimal\|server\|player) |
+| smoke-tests | [506-smoke-tests.nix](50-core/506-smoke-tests.nix) | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start |
+| cluster-contract | [508-cluster-contract.nix](50-core/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
+| installer | [509-installer.nix](50-core/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
+| ddns | [513-ddns.nix](51-ingress/513-ddns.nix) | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) |
+| router-adapter-speedport | [513-router-adapter-speedport.nix](51-ingress/513-router-adapter-speedport.nix) | Speedport Smart 4 — Router-Adapter für 513-ddns |
+| acme | [514-acme.nix](51-ingress/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
+| landingpage | [518-landingpage.nix](51-ingress/518-landingpage.nix) | Family icon page — HTML organ of 511 |
+| ingress-guardrails | [519-ingress-guardrails.nix](51-ingress/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |
+| core-security | [520-core-security.nix](52-security/520-core-security.nix) | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 |
+| creds | [521-creds.nix](52-security/521-creds.nix) | Sealed-only systemd-creds contract |
+| vpn | [525-vpn.nix](52-security/525-vpn.nix) | WireGuard Interface, Policy Routing & Killswitch (52-security) |
+| zonen | [526-zonen.nix](52-security/526-zonen.nix) | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad |
+| ssh-guard | [527-ssh-guard.nix](52-security/527-ssh-guard.nix) | SSH-Aussperrschutz: Assertions für Port, Key und Policy |
+| geoip | [528-geoip.nix](52-security/528-geoip.nix) | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern |
+| core-arrs | [531-core-arrs.nix](53-acquisition/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
+| provisioning | [538-provisioning.nix](53-acquisition/538-provisioning.nix) | Arr API provisioning oneshot |
+| player | [557-player.nix](55-core/557-player.nix) | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) |
+| storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |
+| sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL High-Performance Tuning + periodic Checkpoints |
+| update-notifier | [575-update-notifier.nix](57-maintenance/575-update-notifier.nix) | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy |
+| backup | [576-backup.nix](57-maintenance/576-backup.nix) | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) |
+| hygiene | [577-hygiene.nix](57-maintenance/577-hygiene.nix) | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) |
+| admin-triggers | [578-admin-triggers.nix](57-maintenance/578-admin-triggers.nix) | Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo) |
+| runtime-guard | [583-runtime-guard.nix](58-observability/583-runtime-guard.nix) | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) |
+| post-boot-watchdog | [584-post-boot-watchdog.nix](58-observability/584-post-boot-watchdog.nix) | Post-Boot Watchdog — once 180s after boot: restart failed services |
+| exporters | [585-exporters.nix](58-observability/585-exporters.nix) | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) |
+| vpn-selftest | [586-vpn-selftest.nix](58-observability/586-vpn-selftest.nix) | VPN-Laufzeit-Selftest & Killswitch-Validierung |
+| disk-health | [587-disk-health.nix](58-observability/587-disk-health.nix) | SMART Physical Drive Health & Failure Alerts (smartd) |
+| audit-policy | [588-audit-policy.nix](58-observability/588-audit-policy.nix) | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle |
+| cross-domain | [591-cross-domain.nix](59-guardrails/591-cross-domain.nix) | Fail-closed assertions across domains |
+| architecture-guardrails | [592-architecture-guardrails.nix](59-guardrails/592-architecture-guardrails.nix) | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot |
