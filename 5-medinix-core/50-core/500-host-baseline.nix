@@ -530,6 +530,42 @@ in
         }
         {
           assertion =
+            !(config.services.openssh.enable or false)
+            || (config.services.openssh.settings.PermitEmptyPasswords or false) == false;
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): SSH-PermitEmptyPasswords ist verboten (Zero-Password-Policy, nur Keys).";
+        }
+        {
+          assertion =
+            !(config.security.sudo.enable or false)
+            || (config.security.sudo.wheelNeedsPassword or false) != true;
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Interaktive sudo-Passwortabfrage (wheelNeedsPassword) ist verboten (Zero-Password-Policy).";
+        }
+        {
+          assertion =
+            let
+              badUsers = lib.filter (
+                u:
+                let
+                  pass = u.password or null;
+                  initial = u.initialPassword or null;
+                  passFile = u.passwordFile or null;
+                  hashedFile = u.hashedPasswordFile or null;
+                  initialHashed = u.initialHashedPassword or null;
+                  hashed = u.hashedPassword or null;
+                in
+                pass != null
+                || initial != null
+                || passFile != null
+                || hashedFile != null
+                || initialHashed != null
+                || !(hashed == null || hashed == "!" || hashed == "*")
+              ) (lib.attrValues config.users.users);
+            in
+            badUsers == [ ];
+          message = "[mediNix/policy] VERBOTEN (Altlast/Policy): Interaktive Passwoerter sind gesperrt (Zero-Password-Policy: nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile).";
+        }
+        {
+          assertion =
             let
               forbidden = "home." + "arpa";
               hits =

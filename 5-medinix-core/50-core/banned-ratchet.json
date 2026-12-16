@@ -317,6 +317,36 @@
       "scope": "all",
       "reason": "RFC 8375 .home.arpa (Altlast/Policy) ist als interne Domain gesperrt; kollidiert mit DNSSEC/Root-Zone.",
       "replacement": "native *.lan (mediNix-Chassis-Invariante)"
+    },
+    {
+      "id": "auth-sudo-password",
+      "category": "auth",
+      "docToken": "wheelNeedsPassword",
+      "pattern": "wheelNeedsPassword[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Interaktive sudo-Passwortabfrage (wheelNeedsPassword = true) ist verboten — Zero-Password-Policy: nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile.",
+      "replacement": "security.sudo.wheelNeedsPassword = false; NOPASSWD-Regeln statt Passwort-Eingabe."
+    },
+    {
+      "id": "auth-user-password",
+      "category": "auth",
+      "docToken": "initialPassword",
+      "pattern": "(initialPassword|initialHashedPassword|hashedPasswordFile)[ \\t]*=[ \\t]*[^n]",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Interaktive Login-Passwoerter fuer Benutzer sind verboten — Zero-Password-Policy: nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile.",
+      "replacement": "Kein interaktives Benutzer-Passwort; SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile nutzen."
+    },
+    {
+      "id": "auth-empty-passwords",
+      "category": "ssh",
+      "docToken": "PermitEmptyPasswords",
+      "pattern": "PermitEmptyPasswords[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Leere SSH-Passwoerter (PermitEmptyPasswords = true) sind strikt verboten.",
+      "replacement": "PermitEmptyPasswords = false; reine Key-Authentifizierung."
     }
   ]
 }

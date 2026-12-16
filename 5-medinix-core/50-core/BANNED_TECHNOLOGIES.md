@@ -173,3 +173,6 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 | `sops.secrets` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
 | `sopsFile` | verbotene Technologie (siehe banned-ratchet.json) | native Alternative (siehe banned-ratchet.json) |
 | `home.arpa` | RFC 8375 Heimnetz-Domäne (Altlast/Policy) ist strikt gesperrt; kollidiert mit DNSSEC/Root-Zone. | native `*.lan` (siehe banned-ratchet.json) |
+| `wheelNeedsPassword` | Interaktive sudo-Passwortabfrage (`security.sudo.wheelNeedsPassword = true`) ist verboten (Zero-Password-Policy). | `security.sudo.wheelNeedsPassword = false` + NOPASSWD-Regeln |
+| `initialPassword` | Interaktive Login-Passwoerter (`initialPassword`, `initialHashedPassword`, `hashedPasswordFile`) sind verboten (Zero-Password-Policy). | Nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile |
+| `PermitEmptyPasswords` | Leere SSH-Passwoerter (`PermitEmptyPasswords = true`) sind strikt verboten. | `PermitEmptyPasswords = false`; reine Key-Authentifizierung |

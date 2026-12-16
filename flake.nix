@@ -1975,6 +1975,40 @@
             pkgs.runCommand "negative-home-arpa-ok" { }
               "echo 'ok: home-arpa fired for the right reason' > $out";
 
+        # ── Negativ-Test: Zero-Password-Policy (interaktive Passwoerter) ──
+        checks.mediNix-negative-password-auth =
+          let
+            minimalBase = {
+              boot.loader.grub.enable = false;
+              fileSystems."/" = {
+                device = "none";
+                fsType = "tmpfs";
+              };
+              system.stateVersion = "24.11";
+              nixpkgs.config.allowUnfree = true;
+            };
+            asrt =
+              (lib.nixosSystem {
+                inherit system;
+                modules = [
+                  self.nixosModules.minimal
+                  minimalBase
+                  {
+                    users.users.medinix.initialPassword = "x";
+                  }
+                ];
+              }).config.assertions;
+            needle = "Interaktive Passwoerter sind gesperrt";
+            hit = lib.findFirst (a: !a.assertion && lib.hasInfix needle a.message) null asrt;
+          in
+          if hit == null then
+            throw "Negative test password-auth: assertion containing '${needle}' not found."
+          else if hit.assertion then
+            throw "Negative test password-auth: assertion '${needle}' evaluated true (not enforced)."
+          else
+            pkgs.runCommand "negative-password-auth-ok" { }
+              "echo 'ok: Interaktive Passwoerter werden abgewiesen' > $out";
+
         # ── Vollstaendige Verbots-Ratsche: 5 Verstoesse scheitern einzeln ──
         checks.mediNix-negative-banned-tech =
           let
