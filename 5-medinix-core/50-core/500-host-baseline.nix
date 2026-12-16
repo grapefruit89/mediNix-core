@@ -897,62 +897,253 @@ in
           pkgs.iproute2
           pkgs.wpa_supplicant
         ];
+        recoveryScript = pkgs.writeShellScript "medinix-wlan-recovery" ''
+          #!/bin/sh
+          set -u
+          if [ -n "''${MEDINIX_EXTRA_PATH:-}" ]; then
+            export PATH="''${MEDINIX_EXTRA_PATH}:${toolPath}:/run/current-system/sw/bin"
+          else
+            export PATH="${toolPath}:/run/current-system/sw/bin"
+          fi
+          SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
+          RUN_ROOT="''${MEDINIX_RUN_DIR:-/run}"
+          STATE_DIR="$RUN_ROOT/wlan-recovery"
+          LOCK_FILE="$STATE_DIR/lock"
+          WPA_CTL_DIR="''${MEDINIX_WPA_CTL_DIR:-/run/wpa_supplicant}"
+
+          is_wireless() {
+            [ -d "$SYSFS_ROOT/class/net/$1" ] || return 1
+            [ -d "$SYSFS_ROOT/class/net/$1/wireless" ] || [ -e "$SYSFS_ROOT/class/net/$1/phy80211" ]
+          }
+
+          wpa_status() {
+            wpa_cli -p "$WPA_CTL_DIR" -i "$1" status 2>/dev/null || true
+          }
+
+          state_paths() {
+            STATE_LAST="$STATE_DIR/$1.last"
+            STATE_COUNT="$STATE_DIR/$1.count"
+          }
+
+          clear_state() {
+            state_paths "$1"
+            rm -f "$STATE_LAST" "$STATE_COUNT" 2>/dev/null || true
+          }
+
+          is_established() {
+            echo "$1" | grep -Eq '^wpa_state=(COMPLETED|ASSOCIATING|ASSOCIATED|AUTHENTICATING|4WAY_HANDSHAKE|GROUP_HANDSHAKE)$'
+          }
+
+          stage1() {
+            iface=$1
+            status=$2
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 0
+            echo "[wlan-recovery] $iface attempt-action=stage1"
+            ip link set "$iface" up 2>/dev/null || true
+            if ! echo "$status" | grep -q '^wpa_state='; then
+              echo "[wlan-recovery] $iface no wpa state/control socket; restarting wpa_supplicant" >&2
+              systemctl try-restart wpa_supplicant.service 2>/dev/null || true
+              return 0
+            fi
+            wpa_cli -p "$WPA_CTL_DIR" -i "$iface" bssid_ignore clear 2>/dev/null || true
+            wpa_cli -p "$WPA_CTL_DIR" -i "$iface" reassociate 2>/dev/null || true
+          }
+
+          stage2() {
+            iface=$1
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 0
+            echo "[wlan-recovery] $iface attempt-action=stage2"
+            ip link set "$iface" down 2>/dev/null || true
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 0
+            ip link set "$iface" up 2>/dev/null || true
+            wpa_cli -p "$WPA_CTL_DIR" -i "$iface" bssid_ignore clear 2>/dev/null || true
+            wpa_cli -p "$WPA_CTL_DIR" -i "$iface" reassociate 2>/dev/null || true
+          }
+
+          stage3_usb_reset() {
+            iface=$1
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 0
+            dev=$(readlink -f "$SYSFS_ROOT/class/net/$iface/device" 2>/dev/null || true)
+            if [ -z "$dev" ] || [ ! -d "$dev" ]; then
+              echo "[wlan-recovery] $iface stage3 skipped: no sysfs device" >&2
+              return 0
+            fi
+            subsys=$(readlink -f "$dev/subsystem" 2>/dev/null || true)
+            case "$subsys" in
+              */bus/usb) ;;
+              *)
+                echo "[wlan-recovery] $iface stage3 skipped: not USB-bound" >&2
+                return 0
+                ;;
+            esac
+            usbif=$(basename "$dev")
+            case "$usbif" in
+              *:*) ;;
+              *)
+                echo "[wlan-recovery] $iface stage3 skipped: no USB interface id" >&2
+                return 0
+                ;;
+            esac
+            usbdev_dir=$(dirname "$dev")
+            if [ ! -e "$dev/driver" ]; then
+              echo "[wlan-recovery] $iface stage3 skipped: no driver binding" >&2
+              return 0
+            fi
+            drv_dir=$(readlink -f "$dev/driver" 2>/dev/null || true)
+            if [ -z "$drv_dir" ] || [ ! -d "$drv_dir" ]; then
+              echo "[wlan-recovery] $iface stage3 skipped: driver path unresolved" >&2
+              return 0
+            fi
+            if [ ! -w "$drv_dir/unbind" ] || [ ! -w "$drv_dir/bind" ]; then
+              echo "[wlan-recovery] $iface stage3 skipped: unbind/bind not writable" >&2
+              return 0
+            fi
+            # Bindungs-Race vor dem Reset erneut pruefen.
+            [ -e "$SYSFS_ROOT/class/net/$iface" ] || return 0
+            cur_dev=$(readlink -f "$SYSFS_ROOT/class/net/$iface/device" 2>/dev/null || true)
+            [ "$cur_dev" = "$dev" ] || return 0
+            if [ ! -e "$drv_dir/$usbif" ]; then
+              echo "[wlan-recovery] $iface stage3 skipped: interface $usbif not bound" >&2
+              return 0
+            fi
+            echo "[wlan-recovery] $iface attempt-action=stage3 driver=$(basename "$drv_dir") interface=$usbif"
+            if ! printf '%s' "$usbif" > "$drv_dir/unbind" 2>/dev/null; then
+              echo "[wlan-recovery] $iface stage3 unbind failed" >&2
+              return 0
+            fi
+            udevadm settle --timeout=5 2>/dev/null || true
+            if [ ! -d "$usbdev_dir" ] || { [ ! -e "$dev" ] && [ ! -e "$SYSFS_ROOT/bus/usb/devices/$usbif" ]; }; then
+              echo "[wlan-recovery] $iface stage3 device removed during reset; skip bind" >&2
+              return 0
+            fi
+            if [ -e "$drv_dir/$usbif" ]; then
+              echo "[wlan-recovery] $iface stage3 still bound after unbind; skip bind" >&2
+              return 0
+            fi
+            if [ ! -w "$drv_dir/bind" ]; then
+              echo "[wlan-recovery] $iface stage3 bind not writable" >&2
+              return 0
+            fi
+            if ! printf '%s' "$usbif" > "$drv_dir/bind" 2>/dev/null; then
+              echo "[wlan-recovery] $iface stage3 bind failed" >&2
+              return 0
+            fi
+            udevadm settle --timeout=10 2>/dev/null || true
+            if [ -e "$SYSFS_ROOT/class/net/$iface" ]; then
+              ip link set "$iface" up 2>/dev/null || true
+            fi
+            status=$(wpa_status "$iface")
+            if ! echo "$status" | grep -q '^wpa_state='; then
+              systemctl try-restart wpa_supplicant.service 2>/dev/null || true
+            fi
+          }
+
+          handle_iface() {
+            iface=$1
+            [ -n "$iface" ] || return 0
+            case "$iface" in
+              */*|.|..) return 0 ;;
+            esac
+            is_wireless "$iface" || return 0
+            state_paths "$iface"
+            status=$(wpa_status "$iface")
+            if is_established "$status"; then
+              if [ -f "$STATE_LAST" ] || [ -f "$STATE_COUNT" ]; then
+                echo "[wlan-recovery] $iface healthy; clearing recovery state"
+                clear_state "$iface"
+              fi
+              return 0
+            fi
+            if echo "$status" | grep -q '^wpa_state=SCANNING$'; then
+              return 0
+            fi
+            systemctl is-active --quiet wpa_supplicant.service 2>/dev/null || return 0
+            mkdir -p "$STATE_DIR" 2>/dev/null || return 0
+            last=0
+            count=0
+            if [ -f "$STATE_LAST" ]; then last=$(cat "$STATE_LAST" 2>/dev/null || echo 0); fi
+            if [ -f "$STATE_COUNT" ]; then count=$(cat "$STATE_COUNT" 2>/dev/null || echo 0); fi
+            case "$last" in ""|*[!0-9]*) last=0 ;; esac
+            case "$count" in ""|*[!0-9]*) count=0 ;; esac
+            now=$(date +%s)
+            if [ "$count" -le 0 ]; then
+              wait_s=0
+            elif [ "$count" -le 2 ]; then
+              wait_s=45
+            else
+              wait_s=90
+              i=3
+              while [ "$i" -lt "$count" ] && [ "$wait_s" -lt 600 ]; do
+                wait_s=$((wait_s * 2))
+                i=$((i + 1))
+              done
+              if [ "$wait_s" -gt 600 ]; then wait_s=600; fi
+            fi
+            if [ "$last" -gt 0 ] && [ $((now - last)) -lt "$wait_s" ]; then
+              return 0
+            fi
+            stage=$((count % 3 + 1))
+            next_count=$((count + 1))
+            echo "$now" > "$STATE_LAST" 2>/dev/null || true
+            echo "$next_count" > "$STATE_COUNT" 2>/dev/null || true
+            echo "[wlan-recovery] $iface unhealthy; attempt=$next_count stage=$stage cooldown=$wait_s"
+            case "$stage" in
+              1) stage1 "$iface" "$status" ;;
+              2) stage2 "$iface" ;;
+              3) stage3_usb_reset "$iface" ;;
+            esac
+            return 0
+          }
+
+          mkdir -p "$STATE_DIR" 2>/dev/null || exit 0
+          exec 9>"$LOCK_FILE"
+          flock -n 9 || exit 0
+
+          case "''${1:-}" in
+            --sweep)
+              for p in "$SYSFS_ROOT"/class/net/*; do
+                [ -e "$p" ] || [ -L "$p" ] || continue
+                iface=$(basename "$p")
+                handle_iface "$iface"
+              done
+              ;;
+            *)
+              iface="''${IFACE:-''${1:-}}"
+              [ -n "$iface" ] || exit 0
+              handle_iface "$iface"
+              ;;
+          esac
+        '';
         resetScript = ''
           #!/bin/sh
-          export PATH=${toolPath}:/run/current-system/sw/bin
           # networkd-dispatcher uebergibt den Namen in der Umgebung (IFACE), nicht als $1.
           IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
-          case "$IFACE" in wl*) ;; *) exit 0 ;; esac
-
-          exec 9>/run/wlan-recovery.lock
-          flock -n 9 || exit 0
-
-          STAMP="/run/wlan-recovery.stamp"
-          NOW=$(date +%s)
-          if [ -f "$STAMP" ]; then
-            LAST=$(cat "$STAMP" 2>/dev/null || echo 0)
-            [ $((NOW - LAST)) -ge 45 ] || exit 0
-          fi
-          echo "$NOW" > "$STAMP" || exit 0
-
-          STATUS=$(${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" status 2>/dev/null || true)
-          if echo "$STATUS" | grep -Eq 'wpa_state=(ASSOCIATING|4WAY_HANDSHAKE|GROUP_HANDSHAKE|COMPLETED)'; then
+          SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
+          [ -d "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
+          if [ ! -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] && [ ! -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ]; then
             exit 0
           fi
-
-          # Stufe 1: Link up, BSSID-Sperre loesen, Reassociate
-          ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
-          ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" bssid_ignore clear || true
-          ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$IFACE" reassociate || true
-
-          # Stufe 2: Link down/up
-          ${pkgs.iproute2}/bin/ip link set "$IFACE" down || true
-          ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
-
-          # Stufe 3: USB unbind/bind (optional)
-          ${lib.optionalString cfg.network.wlanRecovery.usbReset ''
-            DEV=$(readlink -f "/sys/class/net/$IFACE/device" 2>/dev/null || true)
-            if [ -n "$DEV" ] && [ -e "$DEV/driver" ]; then
-              USBDEV=$(basename "$(dirname "$DEV")")
-              DRV=$(basename "$(readlink -f "$DEV/driver")")
-              echo "$USBDEV" > "/sys/bus/usb/drivers/$DRV/unbind" || true
-              ${pkgs.systemd}/bin/udevadm settle --timeout=5
-              echo "$USBDEV" > "/sys/bus/usb/drivers/$DRV/bind" || true
-              ${pkgs.systemd}/bin/udevadm settle --timeout=10
-              ${pkgs.iproute2}/bin/ip link set "$IFACE" up || true
-              ${pkgs.systemd}/bin/systemctl try-restart wpa_supplicant.service || true
-            fi
-          ''}
+          exec ${recoveryScript} "$IFACE"
         '';
         healthyScript = ''
           #!/bin/sh
+          if [ -n "''${MEDINIX_EXTRA_PATH:-}" ]; then
+            export PATH="''${MEDINIX_EXTRA_PATH}:${toolPath}:/run/current-system/sw/bin"
+          else
+            export PATH="${toolPath}:/run/current-system/sw/bin"
+          fi
           # networkd-dispatcher uebergibt den Namen in der Umgebung (IFACE), nicht als $1.
           IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
-          case "$IFACE" in wl*) ;; *) exit 0 ;; esac
-          ${pkgs.coreutils}/bin/rm -f /run/wlan-recovery.stamp || true
-          ${pkgs.iw}/bin/iw dev "$IFACE" set power_save off || true
+          SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
+          [ -d "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
+          if [ ! -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] && [ ! -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ]; then
+            exit 0
+          fi
+          RUN_ROOT="''${MEDINIX_RUN_DIR:-/run}"
+          rm -f "$RUN_ROOT/wlan-recovery/$IFACE.last" "$RUN_ROOT/wlan-recovery/$IFACE.count" 2>/dev/null || true
+          iw dev "$IFACE" set power_save off 2>/dev/null || true
         '';
         resumeCommands =
           if recIface != null then
@@ -965,8 +1156,8 @@ in
             ''
           else
             ''
-              for p in /sys/class/net/wl*; do
-                [ -e "$p" ] || continue
+              for p in /sys/class/net/*; do
+                [ -d "$p/wireless" ] || [ -e "$p/phy80211" ] || continue
                 iface=$(${pkgs.coreutils}/bin/basename "$p")
                 ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
                 ${pkgs.iproute2}/bin/ip link set "$iface" up || true
@@ -977,8 +1168,8 @@ in
       in
       {
         services.udev.extraRules = lib.mkAfter ''
-          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
-          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iproute2}/bin/ip link set %k up"
+          ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+          ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iproute2}/bin/ip link set %k up"
         '';
 
         systemd.tmpfiles.rules = [
@@ -995,6 +1186,44 @@ in
             RuntimeDirectoryPreserve = "yes";
             Restart = "always";
             RestartSec = "2s";
+          };
+        };
+
+        systemd.services.medinix-wlan-recovery = {
+          description = "mediNix generic WLAN recovery sweep";
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${recoveryScript} --sweep";
+            NoNewPrivileges = true;
+            PrivateTmp = true;
+            ProtectHome = true;
+            ProtectSystem = "strict";
+            ReadWritePaths = [ "/run" ];
+            ProtectControlGroups = true;
+            ProtectKernelModules = true;
+            ProtectKernelLogs = true;
+            ProtectClock = true;
+            RestrictRealtime = true;
+            RestrictSUIDSGID = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_NETLINK"
+              "AF_INET"
+              "AF_INET6"
+            ];
+            UMask = "0077";
+          };
+        };
+
+        systemd.timers.medinix-wlan-recovery = {
+          description = "mediNix generic WLAN recovery sweep timer";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "30s";
+            OnUnitActiveSec = "30s";
+            AccuracySec = "5s";
           };
         };
 
