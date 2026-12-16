@@ -52,6 +52,7 @@ in
     (lib.mkIf (cfg.role != "none") {
       medinix.baseline.enable = lib.mkDefault true;
       medinix.network.hotplug.enable = lib.mkDefault true;
+      medinix.network.wlanRecovery.enable = lib.mkDefault true;
     })
 
     (lib.mkIf (cfg.role == "minimal") {

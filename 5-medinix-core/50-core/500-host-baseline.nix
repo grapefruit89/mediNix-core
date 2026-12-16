@@ -900,7 +900,8 @@ in
         resetScript = ''
           #!/bin/sh
           export PATH=${toolPath}:/run/current-system/sw/bin
-          IFACE="$1"
+          # networkd-dispatcher uebergibt den Namen in der Umgebung (IFACE), nicht als $1.
+          IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
           case "$IFACE" in wl*) ;; *) exit 0 ;; esac
 
@@ -911,7 +912,7 @@ in
           NOW=$(date +%s)
           if [ -f "$STAMP" ]; then
             LAST=$(cat "$STAMP" 2>/dev/null || echo 0)
-            [ $((NOW - LAST)) -ge 5 ] || exit 0
+            [ $((NOW - LAST)) -ge 45 ] || exit 0
           fi
           echo "$NOW" > "$STAMP" || exit 0
 
@@ -946,7 +947,8 @@ in
         '';
         healthyScript = ''
           #!/bin/sh
-          IFACE="$1"
+          # networkd-dispatcher uebergibt den Namen in der Umgebung (IFACE), nicht als $1.
+          IFACE="''${IFACE:-''${1:-}}"
           [ -n "$IFACE" ] || exit 0
           case "$IFACE" in wl*) ;; *) exit 0 ;; esac
           ${pkgs.coreutils}/bin/rm -f /run/wlan-recovery.stamp || true
@@ -976,6 +978,7 @@ in
       {
         services.udev.extraRules = lib.mkAfter ''
           ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+          ACTION=="add", SUBSYSTEM=="net", KERNEL=="wl*", RUN+="${pkgs.iproute2}/bin/ip link set %k up"
         '';
 
         systemd.tmpfiles.rules = [
@@ -988,7 +991,11 @@ in
 
         systemd.services.wpa_supplicant = {
           unitConfig.StartLimitIntervalSec = 0;
-          serviceConfig.RuntimeDirectoryPreserve = "yes";
+          serviceConfig = {
+            RuntimeDirectoryPreserve = "yes";
+            Restart = "always";
+            RestartSec = "2s";
+          };
         };
 
         powerManagement.resumeCommands = resumeCommands;
