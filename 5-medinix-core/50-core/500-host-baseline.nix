@@ -53,6 +53,69 @@ in
     };
   };
 
+  options.medinix.network.lanDiscovery = {
+    enable = lib.mkEnableOption "Natives systemd-resolved mDNS (.local) & DNS-SD ohne Avahi";
+    announceService = lib.mkEnableOption "Host per /etc/systemd/dnssd/medinix-server.dnssd im LAN ankuendigen";
+    serviceType = lib.mkOption {
+      type = lib.types.str;
+      default = "_medinix._tcp";
+      description = "DNS-SD-Servicetyp fuer die LAN-Ankuendigung.";
+    };
+    servicePort = lib.mkOption {
+      type = lib.types.port;
+      default = 5510;
+      description = "TCP-Port fuer die LAN-Ankuendigung.";
+    };
+  };
+
+  options.medinix.network.lanMesh = {
+    enable = lib.mkEnableOption "Optionale, anonyme Peer-to-Peer WireGuard-LAN-Verbindung (Zero-Custom-Code)";
+    interface = lib.mkOption {
+      type = lib.types.str;
+      default = "wg-lan";
+      description = "Name des WireGuard-Interfaces.";
+    };
+    address = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Lokale Interface-Adresse inkl. Prefixlaenge (z. B. 10.0.0.1/24).";
+    };
+    listenPort = lib.mkOption {
+      type = lib.types.port;
+      default = 51820;
+      description = "UDP-Listen-Port des WireGuard-Interfaces.";
+    };
+    privateKeyFile = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Pfad zur Datei mit dem privaten WireGuard-Schluessel.";
+    };
+    peers = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            publicKey = lib.mkOption {
+              type = lib.types.str;
+            };
+            allowedIPs = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+            };
+            endpoint = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+            };
+            persistentKeepalive = lib.mkOption {
+              type = lib.types.nullOr lib.types.ints.unsigned;
+              default = 25;
+            };
+          };
+        }
+      );
+      default = [ ];
+      description = "Liste der WireGuard-Peers.";
+    };
+  };
+
   options.medinix.baseline.diagnoseTools.enable =
     lib.mkEnableOption "Diagnose-Werkzeuge (usbutils, iw, ethtool, pciutils) installieren";
 
@@ -255,8 +318,13 @@ in
           && resolvedDns != [ ]
           && lib.all (s: hasSni (toString s)) resolvedDns
           && lib.all (s: isLoopbackDns (toString s) || hasSni (toString s)) nameservers;
+        resolvedMdnsOnly =
+          (config.services.resolved.enable or false)
+          && (resolve.DNSStubListener or null) == "no"
+          && (resolve.MulticastDNS or null) == "yes"
+          && resolvedDns == [ "127.0.0.1" ];
         blockyModeOk =
-          !(config.services.resolved.enable or false)
+          (!(config.services.resolved.enable or false) || resolvedMdnsOnly)
           && lib.all (s: isLoopbackDns (toString s)) nameservers
           && blockyOk;
       in
@@ -272,6 +340,8 @@ in
           }
         ];
 
+        services.avahi.enable = lib.mkDefault false;
+
         # Kein Boot-Block durch fehlendes Netz: networkd-wait-online aus.
         systemd.network.wait-online.enable = lib.mkForce false;
         boot.initrd.systemd.network.wait-online.enable = lib.mkForce false;
@@ -284,10 +354,21 @@ in
               LLMNR = "false";
               DNS = dotUpstreams;
               FallbackDNS = [ ];
+              MulticastDNS = lib.mkIf cfg.network.lanDiscovery.enable "yes";
             };
           })
-          (lib.mkIf blockyActive {
+          (lib.mkIf (blockyActive && !cfg.network.lanDiscovery.enable) {
             enable = lib.mkOverride 900 false;
+          })
+          (lib.mkIf (blockyActive && cfg.network.lanDiscovery.enable) {
+            enable = lib.mkOverride 900 true;
+            settings.Resolve = {
+              DNSStubListener = "no";
+              MulticastDNS = "yes";
+              LLMNR = "false";
+              DNS = [ "127.0.0.1" ];
+              FallbackDNS = [ ];
+            };
           })
         ];
         networking.nameservers = lib.mkDefault (if blockyActive then [ "127.0.0.1" ] else dotUpstreams);
@@ -358,6 +439,48 @@ in
         powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
       }
     ))
+
+    (lib.mkIf (baselineActive && cfg.network.lanDiscovery.enable) {
+      systemd.network.networks."10-lan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
+      systemd.network.networks."20-wlan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
+      networking.firewall.allowedUDPPorts = [ 5353 ];
+      medinix.security.zones.extraLanInputRules = [ "udp dport 5353 counter accept" ];
+      environment.etc."systemd/dnssd/medinix-server.dnssd" =
+        lib.mkIf cfg.network.lanDiscovery.announceService
+          {
+            text = "[Service]\nName=%H\nType=${cfg.network.lanDiscovery.serviceType}\nPort=${toString cfg.network.lanDiscovery.servicePort}\n";
+          };
+    })
+
+    (lib.mkIf (baselineActive && cfg.network.lanMesh.enable) {
+      assertions = [
+        {
+          assertion = cfg.network.lanMesh.address != "";
+          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert eine lokale Adresse (address, z. B. 10.99.0.1/24).";
+        }
+        {
+          assertion = cfg.network.lanMesh.privateKeyFile != "";
+          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert privateKeyFile.";
+        }
+      ];
+      networking.wireguard.interfaces.${cfg.network.lanMesh.interface} = {
+        ips = [ cfg.network.lanMesh.address ];
+        listenPort = cfg.network.lanMesh.listenPort;
+        privateKeyFile = cfg.network.lanMesh.privateKeyFile;
+        peers = map (
+          p:
+          {
+            inherit (p) publicKey allowedIPs;
+          }
+          // lib.optionalAttrs (p.endpoint != null) { inherit (p) endpoint; }
+          // lib.optionalAttrs (p.persistentKeepalive != null) { inherit (p) persistentKeepalive; }
+        ) cfg.network.lanMesh.peers;
+      };
+      networking.firewall.allowedUDPPorts = [ cfg.network.lanMesh.listenPort ];
+      medinix.security.zones.extraLanInputRules = [
+        "udp dport ${toString cfg.network.lanMesh.listenPort} counter accept"
+      ];
+    })
 
     (lib.mkIf hotplugActive {
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.
