@@ -198,11 +198,16 @@ def _decrypt_signing_key(host_cfg):
         creds = shutil.which("systemd-creds")
         if creds is None:
             raise HostctlError(EXIT_ERR, "systemd-creds not found in PATH")
-        proc = subprocess.run(
-            [creds, "decrypt", f"--name={key_name}", encrypted, "-"],
-            capture_output=True,
-            check=False,
-        )
+        cmd = [creds, "decrypt", f"--name={key_name}", encrypted, "-"]
+        if os.geteuid() != 0:
+            sudo = shutil.which("sudo")
+            if sudo is not None:
+                probe = subprocess.run(
+                    [sudo, "-n", "true"], capture_output=True, check=False
+                )
+                if probe.returncode == 0:
+                    cmd = [sudo, "-n", *cmd]
+        proc = subprocess.run(cmd, capture_output=True, check=False)
     if proc.returncode != 0:
         err = (proc.stderr or b"").decode("utf-8", "replace").strip()
         raise HostctlError(
