@@ -41,8 +41,8 @@
         };
         qualityProfile = lib.mkOption {
           type = lib.types.str;
-          default = "HD-1080p";
-          description = "Arr quality profile name (API-configured via provisioning).";
+          default = "German 1080p HEVC";
+          description = "Default quality profile name (SSoT: 537-recyclarr.nix/profile_sync.py; API-configured via provisioning).";
         };
       };
     })
@@ -63,8 +63,8 @@
         };
         qualityProfile = lib.mkOption {
           type = lib.types.str;
-          default = "HD-1080p";
-          description = "Arr quality profile name (API-configured via provisioning).";
+          default = "German 1080p HEVC";
+          description = "Default quality profile name (SSoT: 537-recyclarr.nix/profile_sync.py; API-configured via provisioning).";
         };
       };
     })

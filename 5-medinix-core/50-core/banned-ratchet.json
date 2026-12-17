@@ -972,6 +972,106 @@
       "scope": "all",
       "reason": "allowMissingPresharedKey = true erlaubt WireGuard-Peers ohne 256-Bit-PSK (HNDL-Schutz, PP-26-4956).",
       "replacement": "presharedKeyFile aus systemd-creds unter /run/credentials/ oder Provider mit PSK-Unterstuetzung"
+    },
+    {
+      "id": "tpm2-pcr14-missing",
+      "category": "sec-tpm",
+      "docToken": "PCR 14",
+      "pattern": "tpm2-pcrs=[\"']?([0-9]|1[0-3]|1[5-9]|2[0-9])(\\+([0-9]|1[0-3]|1[5-9]|2[0-9]))*([\"']|[^0-9+]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "TPM2-Entsperrung ohne PCR 14 (Mok/Shim-Schluessel, Kernel-Signatur) bindet nicht an die Kernel-/Boot-Signatur und ist verboten.",
+      "replacement": "systemd-cryptenroll --tpm2-pcrs=...+14+15 (PCR 14 Mok/Shim, PCR 15 Root-Volume-Hash)"
+    },
+    {
+      "id": "tpm2-pcr15-missing",
+      "category": "sec-tpm",
+      "docToken": "PCR 15",
+      "pattern": "tpm2-pcrs=[\"']?([0-9]|1[0-4]|1[6-9]|2[0-9])(\\+([0-9]|1[0-4]|1[6-9]|2[0-9]))*([\"']|[^0-9+]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "TPM2-Entsperrung ohne PCR 15 (Hash der verschluesselten Platte / des Root-Volumes) erlaubt das Klonen der Platte und Entsperren auf einem anderen Volume.",
+      "replacement": "systemd-cryptenroll --tpm2-pcrs=...+14+15 (PCR 14 Mok/Shim, PCR 15 Root-Volume-Hash)"
+    },
+    {
+      "id": "pocket-id-credentials-plain",
+      "category": "sec-secrets",
+      "docToken": "services.pocket-id.credentials",
+      "pattern": "services[.]pocket-id[.]credentials([^A-Za-z0-9_-]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "services.pocket-id.credentials nutzt im nixpkgs-Modul plain LoadCredential + systemd-creds cat statt LoadCredentialEncrypted; fuer versiegelte .cred-Blobs ungeeignet.",
+      "replacement": "LoadCredentialEncrypted = [ \"encryption-key:...\" ] + Environment = [ \"ENCRYPTION_KEY_FILE=%d/encryption-key\" ]"
+    },
+    {
+      "id": "acme-credentialfiles-plain",
+      "category": "sec-secrets",
+      "docToken": "credentialFiles",
+      "pattern": "credentialFiles([^A-Za-z0-9_-]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "security.acme.certs.<name>.credentialFiles nutzt plain LoadCredential (nicht encrypted) und nur _FILE/_PATH-Keys; fuer versiegelte Blobs ungeeignet.",
+      "replacement": "LoadCredentialEncrypted + credRuntime (/run/credentials/acme-${acmeHost}.service/cf-token) via EnvironmentFile"
+    },
+    {
+      "id": "oauth2-extraconfig-cookie",
+      "category": "sec-auth",
+      "docToken": "extraConfig.cookie",
+      "pattern": "extraConfig[.]cookie([^A-Za-z0-9_-]|$)|extraConfig[ \\t]*=[ \\t]*\\{[^}]*cookie[ \\t]*=[ \\t]*\\{",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Das nixpkgs-Modul merged extraConfig flach (//); ein verschachtelter cookie-Block in extraConfig ueberschreibt den gesamten cookie-Attrset und wirft secure/httponly/expire/name/refresh weg.",
+      "replacement": "Flacher Key extraConfig.\"cookie-secret-file\" = \"%d/cookie-secret\" nutzen"
+    },
+    {
+      "id": "ingress-local-mdns-avahi",
+      "category": "net-dns",
+      "docToken": ".local",
+      "pattern": "services[.]avahi[.]enable[ \\t]*=[ \\t]*(lib[.]mkForce[ \\t]+)?true|[$][{][A-Za-z0-9_.-]+[}][.]local([^A-Za-z0-9_-]|$)|[{][A-Za-z0-9_-]+[}][.]local([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": ".local/mDNS/Avahi im Ingress ist durch Blocky Split-DNS (.lan, 515-blocky.nix) vollstaendig abgeloest.",
+      "replacement": ".lan + Blocky Split-DNS (515); kein Avahi/mDNS im Ingress"
+    },
+    {
+      "id": "pocket-id-v1-env",
+      "category": "sec-auth",
+      "docToken": "KEYS_STORAGE",
+      "pattern": "(^|[^A-Za-z0-9_])(KEYS_STORAGE|KEYS_PATH|DB_PROVIDER|LDAP_ATTRIBUTE_ADMIN_GROUP)([^A-Za-z0-9_]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Pocket-ID v1-Env-Variablen wurden in v2.0.0 entfernt (KEYS_STORAGE/KEYS_PATH/DB_PROVIDER) bzw. auf LDAP_ADMIN_GROUP_NAME umbenannt; v2 verlangt ENCRYPTION_KEY.",
+      "replacement": "ENCRYPTION_KEY (sealed via LoadCredentialEncrypted) und LDAP_ADMIN_GROUP_NAME"
+    },
+    {
+      "id": "flake-parts-dendritic",
+      "category": "sys-nix",
+      "docToken": "flake-parts",
+      "pattern": "flake-parts|flake[.]parts([^A-Za-z0-9_-]|$)|inputs[.]dendritic([^A-Za-z0-9_-]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "flake-parts/Dendritic-Modulmuster widerspricht ADR-0000 §16 (eine Datei pro Programm, fester Dezimalrahmen).",
+      "replacement": "Flache nummerierte Dekaden-Module (ADR-0000 §16)"
+    },
+    {
+      "id": "impermanence-external",
+      "category": "sys-nix",
+      "docToken": "impermanence",
+      "pattern": "inputs[.]impermanence([^A-Za-z0-9_-]|$)|nix-community/impermanence|services[.]impermanence([^A-Za-z0-9_-]|$)|imports[ \\t]*=[^;]*impermanence",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Externes Impermanence-Flake/Modul ist per Repo-Policy ausgeschlossen; Host-Persistenz bleibt lokaler Stub, Secrets laufen ueber systemd-creds (521).",
+      "replacement": "lokale medinix.persist-/environment.persistence-Stubs + systemd-creds (521)"
+    },
+    {
+      "id": "recyclarr-secret-selfpath",
+      "category": "sec-secrets",
+      "docToken": "_secret",
+      "pattern": "_secret[ \\t]*=[ \\t]*\"/run/credentials/",
+      "rawString": true,
+      "scope": "nix",
+      "reason": "api_key._secret auf die eigene Unit-Credential-Dir (z. B. services.recyclarr) erzeugt ueber genJqSecretsReplacement einen zusaetzlichen LoadCredential-Eintrag mit Selbstbezug und kollidiert mit LoadCredentialEncrypted.",
+      "replacement": "LoadCredentialEncrypted mit stabiler ID + eigener preStart/ExecStartPre aus $CREDENTIALS_DIRECTORY/<id>"
     }
   ]
 }

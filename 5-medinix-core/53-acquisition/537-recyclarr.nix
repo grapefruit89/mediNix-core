@@ -14,6 +14,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -25,6 +26,56 @@ let
   portSonarr = reg.sonarr.port;
   ipRadarr = reg.radarr.ip;
   ipSonarr = reg.sonarr.ip;
+
+  keyPlaceholder = name: "__MEDINIX_RECYCLARR_${lib.toUpper name}_API_KEY__";
+  enabledArrNames =
+    lib.optionals svc.sonarr.enable [ "sonarr" ] ++ lib.optionals svc.radarr.enable [ "radarr" ];
+
+  injectSecrets = pkgs.writeShellApplication {
+    name = "recyclarr-secret-inject";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.gnused
+    ];
+    text = ''
+      cfg="/var/lib/recyclarr/config.yml"
+
+      inject() {
+        local name="$1"
+        local placeholder="$2"
+        local cred="$CREDENTIALS_DIRECTORY/''${name}-api-key"
+        local key
+
+        if [ ! -r "$cred" ]; then
+          echo "recyclarr-secret-inject: credential fehlt: $cred" >&2
+          exit 1
+        fi
+
+        key="$(cat "$cred")"
+        if [[ ! "$key" =~ ^[A-Za-z0-9]{20,32}$ ]]; then
+          echo "recyclarr-secret-inject: ungueltiges Key-Format fuer $name" >&2
+          exit 1
+        fi
+
+        if ! grep -qF "$placeholder" "$cfg"; then
+          echo "recyclarr-secret-inject: Platzhalter fuer $name fehlt in $cfg" >&2
+          exit 1
+        fi
+
+        sed -i "s|$placeholder|$key|g" "$cfg"
+
+        if grep -qF "$placeholder" "$cfg"; then
+          echo "recyclarr-secret-inject: Platzhalter fuer $name nicht ersetzt" >&2
+          exit 1
+        fi
+      }
+
+      ${lib.concatMapStringsSep "\n" (
+        name: ''inject "${name}" "${keyPlaceholder name}"''
+      ) enabledArrNames}
+    '';
+  };
 
   germanProfile = {
     name = "German 1080p HEVC";
@@ -182,7 +233,7 @@ lib.mkIf cfg.enable {
       (lib.mkIf svc.sonarr.enable {
         sonarr.sonarr = {
           base_url = "http://${ipSonarr}:${toString portSonarr}";
-          api_key._secret = "/run/credentials/recyclarr.service/sonarr-api-key";
+          api_key = keyPlaceholder "sonarr";
           delete_old_custom_formats = true;
           quality_definition = seriesQualityDefinition;
           quality_profiles = [
@@ -195,7 +246,7 @@ lib.mkIf cfg.enable {
       (lib.mkIf svc.radarr.enable {
         radarr.radarr = {
           base_url = "http://${ipRadarr}:${toString portRadarr}";
-          api_key._secret = "/run/credentials/recyclarr.service/radarr-api-key";
+          api_key = keyPlaceholder "radarr";
           delete_old_custom_formats = true;
           quality_definition = movieQualityDefinition;
           quality_profiles = [
@@ -209,6 +260,7 @@ lib.mkIf cfg.enable {
   };
 
   systemd.services.recyclarr = {
+    preStart = lib.mkAfter "${injectSecrets}/bin/recyclarr-secret-inject";
     serviceConfig = {
       LoadCredentialEncrypted = lib.mkMerge [
         (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])

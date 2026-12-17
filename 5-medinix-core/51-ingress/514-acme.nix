@@ -30,6 +30,10 @@ let
   # Entfernt: Review 2026-10-17, Finding 9.
   credPath = ing.tls.acmeCredential or null;
 
+  # Bewusst hartkodierter System-Service-Pfad statt
+  # `security.acme.certs.<name>.credentialFiles`: das nixpkgs-Modul nutzt dort
+  # plain `LoadCredential` (nicht LoadCredentialEncrypted) und nur _FILE/_PATH-Keys;
+  # fuer versiegelte .cred-Blobs bleibt EnvironmentFile + LoadCredentialEncrypted.
   credRuntime = "/run/credentials/acme-${acmeHost}.service/cf-token";
 
   # Extra lego/Cloudflare tuning env. nixpkgs' cert option is `environmentFile`

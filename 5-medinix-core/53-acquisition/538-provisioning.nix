@@ -23,7 +23,7 @@ let
   # packages/ liegt im Repo-Root (seit 2026-12-16): ein Aufstieg.
   arrProv = pkgs.callPackage ../../packages/arr-provision { };
   cred = name: src: "${name}:${src}";
-  credPath = name: "/run/credentials/mediNix-provision.service/${name}";
+  credPath = name: "%d/${name}";
 
   # Dynamische Rollen-Ermittlung aus medinix.manifest (SSoT / ADR-0010)
   mediaManagers = lib.filterAttrs (

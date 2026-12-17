@@ -5,7 +5,7 @@ domain: 50
 folder: 50-core
 status: active
 complexity: 1
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-17
 links: {}
 sections: [core-philosophy-the-native-whitelist, 1-banned-technologies-legacy-bloat, 2-identity-provider-idp, 3-forward-auth-proxys, 2-banned-paradigms-anti-patterns]
 ---
@@ -188,6 +188,8 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 | `ecdsa-sha2-nistp256` (Software), `secp256r1`, `prime256v1`, `nistp256` | P-256 ist fuer ECDH/ECDSA und langlebige Vertrauensanker geflaggt (PP-26-4956). Hardware-FIDO2 (`sk-ecdsa-sha2-nistp256@openssh.com`) bleibt erlaubt. | `P-384`/`P-521` (`secp384r1`/`secp521r1`) oder Hybrid-PQC |
 | `AES-128` | Fuer Post-Quantum-Margen (Grover) und CNSA 2.0 unterdimensioniert. | `AES-256-GCM` oder `ChaCha20-Poly1305` |
 | `SSLv2`, `SSLv3`, `TLSv1.0`, `TLSv1.1` | Veraltete/gebrochene TLS-Protokollversionen und Downgrade-Risiko (PP-26-4956); `TLSv1.2`/`TLSv1.3` bleiben erlaubt. | `TLS 1.3` mit `X25519MLKEM768` oder `SecP384r1MLKEM1024` |
+| TPM2-Sealing/Entsperrung ohne **PCR 14** (Mok/Shim-Schluessel, Kernel-Signatur) | Bindet nicht an die Kernel-/Boot-Signatur; ein manipulierter Kernel koennte das TPM-Geheimnis entsiegeln. | `systemd-cryptenroll --tpm2-pcrs=...+14+15` (bestehende PCRs wie `0+2+7` bleiben erhalten) |
+| TPM2-Sealing/Entsperrung ohne **PCR 15** (Hash der verschluesselten Platte / `/var`/Root) | Verhindert nicht, dass jemand die Platte klont und auf einem anderen Volume/System entsperrt. | `systemd-cryptenroll --tpm2-pcrs=...+14+15` (PCR 14 Mok/Shim, PCR 15 Root-Volume-Hash) |
 
 ## Weitere Ratsche-Regeln (Netz, SSH, Ingress, Runtime, Storage)
 
@@ -216,6 +218,14 @@ weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
 | `nixfmt-classic`, `alejandra`, `nixpkgs-fmt` | Nicht-RFC-Formatter. | `nixfmt`/`nixfmt-rfc-style` |
 | `wazuh`, `graylog`, `elasticsearch`, `opensearch`, `kibana`, `logstash`, `splunk` | Schwergewichtige SIEM-Plattformen. | Kernel-Audit + journald + CrowdSec |
 | `system.activationScripts` mit Shell-Kommandos | Imperative Aktivierungsskripte. | `systemd.tmpfiles`/`systemd.services`/nftables |
+| `services.pocket-id.credentials` | Nutzt plain `LoadCredential` + `systemd-creds cat` (nicht `LoadCredentialEncrypted`); fuer versiegelte `.cred`-Blobs ungeeignet. | `LoadCredentialEncrypted` + `ENCRYPTION_KEY_FILE=%d/encryption-key` |
+| `security.acme.certs.<name>.credentialFiles` | Nutzt plain `LoadCredential` (nicht encrypted) und nur `_FILE`/`_PATH`-Keys; kein Ersatz fuer versiegelte Blobs. | `LoadCredentialEncrypted` + `credRuntime` (`/run/credentials/acme-${acmeHost}.service/cf-token`) |
+| `extraConfig.cookie` in `services.oauth2-proxy` | Flaches `//`-Merge ueberschreibt den gesamten `cookie`-Attrset und wirft `secure`/`httponly`/`expire`/`name`/`refresh` weg. | Flacher Key `"cookie-secret-file" = "%d/cookie-secret"` |
+| `api_key._secret = "/run/credentials/...` in `services.recyclarr` | `genJqSecretsReplacement` erzeugt daraus einen zusaetzlichen `LoadCredential` mit Selbstbezug auf die eigene Credential-Dir; kollidiert mit `LoadCredentialEncrypted`. | `LoadCredentialEncrypted` mit stabiler ID + eigener `preStart` aus `$CREDENTIALS_DIRECTORY/<id>` |
+| `.local`, mDNS, Avahi im Ingress | Durch Blocky Split-DNS (`.lan`, `515-blocky.nix`) vollstaendig abgeloest. | `.lan` + Blocky (515); kein Avahi/mDNS im Ingress |
+| `KEYS_STORAGE`, `KEYS_PATH`, `DB_PROVIDER`, `LDAP_ATTRIBUTE_ADMIN_GROUP` | Pocket-ID v1-Variablen; in v2.0.0 entfernt bzw. auf `LDAP_ADMIN_GROUP_NAME` umbenannt. | `ENCRYPTION_KEY` (versiegelt) + `LDAP_ADMIN_GROUP_NAME` |
+| `flake-parts` / Dendritic-Modulmuster | Widerspricht ADR-0000 §16 (eine Datei pro Programm, fester Dezimalrahmen). | Flache nummerierte Dekaden-Module (ADR-0000) |
+| `impermanence` (externes Flake/Modul) | Externes Impermanence-Modul ist per Repo-Policy ausgeschlossen; Host-Persistenz bleibt lokaler Stub. | lokale `medinix.persist`/`environment.persistence`-Stubs + `systemd-creds` (521) |
 | `builtins.currentSystem`, `builtins.getEnv`, `<nixpkgs>` | Unreine Eval-Quellen. | `flake.nix`/`flake.lock` |
 
 ## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)

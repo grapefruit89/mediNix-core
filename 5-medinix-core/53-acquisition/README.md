@@ -40,13 +40,15 @@ Each service is strictly configured according to the mediNix Dezimalrahmen conve
 | **534** | [Readarr](534-readarr.nix) | `5340` | Management and automation of **books** and audiobooks. |
 | **535** | [Lidarr](535-lidarr.nix) | `5350` | Management and automation of **music**. |
 | **536** | [Prowlarr](531-core-arrs.nix) | `5360` | **Central Indexer Manager**. It proxies search engines (indexers) to the other *arr services. |
+| **537** | [Recyclarr](537-recyclarr.nix) | — | TRaSH-Guides-Sync für Qualitätsprofile und Custom Formats. |
+| **538** | [Provisioning](538-provisioning.nix) | — | API-Provisionierung für Download-Clients, Indexer, Kategorien und Profile. |
 
 ## 🛡️ Security Architecture & Hardening
 
 The services in this domain process external data (APIs, feeds) and interact with download clients. Therefore, they are heavily secured:
 
 - **Factory-based Hardening:** All services are built using the central `service-factory.nix` and utilize the `dotnet` profile.
-- **Network Isolation:** Via `RestrictNetworkInterfaces = [ "lo" ]` (Loopback-Only), it is ensured that the services do not communicate with the WAN uncontrollably and are not reachable locally, except through defined routes (Caddy Ingress).
+- **Network Isolation:** Services use `networkPolicy.internet` plus `SocketBind*` restrictions (bind to their assigned address/port only); there is **no** `RestrictNetworkInterfaces = [ "lo" ]`. Prowlarr deliberately needs WAN access for indexers and has no VPN killswitch. Stricter egress confinement is host-side (`525/526`).
 - **Filesystem Protection:** `ProtectSystem = "strict"` and `PrivateTmp = true`. The services only have read/write access to their own `stateDir` (e.g., `/var/lib/sonarr-5320`) and the designated `mediaRoot`.
 - **Shared GID 5000 (`media`):** Since the *arr services (Domain 53), the download clients (Domain 54), and the media servers (Domain 55) all need access to the same files, they share the `media` group (GID 5000). The `UMask = "002"` ensures that newly created files can be read and written by the entire group.
 

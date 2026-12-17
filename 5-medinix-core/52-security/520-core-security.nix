@@ -230,7 +230,7 @@ in
           message = ''
             [mediNix] security.fde.enable requires security.fde.rootUuid.
             Enroll before first boot:
-              systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2+7 /dev/disk/by-uuid/<UUID>
+              systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2+7+14+15 /dev/disk/by-uuid/<UUID>
           '';
         }
       ];

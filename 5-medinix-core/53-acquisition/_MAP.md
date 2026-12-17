@@ -13,9 +13,9 @@
 | [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 85 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs | [arr-factory](arr-factory.nix) | — |
 | [534-readarr.nix](534-readarr.nix) | readarr | mod | 34 | Readarr — Book Management (53-acquisition, Service 534) | readarr | [arr-factory](arr-factory.nix) | — |
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 34 | Lidarr — Music Download Manager (53-acquisition, Service 535) | lidarr | [arr-factory](arr-factory.nix) | — |
-| [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 224 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../50-core/500-framework.nix) | — |
+| [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 276 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../50-core/500-framework.nix) | — |
 | [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 269 | Arr API provisioning oneshot | provisioning | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix) | — |
-| [arr-factory.nix](arr-factory.nix) | arr-factory | lib | 327 | Servarr-Factory: Modul-Factory + .NET-Env + API-Key-Sync (eine Datei) | arr-factory, 53-acquisition/arr-factory, arr-module, arr-settings, arr-key-sync | [50-core/500-framework](../50-core/500-framework.nix), [50-core/service-factory](../50-core/service-factory.nix), [50-core/503-policies](../50-core/503-policies.nix), [51-ingress/ingress-access](../51-ingress/ingress-access.nix) | [531-core-arrs.nix](531-core-arrs.nix), [534-readarr.nix](534-readarr.nix), [535-lidarr.nix](535-lidarr.nix) |
+| [arr-factory.nix](arr-factory.nix) | arr-factory | lib | 331 | Servarr-Factory: Modul-Factory + .NET-Env + API-Key-Sync (eine Datei) | arr-factory, 53-acquisition/arr-factory, arr-module, arr-settings, arr-key-sync | [50-core/500-framework](../50-core/500-framework.nix), [50-core/service-factory](../50-core/service-factory.nix), [50-core/503-policies](../50-core/503-policies.nix), [51-ingress/ingress-access](../51-ingress/ingress-access.nix) | [531-core-arrs.nix](531-core-arrs.nix), [534-readarr.nix](534-readarr.nix), [535-lidarr.nix](535-lidarr.nix) |
 
 ## Metadaten-Header
 
@@ -38,7 +38,9 @@
 ## Begleitdateien
 
 - [AGENTS.md](AGENTS.md) (4.5K)
-- [README.md](README.md) (4.6K)
+- [README.md](README.md) (4.9K)
+- [acquisition-snippet.md](acquisition-snippet.md) (7.4K)
+- [data/README.md](data/README.md) (0.5K)
 - [data/radarr-custom-formats.json](data/radarr-custom-formats.json) (229K)
 - [data/radarr-profiles.json](data/radarr-profiles.json) (49K)
 - [data/sonarr-custom-formats.json](data/sonarr-custom-formats.json) (185K)

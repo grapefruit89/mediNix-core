@@ -1,6 +1,6 @@
 # LLM Wiki: `52-security`
 
-> **Zweck:** Fundamentale Host-Sicherheit: sealed systemd-Credentials (521), Break-glass-User `media-admin` (520), `medinix.recommended.*`-Vorschläge und optional LUKS+TPM2 (520), WireGuard-Interface mit encrypted Private Key (525) sowie fail-closed VPN-Confinement per skuid-Policy-Routing (526). Additive Host-Integration — schreibt nichts bei `hostIntegration.* = external|off`.
+> **Zweck:** Fundamentale Host-Sicherheit: sealed systemd-Credentials (521), Break-glass-User `media-admin` (520), `medinix.recommended.*`-Vorschläge und optional LUKS+TPM2 (520), WireGuard-Interface mit encrypted Private Key (525), fail-closed VPN-Confinement per skuid-Policy-Routing (526) sowie GeoIP-Allowlist (528). Additive Host-Integration — schreibt nichts bei `hostIntegration.* = external|off`.
 
 **Bekannte Klemmen (an Code und Fremdmessung geprüft):**
 
@@ -17,8 +17,10 @@
 - **`516` deklariert keine CrowdSec-Whitelist.** LAN- und VPN-Clients sind nicht
   ausgenommen, die Ban-Dauer ist 168 h — ein Selbst-Ban ist damit möglich
   (`516-crowdsec.nix:148-151,161-173`). Befund: `SCRATCHBOARD.md` `S-116`.
-- **Kein GeoIP im Code.** `D-27-01` (`decided`) und `ADR-52:41` beschreiben
-  nftables-GeoIP-Sets; im Repo existiert keine Zeile dazu. Befund: `SCRATCHBOARD.md` `S-114`.
+- **GeoIP ist als opt-in umgesetzt (`528-geoip.nix`, `S-136`).** `D-27-01`/`ADR-52:41`
+  beschreiben die Allowlist; die Tabelle `medinix_geoip` ist fail-open und wird nur bei
+  `hostIntegration.nftables == "managed"` aktiv. Live-Aktivierung und `nft`-Beleg stehen
+  noch aus (`S-136`).
 
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->

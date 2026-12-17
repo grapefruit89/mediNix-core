@@ -43,5 +43,6 @@
 
 ## Begleitdateien
 
-- [AGENTS.md](AGENTS.md) (3.0K)
+- [AGENTS.md](AGENTS.md) (3.1K)
 - [README.md](README.md) (9.6K)
+- [security-snippet.md](security-snippet.md) (9.7K)

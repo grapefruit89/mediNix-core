@@ -118,7 +118,7 @@ medinix.pocketId.enable = true;
 medinix.pocketId.exposure = "idp";
 medinix.pocketId.setupCompleted = true;   # RT-2, siehe unten — Pflicht bei "idp"
 medinix.ingress.auth.mode = "forward-auth";
-medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";  # 517, num × 10
+medinix.ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock";  # 517, Default (UDS)
 medinix.authProxyPresent = true;
 ```
 

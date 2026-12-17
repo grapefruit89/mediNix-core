@@ -1,54 +1,48 @@
-# mediNix-core — AGENTS.md (Verhalten & Invarianten)
+# mediNix-core — AGENTS.md
 
-> **Navigation:** `map.md`; Verfassung; `CLAUDE.md`/`GEMINI.md` Symlinks.
+> **Navigation:** `map.md`; `CLAUDE.md`/`GEMINI.md` Symlinks.
 > Budget: 70 Z./500 W./4000 B. (`cockpit`).
 
-> 🚫 **Verworfen bleibt verworfen (1-SSoT-Ratsche):** SSoT ist
-> `5-medinix-core/50-core/banned-ratchet.json` (append-only, `banned_allowlist` ler).
-> Doku: `5-medinix-core/50-core/BANNED_TECHNOLOGIES.md` + `docs/LASTEN-PFLICHTENHEFT.md`;
-> Nix `592` und `gate banned` lesen dieselbe JSON.
+> 🚫 **Ratsche (1-SSoT):** `5-medinix-core/50-core/banned-ratchet.json` (append-only, `banned_allowlist` leer) + `5-medinix-core/50-core/BANNED_TECHNOLOGIES.md` (`docs/LASTEN-PFLICHTENHEFT.md`); Nix `592` und `gate banned` lesen sie. Verworfene Muster/Optionen mit `docToken` nachziehen (`gate banned` prüft Doc-Sync).
 
-## 1. Lokal-First & explizite Deploy-Freigabe
-- Standard: lokal bauen (`nix flake check`), kein `--impure`/unreine Quellen.
-- Remote (`ssh`/`ping`/`nixos-rebuild`) nur auf Auftrag („Deploy“, „Go“): sofort ausführen; Push ohne Freigabe tabu.
+## 1. Lokal-First & Deploy-Freigabe
+- Standard: `bash tools/verify.sh --fast`/`--eval`; `nix flake check` nur bei Flake-/Paket-/VM-Änderung; kein `--impure`/unreine Quellen.
+- Remote (`ssh`/`ping`/`nixos-rebuild`) nur auf Auftrag („Deploy“, „Go“); Push ohne Freigabe tabu.
 
-## 2. Single Source of Truth für Arbeit
-- **Einstieg:** `AGENTS.md` → Root-`SCRATCHBOARD.md` → Verträge → `docs/meta/ROADMAP.md`/`docs/archive/todo/tasks.json` → Code. Befunde: `docs/meta/SCRATCHBOARD.md` (R0).
-- **Offene Arbeit: `docs/archive/todo/tasks.json` (SSoT)**, Abruf `medinix`; Tasks mit `source.ref`+`why`/`steps_open`, `gate tasks`. Ideen nur ins `why`.
+## 2. Single Source of Truth
+- **Einstieg:** `AGENTS.md` → Root-`SCRATCHBOARD.md` → Verträge → ROADMAP/`docs/archive/todo/tasks.json` → Code; Befunde: `docs/meta/SCRATCHBOARD.md` (R0).
+- **Offene Arbeit:** `docs/archive/todo/tasks.json` (SSoT; Abruf `medinix`, `gate tasks`); Tasks: `source.ref`+`why`/`steps_open`; Ideen nur ins `why`.
 
 ## 3. Verifikations-Leiter (vor jedem Commit)
-- `bash tools/verify.sh` — nixfmt, Eval stack+q958, Gates (~5–8 s).
-- `--full` = `nix flake check` mit Builds/VM-Tests; nur bei Flake-/Paket-Änderung oder Zuruf. `--rebuild` tabu.
-- Rotes Gate: Ursache beheben, nie umgehen.
-- CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha`.
+- `verify.sh`: `--fast` (Format/Gates); `--eval` + stack-eval; `--full` alle Repo-/Flake-Checks (no-build; Builds/VM via `nix flake check`).
+- Deterministische Gates: nixfmt, statix, deadnix, `gate banned/manifest/sources/adrs/corridor/idioms`, `negative-*`/`mediNix-*`; kein LLM-Review.
+- Rotes Gate: Ursache beheben, nie umgehen. CI-Beweis: `gh run list --limit 12 --json name,conclusion,headSha`.
 
-## 4. Architektur-Invarianten (ADR-0000/0002/0003 — verbindlich)
-> **ARCHITEKTUR-GESETZ (ADR-0000 §16):** **Dendritisch > Konsolidierung > Splitterdateien.**
-> **I.** Ein Programm = eine Datei (`NNN-<programm>.nix`), eigener Lifecycle/StateDir/Security.
-> **II.** Keine Splitter (`*-options.nix`, `*-systemd.nix`, `*-firewall.nix`); geteilt = `kind: library`.
-> **III.** Ausnahme: Arr-Trio `53-acquisition/531-core-arrs.nix`; `medinix-cli.py gate dendritic`.
-- **Dezimalrahmen (UPG):** `Port=UID=Primär-GID=ServiceNum×10`. `media` (GID 5000) supplementär, nie Primärgruppe. Ablagen `2775 root:media` (SetGID). Flach: `XX-domain/NNN-dienst.nix`.
-- **systemd-first:** journald, timer/tmpfiles/creds/resolved, Socket-Activation, cgroup v2, nftables, oomd, `WatchdogSec`; kein Wrapper wo systemd reicht.
-- **Zero Docker:** keine Container, kein `netns`. VPN-Confinement via `meta skuid` + Policy-Routing. Backends an `127.0.0.1`.
-- **Fail-closed:** Assertions brechen Build ab (`throw`), nie stille Warnungen.
-- **Keine Inline-Secrets:** nur `LoadCredentialEncrypted` oder `EnvironmentFile`.
-- **Chameleon Caddy:** globales Caddy aktiv → inject; sonst `caddy-media`.
-- **Zugangsmodell:** Hauptbenutzer `medinix`: passwordless sudo, kein Root-SSH, TTY-Autologin. Konten-Assertion bricht Build ab.
+## 4. Architektur-Invarianten (ADR-0000/0002/0003)
+> **Gesetz (ADR-0000 §16):** Dendritisch > Konsolidierung > Splitter.
+> **I.** Ein Programm = Datei (`NNN-<programm>.nix`), eigener Lifecycle/StateDir/Security.
+> **II.** Keine Splitter (`*-options/-systemd/-firewall.nix`); geteilt = `kind: library`.
+> **III.** Ausnahme Arr-Trio `53-acquisition/531-core-arrs.nix`; `gate dendritic`.
+- **Dezimalrahmen (UPG):** `Port=UID=Primär-GID=ServiceNum×10`; `media` (5000) nur supplementär; Ablagen `2775 root:media`; flach `XX-domain/NNN-dienst.nix`.
+- **systemd-first:** journald, timer/tmpfiles/creds/resolved, Socket-Activation, cgroup v2, nftables, oomd, `WatchdogSec`; kein Wrapper.
+- **Zero Docker:** keine Container/netns; VPN via `meta skuid`+Policy-Routing; Backends `127.0.0.1`.
+- **Fail-closed:** `throw`-Assertions, keine Warnungen. **Secrets:** nur `LoadCredentialEncrypted`/`EnvironmentFile`.
+- **Caddy:** global aktiv → inject, sonst `caddy-media`. **Konten:** `medinix` passwordless sudo, kein Root-SSH, TTY-Autologin; Assertion bricht Build.
 
 ## 5. Arbeitsdisziplin
-- **Pre-Check/Post-Record:** `.agent-state.json`, `docs/adr/llm-index.json`; Post: `.agent-state.json`, `docs/UPSTREAM-SOURCES.md`.
-- **Deklariert ≠ wirkt:** jede Option braucht einen Leser.
-- **Maschinenlesbar:** NixOS-Optionen via `nix eval`, Units via `systemctl show`/`busctl`.
-- **Finden statt Suchen:** gezielt lesen; `grep`/`find` nie ungerichtet über `/`, nach 3 Calls stoppen/fragen.
-- **Keine eigenmächtigen Ausnahmen:** „alle Hosts“ heißt alle — keine stillen Opt-out-Flags je Host.
-- **Stop-on-First-Miss:** nach 1 Ping/SSH-Miss sofort Router-Leases/ARP prüfen; max. 3 Calls.
-- **Scope-Lock:** nur aktuelle Aufgabe. **Begriffe:** `docs/TERMINOLOGY.md`/`docs/NIXOS-ANCHORS.md`.
-- **Neue `.nix`-Dateien:** nixmeta-v3-Header (ADR-00); `gate nixmeta`.
+- **Record:** `.agent-state.json` nur bei Invarianten/Sackgassen; ADR → `docs/adr/llm-index.json`; Quelle → `docs/UPSTREAM-SOURCES.md`.
+- **Entscheidungs-Gate:** Zielkonflikt/Policy (526 vs. ADR-52, 443-only, PCR) → stoppen, Optionen nennen, warten.
+- **Wirksamkeit:** Option braucht Leser; NixOS via `nix eval`, Units via `systemctl show`/`busctl`.
+- **Lesen:** gezielt, `grep`/`find` nie über `/`; nach 3 Calls stoppen/fragen.
+- **Keine Ausnahmen:** „alle Hosts“ = alle. **Scope-Lock:** nur Aufgabe; Begriffe `docs/TERMINOLOGY.md`/`docs/NIXOS-ANCHORS.md`.
+- **Stop-on-First-Miss:** 1 Ping/SSH-Miss → Router-Leases/ARP; max. 3 Calls.
+- **Neue `.nix`:** nixmeta-v3-Header (ADR-00); `gate nixmeta`.
 
-## 6. Upstream-Code-Verbot
-- **VERBOTEN:** Upstream-Quellcode (C/C++/C#/JS/TS/QML) oder binäre DBs externer Projekte laden/lesen/analysieren.
-- **ERLAUBT:** NixOS-Optionen, `--help`, Konfigdateien (`.nix`/`.json`/`.conf`/`.xml`), eigene Repo-Dateien.
-- **ESKALATION:** Ohne Option steuerbar? **Sofort abbrechen**, nie Upstream-Code analysieren.
+## 6. Upstream & Code-Verbot
+- **Zuerst:** gepinntes `nixpkgs` (`nix eval`/Option), Noogle, Release/Changelog/Doku; KB-/NotebookLM-Notizen sind kein Beleg.
+- **VERBOTEN:** Upstream-Quellcode (C/C++/C#/JS/TS/QML) oder Binär-DBs externer Projekte lesen/analysieren.
+- **ERLAUBT:** NixOS-Optionen, `--help`, Konfigdateien (`.nix`/`.json`/`.conf`/`.xml`), eigener Repo-Code.
+- **ESKALATION:** Ohne Option steuerbar? Sofort abbrechen.
 
 ## 7. Abschluss
-`RECHERCHE-CALLS: n | EXTERN: n`; fertig = jedes Teilziel belegt, Teillücken nennen.
+`RECHERCHE-CALLS: n | EXTERN: n`; `git diff --stat`, Doku-Drift (`README.md`, `AGENTS.md`, `*-SERVICE.md`, `meta generate-docs`) bereinigen, Restrisiken nennen; fertig = alle Teilziele belegt, Lücken nennen.

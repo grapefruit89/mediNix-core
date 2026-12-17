@@ -103,6 +103,10 @@ let
           echo "arr-key-sync: credential ist leer: $cred" >&2
           exit 1
         fi
+        if [[ ! "$key" =~ ^[A-Za-z0-9]{20,32}$ ]]; then
+          echo "arr-key-sync: ungueltiges Key-Format" >&2
+          exit 1
+        fi
 
         if [ ! -f "$cfg" ]; then
           printf '%s\n' \

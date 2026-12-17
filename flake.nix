@@ -343,6 +343,7 @@
                   # RT-2: exposure defaultet auf "idp"; diese Fixture stellt einen
                   # fertig gebootstrappten Stack dar, also ist die Ack gesetzt.
                   medinix.pocketId.setupCompleted = true;
+                  medinix.pocketId.encryptionKeyCredential = "/var/lib/credstore.encrypted/pocket-id-encryption.cred";
                   medinix.gatus.enable = true;
                   medinix.overlook.enable = true;
                   medinix.observability.ntfy.enable = true;
@@ -374,6 +375,7 @@
           medinix.pocketId.enable = true;
           # RT-2: siehe oben — der Voll-Stack ist gebootstrappt.
           medinix.pocketId.setupCompleted = true;
+          medinix.pocketId.encryptionKeyCredential = "/var/lib/credstore.encrypted/pocket-id-encryption.cred";
           medinix.maintenance.recyclarr.enable = true;
           medinix.diskHealth.enable = true;
           # 2026-10-15 (Teil 2): diese Units existierten im Stack GAR NICHT und waren
@@ -1356,6 +1358,7 @@
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.pocketId.enable = true;
               medinix.pocketId.exposure = "internal";
+              medinix.pocketId.encryptionKeyCredential = "/var/lib/credstore.encrypted/pocket-id-encryption.cred";
               medinix.ingress.vhosts."pocket-id".accessGroup = "idp";
             };
 
@@ -1404,6 +1407,7 @@
               medinix.authProxyPresent = true;
               medinix.pocketId.enable = true;
               medinix.pocketId.setupCompleted = true;
+              medinix.pocketId.encryptionKeyCredential = "/var/lib/credstore.encrypted/pocket-id-encryption.cred";
             };
 
         # F4: ein zu weiter CIDR-Prefix oeffnet lanAbort halb IPv4. Der

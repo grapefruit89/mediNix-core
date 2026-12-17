@@ -58,6 +58,6 @@
 ## Begleitdateien
 
 - [AGENTS.md](AGENTS.md) (5.5K)
-- [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (27K)
+- [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (30K)
 - [README.md](README.md) (1.0K)
-- [banned-ratchet.json](banned-ratchet.json) (42K)
+- [banned-ratchet.json](banned-ratchet.json) (47K)

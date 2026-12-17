@@ -109,11 +109,11 @@ nix flake check                        # alles: 47 Checks inkl. VM-Smoke-Test (d
 Ohne `nix` bleibt nur die Python-Ebene:
 
 ```bash
-python3 tools/check_manifest_edge.py       # Kante Code -> Manifest
-python3 tools/check_sources.py             # Upstream-Quellen je Manifest-Traeger
-python3 tools/check_adrs.py                # ADR-Form + Kante Code -> ADR
-python3 tools/check_banned_technologies.py # verbotene Technologien + IdP-Whitelist
-python3 tools/nixos_idiom_audit.py --p0-only
+python3 -B tools/medinix-cli.py gate manifest
+python3 -B tools/medinix-cli.py gate sources
+python3 -B tools/medinix-cli.py gate adrs
+python3 -B tools/medinix-cli.py gate banned
+python3 -B tools/medinix-cli.py gate idioms
 ```
 
 Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):

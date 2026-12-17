@@ -459,19 +459,14 @@ medinix.ingress.guardrails
 | **514** | `514-acme.nix`               | Wildcard DNS-01 certificate management      |
 | **515** | `515-blocky.nix`             | Split-DNS resolver (Blocky, Port 53, UID 5150) |
 | **516** | `516-crowdsec.nix`           | Edge-IPS: CrowdSec engine + firewall-bouncer |
+| **517** | `517-oauth2-proxy.nix`       | Forward-auth bridge (oauth2-proxy -> Pocket ID) |
 | **518** | `518-landingpage.nix`        | Generic landing-page data and rendering     |
 | **519** | `519-ingress-guardrails.nix` | Ingress ownership/architecture guardrails   |
 
-Planned slots:
-
-```text
-517  oauth2-proxy (forward-auth) — ADR-51, port/UID 5170
-```
-
-516 (CrowdSec) is implemented; 517 remains planned until implemented and
-verified. 517 is **oauth2-proxy**, not an "edge firewall" — the earlier naming
-came from the pre-ADR-51 plan and contradicted `510-ingress-SERVICE.md`
-(corrected 2026-10-17).
+516 (CrowdSec) and 517 (oauth2-proxy, forward-auth, ADR-51, port/UID 5170) are
+implemented and active. 517 is **oauth2-proxy**, not an "edge firewall" — the
+earlier naming came from the pre-ADR-51 plan and contradicted
+`510-ingress-SERVICE.md` (corrected 2026-10-17).
 
 ---
 
@@ -653,6 +648,7 @@ The policy avoids invasive restructuring merely to satisfy a stylistic lint rule
 514  ACME DNS-01
 515  Blocky (Split-DNS)
 516  CrowdSec
+517  oauth2-proxy (forward-auth)
 518  Landing page
 519  ingress guardrails
 
@@ -665,14 +661,12 @@ Firewall ownership assertions
 Automated change pipeline
 ```
 
-## Planned
+## Formerly planned (now implemented)
 
 ```text
-516  (implemented — see the slot table above)
-517  oauth2-proxy (forward-auth), ADR-51, port/UID 5170
+516  CrowdSec (implemented — see the slot table above)
+517  oauth2-proxy (forward-auth), ADR-51, port/UID 5170 (implemented — see the slot table above)
 ```
-
-These are plans, not current capabilities.
 
 ## Runtime verification still required
 

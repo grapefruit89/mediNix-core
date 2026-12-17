@@ -430,6 +430,10 @@ lib.mkMerge [
   (lib.mkIf ingressActive {
     assertions = [
       {
+        assertion = lib.versionAtLeast pkgs.caddy.version "2.11.1";
+        message = "[mediNix/511] Caddy >= 2.11.1 required (CVE-2026-27586 mTLS fail-open, CVE-2026-27585 glob matcher bypass); found ${pkgs.caddy.version}.";
+      }
+      {
         assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
         message = "[mediNix] Do not set both acmeHost and certFile.";
       }

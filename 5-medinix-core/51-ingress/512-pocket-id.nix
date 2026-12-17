@@ -16,7 +16,7 @@
 #
 # Contract with 511 (ADR-5110 / master plan 2026-09-01):
 #   512 delivers: process + 127.0.0.1:port + optional ingress.vhosts entry.
-#   511 delivers: TLS, templates, forward_auth, abort, .local, catch-all.
+#   511 delivers: TLS, templates, forward_auth, abort, .lan, catch-all.
 #   512 never writes services.caddy.* / Caddyfiles / ACME / DNS.
 #
 # Activation is explicit:
@@ -79,6 +79,8 @@ let
 
   # No more implicit enable from auth.mode. Fail-closed, matches 511.
   active = cfg.pocketId.enable;
+  encCred = cfg.pocketId.encryptionKeyCredential or null;
+  encCredSet = encCred != null && encCred != "";
 
 in
 {
@@ -96,7 +98,7 @@ in
       - internal: same hostname, abort outside ingress.trustedCidrs.
       - none: do not register an ingress vhost. Caddy may still reach
         127.0.0.1:<port> for forward_auth; users cannot open the IdP in a browser
-        via {name}.{domain} or {name}.local.
+        via {name}.{domain} or {name}.lan.
 
       This option only writes medinix.ingress.vhosts."pocket-id".accessGroup
       as mkDefault. A host-level vhosts."pocket-id".accessGroup wins.
@@ -157,6 +159,15 @@ in
     (lib.mkIf (cfg.enable && active) {
       assertions = [
         {
+          assertion = encCredSet;
+          message = ''
+            [mediNix/512] pocketId.enable = true requires medinix.pocketId.encryptionKeyCredential.
+            Set it to a sealed systemd-creds blob for ENCRYPTION_KEY (ADR-52), e.g.:
+              echo -n "$(openssl rand -base64 32)" | sudo systemd-creds encrypt --name=encryption-key --with-key=tpm2+host - /var/lib/medinix/secrets/encryption-key.encrypted
+            Pocket-ID v2 refuses to start without ENCRYPTION_KEY; plaintext values in settings/store are forbidden.
+          '';
+        }
+        {
           assertion =
             !(
               ing.auth.mode == "forward-auth"
@@ -208,6 +219,7 @@ in
         enable = true;
         settings = {
           UNIX_SOCKET = svc.uds_path;
+          UNIX_SOCKET_MODE = "0660";
           TRUST_PROXY = true;
         };
         user = "pocket-id";
@@ -223,15 +235,13 @@ in
         extraConfig = {
           RuntimeDirectory = "pocket-id";
           RuntimeDirectoryMode = "0770";
-          # mkForce noetig gegen das UPSTREAM-Modul (nixpkgs pocket-id setzt
-          # UMask = "0077" plain), nicht gegen unser Profil. Siehe Todo 17.
-          # Wenn deployed: auf "0077" pruefen (strenger; Gruppen-Schreibzugriff
-          # ist bei UPG kein Funktionsgewinn). Start-Test noetig, weil die
-          # Dateirechte der SQLite-DB sich aendern.
-          UMask = lib.mkForce "0007";
+          # UMask kommt vom Upstream-Modul (0077) - Dateien bleiben streng.
+          # Den Socket gibt UNIX_SOCKET_MODE = "0660" fuer Gruppe caddy frei.
           StateDirectoryMode = "0700";
           RestrictNetworkInterfaces = [ "lo" ];
           ReadWritePaths = [ svc.stateDir ];
+          LoadCredentialEncrypted = lib.optional encCredSet "encryption-key:${encCred}";
+          Environment = lib.optional encCredSet "ENCRYPTION_KEY_FILE=%d/encryption-key";
         };
       };
     })

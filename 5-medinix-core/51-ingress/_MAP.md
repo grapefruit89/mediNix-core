@@ -10,14 +10,14 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [511-caddy.nix](511-caddy.nix) | caddy | mod | 626 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../50-core/500-framework.nix), [ingress-access](ingress-access.nix), [service-factory](../50-core/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
-| [512-pocket-id.nix](512-pocket-id.nix) | pocket-id | mod | 248 | Pocket ID — self-hosted OIDC IdP (native systemd) | pocket-id | [ingress-access](ingress-access.nix), [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
+| [511-caddy.nix](511-caddy.nix) | caddy | mod | 630 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../50-core/500-framework.nix), [ingress-access](ingress-access.nix), [service-factory](../50-core/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
+| [512-pocket-id.nix](512-pocket-id.nix) | pocket-id | mod | 258 | Pocket ID — self-hosted OIDC IdP (native systemd) | pocket-id | [ingress-access](ingress-access.nix), [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
 | [513-ddns.nix](513-ddns.nix) | ddns | mod | 507 | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) | ddns | [service-factory](../50-core/service-factory.nix), [ingress-access](ingress-access.nix), [framework](../50-core/500-framework.nix) | [513-router-adapter-speedport.nix](513-router-adapter-speedport.nix) |
 | [513-router-adapter-speedport.nix](513-router-adapter-speedport.nix) | router-adapter-speedport | mod | 213 | Speedport Smart 4 — Router-Adapter für 513-ddns | router-adapter-speedport | [ddns](513-ddns.nix) | — |
-| [514-acme.nix](514-acme.nix) | acme | mod | 145 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |
+| [514-acme.nix](514-acme.nix) | acme | mod | 149 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |
 | [515-blocky.nix](515-blocky.nix) | blocky | mod | 235 | Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi) | blocky | [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
 | [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 299 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../50-core/500-framework.nix), [ingress-access](ingress-access.nix), [service-factory](../50-core/service-factory.nix), [caddy](511-caddy.nix) | — |
-| [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 199 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../50-core/500-framework.nix) | — |
+| [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 200 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../50-core/500-framework.nix) | — |
 | [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 172 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](ingress-access.nix) | — |
 | [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 110 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix) | — |
 | [ingress-access.nix](ingress-access.nix) | ingress-access | lib | 97 | Ein Produzent fuer die effektive vHost-Exposure (Vhost-Override gewinnt) | ingress-access, 51-ingress/ingress-access | — | [511-caddy.nix](511-caddy.nix), [512-pocket-id.nix](512-pocket-id.nix), [513-ddns.nix](513-ddns.nix) [+4](#volle-rücklinks--3-verbraucher) |
@@ -52,5 +52,6 @@
 ## Begleitdateien
 
 - [510-ingress-SERVICE.md](510-ingress-SERVICE.md) (9.9K)
-- [AGENTS.md](AGENTS.md) (9.4K)
+- [AGENTS.md](AGENTS.md) (9.3K)
 - [README.md](README.md) (24K)
+- [ingress-snippet.md](ingress-snippet.md) (21K)

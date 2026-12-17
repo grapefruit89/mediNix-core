@@ -122,11 +122,12 @@ in
       # nixpkgs-Optionen clientSecretFile/cookie.secretFile bleiben bewusst
       # null: daraus baut das Modul ein UNVERSIEGELTES LoadCredential, das die
       # verschluesselte Datei nur kopieren wuerde.
+      # Flacher Key "cookie-secret-file" statt `cookie = { secret-file = ...; }`:
+      # das Modul merged extraConfig per flachem // und wuerde sonst den
+      # gesamten cookie-Attrset (secure/httponly/expire/name/refresh) ersetzen.
       extraConfig = {
         client-secret-file = "%d/client-secret";
-        cookie = {
-          secret-file = "%d/cookie-secret";
-        };
+        "cookie-secret-file" = "%d/cookie-secret";
       };
     };
 

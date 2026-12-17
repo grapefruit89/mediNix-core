@@ -291,6 +291,17 @@ in
     pocketId = {
       enable = lib.mkEnableOption "Pocket ID OIDC Provider";
       package = mkPackageOption "pocket-id";
+      encryptionKeyCredential = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = ''
+          Pfad zum versiegelten systemd-Credential (systemd-creds-Blob, ADR-52)
+          mit dem Pocket-ID ENCRYPTION_KEY (mindestens 16 Zeichen, ohne
+          Trailing-Newline). Wird via LoadCredentialEncrypted geladen und als
+          ENCRYPTION_KEY_FILE=%d/encryption-key bereitgestellt. Pflicht, sobald
+          medinix.pocketId.enable = true ist (Pocket-ID v2 verweigert sonst den Start).
+        '';
+      };
     };
     usenet-confinement.enable = lib.mkEnableOption "Run Usenet stack (SABnzbd/Prowlarr) isolated under WireGuard VPN interface";
 
