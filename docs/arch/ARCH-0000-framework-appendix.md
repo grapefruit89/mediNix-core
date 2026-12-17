@@ -21,7 +21,7 @@ sections: [a1-arc42-c4-architecture-documentation-mapped, a2-iso-iec-25010-quali
 > **Framework Appendix to ADR-0000 (Decimal Framework Constitution)**
 > 
 > This document holds the methodological and architectural anchor layers (Stages 2 & 3)
-> decoupled from the constitutional core of [ADR-0000](file:///home/moritz/repos/mediNix-core/docs/adr/ADR-0000-dezimalrahmen-verfassung.md).
+> decoupled from the constitutional core of [ADR-0000](../adr/ADR-0000-dezimalrahmen-verfassung.md).
 > While ADR-0000 governs the invariant numbering grammar, this appendix defines how
 > mediNix maps its architecture, quality attributes, threat modeling, and development processes
 > onto established industry standards.

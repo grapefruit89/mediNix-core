@@ -469,4 +469,4 @@ die Grundlage — §16 sagt, **wie viele** Programme eine Moduldatei tragen darf
 ## 15. Appendix & Architecture Decoupling
 
 The methodological and cross-cutting architectural specifications (Stages 2 & 3) live in:
-- **[ARCH-0000 — Decimal Framework Appendix](file:///home/moritz/repos/mediNix-core/docs/arch/ARCH-0000-framework-appendix.md)**
+- **[ARCH-0000 — Decimal Framework Appendix](../arch/ARCH-0000-framework-appendix.md)**

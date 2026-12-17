@@ -100,9 +100,9 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 > [!CAUTION] 🚨 RED-TEAM FALSIFIKATION (Gatekeeper-Veto R7)
 > **STOPP! KAMIKAZE-ANGRIFF!**
 > Der Gatekeeper hat den physischen Explosions-Radius dieses Renames im echten Code gemessen:
-> * Zerschlägt [`default.nix:80`](file:///home/moritz/repos/mediNix-core/default.nix#L80)
+> * Zerschlägt [`default.nix:80`](../../default.nix#L80)
 > * Zerschlägt **66 relative `import ../5X-*`-Pfade**
-> * Zerschlägt [`flake.nix`](file:///home/moritz/repos/mediNix-core/flake.nix) an 9 Stellen
+> * Zerschlägt [`flake.nix`](../../flake.nix) an 9 Stellen
 > * Zerschlägt **56 Modul-YAML-Header**
 > * Zerschlägt **77 Stellen in CI-Skripten** und **61 Tasks** in `tasks.json`
 > **Urteil:** *„Null Laufzeitgewinn, maximaler Zerstörungsradius. Verstoß gegen Chesterton's Fence und YAGNI.“*

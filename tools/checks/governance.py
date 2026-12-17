@@ -248,7 +248,7 @@ def run_tasks(argv=None):
     """Prueft todo/tasks.json — die einzige Handquelle fuer offene Arbeit.
 
     Warum: Bis 2026-11-05 gab es fuenf Oberflaechen mit fuenf verschiedenen Zahlen
-    (ROADMAP 26, docs/TODO.md 36, backlog ~20, plan.json 63, blocks 39+18). Keine war
+    (ROADMAP 26, fruehere TODO-Sicht 36, backlog ~20, plan.json 63, blocks 39+18). Keine war
     falsch, jede zaehlte etwas anderes — niemand konnte den ehrlichen Stand nennen.
     Ohne Pruefer driftet auch eine einzelne Datei wieder (`plan.json` sah 2026-10-25
     schon einmal richtig aus).
