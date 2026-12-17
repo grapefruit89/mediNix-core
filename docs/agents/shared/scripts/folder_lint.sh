@@ -31,6 +31,11 @@ while IFS= read -r d; do
   # Die Aufgabenbaeume liegen nach dem Archivumzug unter docs/archive/todo/done/;
   # dort sind `input/` (chat.json) und `index/` (topics.json) je eine Pipeline-Datei.
   [[ "$d" == */todo/done/* ]] && continue
+  # docs/gesetz/ ist der kanonische, maschinell gepruefte Gesetzeskern
+  # (00-gesetz.md, 05-profil.md) und kein Spam-Ordner.
+  [[ "$d" == "$base"/docs/gesetz ]] && continue
+  # docs/concepts/ sammelt thematische Einzelkonzepte (bewusst kleine Ablage).
+  [[ "$d" == "$base"/docs/concepts ]] && continue
   [[ "$d" == */.agents/* || "$d" == */.claude/* || "$d" == */.github/* || "$d" == */.git/* ]] && continue
   [ -f "$d/default.nix" ] && continue
   [ -f "$d/SKILL.md" ] && continue

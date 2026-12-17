@@ -18,6 +18,7 @@ Diese Datei ist die **verbindliche Ordnungs-Regel** des Repos. Ziel: **kein
 | Ordner mit `default.nix` | Nix-Paket-Layout (Einstiegspunkt + Code) |
 | Ordner mit `SKILL.md` | Agent-Skill: pro Skill **ein** Ordner mit `SKILL.md` (+ `references/`). |
 | `tests` · `scripts` · `references` · `templates` | Konventions-Orte |
+| `docs/gesetz/` · `docs/concepts/` | Kanonische Wissensordner mit bewusst 1–2 Dokumenten (Gesetzeskern bzw. thematische Einzelkonzepte), kein Spam-Ordner. |
 | alles unter `.agents/` · `.github/` · `.git/` | Tooling-/CI-Struktur |
 
 ### Prüfen
