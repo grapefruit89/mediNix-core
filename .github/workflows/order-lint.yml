@@ -9,11 +9,24 @@ on:
     branches: ['**']
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: order-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+# Drei unabhaengige Jobs laufen parallel; jeder Gate-Step bleibt einzeln
+# sichtbar und alle Gates werden auch bei Fehlern in einem anderen Job
+# ausgefuehrt. Die Gruppen sind rein organisatorisch (alle Gates lesen nur).
 jobs:
   folder-lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: "Ordner-Spam-Lint (Regel: >= 3 Dateien, mit Ausnahmen)"
         run: bash docs/agents/shared/scripts/folder_lint.sh .
@@ -30,6 +43,14 @@ jobs:
 
       # NixOS-Grundfunktionen (ADR-0002) + verbotene Technologien laufen zusammen in
       # checks/security.py (unten) - kein eigener Schritt mehr.
+
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Architektur-Gesetz ADR-0000 §16: ein Programm = eine Datei. Eine Moduldatei
       # registriert hoechstens einen Dienst; Ausnahme ist nur das Arr-Kern-Trio in
@@ -59,10 +80,27 @@ jobs:
       - name: "NixOS-Anchors vollstaendig? (docs/NIXOS-ANCHORS.md)"
         run: python3 -B tools/medinix-cli.py gate anchors
 
+      # H18: Doku-Generator/Ordner-AGENTS-Drift muss im Fast-Gate auffallen.
+      - name: "Doku-/AGENTS-Sync? (medinix-cli meta check-docs)"
+        run: python3 -B tools/medinix-cli.py meta check-docs
+
+  security-tech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       # Verbotene Technologien (Denylist): nur AKTIVIERENDE Muster; verbietende
       # Assertions und Kommentare/Meldungen sind erlaubt.
       - name: "Verbotene Technologien? (BANNED_TECHNOLOGIES.md)"
         run: python3 -B tools/medinix-cli.py gate banned
+
+      # Policy-/Lock-/Doc-Sync und Testfaelle der 1-SSoT-Ratsche (Python).
+      # Die Nix-Paritaet laeuft im Flake-Check-Workflow mit installiertem Nix.
+      - name: "Banned-Ratchet Policy- und Testfaelle (Python)"
+        run: python3 -B tools/tests/test_banned_ratchet.py
 
       # Zero-Polling & Anti-Sleep Invariante (ADR-0010 / ADR-5000)
       - name: "Zero-Polling & Anti-Sleep? (medinix-cli gate polling)"

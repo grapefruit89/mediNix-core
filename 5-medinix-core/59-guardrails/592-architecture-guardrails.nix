@@ -71,52 +71,16 @@ let
     ) (../. + "/${name}")
   ) (builtins.attrNames engineRootEntries);
   hygieneFiles = lib.concatMap collectCoreFiles engineDirs;
-  # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-core/banned-ratchet.json
-  # (identische POSIX-ERE-Muster wie tools/checks/security.py).
-  bannedRatchet = builtins.fromJSON (builtins.readFile ../50-core/banned-ratchet.json);
-  ratchetPatterns = map (e: e.pattern) bannedRatchet.entries;
-  hygieneLineBad =
-    line:
-    let
-      # Kommentare ausblenden, damit Doku-Hinweise (z. B. "no sops-nix") nicht
-      # als Verstoss zaehlen; Code und Stringinhalte bleiben sichtbar.
-      codeLine =
-        if
-          builtins.match "[[:space:]]*#.*" line != null
-          ||
-            builtins.match "[[:space:]]*(message|description|help|warning|example)[[:space:]]*=.*" line != null
-        then
-          ""
-        else
-          lib.head (lib.splitString " #" line);
-    in
-    codeLine != "" && lib.any (pat: builtins.match ".*(${pat}).*" codeLine != null) ratchetPatterns;
+  # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-core/banned-ratchet.json.
+  # Dieselbe Wrapper-Semantik (Scope, rawString, Kommentar-/String-Blinding) wie
+  # tools/checks/banned_ratchet.py; Muster werden nicht in 592 dupliziert.
+  bannedEval = import ../../tools/checks/banned-ratchet-eval.nix;
   hygieneFileBad =
     file:
     let
-      lines = lib.splitString "\n" (builtins.readFile file);
-      final =
-        builtins.foldl'
-          (
-            acc: line:
-            let
-              toggles = builtins.length (lib.splitString "''" line) - 1;
-              odd = lib.mod toggles 2 == 1;
-              inTextBefore = acc.inText;
-              inTextAfter = if odd then !inTextBefore else inTextBefore;
-            in
-            {
-              inText = inTextAfter;
-              bad = acc.bad || (!inTextBefore && !odd && hygieneLineBad line);
-            }
-          )
-          {
-            inText = false;
-            bad = false;
-          }
-          lines;
+      rel = lib.removePrefix (toString (../.) + "/") (toString file);
     in
-    final.bad;
+    bannedEval.evaluateText ("5-medinix-core/" + rel) (builtins.readFile file) != [ ];
   hygieneOffenders = lib.concatMap (
     file: lib.optional (hygieneFileBad file) (lib.removePrefix (toString (../.) + "/") (toString file))
   ) hygieneFiles;

@@ -176,6 +176,8 @@ def run_nixmeta(argv=None):
         # host-examples/** (unter der Dekaden-Wurzel): Vorlagen, die bewusst
         # NICHT in den Default-Modulen haengen, aber von `nix flake check`
         # gebaut werden.
+        if p.startswith("tools/"):
+            return "tooling"
         if p.startswith("host-examples/"):
             return "zone:example"
         if p.startswith("docs/") and "/templates/" in p:
@@ -214,6 +216,7 @@ def run_nixmeta(argv=None):
                 rel.startswith("docs/audit")
                 or rel.startswith("docs/archive")
                 or rel.startswith("Batches")
+                or rel.startswith("tools/gesetz")
             ):
                 continue
             out += [

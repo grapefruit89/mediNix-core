@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "ntp-timesyncd-basic",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "services.timesyncd.enable = true;",
+      "expect": [
+        "ntp-timesyncd"
+      ]
+    },
+    {
+      "name": "ntp-timesyncd-mkforce-tabs",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "services.timesyncd.enable\t=\tlib.mkForce\ttrue;",
+      "expect": [
+        "ntp-timesyncd"
+      ]
+    },
+    {
+      "name": "ntp-timesyncd-false",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "services.timesyncd.enable = false;",
+      "expect": []
+    },
+    {
+      "name": "ntp-timesyncd-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# services.timesyncd.enable = true",
+      "expect": []
+    },
+    {
+      "name": "ntp-timesyncd-double-quoted",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"services.timesyncd.enable = true\";",
+      "expect": []
+    },
+    {
+      "name": "ntp-timesyncd-description-text",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "description = ''\nservices.timesyncd.enable = true\n'';",
+      "expect": []
+    },
+    {
+      "name": "fallbackntp-raw-string",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"FallbackNTP\";",
+      "expect": [
+        "ntp-fallback"
+      ]
+    },
+    {
+      "name": "fallbackntp-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# FallbackNTP",
+      "expect": []
+    },
+    {
+      "name": "m7c5-core-string",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"m7c5.de\";",
+      "expect": [
+        "hygiene-personal-leaks"
+      ]
+    },
+    {
+      "name": "m7c5-noncore",
+      "path": "flake.nix",
+      "text": "x = \"m7c5.de\";",
+      "expect": []
+    },
+    {
+      "name": "impure-eval-nix",
+      "path": "flake.nix",
+      "text": "x = builtins.currentSystem;",
+      "expect": [
+        "nix-impure-eval"
+      ]
+    },
+    {
+      "name": "impure-eval-shell",
+      "path": "tools/example.sh",
+      "text": "x=builtins.currentSystem",
+      "expect": []
+    },
+    {
+      "name": "mkforce-ip-as-routes",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "allowedIPsAsRoutes = lib.mkForce true;",
+      "expect": [
+        "vpn-wg-routes-hijack"
+      ]
+    },
+    {
+      "name": "permit-root-login-tight",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "PermitRootLogin=\"prohibit-password\";",
+      "expect": [
+        "ssh-root-login"
+      ]
+    },
+    {
+      "name": "crypto-des-boundary",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"3DES\";",
+      "expect": [
+        "crypto-3des"
+      ]
+    },
+    {
+      "name": "identifier-no-substring-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "services.timesyncd.enableLib = true;",
+      "expect": []
+    },
+    {
+      "name": "raw-shell-block-scanned",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = ''\nservices.timesyncd.enable = true;\n'';",
+      "expect": [
+        "ntp-timesyncd"
+      ]
+    },
+    {
+      "name": "raw-string-double-quoted-rule",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"3DES\";",
+      "expect": [
+        "crypto-3des"
+      ]
+    }
+  ]
+}

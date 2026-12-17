@@ -13,6 +13,12 @@ on:
       - 'flake.lock'
       - '5-medinix-core/**'
       - 'examples/**'
+      - 'packages/**'
+      - 'tools/checks/banned_ratchet.py'
+      - 'tools/checks/banned-ratchet-eval.nix'
+      - 'tools/tests/banned-ratchet-cases.json'
+      - 'tools/tests/banned-ratchet-nix-results.nix'
+      - 'tools/tests/test_banned_ratchet.py'
       - '.github/workflows/**'
   pull_request:
     paths:
@@ -20,14 +26,32 @@ on:
       - 'flake.lock'
       - '5-medinix-core/**'
       - 'examples/**'
+      - 'packages/**'
+      - 'tools/checks/banned_ratchet.py'
+      - 'tools/checks/banned-ratchet-eval.nix'
+      - 'tools/tests/banned-ratchet-cases.json'
+      - 'tools/tests/banned-ratchet-nix-results.nix'
+      - 'tools/tests/test_banned_ratchet.py'
       - '.github/workflows/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pro Branch/PR nur der juengste Lauf; alte Laeufe desselben Refs sind
+  # ersetzbar und sollen keine Runner-Minuten verbrauchen.
+  group: flake-check-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   flake-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Enable KVM permissions
         run: |
@@ -47,16 +71,31 @@ jobs:
       # cache.nixos.org — das war die eigentliche Ursache der langen Laeufe.
       - uses: DeterminateSystems/magic-nix-cache-action@v15
 
+      # Security-Ratsche: Python-Policy/Lock/Testfaelle + identische Nix-Auswertung.
+      - name: Banned-Ratchet Policy- und Paritaetstests
+        run: |
+          nix eval --json -f tools/tests/banned-ratchet-nix-results.nix > /tmp/banned-ratchet-nix.json
+          python3 -B tools/tests/test_banned_ratchet.py --nix-results /tmp/banned-ratchet-nix.json
+
       - run: nix flake check --print-build-logs
 
       # `nix flake check` baut nur CHECKS, nicht PACKAGES — deshalb konnte
       # packages.docs unbemerkt verrotten (Archiv 2026-10-15: docs_dir-Fehler).
       # Die Paketliste wird aus dem Flake abgeleitet, damit sie nicht driftet.
+      # Alle Pakete gehen in EINEN nix-build-Aufruf: Nix kann dadurch
+      # unabhaengige Pakete und gemeinsame Abhaengigkeiten selbst parallel
+      # schedulen, statt sie in einer Shell-Schleife seriell abzuarbeiten.
       - name: Build all flake packages
         run: |
           mapfile -t attrs < <(nix eval --raw .#packages.x86_64-linux --apply 'p: builtins.concatStringsSep "\n" (builtins.attrNames p)')
+          if [ "${#attrs[@]}" -eq 0 ]; then
+            echo "::error::No packages.x86_64-linux outputs found"
+            exit 1
+          fi
+          installables=()
           for attr in "${attrs[@]}"; do
-            echo "::group::build .#packages.x86_64-linux.${attr}"
-            nix build --print-build-logs ".#packages.x86_64-linux.${attr}"
-            echo "::endgroup::"
+            installables+=(".#packages.x86_64-linux.${attr}")
           done
+          echo "::group::build ${#installables[@]} flake packages: ${attrs[*]}"
+          nix build --print-build-logs --keep-going "${installables[@]}"
+          echo "::endgroup::"

@@ -51,7 +51,7 @@
 
 ## 4. Gates & Budgets
 
-- Verify: `bash tools/verify.sh --fast` (12) / `--eval` (13) / `--full` (29).
+- Verify: `bash tools/verify.sh --fast` (13) / `--eval` (14) / `--full` (30).
 - Generierte Karten: `5-medinix-core/**/_MAP.md`, `_QUELLEN.md`, `_MANIFEST.tsv` (`tools/gesetz/karte.py --write`) & `*/AGENTS.md` (`medinix-cli.py meta generate-docs`) — nie von Hand editieren.
 - Cockpit: `AGENTS.md` ≤ 70 Z. / ≤ 500 W. / ≤ 4000 B., `map.md` ≤ 100 Z. / ≤ 700 W. / ≤ 5500 B.
 - Verbindlich: lokal-only, Dezimalrahmen/UPG, systemd-first, Zero Docker, Zero Password, fail-closed.

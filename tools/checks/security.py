@@ -63,155 +63,34 @@ def _with_argv(name, argv, fn):
 
 
 def run_banned(argv=None):
-    """Verbotene Technologien als Check (Quelle: 5-medinix-core/50-core/banned-ratchet.json (SSoT)).
+    """Verbotene Technologien als Check (Quelle: 1-SSoT banned-ratchet.json).
 
-    Geprueft werden **nur aktivierende Muster** - also Code, der die verbotene Technologie
-    tatsaechlich einschaltet, nicht jede Erwaehnung:
+    Die Policy wird zentral ueber tools/checks/banned_ratchet.py geladen und
+    validiert: Schema/Typen, eindeutige IDs, Scope, rawString, POSIX-ERE,
+    Doku-Sync, leere banned_allowlist und Append-only-Lock. Der Scan blendet
+    Kommentare und Doku-Strings aus; rawString-Regeln sehen doppelt gequotete
+    Strings, Code-Regeln nicht. Zusaetzlich bleiben die strukturellen
+    Krypto-Checks (keyType-/PSK-/KEX-Pflichtfelder) erhalten.
 
-    * `services.<x>.enable = true` / `virtualisation.<y>.enable = true` (auch `lib.mkForce true`)
-    * Definitionen: `virtualisation.oci-containers.containers = …`
-    * Pakete: `pkgs.<verboten>`
-    * Befehle in Kommandoposition (`.sh`, Skript-Bloecke): `iptables -A …`, `crontab …`
-    * Import/Paket der Vector-DBs: `import chromadb`, `pkgs.faiss`
-    * Fremd-IdP / Fremd-Forward-Auth: `keycloak`, `authentik`, `zitadel`, `authelia`, `dex`,
-      `pomerium`, `tinyauth` (§2/§3). Whitelist - und damit NIE gemeldet: **Pocket ID**
-      (ADR-512) sowie **oauth2-proxy** und **Caddy `forward_auth`** (ADR-517).
-    * unreine Eval-Quellen (ADR-0002 §2): `builtins.currentSystem`, `builtins.getEnv`, `<nixpkgs>`
-
-    Bewusst NICHT geprueft werden:
-    * **verbietende** Konstrukte (`!(config.services.logrotate.enable or false)`,
-      `services.logrotate.enable = lib.mkDefault false`) - das ist die Durchsetzung,
-    * Namen in Guards (`nginx = { enabled = config.services.nginx.enable or false; }`),
-    * Erwaehnungen in Kommentaren, Meldungen und Doku (BANNED_TECHNOLOGIES.md listet sie).
-
-    Blinding: Zeilenkommentare, doppelt gequotete Strings und die Text-Strings
-    (`message`/`description`/`help`/`warning` = '' … '') werden vor dem Abgleich entfernt.
-    Andere `''`-Bloecke bleiben stehen - dort steht echter Shell-Code, und genau dort waere
-    `iptables`/`cron` ein echter Verstoss.
-
-    Bedingte Regeln aus der Doku (Postgres/MySQL nur "als Default", Auto-Updater,
-    unbeschraenktes `sudo`) sind **nicht** mechanisch entscheidbar und bleiben manuelle Pruefung.
-
-    Exit 1 = Verstoss.
+    Exit 1 = Verstoss oder ungueltige Policy.
     """
 
     import re
+    import banned_ratchet as br
 
     ROOT = _THIS_FILE.parents[2]
-    SUFFIXES = (".nix", ".sh", ".py", ".yml", ".yaml", ".bash", ".service")
-    TEXT_ASSIGN = re.compile(r"\b(?:message|description|help|warning|example)\s*=\s*''.*?''", re.S)
-    # Python-Docstrings: sie zitieren die verbotenen Muster (z. B. in check_*.py)
-    # und sind keine Aktivierung.
-    PY_DOC = re.compile(r'"""(?:.|\n)*?"""|\'\'\'(?:.|\n)*?\'\'\'')
-    QUOTED = re.compile(r'"(?:[^"\\]|\\.)*"')
-    COMMENT = re.compile(r"(?m)^\s*#.*$")
+    SUFFIXES = br.SCAN_SUFFIXES
 
-    def code_only(text: str) -> str:
-        """Kommentare, gequotete Strings und Text-Attribute ausblenden (Zeilenzahl bleibt)."""
-        def blank(match: re.Match) -> str:
-            return "\n" * match.group(0).count("\n")
-
-        text = TEXT_ASSIGN.sub(blank, text)
-        text = PY_DOC.sub(blank, text)
-        text = QUOTED.sub('""', text)
-        return COMMENT.sub("", text)
-
-
-    def raw_code(text: str) -> str:
-        """Kommentare und Doku-/Meldungs-Strings entfernen; Code-Strings bleiben sichtbar."""
-        def blank(match: re.Match) -> str:
-            return "\n" * match.group(0).count("\n")
-
-        text = TEXT_ASSIGN.sub(blank, text)
-        return COMMENT.sub("", text)
-
-
-    def allowlist() -> dict[str, str]:
-        """{repo-relativer Pfad: Begruendung} aus tools/gate-policy.json.
-
-        Ausnahmen sind bewusst NICHT still: jede uebersprungene Datei wird als HINWEIS
-        ausgegeben. Gedacht nur fuer Register/Doku, die gebannte Technologien als zu
-        vermeidende Option nennen (Korridor AB-044: Kante braucht dokumentierte Ausnahme).
-        """
-        return dict(_policy("banned_allowlist", {}))
-
-
-    RATCHET_FILE = ROOT / "5-medinix-core/50-core/banned-ratchet.json"
-    BANNED_DOC = ROOT / "5-medinix-core/50-core/BANNED_TECHNOLOGIES.md"
-    PCRE_FORBIDDEN = re.compile(r"(?<!\\)\\[sdwbSDWB]|\(\?:")
-
-    def posix_ere_to_py(pattern: str) -> str:
-        """Deterministische Uebersetzung von reinem POSIX-ERE nach Python-re."""
-        return (
-            pattern.replace("[[:space:]]", r"[ \t\r\n\f\v]")
-            .replace("[[:blank:]]", r"[ \t]")
-            .replace("[[:digit:]]", "[0-9]")
-            .replace("[[:alnum:]]", "[A-Za-z0-9]")
-            .replace("[[:alpha:]]", "[A-Za-z]")
+    try:
+        policy = br.load_policy(ROOT)
+    except br.BannedPolicyError as exc:
+        for err in exc.errors:
+            print(f"FEHLER: {err}")
+        print(
+            f"\n{len(exc.errors)} Policy-/Ratsche-Fehler in "
+            "5-medinix-core/50-core/banned-ratchet.json (bzw. Lock/Doc/Allowlist)."
         )
-
-    def load_ratchet() -> tuple[list[tuple[str, re.Pattern, str, bool, str]], list[str]]:
-        """Laedt 50-core/banned-ratchet.json, prueft POSIX-ERE-Reinheit und Doku-Sync."""
-        errs: list[str] = []
-        rules: list[tuple[str, re.Pattern, str, bool, str]] = []
-        if not RATCHET_FILE.is_file():
-            return [], [f"1-SSoT-Ratsche fehlt: {RATCHET_FILE.relative_to(ROOT)}"]
-        data = json.loads(RATCHET_FILE.read_text(encoding="utf-8"))
-        doc_text = BANNED_DOC.read_text(encoding="utf-8", errors="replace").lower() if BANNED_DOC.is_file() else ""
-        for entry in data.get("entries", []):
-            eid = entry.get("id", "?")
-            pat = entry.get("pattern", "")
-            tok = entry.get("docToken", "")
-            if PCRE_FORBIDDEN.search(pat):
-                errs.append(
-                    f"banned-ratchet.json [{eid}]: PCRE-Syntax verboten (nur reines POSIX-ERE erlaubt): {pat}"
-                )
-                continue
-            try:
-                compiled = re.compile(posix_ere_to_py(pat))
-            except re.error as exc:
-                errs.append(f"banned-ratchet.json [{eid}]: Regex-Fehler nach POSIX-ERE-Uebersetzung: {exc}")
-                continue
-            if not tok or tok.lower() not in doc_text:
-                errs.append(
-                    f"banned-ratchet.json [{eid}]: docToken '{tok}' fehlt in 5-medinix-core/50-core/BANNED_TECHNOLOGIES.md"
-                )
-            label = f"ratchet:{eid} ({entry.get('category', 'policy')})"
-            rules.append(
-                (
-                    label,
-                    compiled,
-                    entry.get("replacement", "siehe BANNED_TECHNOLOGIES.md"),
-                    bool(entry.get("rawString", False)),
-                    entry.get("scope", "all"),
-                )
-            )
-        return rules, errs
-
-    def strip_flake_negative_checks(rel: str, text: str) -> str:
-        """Blendet in flake.nix ausschliesslich bewusste checks.mediNix-negative-* Fixtures aus."""
-        if rel != "flake.nix":
-            return text
-        lines = text.splitlines(keepends=True)
-        out: list[str] = []
-        in_neg = False
-        neg_indent = 0
-        for line in lines:
-            m = re.match(r"^(\s*)checks\.mediNix-negative-[A-Za-z0-9_-]+\s*=", line)
-            if m:
-                in_neg = True
-                neg_indent = len(m.group(1))
-            elif in_neg:
-                stripped = line.lstrip(" ")
-                indent = len(line) - len(stripped)
-                if stripped and indent <= neg_indent and (
-                    stripped.startswith("checks.")
-                    or stripped.startswith("# ──")
-                    or stripped.startswith("};")
-                ) and not stripped.startswith("checks.mediNix-negative-"):
-                    in_neg = False
-            out.append("\n" if in_neg else line)
-        return "".join(out)
+        return 1
 
     def _brace_block(text: str, open_idx: int) -> str:
         depth = 0
@@ -269,17 +148,6 @@ def run_banned(argv=None):
     def main_banned() -> int:
         hits: list[str] = []
         checked = 0
-        allowed = allowlist()
-        if allowed:
-            for rel_a, why_a in allowed.items():
-                hits.append(
-                    f"tools/gate-policy.json: banned_allowlist muss leer sein (Zero-Exception), gefunden: {rel_a} ({why_a})"
-                )
-        ratchet_rules, ratchet_errs = load_ratchet()
-        hits.extend(ratchet_errs)
-
-        all_rules = ratchet_rules
-
         for path in sorted(ROOT.glob("**/*")):
             if ".git" in path.parts or not path.is_file() or path.suffix not in SUFFIXES:
                 continue
@@ -289,37 +157,34 @@ def run_banned(argv=None):
             if rel.startswith("5-medinix-core/59-guardrails/"):
                 continue
             checked += 1
-            raw_text = strip_flake_negative_checks(rel, path.read_text(encoding="utf-8", errors="replace"))
-            code = code_only(raw_text)
-            raw = raw_code(raw_text)
-            is_core = bool(re.match(r"^5-medinix-core/5[0-8]-", rel))
-            for name, pattern, alternative, is_raw, scope in all_rules:
-                if scope == "core" and not is_core:
-                    continue
-                if scope == "nix" and path.suffix != ".nix":
-                    continue
-                source = raw if is_raw else code
-                for match in pattern.finditer(source):
-                    line = source[: match.start()].count("\n") + 1
-                    hits.append(
-                        f"{path.relative_to(ROOT)}:{line}: {name} -> '{match.group(0).strip()[:60]}'"
-                        f" | Nativ statt dessen: {alternative}"
-                    )
+            raw_text = br.strip_flake_negative_checks(
+                rel, path.read_text(encoding="utf-8", errors="replace")
+            )
+            for hit in policy.evaluate_text(rel, raw_text):
+                matched = hit.matched.strip()[:60]
+                hits.append(
+                    f"{hit.rel}:{hit.line}: {hit.rule.label} -> '{matched}'"
+                    f" | Nativ statt dessen: {hit.rule.replacement}"
+                )
             if path.suffix == ".nix":
-                hits.extend(structural_crypto_hits(rel, raw))
-
+                hits.extend(structural_crypto_hits(rel, br.preprocess(raw_text, raw=True)))
         for hit in hits:
             print(f"FEHLER: {hit}")
         if hits:
-            print(f"\n{len(hits)} Verstoss/Verstoesse gegen 1-SSoT-Ratsche (banned-ratchet.json / BANNED_TECHNOLOGIES.md) "
-                  f"({checked} Code-Dateien geprueft).")
+            print(
+                f"\n{len(hits)} Verstoss/Verstoesse gegen 1-SSoT-Ratsche "
+                f"(banned-ratchet.json / BANNED_TECHNOLOGIES.md) "
+                f"({checked} Code-Dateien geprueft)."
+            )
             return 1
-        print(f"OK: keine aktivierte verbotene Technologie in {checked} Code-Dateien "
-              f"({len(ratchet_rules)} 1-SSoT-Ratschen-Regeln + Basis-Checks, Doku-Sync & 0 Allowlist OK) "
-              "und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2).")
+        print(
+            f"OK: keine aktivierte verbotene Technologie in {checked} Code-Dateien "
+            f"({len(policy.rules)} 1-SSoT-Ratschen-Regeln, Schema/Regex/Scope/rawString, "
+            "Doku-Sync, Append-only-Lock & 0 Allowlist OK) "
+            "und keine unreinen Eval-Quellen in *.nix (ADR-0002 §2)."
+        )
         return 0
     return _with_argv("banned", argv, main_banned)
-
 
 def run_polling(argv=None):
     """Ratsche: Zero-Polling & Anti-Sleep Invariante (mediNix ADR-0010 / ADR-5000).

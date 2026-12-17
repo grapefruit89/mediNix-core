@@ -219,6 +219,23 @@ check_security_fast() {
   return "$rc"
 }
 
+check_banned_ratchet_tests() {
+  local nix_results rc
+  if command -v nix >/dev/null 2>&1; then
+    nix_results="$(mktemp)"
+    if ! nix eval --json -f tools/tests/banned-ratchet-nix-results.nix > "$nix_results"; then
+      rm -f -- "$nix_results"
+      echo "FAIL: Nix-Auswertung der banned-ratchet-Testfaelle fehlgeschlagen."
+      return 1
+    fi
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_banned_ratchet.py --nix-results "$nix_results"
+    rc=$?
+    rm -f -- "$nix_results"
+    return "$rc"
+  fi
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_banned_ratchet.py
+}
+
 collect_changed_nix() {
   {
     git diff --name-only --diff-filter=ACMR HEAD -- '*.nix' 2>/dev/null
@@ -517,6 +534,7 @@ run_fast_stage() {
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "security" check_security_fast
+  run "banned-ratchet-tests" check_banned_ratchet_tests
   run "scratchboard" check_scratchboard
   run "network-contract" check_network_contract
   run "nixfmt-changed" check_nixfmt_changed
@@ -557,6 +575,7 @@ run "sources"             "${CLI[@]}" sources
 run "corridor"            "${CLI[@]}" corridor
 run "anchors"       "${CLI[@]}" anchors
 run "banned" "${CLI[@]}" banned
+run "banned-ratchet-tests" check_banned_ratchet_tests
 run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
 run "systemd"    "${CLI[@]}" systemd

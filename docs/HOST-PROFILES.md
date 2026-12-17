@@ -47,6 +47,10 @@ Jeder Host unter `hosts/<name>/` importiert genau eine Rolle
 (`nixosModules.server`, `nixosModules.player` oder `nixosModules.minimal`)
 und setzt die gerätespezifischen Werte.
 
+Die Deploy-Härtung (`medinix.deployLockdown`) bleibt als flaches Root-Modul
+`deploy-lockdown.nix` im Host-Repo; sie ist kein Rollen-Preset und wird nicht in
+die host-agnostische Core-Engine gezogen.
+
 ## Verwendung
 
 ```nix

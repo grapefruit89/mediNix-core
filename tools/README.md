@@ -1,6 +1,6 @@
 # tools/ — Prüf- und Hilfswerkzeuge
 
-Ein CLI, fünf Fachmodule, eine Policy, zwei Shell-Einstiege. Kein Bytecode im Repo:
+Ein CLI, Fachmodule unter `tools/checks/` (inkl. zentraler Verbotsratsche), eine Policy, zwei Shell-Einstiege. Kein Bytecode im Repo:
 `PYTHONDONTWRITEBYTECODE=1` (flake devShell), Shebangs mit `python3 -B`,
 `__pycache__/` und `*.pyc` in `.gitignore`.
 
@@ -9,7 +9,7 @@ Ein CLI, fünf Fachmodule, eine Policy, zwei Shell-Einstiege. Kein Bytecode im R
 | Datei | Rolle |
 |---|---|
 | [`medinix-cli.py`](medinix-cli.py) | **Das CLI**: `gate`, `meta`, `audit`, `bundle` (alle mit `--json` außer `bundle`) |
-| [`verify.sh`](verify.sh) | Die lokale Leiter (20 Prüfungen); `--fast`, `--secrets-only` |
+| [`verify.sh`](verify.sh) | Die lokale Leiter (`--fast`, `--eval`, `--full`, `--secrets-only`) |
 | [`setup-dev.sh`](setup-dev.sh) | Einmal-Einrichtung nach dem Clone: `--hooks`, `--skills`, `--dry-run` |
 
 ```bash
@@ -27,6 +27,7 @@ bash tools/verify.sh                                 # volle Leiter inkl. nix fl
 | [`nixmeta.py`](checks/nixmeta.py) | `nixmeta`, `dendritic` | `nixmeta_check.py`, `check_dendritic.py` |
 | [`graph.py`](checks/graph.py) | `docs` (generate/check), `manifest`, `adrs`, `links` | `medinix-cli.py meta`, `check_manifest_edge.py`, `check_adrs.py`, `check_markdown_links.py` |
 | [`security.py`](checks/security.py) | `banned`, `corridor`, `polling`, `systemd`, `idioms` | `check_banned_technologies.py`, `check_no_polling.py`, `check_systemd_security.py`, `nixos_idiom_audit.py` |
+| [`banned_ratchet.py`](checks/banned_ratchet.py) + [`banned-ratchet-eval.nix`](checks/banned-ratchet-eval.nix) | 1-SSoT-Policy, Append-only-Lock, Doc-Sync, Python-/Nix-Paritaet | `banned-ratchet.json` + `BANNED_TECHNOLOGIES.md` |
 | [`governance.py`](checks/governance.py) | `skills`, `tasks`, `sources`, `nixmap`, `anchors`, `cockpit` | `check_skills.py`, `check_tasks.py`, `check_sources.py`, `check_corridor.py`, `check-nixmap.py`, `check_nixos_anchors.py`, `check_ai_cockpit.py` |
 | [`context.py`](checks/context.py) | `bundle`, `tree` | `llm-bundle.py`, `llm-tree.py` |
 

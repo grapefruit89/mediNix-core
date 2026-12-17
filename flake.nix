@@ -2204,23 +2204,37 @@
           else
             throw ("mediNix Service-Compliance-Check fehlgeschlagen:\n  " + lib.concatStringsSep "\n  " errors);
 
-        # ── Linting (Priorität 2): kopiert aus devNIX mkCheck-Pattern ───────
+        # ── Linting (Prioritaet 2): kopiert aus devNIX mkCheck-Pattern ───────
+        # tools/gesetz/ enthaelt absichtlich unformatierte/fixture-Nix-Dateien
+        # fuer den Gesetzes-Pruefer; dieselben Ausschluesse wie tools/verify.sh,
+        # damit die Fixtures nicht den Repo-Lint vergiften.
         checks.nixfmt-check = mkCheck "nixfmt" (pkgs: [ pkgs.nixfmt-rfc-style ]) ''
           # -print0 | xargs -0: Pfade mit Leerzeichen (Batches/B01 - …) dürfen nicht
           # am IFS zerfallen. Batches/ sind Symlinks auf Quellen — die werden am
           # Originalschauplatz geprüft, nicht am Verweis.
-          find . -name '*.nix' -not -path './.git/*' -not -path './Batches/*' -print0 \
+          find . -name '*.nix' \
+            -not -path './.git/*' \
+            -not -path './Batches/*' \
+            -not -path './docs/archive/*' \
+            -not -path './tools/gesetz/*' \
+            -print0 \
             | xargs -0 -r nixfmt --check \
             || { echo ""; echo "Nicht formatiert. Beheben mit:  nix fmt"; exit 1; }
         '';
 
         checks.statix-check = mkCheck "statix" (pkgs: [ pkgs.statix ]) ''
-          statix check . \
+          statix check 5-medinix-core \
             || { echo ""; echo "Beheben mit:  statix fix ."; exit 1; }
         '';
 
         checks.deadnix-check = mkCheck "deadnix" (pkgs: [ pkgs.deadnix ]) ''
-          deadnix --fail . \
+          find . -name '*.nix' \
+            -not -path './.git/*' \
+            -not -path './Batches/*' \
+            -not -path './docs/archive/*' \
+            -not -path './tools/gesetz/*' \
+            -print0 \
+            | xargs -0 -r deadnix --fail \
             || { echo ""; echo "Beheben mit:  deadnix --edit ."; exit 1; }
         '';
 

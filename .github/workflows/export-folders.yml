@@ -15,6 +15,8 @@ on:
       - 'docs/adr/**'
       - 'AGENTS.md'
       - 'map.md'
+      - '.github/scripts/export-folders.sh'
+      - '.github/workflows/export-folders.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,14 +29,26 @@ concurrency:
 jobs:
   export:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
-      - name: Install tree & zip
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq tree zip
+      # ubuntu-latest bringt tree und zip bereits mit; beides nur nachinstallieren,
+      # falls sich das Runner-Image aendert. Vermeidet apt-get update im Normalfall.
+      - name: Install tree & zip only if missing
+        run: |
+          missing=()
+          for tool in tree zip; do
+            command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "${missing[@]}"
+          fi
 
       # Determinismus: die `tree`-Ausgabe ist locale-abhaengig (Sortierung). Ohne
       # C-Locale unterscheiden sich die Digests je nach Umgebung - siehe auch
@@ -43,6 +57,16 @@ jobs:
         env:
           LC_ALL: C
         run: bash .github/scripts/export-folders.sh /tmp/exports
+
+      - name: Summarize generated digests
+        run: |
+          {
+            echo "### mediNix Export Digests"
+            echo ""
+            echo "| Datei | Groesse (Bytes) |"
+            echo "| :--- | ---: |"
+            stat -c '| %n | %s |' /tmp/exports/*.md /tmp/exports/all-exports.zip
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload digests artifact
         uses: actions/upload-artifact@v4
