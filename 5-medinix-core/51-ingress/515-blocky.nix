@@ -43,7 +43,8 @@ let
   }
   // lib.optionalAttrs (domain != null) {
     "${domain}" = targetIp;
-  };
+  }
+  // cfg.blocky.localRecords;
 in
 {
   options.medinix.blocky = {
@@ -51,6 +52,19 @@ in
       type = lib.types.bool;
       default = true;
       description = "Blocky Split-DNS für LAN (ersetzt mDNS/Avahi).";
+    };
+    localRecords = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        "jellyfin.example.com" = "192.0.2.10";
+      };
+      description = ''
+        Zusaetzliche lokale DNS-A-Records (FQDN -> IPv4) fuer Split-DNS,
+        z. B. Dienste, die auf einem anderen LAN-Host liegen. Wird mit dem
+        generierten `lan`-/Domain-Mapping zusammengefuehrt; Host-Werte bleiben
+        in der Host-Konfiguration.
+      '';
     };
     mode = lib.mkOption {
       type = lib.types.enum [

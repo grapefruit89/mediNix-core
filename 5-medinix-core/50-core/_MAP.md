@@ -11,7 +11,7 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-framework.nix](500-framework.nix) | framework | mod | 327 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | — | [501-decimal-engine.nix](501-decimal-engine.nix), [506-smoke-tests.nix](506-smoke-tests.nix), [service-contract.nix](service-contract.nix) [+31](#volle-rücklinks--3-verbraucher) |
-| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 2239 | Host Hygiene & Systemd Journald Baseline | — | — | — |
+| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 2299 | Host Hygiene & Systemd Journald Baseline | — | — | — |
 | [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 194 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](500-framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 343 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 566 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [service-factory.nix](service-factory.nix), [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix) [+16](#volle-rücklinks--3-verbraucher) |
@@ -19,7 +19,7 @@
 | [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 163 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](500-framework.nix) | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 54 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 707 | Headless WLAN-SSH-USB-Installer | — | — | — |
-| [gpu.nix](gpu.nix) | 50-core-gpu | lib | 240 | GPU hardware acceleration abstraction | gpuLib | — | [551-jellyfin.nix](../55-core/551-jellyfin.nix), [557-player.nix](../55-core/557-player.nix) |
+| [gpu.nix](gpu.nix) | 50-core-gpu | lib | 271 | GPU hardware acceleration abstraction | gpuLib | — | [551-jellyfin.nix](../55-core/551-jellyfin.nix), [557-player.nix](../55-core/557-player.nix) |
 | [repl.nix](repl.nix) | repl | lib | 34 | Nix-REPL mit gepinnten nixpkgs | — | — | — |
 | [service-contract.nix](service-contract.nix) | service-contract | lib | 504 | Manifest-Schema und Compliance-Assertions | — | [framework](500-framework.nix) | — |
 | [service-factory.nix](service-factory.nix) | service-factory | lib | 247 | Systemd-native Service Factory (mkService, isolation=systemd-only) | mkService | [framework](500-framework.nix), [policies](503-policies.nix) | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [513-ddns.nix](../51-ingress/513-ddns.nix) [+6](#volle-rücklinks--3-verbraucher) |
@@ -57,7 +57,7 @@
 
 ## Begleitdateien
 
-- [AGENTS.md](AGENTS.md) (5.5K)
+- [AGENTS.md](AGENTS.md) (5.9K)
 - [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (30K)
 - [README.md](README.md) (1.0K)
 - [banned-ratchet.json](banned-ratchet.json) (48K)

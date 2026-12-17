@@ -23,6 +23,9 @@ let
   hasSni = s: lib.hasInfix "#" s && builtins.match ".*#.+" s != null;
   lanRouteMetric = 100;
   wlanRouteMetric = 600;
+  # Einzige, eng begrenzte Klartext-DNS-Ausnahme: expliziter LAN-Resolver
+  # fuer explizite Routing-Domains; alle anderen Links/Domains bleiben DoT.
+  localDnsTlsMode = if cfg.network.localDns.enable then "no" else "yes";
 in
 {
   options.medinix.hostHygiene = {
@@ -153,6 +156,24 @@ in
       type = lib.types.port;
       default = 5510;
       description = "TCP-Port fuer die LAN-Ankuendigung.";
+    };
+  };
+
+  # Eng begrenzte Ausnahme (Nutzerfreigabe 2026-12-17): lokaler, domain-
+  # gerichteter LAN-DNS fuer Dienstnamen. Getrennt von mDNS (`lanDiscovery`)
+  # und globalem DoT; die Port-53-Egress-Sperre erlaubt nur die exakte
+  # konfigurierte Resolver-IP fuer DNS/53.
+  options.medinix.network.localDns = {
+    enable = lib.mkEnableOption "Domain-gerichteter LAN-DNS fuer lokale Dienstnamen (eng begrenzte Ausnahme)";
+    server = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Einzelne IPv4-Adresse des vertrauenswuerdigen LAN-Resolvers.";
+    };
+    domains = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Routing-Domains mit fuehrendem ~ (z. B. ~example.com); andere Namen bleiben bei globalem DoT.";
     };
   };
 
@@ -490,12 +511,15 @@ in
         networking.nameservers = lib.mkDefault (if blockyActive then [ "127.0.0.1" ] else dotUpstreams);
 
         # Port-53-Egress-Sperre: Klartext-DNS verlaesst den Host nie.
+        # Einzige Ausnahme: exakt konfigurierter LAN-Resolver aus localDns.
         networking.nftables.tables.medinix-dns-egress = {
           family = "inet";
           content = ''
             chain output {
               type filter hook output priority 0; policy accept;
-              oifname != "lo" meta l4proto { tcp, udp } th dport 53 reject
+            ${lib.optionalString cfg.network.localDns.enable ''
+              ip daddr ${cfg.network.localDns.server} meta l4proto { tcp, udp } th dport 53 accept
+            ''}  oifname != "lo" meta l4proto { tcp, udp } th dport 53 reject
             }
           '';
         };
@@ -566,6 +590,42 @@ in
           {
             text = "[Service]\nName=%H\nType=${cfg.network.lanDiscovery.serviceType}\nPort=${toString cfg.network.lanDiscovery.servicePort}\n";
           };
+    })
+
+    (lib.mkIf (baselineActive && cfg.network.localDns.enable) {
+      assertions = [
+        {
+          assertion = hotplugActive;
+          message = "[mediNix/network] medinix.network.localDns.enable erfordert medinix.network.hotplug.enable (Link-Konfiguration).";
+        }
+        {
+          assertion = builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+" cfg.network.localDns.server != null;
+          message = "[mediNix/network] medinix.network.localDns.server muss eine einzelne IPv4-Adresse sein.";
+        }
+        {
+          assertion = !(isLoopbackDns cfg.network.localDns.server);
+          message = "[mediNix/network] medinix.network.localDns.server darf kein Loopback-Resolver sein.";
+        }
+        {
+          assertion =
+            cfg.network.localDns.domains != [ ]
+            && lib.all (d: lib.hasPrefix "~" d && lib.stringLength d > 1) cfg.network.localDns.domains;
+          message = "[mediNix/network] medinix.network.localDns.domains muss nicht-leere Routing-Domains mit fuehrendem ~ enthalten.";
+        }
+      ];
+
+      systemd.network.networks = {
+        "10-lan-hotplug".networkConfig = {
+          DNS = [ cfg.network.localDns.server ];
+          Domains = cfg.network.localDns.domains;
+          DNSOverTLS = localDnsTlsMode;
+        };
+        "20-wlan-hotplug".networkConfig = {
+          DNS = [ cfg.network.localDns.server ];
+          Domains = cfg.network.localDns.domains;
+          DNSOverTLS = localDnsTlsMode;
+        };
+      };
     })
 
     (lib.mkIf (baselineActive && cfg.network.lanMesh.enable) {

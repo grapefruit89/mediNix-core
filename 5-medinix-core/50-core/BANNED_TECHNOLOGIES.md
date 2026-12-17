@@ -159,6 +159,8 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | Nicht-leeres `FallbackDNS` mit IP-Werten | Umgeht DoT per Klartext-Fallback | Leeres `FallbackDNS = [ ]` |
 | Klartext-Port-53-Upstreams (`udp:`/`tcp:` auf Port 53, `http://`) | Unverschlüsselte, manipulierbare DNS-Auflösung | Ausschließlich `tcp-tls:` (DoT) bzw. Blocky mit `tcp-tls:`-Upstreams und Loopback-Nameservern |
 
+> **Eng begrenzte Ausnahme (Nutzerfreigabe 2026-12-17):** `medinix.network.localDns` darf fuer genau einen explizit konfigurierten LAN-Resolver und explizite `~`-Routing-Domains Klartext-DNS auf Port 53 nutzen. Die Egress-Sperre erlaubt dafuer nur die exakte Resolver-IP; globale DNS-Regeln, mDNS und alle anderen Domains bleiben unberuehrt. Keine pauschale Lockerung der Ratsche.
+
 > **Instruction to AI Agents (Claude, Antigravity, etc.):**
 > If the user asks you to implement a feature using any of the Banned Technologies, you must refuse, reference this document, and provide the native Nix/systemd alternative. Do not suggest containers, cron, or sops-nix under any circumstances.
 

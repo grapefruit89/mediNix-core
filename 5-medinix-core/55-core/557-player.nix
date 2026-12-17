@@ -53,8 +53,21 @@ let
 
   jellyfinDesktopConf = pkgs.writeText "jellyfin-desktop.conf" (
     builtins.toJSON {
-      sections.path.startupurl_desktop = p.upstreamUrl;
-      sections.path.startupurl_extension = "bundled";
+      sections = {
+        path = {
+          startupurl_desktop = p.upstreamUrl;
+          startupurl_extension = "bundled";
+        };
+        # Decoder-Wert kommt aus dem GPU-Record (50-core/gpu.nix); `copy`
+        # laesst mpv `auto-copy` den verfuegbaren Hardwaredecoder waehlen.
+        audio = {
+          device = "auto";
+          channels = "2.0";
+        };
+        video = {
+          inherit (gpuConfig.decoder) jellyfinHardwareDecoding;
+        };
+      };
       version = 7;
     }
   );
@@ -148,6 +161,9 @@ in
     users.users.medinix = lib.mkIf (p.user == "medinix") {
       isNormalUser = lib.mkDefault true;
       hashedPassword = lib.mkDefault "!";
+      # User-Manager schon vor der ersten SSH-/Kiosk-Session starten, damit
+      # PipeWire/WirePlumber und die Audio-Sockets beim Kiosk-Start bereit sind.
+      linger = lib.mkDefault true;
       extraGroups = [
         "audio"
         "video"
@@ -157,6 +173,17 @@ in
     };
 
     environment.systemPackages = p.extraPackages;
+
+    # ── Audio: PipeWire (ALSA + Pulse-Kompatibilitaet inkl. HDMI) ────────
+    services.pipewire = {
+      enable = true;
+      alsa.enable = true;
+      alsa.support32Bit = false;
+      pulse.enable = true;
+      wireplumber.enable = true;
+    };
+    services.pulseaudio.enable = lib.mkDefault false;
+    security.rtkit.enable = true;
 
     # ── Wayland-Kiosk: EIN GUI-Dienst, kein X11/DE ───────────────────────
     services.cage = {
@@ -214,9 +241,5 @@ in
       '';
     };
 
-    # ── Cluster-Bruecke: Jellyfin- und IdP-Name lokal aufloesbar ─────────
-    networking.extraHosts = lib.mkIf (cfg.cluster.serverLanIp != "") ''
-      ${cfg.cluster.serverLanIp} ${cfg.cluster.jellyfinDomain} ${cfg.cluster.idDomain}
-    '';
   };
 }

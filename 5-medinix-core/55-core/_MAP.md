@@ -16,7 +16,7 @@
 | [554-seerr.nix](554-seerr.nix) | seerr | mod | 137 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-core/503-policies.nix) | — |
 | [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 235 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
 | [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 160 | DroppedNeedle — Music Requests & Library | droppedneedle | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
-| [557-player.nix](557-player.nix) | player | mod | 222 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-core-gpu](../50-core/gpu.nix) | [558-moonlight.nix](558-moonlight.nix) |
+| [557-player.nix](557-player.nix) | player | mod | 245 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-core-gpu](../50-core/gpu.nix) | [558-moonlight.nix](558-moonlight.nix) |
 | [558-moonlight.nix](558-moonlight.nix) | moonlight | mod | 409 | Moonlight-Kiosk (Sunshine-Streaming im mediNix-Player) | moonlight | [player](557-player.nix) | — |
 
 ## Metadaten-Header
@@ -42,7 +42,7 @@
 ## Begleitdateien
 
 - [551-jellyfin-tuning-and-spindown.md](551-jellyfin-tuning-and-spindown.md) (23K)
-- [AGENTS.md](AGENTS.md) (6.4K)
+- [AGENTS.md](AGENTS.md) (6.6K)
 - [README.md](README.md) (4.6K)
 - [data/jellyfin-branding.xml](data/jellyfin-branding.xml) (0.4K)
 - [data/jellyfin-dlna.xml](data/jellyfin-dlna.xml) (0.7K)

@@ -46,6 +46,11 @@ let
     intel-legacy = {
       description = "Intel QuickSync (Gen 9…11) über VAAPI, OpenCL via Legacy-NEO";
       hwaccel = "vaapi";
+      decoder = {
+        api = "vaapi";
+        mpv = "vaapi";
+        jellyfinHardwareDecoding = "copy";
+      };
       devices = [
         "/dev/dri"
         "/dev/dri/card0"
@@ -75,6 +80,11 @@ let
     intel-modern = {
       description = "Intel QuickSync (Gen 12+) über VAAPI, OpenCL via NEO";
       hwaccel = "vaapi";
+      decoder = {
+        api = "vaapi";
+        mpv = "vaapi";
+        jellyfinHardwareDecoding = "copy";
+      };
       devices = [
         "/dev/dri"
         "/dev/dri/card0"
@@ -106,6 +116,11 @@ let
     amd = {
       description = "AMD über VAAPI (Mesa) / OpenCL via ROCm";
       hwaccel = "vaapi";
+      decoder = {
+        api = "vaapi";
+        mpv = "vaapi";
+        jellyfinHardwareDecoding = "copy";
+      };
       devices = [
         "/dev/dri"
         "/dev/dri/card0"
@@ -133,6 +148,11 @@ let
     nvidia = {
       description = "NVIDIA NVENC/NVDEC";
       hwaccel = "nvenc";
+      decoder = {
+        api = "nvdec";
+        mpv = "nvdec";
+        jellyfinHardwareDecoding = "copy";
+      };
       devices = [
         "/dev/nvidia0"
         "/dev/nvidiactl"
@@ -153,6 +173,11 @@ let
     none = {
       description = "Software-Transkodierung (CPU)";
       hwaccel = "none";
+      decoder = {
+        api = "none";
+        mpv = "no";
+        jellyfinHardwareDecoding = "none";
+      };
       devices = [ ];
       renderDevice = "";
       packages = [ ];
@@ -161,6 +186,12 @@ let
     };
   };
 
+  # Alle beschleunigten Vendor-Records nutzen fuer den eingebetteten
+  # libmpv-Pfad `jellyfinHardwareDecoding = "copy"` (mpv `auto-copy`): mpv
+  # waehlt daraus zur Laufzeit den passenden Decoder (VAAPI/NVDEC), ohne dass
+  # das generische Player-Modul einen Hersteller hartkodiert. Direktes
+  # Zero-Copy-VAAPI ist im libmpv-/OpenGL-Renderpfad nicht der stabile Default.
+  #
   # Reihenfolge = Praezedenz, und sie ist der eigentliche Wert dieser Funktion:
   #   1. NVIDIA gewinnt, weil der Host-Treiber das Geraet besitzt.
   #   2. Legacy-NEO VOR dem modernen Intel-Zweig, weil das Legacy-Set
