@@ -102,6 +102,11 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 Maschinenlesbar stehen die Regeln als `AB-0xx` im Korridor
 (`.agent-state.json` → `corridor.blacklist`).
 
+## Leitplanken: Quarantäne und Vorher-Stand
+
+- **Quarantäne statt Löschen.** Inhalte werden nie mit `rm` entfernt. Ausgemustertes wird mit `mv` nach `docs/archive/` verschoben oder als Stub mit `sha256` ersetzt, damit Historie und Belege bleiben.
+- **Vorher-Stand prüfen.** Bevor ein Werkzeug in-place schreibt, muss `git status --porcelain` leer sein. Ein schmutziger Arbeitsbaum wird zuerst aufgeräumt und nicht überschrieben.
+
 ## 6. Arbeitsweise — Denken vor Tippen (Methodenwahl & Reflexe)
 
 > **Prosa-Quelle:** `AGENTS.md` §Verifikations-Disziplin (Phasen 1–4). Hier die
