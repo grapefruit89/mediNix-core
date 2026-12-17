@@ -1572,7 +1572,7 @@
       "id": "R161",
       "title": "ADR-Verweis-Rest (Kette Code → ADR). 7 Allowlist-Einträge in `tools/adr-refs-allowlist.txt` abarbeiten",
       "kind": "docs",
-      "status": "open",
+      "status": "done",
       "priority": "medium",
       "legacy": false,
       "source": {
@@ -1587,8 +1587,13 @@
       },
       "why": "**ADR-Verweis-Rest (Kette Code → ADR).** 7 Allowlist-Einträge in `tools/adr-refs-allowlist.txt` abarbeiten — für 514 (ACME), 554, 582 (Gatus), 543 (Mover), 570 (Storage), 587 (Disk-Health), 525 (VPN-Interface) fehlen ADRs. Entscheiden: anlegen oder auf ADR-0000/zuständigen Beschluss verweisen. Dazu die Sonderfälle `ADR-571-*` (3 Dateien, **eine** Nummer) und `ADR-52-ssh-port-policy` (Überschrift sagt „ADR-21\").",
       "steps_open": [],
-      "steps_done": [],
-      "notes": " · Aufwand: MITTEL · Charakter: Doku / ADRs",
+      "steps_done": [
+        {
+          "date": "2026-12-17",
+          "what": "tools/adr-refs-allowlist.txt existiert nicht; Allowlist liegt in tools/gate-policy.json (adr_refs_allowlist = []) und wird in tools/checks/graph.py:737-738 gelesen; keine Eintraege abzuarbeiten."
+        }
+      ],
+      "notes": " · Aufwand: MITTEL · Charakter: Doku / ADRs | Block A 2026-12-17: tools/adr-refs-allowlist.txt existiert nicht; Allowlist liegt in tools/gate-policy.json (adr_refs_allowlist = []) und wird in tools/checks/graph.py:737-738 gelesen; keine Eintraege abzuarbeiten.",
       "depends_on": [],
       "links": [],
       "wave": 3,
