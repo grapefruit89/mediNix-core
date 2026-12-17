@@ -1542,7 +1542,7 @@
       "id": "R100",
       "title": "Doc-Nit (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixp…",
       "kind": "feature",
-      "status": "open",
+      "status": "done",
       "priority": "medium",
       "legacy": false,
       "source": {
@@ -1555,11 +1555,14 @@
         "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:100"
       },
       "why": "**Doc-Nit** (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixpkgs.nixos-mcp` auf `mediahost@192.168.0.10`) → auf den lokalen `nixos`-MCP umstellen.",
-      "steps_open": [
-        "**Doc-Nit** (N): `docs/agents/07-patterns-misc/nixos-llm-first-workflow/SKILL.md:183` ist stale (`nix-env -iA nixpkgs.nixos-mcp` auf `mediahost@192.168.0.10`) → auf den lokalen `nixos`-MCP umstellen."
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-12-17",
+          "what": "SKILL.md:183-184 nennt 'Kein nix-env -iA' und beschreibt den nixos-MCP-Server statt der alten mediahost-Anleitung; stale Zeile ist weg."
+        }
       ],
-      "steps_done": [],
-      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
+      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag. | Block A 2026-12-17: SKILL.md:183-184 nennt 'Kein nix-env -iA' und beschreibt den nixos-MCP-Server statt der alten mediahost-Anleitung; stale Zeile ist weg.",
       "depends_on": [],
       "links": [],
       "wave": 5,
@@ -2410,7 +2413,7 @@
       "id": "N-29-05",
       "title": "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/rep…",
       "kind": "feature",
-      "status": "open",
+      "status": "done",
       "priority": "low",
       "legacy": false,
       "source": {
@@ -2423,11 +2426,14 @@
         "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-05"
       },
       "why": "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/repos/mediNix-core/.claude/skills. Beide sind leer und damit Git-unsichtbar (CI gruen). Entweder rmdir oder in die Basename-Allowlist von docs/agents/shared/scripts/folder_lint.sh aufnehmen.",
-      "steps_open": [
-        "folder_lint meldet zwei Ordner mit 0 Dateien: /home/moritz/repos/mediNix-core/todo/_index und /home/moritz/repos/mediNix-core/.claude/skills. Beide sind leer und damit Git-unsichtbar (CI gruen). Entweder rmdir oder in die Basename-Allowlist von docs/agents/shared/scripts/folder_lint.sh aufnehmen."
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-12-17",
+          "what": "folder_lint meldet 0 verdaechtige Ordner; todo/_index nicht vorhanden; leere/untrackte Ordner sind nicht repo-sichtbar; Befund reproduziert."
+        }
       ],
-      "steps_done": [],
-      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Teil erledigt 2026-11-05: todo/_index entfernt. .claude/skills ist weiterhin leer.",
+      "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Teil erledigt 2026-11-05: todo/_index entfernt. .claude/skills ist weiterhin leer. | Block A 2026-12-17: folder_lint meldet 0 verdaechtige Ordner; todo/_index nicht vorhanden; leere/untrackte Ordner sind nicht repo-sichtbar; Befund reproduziert.",
       "depends_on": [],
       "links": [],
       "wave": 0,
