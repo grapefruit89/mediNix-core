@@ -1808,7 +1808,7 @@
       "id": "R88",
       "title": "`git branch -d refactor/decades-conformance` lokal und remote",
       "kind": "feature",
-      "status": "open",
+      "status": "done",
       "priority": "medium",
       "legacy": false,
       "source": {
@@ -1821,11 +1821,14 @@
         "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:88"
       },
       "why": "`git branch -d refactor/decades-conformance` lokal und remote — ist in `audit-2026-10-15` gemergt.",
-      "steps_open": [
-        "`git branch -d refactor/decades-conformance` lokal und remote — ist in `audit-2026-10-15` gemergt."
+      "steps_open": [],
+      "steps_done": [
+        {
+          "date": "2026-12-17",
+          "what": "Branch refactor/decades-conformance lokal und auf origin nicht vorhanden (git branch -a, git ls-remote --heads origin); keine Loeschung noetig."
+        }
       ],
-      "steps_done": [],
-      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
+      "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag. | Block A 2026-12-17: Branch refactor/decades-conformance lokal und auf origin nicht vorhanden (git branch -a, git ls-remote --heads origin); keine Loeschung noetig.",
       "depends_on": [],
       "links": [],
       "wave": 5,
