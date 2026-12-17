@@ -832,7 +832,7 @@
       "id": "L15",
       "title": "`complexity:` fehlt bei 15 von 44 Modulen → Index zeigt `-/5`",
       "kind": "docs",
-      "status": "open",
+      "status": "rejected",
       "priority": "medium",
       "legacy": false,
       "source": {
@@ -848,7 +848,7 @@
       "why": "**`complexity:` fehlt bei 15 von 44 Modulen** → Index zeigt `-/5`. Braucht je Modul ein Urteil (1–5), deshalb nicht automatisiert.",
       "steps_open": [],
       "steps_done": [],
-      "notes": " · Aufwand: MITTEL · Charakter: Doku",
+      "notes": " · Aufwand: MITTEL · Charakter: Doku | Block A 2026-12-17: Entscheidung E3/Block A: Profil §5 fuehrt complexity nicht; L15 durch neues Kopfschema ueberholt. Keine 57 Header-Nachtraege; Spalte in graph.py und Docstring in nixmeta.py als Block-B-Punkt notiert.",
       "depends_on": [],
       "links": [],
       "wave": 3,
