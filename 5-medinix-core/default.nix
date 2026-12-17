@@ -1092,7 +1092,7 @@ in
           speedportPasswordFile = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            example = "/home/moritz/.secrets/speedport-password";
+            example = "/var/lib/medinix/secrets/speedport-password.encrypted";
             description = "Pfad zur lokalen Passwortdatei für den Speedport (Fallback/Entwicklung).";
           };
         };

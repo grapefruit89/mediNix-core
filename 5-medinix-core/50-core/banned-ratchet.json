@@ -1072,6 +1072,16 @@
       "scope": "nix",
       "reason": "api_key._secret auf die eigene Unit-Credential-Dir (z. B. services.recyclarr) erzeugt ueber genJqSecretsReplacement einen zusaetzlichen LoadCredential-Eintrag mit Selbstbezug und kollidiert mit LoadCredentialEncrypted.",
       "replacement": "LoadCredentialEncrypted mit stabiler ID + eigener preStart/ExecStartPre aus $CREDENTIALS_DIRECTORY/<id>"
+    },
+    {
+      "id": "ingress-xcaddy",
+      "category": "net-ingress",
+      "docToken": "xcaddy",
+      "pattern": "(^|[^A-Za-z0-9_-])xcaddy([^A-Za-z0-9_-]|$)",
+      "rawString": false,
+      "scope": "all",
+      "reason": "xcaddy (lokaler Caddy-Plugin-Build) ist nicht reproduzierbar und widerspricht dem Binary-Cache-First-Ansatz; vorkompilierte Caddy-Distributionen sind erlaubt.",
+      "replacement": "offizielle vorkompilierte Caddy-Binaries bzw. Caddy-Build-Service nutzen; kein xcaddy"
     }
   ]
 }

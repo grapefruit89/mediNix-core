@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [511-caddy.nix](511-caddy.nix) | caddy | mod | 630 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../50-core/500-framework.nix), [ingress-access](ingress-access.nix), [service-factory](../50-core/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
+| [511-caddy.nix](511-caddy.nix) | caddy | mod | 632 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../50-core/500-framework.nix), [ingress-access](ingress-access.nix), [service-factory](../50-core/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
 | [512-pocket-id.nix](512-pocket-id.nix) | pocket-id | mod | 258 | Pocket ID — self-hosted OIDC IdP (native systemd) | pocket-id | [ingress-access](ingress-access.nix), [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
 | [513-ddns.nix](513-ddns.nix) | ddns | mod | 507 | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) | ddns | [service-factory](../50-core/service-factory.nix), [ingress-access](ingress-access.nix), [framework](../50-core/500-framework.nix) | [513-router-adapter-speedport.nix](513-router-adapter-speedport.nix) |
 | [513-router-adapter-speedport.nix](513-router-adapter-speedport.nix) | router-adapter-speedport | mod | 213 | Speedport Smart 4 — Router-Adapter für 513-ddns | router-adapter-speedport | [ddns](513-ddns.nix) | — |
@@ -51,6 +51,7 @@
 
 ## Begleitdateien
 
+- [51-ingress-bundle.md](51-ingress-bundle.md) (194K)
 - [510-ingress-SERVICE.md](510-ingress-SERVICE.md) (9.9K)
 - [AGENTS.md](AGENTS.md) (9.3K)
 - [README.md](README.md) (24K)

@@ -110,6 +110,7 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
 | **Authentik Proxy Provider** | Schwergewichtig, an Authentik gebunden. |
 | **Authelia** | Hybrid, OIDC-Provider Beta. |
 | **Vouch · Traefik-ForwardAuth · nginx `auth_request` · oauth2-proxy-Fremd-Forks** | Nicht die Whitelist. |
+| **`xcaddy` (lokaler Caddy-Plugin-Build)** | Nicht reproduzierbar und widerspricht dem Binary-Cache-First-Ansatz. Offizielle vorkompilierte Caddy-Distributionen bzw. der Caddy-Build-Service sind erlaubt; `xcaddy` wird nicht verwendet. |
 
 ### Warum `caddy-security` gebannt ist (Weg B: `pkgs.caddy.withPlugins`)
 
@@ -131,11 +132,11 @@ Diese beiden Namen stehen bewusst **nicht** in den Mustern des Checks und werden
    und schreibt die Caddyfile-Blöcke selbst. Für `oauth2-proxy` gibt es dagegen das
    etablierte Modul `services.oauth2-proxy` mit deklarativen Optionen.
 
-**Wenn Weg B trotzdem gegangen wird:** Plugin-Version pinnen (`…@v1.1.29`) **und** den
-TOFU-Prozess für den nächsten Caddy-Bump dokumentieren — sonst scheitert der Build bei
-jedem nixpkgs-Update. `oauth2-proxy` gewinnt in allen Kriterien ausser „ein Prozess
-weniger": kein Hash-Pinning, einheitliches Muster, klare Zuständigkeitstrennung
-(Caddy routet, oauth2-proxy authentifiziert).
+**`xcaddy` ist gebannt:** Der lokale Caddy-Plugin-Build über `xcaddy` ist per Ratsche
+`ingress-xcaddy` ausgeschlossen. Vorkompilierte Caddy-Distributionen bzw. der
+Caddy-Build-Service bleiben erlaubt. `oauth2-proxy` gewinnt in allen Kriterien ausser
+„ein Prozess weniger": kein Hash-Pinning, einheitliches Muster, klare
+Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 
 ## 2. Banned Paradigms (Anti-Patterns)
 

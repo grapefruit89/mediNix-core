@@ -29,6 +29,15 @@
 - **Fail-closed:** `throw`-Assertions, keine Warnungen. **Secrets:** nur `LoadCredentialEncrypted`/`EnvironmentFile`.
 - **Caddy:** global aktiv → inject, sonst `caddy-media`. **Konten:** `medinix` passwordless sudo, kein Root-SSH, TTY-Autologin; Assertion bricht Build.
 
+### 4.1 Host-Grenze (host-agnostischer Flake)
+
+> **Regel:** `mediNix-core` ist der host-agnostische Flake; `mediNix-hosts` ist nur der schmale Parkplatz für unvermeidbare Host-Werte.
+
+- **Flake zuerst:** Jede Funktion, Policy und wiederverwendbare Logik gehört host-agnostisch nach `mediNix-core` – ohne Hostnamen, LAN-IPs, Gerätenamen, Hardware-Pfade, konkrete Tastencodes oder Host-Sonderkonfiguration. Generisch über Optionen/Defaults/Contracts lösen; Kernmodule müssen ohne konkrete Hostwerte evaluieren.
+- **Erst zweimal versuchen:** Immer zuerst fragen: „Geht das host-agnostisch im Flake?“ Wenn ja → dort lösen, auch wenn es Optionen oder Abstraktion kostet. Nicht vorschnell auf den Host ausweichen.
+- **Host nur wenn wirklich nötig:** Erst wenn es nachweislich nicht host-agnostisch geht, den **minimalen** Wert in `/home/moritz/repos/mediNix-hosts` parken – keine kopierte Fachlogik, keine ganzen Konfigurationsbäume, keine Host-Ordner als zweites Core-Repo.
+- **Parkplatz, keine Endstation:** Wiederkehrende Host-Werte oder -Muster werden als generische Option/Library/Modul in `mediNix-core` zurückgeführt; im Host bleibt nur die konkrete Parametrisierung (IPs, Geräte, Keycodes, Hardware-/Standortwerte, Enable-Schalter, Pfade).
+
 ## 5. Arbeitsdisziplin
 - **Record:** `.agent-state.json` nur bei Invarianten/Sackgassen; ADR → `docs/adr/llm-index.json`; Quelle → `docs/UPSTREAM-SOURCES.md`.
 - **Entscheidungs-Gate:** Zielkonflikt/Policy (526 vs. ADR-52, 443-only, PCR) → stoppen, Optionen nennen, warten.

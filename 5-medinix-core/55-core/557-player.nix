@@ -35,7 +35,8 @@ let
 
   jellyfinKiosk = pkgs.writeShellScriptBin "jellyfin-kiosk" ''
     exec ${pkgs.jellyfin-desktop}/bin/jellyfin-desktop \
-      --fullscreen --tv --config-dir ${lib.escapeShellArg p.configDir}
+      ${lib.escapeShellArgs p.jellyfinArgs} \
+      --config-dir ${lib.escapeShellArg p.configDir}
   '';
 
   jellyfinProfilesJson = pkgs.writeText "jellyfin-profiles.json" (
@@ -102,6 +103,17 @@ in
       default = [ ];
       description = "Zusaetzliche Pakete fuer die Player-Sitzung (System-Pakete).";
     };
+
+    jellyfinArgs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "--fullscreen"
+        "--tv"
+      ];
+      description = ''
+        Startargumente fuer jellyfin-desktop im Kiosk (vor `--config-dir`).
+      '';
+    };
   };
 
   config = lib.mkIf p.enable {
@@ -150,7 +162,7 @@ in
     services.cage = {
       enable = true;
       inherit (p) user;
-      program = "${jellyfinKiosk}/bin/jellyfin-kiosk";
+      program = lib.mkDefault "${jellyfinKiosk}/bin/jellyfin-kiosk";
       environment = {
         QT_QPA_PLATFORM = "wayland";
       }

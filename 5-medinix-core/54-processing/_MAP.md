@@ -27,5 +27,6 @@
 
 ## Begleitdateien
 
+- [5-medinix-core-bundle.md](5-medinix-core-bundle.md) (23K)
 - [AGENTS.md](AGENTS.md) (2.5K)
 - [README.md](README.md) (4.0K)

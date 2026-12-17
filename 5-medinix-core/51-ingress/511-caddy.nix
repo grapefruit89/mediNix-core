@@ -111,7 +111,9 @@ let
       X-Content-Type-Options "nosniff"
       X-Frame-Options "SAMEORIGIN"
       Referrer-Policy "strict-origin-when-cross-origin"
+      Permissions-Policy "geolocation=(), microphone=(), camera=()"
       -Server
+      -X-Powered-By
     }
   '';
 
@@ -121,12 +123,13 @@ let
   # X-Forwarded-User oder X-WEBAUTH-USER vertraut, waere aus dem WAN spoofbar.
   # Der Check mediNix-ingress-header-strip-superset haelt beide Listen gleich.
   #
-  # Scope: der Strip steht seit Review 2026-10-17 am ANFANG jedes `route`-Blocks,
-  # nicht mehr nur im `authBlock`. Vorher bekamen stream/idp/.lan und
-  # public+allowUnauthenticated KEINEN Strip — ein Dienst, der dort einem
-  # Identitaets-Header vertraut (genau das Bedrohungsmodell unten), war aus dem
-  # WAN spoofbar. Die Reihenfolge request_header < forward_auth bleibt erhalten
-  # (Check mediNix-ingress-header-strip prueft sie per Zeilennummer).
+  # Scope: der Strip steht seit Review 2026-10-17 am ANFANG jedes `route`-Blocks
+  # (direkt nach dem optionalen lanAbort), nicht mehr nur im `authBlock`. Vorher
+  # bekamen stream/idp/.lan und public+allowUnauthenticated KEINEN Strip — ein
+  # Dienst, der dort einem Identitaets-Header vertraut (genau das
+  # Bedrohungsmodell unten), war aus dem WAN spoofbar. Die Reihenfolge
+  # request_header < forward_auth bleibt erhalten (Check
+  # mediNix-ingress-header-strip prueft sie per Zeilennummer).
   stripAuthHeaders = lib.concatMapStrings (h: "request_header -${h}\n") [
     "Remote-User"
     "Remote-Email"
@@ -252,17 +255,16 @@ let
       ${lib.optionalString (!isStream) "encode zstd gzip"}
       ${oauth2Block}
       ${overlookIconBlock}
-      route {
-        ${stripAuthHeaders}
-        ${lib.optionalString isLocal lanAbort}
-        ${authBlock}
-        ${customConfig}
-        reverse_proxy ${upstream} {
-          header_up X-Real-IP {client_ip}
-          header_up X-Forwarded-For {client_ip}
-          header_up X-Forwarded-Proto {scheme}
-          header_up X-Forwarded-Host {host}
-          ${transportOpts}
+      handle {
+        route {
+          ${lib.optionalString isLocal lanAbort}
+          ${stripAuthHeaders}
+          ${authBlock}
+          ${customConfig}
+          reverse_proxy ${upstream} {
+            header_up X-Real-IP {client_ip}
+            ${transportOpts}
+          }
         }
       }
     '';
@@ -422,7 +424,7 @@ let
       RestartSec = "2s";
       LimitNOFILE = lib.mkDefault 1048576;
       RuntimeDirectoryMode = "0700";
-      ExecReload = "${pkgs.caddy}/bin/caddy reload --config /etc/caddy-media/Caddyfile --adapter caddyfile --force";
+      ExecReload = "${pkgs.caddy}/bin/caddy reload --config /etc/caddy-media/Caddyfile --adapter caddyfile --address unix//run/caddy-media/admin.sock --force";
     };
   };
 in

@@ -167,7 +167,7 @@ def _decrypt_signing_key(host_cfg):
     key_name = (
         os.environ.get("MEDINIX_SIGNING_KEY_NAME")
         or host_cfg.get("signingKeyName")
-        or "q958-deploy-1"
+        or ""
     )
     if not encrypted or not os.path.isfile(encrypted):
         raise HostctlError(
@@ -195,6 +195,11 @@ def _decrypt_signing_key(host_cfg):
             check=False,
         )
     else:
+        if not key_name:
+            raise HostctlError(
+                EXIT_ERR,
+                "signing key name missing: set MEDINIX_SIGNING_KEY_NAME or host signingKeyName",
+            )
         creds = shutil.which("systemd-creds")
         if creds is None:
             raise HostctlError(EXIT_ERR, "systemd-creds not found in PATH")

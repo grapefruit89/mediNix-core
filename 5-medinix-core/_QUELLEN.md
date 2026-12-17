@@ -6,7 +6,7 @@
 
 ## Inhalt
 
-- [Externe Upstreams (19)](#externe-upstreams)
+- [Externe Upstreams (20)](#externe-upstreams)
 - [Interne Module (37)](#interne-module)
 
 ## Externe Upstreams
@@ -28,6 +28,7 @@
 | seerr | [554-seerr.nix](55-core/554-seerr.nix) | nixpkgs | [seerr-team/seerr](https://github.com/seerr-team/seerr) | [releases](https://github.com/seerr-team/seerr/releases) | — |
 | readmeabook | [555-readmeabook.nix](55-core/555-readmeabook.nix) | github-release | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) | [releases](https://github.com/kikootwo/ReadMeABook/releases) | — |
 | droppedneedle | [556-droppedneedle.nix](55-core/556-droppedneedle.nix) | github-release | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) | [releases](https://github.com/DroppedNeedle/DroppedNeedle/releases) | — |
+| moonlight | [558-moonlight.nix](55-core/558-moonlight.nix) | nixpkgs | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) | [releases](https://github.com/moonlight-stream/moonlight-qt/releases) | moonlight-qt |
 | victoria | [580-victoria.nix](58-observability/580-victoria.nix) | nixpkgs | [VictoriaMetrics/VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) | [releases](https://github.com/VictoriaMetrics/VictoriaMetrics/releases) | — |
 | ntfy | [581-ntfy.nix](58-observability/581-ntfy.nix) | nixpkgs | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | [releases](https://github.com/binwiederhier/ntfy/releases) | ntfy-sh |
 | gatus | [582-gatus.nix](58-observability/582-gatus.nix) | nixpkgs | [TwiN/gatus](https://github.com/TwiN/gatus) | [releases](https://github.com/TwiN/gatus/releases) | gatus |

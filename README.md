@@ -122,19 +122,20 @@ Host decisions after import: [`docs/ADMIN-HANDOFF.md`](docs/ADMIN-HANDOFF.md).
 
 - `default.nix` — Ein-Zeilen-Wrapper auf `5-medinix-core/` (Abwärtskompatibilität)
 - `5-medinix-core/` — das komplette Modul: `medinix.*`-Optionen, die zehn
-  Dekadenordner, `packages/` und die Host-Profile
-- `5-medinix-core/50-core/` — registry, service-factory, Host-Profile
+  Dekadenordner, `packages/` und `host-examples/`
+- `5-medinix-core/50-core/` — registry, service-factory, Rollen-Presets
 - `5-medinix-core/51-ingress/` — organs + [`510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md)
 - `docs/` — ADRs, [`docs/INDEX.md`](docs/INDEX.md), Host-Profile: [`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md)
-- `flake.nix` — `nixosModules.default`, `nixosModules.hostTemplate`, `nixosModules.q958`
+- `flake.nix` — `nixosModules.default`, `.installer`, `.minimal`, `.server`, `.player`, `lib.mkHostTooling`
 
-## Host-Profile (opt-in)
+## Host-Vorlagen und Rollen
 
-Zwei deklarative Host-Profile liegen im Modul und sind standardmäßig **aus**:
-`hostProfiles.blankTemplate` (neue Hosts) und `hostProfiles.q958` (Referenz
-Fujitsu Esprimo Q958). Ohne Aktivierung setzt `nixosModules.default` keine
-Host-Werte (Disks, Boot, sysctl, SSH, zramSwap, chrony). Details, Grenze zur
-lokalen `local.nix` und die 5-Wege-GPU-Erkennung:
+Host-spezifische Werte liegen außerhalb des Cores. Als Kopiervorlage und
+synthetische Prüf-Fixtures dienen `5-medinix-core/host-examples/host-template.nix`,
+`server.nix` und `player.nix`; die Rollen `nixosModules.minimal`, `.server`
+und `.player` setzen nur `medinix.role`. Ohne Host-Werte setzt
+`nixosModules.default` nichts (Disks, Boot, sysctl, SSH, zramSwap, chrony).
+Details, Grenze zur lokalen `local.nix` und die 5-Wege-GPU-Erkennung:
 [`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md).
 
 ## License

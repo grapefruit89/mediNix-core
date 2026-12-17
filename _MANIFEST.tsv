@@ -37,6 +37,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 55-core/555-readmeabook.nix	555	5	modul	github-release	0		
 55-core/556-droppedneedle.nix	556	5	modul	github-release	0		
 55-core/557-player.nix	557	5	modul		0		
+55-core/558-moonlight.nix	558	5	modul	nixpkgs	0		
 57-maintenance/570-storage.nix	570	7	grundlage		0		
 57-maintenance/571-sqlite-wal.nix	571	7	modul		0		
 57-maintenance/575-update-notifier.nix	575	7	modul		0		

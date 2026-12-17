@@ -66,6 +66,7 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 | `audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | -/5 | - |
 | `droppedneedle` | [`556-droppedneedle.nix`](556-droppedneedle.nix) | active | -/5 | - |
 | `jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | -/5 | - |
+| `moonlight` | [`558-moonlight.nix`](558-moonlight.nix) | active | -/5 | - |
 | `navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | -/5 | - |
 | `player` | [`557-player.nix`](557-player.nix) | active | -/5 | - |
 | `readmeabook` | [`555-readmeabook.nix`](555-readmeabook.nix) | active | -/5 | - |
@@ -75,6 +76,7 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
+- `player`
 
 ## Dependency Graph
 
@@ -83,6 +85,7 @@ graph TD
   audiobookshelf["audiobookshelf"]
   droppedneedle["droppedneedle"]
   jellyfin["jellyfin"]
+  moonlight["moonlight"] --> player["player"]
   navidrome["navidrome"]
   player["player"]
   readmeabook["readmeabook"]

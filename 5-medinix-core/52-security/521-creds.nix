@@ -38,6 +38,7 @@ let
     "sabnzbd.serverCredentialFile" = cfg.sabnzbd.serverCredentialFile or null;
     "dns.ddns.cloudflareTokenCredential" = cfg.dns.ddns.cloudflareTokenCredential or null;
     "ingress.tls.acmeCredential" = cfg.ingress.tls.acmeCredential or null;
+    "pocketId.encryptionKeyCredential" = cfg.pocketId.encryptionKeyCredential or null;
     "vpn.privateKeyCredentialPath" = cfg.vpn.privateKeyCredentialPath or null;
     "vpn.peer.presharedKeyCredentialPath" = cfg.vpn.peer.presharedKeyCredentialPath or null;
     "maintenance.backup.passwordCredentialPath" = cfg.maintenance.backup.passwordCredentialPath or null;
@@ -142,6 +143,14 @@ let
     // lib.optionalAttrs ((cfg.ingress.enable or false) && acmeHost != null && acmeCred != null) {
       "acme-cf-token" = mkSecret acmeCred "cf-token" "acme-${acmeHost}.service";
     }
+    //
+      lib.optionalAttrs
+        ((cfg.pocketId.enable or false) && (cfg.pocketId.encryptionKeyCredential or null) != null)
+        {
+          "pocket-id-encryption-key" =
+            mkSecret cfg.pocketId.encryptionKeyCredential "encryption-key"
+              "pocket-id.service";
+        }
     // lib.optionalAttrs (bkpEnabled && bkpCred != null) {
       "backup-restic-password" = mkSecret bkpCred "restic-password" "restic-backups-mediNix.service";
     }

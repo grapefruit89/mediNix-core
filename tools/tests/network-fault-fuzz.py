@@ -355,6 +355,7 @@ def build_fixture() -> Path:
             ],
             text=True,
             capture_output=True,
+            check=False,
         )
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
