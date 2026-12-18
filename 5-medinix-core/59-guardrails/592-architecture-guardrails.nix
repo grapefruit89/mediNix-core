@@ -292,10 +292,8 @@ in
           message = "[mediNix/architecture] systemd-networkd-wait-online darf den Boot nicht blockieren (systemd.network.wait-online.enable muss false sein).";
         }
         {
-          assertion = lib.all (n: builtins.match ".*u[0-9]+.*" n == null) (
-            config.networking.wireless.interfaces or [ ]
-          );
-          message = "[mediNix/architecture] USB-portabhaengiger Interface-Name (z. B. wlp...u...) ist in networking.wireless.interfaces verboten: MAC-Link auf wlan0 nutzen.";
+          assertion = (config.networking.wireless.interfaces or [ ]) == [ ];
+          message = "[mediNix/architecture] networking.wireless.interfaces muss leer bleiben: WLAN wird generisch per DEVTYPE=wlan/autoDetectInterfaces erkannt (kein Interface- oder MAC-Pin); Host-Werte wie wlan0 oder wlp...u... sind verboten.";
         }
         {
           assertion = lib.all (

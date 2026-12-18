@@ -128,18 +128,6 @@ in
       description = "Primäre LAN-IPv4 des Hosts für Ingress- und Split-DNS-Clients.";
     };
 
-    wifiMacAddress = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "MAC des USB-WLAN-Sticks; bindet ihn portunabhängig an wifiLinkName. null = generischer wl*-Hotplug per udev-Template.";
-    };
-
-    wifiLinkName = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Fester Link-Name für den per wifiMacAddress gebundenen WLAN-Stick (Host-Wert); null = kein Link-Rename.";
-    };
-
     networkMode = lib.mkOption {
       type = lib.types.enum [
         "dhcp"

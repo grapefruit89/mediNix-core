@@ -122,11 +122,29 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
         });
         missing_wifi_config = failed ({ lib, ... }: {
           networking.wireless.enable = lib.mkForce false;
-          medinix.host.wifiLinkName = "wlan0";
         });
         missing_wifi_networks = failed ({ lib, ... }: {
           networking.wireless.enable = lib.mkForce true;
           networking.wireless.networks = lib.mkForce { };
+        });
+        wireless_interfaces_bad = failed ({ lib, ... }: {
+          networking.wireless.interfaces = lib.mkForce [ "wlan0" ];
+        });
+        wireless_network_no_key = failed ({ lib, ... }: {
+          networking.wireless.networks = lib.mkForce {
+            "TestNet" = { };
+          };
+        });
+        usb_wifi_link_bad = failed ({ lib, ... }: {
+          systemd.network.links."10-usb-wifi" = {
+            matchConfig.MACAddress = "00:11:22:33:44:55";
+            linkConfig.Name = "wlan0";
+          };
+        });
+        udev_mac_pin_bad = failed ({ lib, ... }: {
+          services.udev.extraRules = lib.mkAfter ''
+            ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", ATTR{address}=="00:11:22:33:44:55", RUN+="/bin/true"
+          '';
         });
         no_wlan_ok = failed ({ lib, ... }: {
           networking.wireless.enable = lib.mkForce false;
@@ -136,7 +154,6 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
           medinix.network.wlanRecovery.enable = lib.mkForce false;
           networking.wireless.enable = lib.mkForce false;
           networking.wireless.networks = lib.mkForce { };
-          medinix.host.wifiLinkName = "wlan0";
         });
         static_lan_ok = failed {
           medinix.host.networkMode = "static";
@@ -867,6 +884,10 @@ checks = [
     ("Assertion negativ: DHCP-Allowlist ueberschrieben", bool(d["allowlist_mismatch"]) and any("Allowlist" in m for m in d["allowlist_mismatch"]), d["allowlist_mismatch"]),
     ("Assertion negativ: WLAN-Konfiguration fehlt", bool(d["missing_wifi_config"]) and any("WLAN-Recovery verlangt" in m for m in d["missing_wifi_config"]), d["missing_wifi_config"]),
     ("Assertion negativ: WLAN-Netze leer", bool(d["missing_wifi_networks"]) and any("WLAN-Recovery verlangt" in m for m in d["missing_wifi_networks"]), d["missing_wifi_networks"]),
+    ("Assertion negativ: feste WLAN-Interface-Liste", bool(d["wireless_interfaces_bad"]) and any("feste Interface-Listen" in m for m in d["wireless_interfaces_bad"]), d["wireless_interfaces_bad"]),
+    ("Assertion negativ: WLAN-Profil ohne Schluessel", bool(d["wireless_network_no_key"]) and any("Jedes WLAN-Profil" in m for m in d["wireless_network_no_key"]), d["wireless_network_no_key"]),
+    ("Assertion negativ: 10-usb-wifi-Link", bool(d["usb_wifi_link_bad"]) and any("10-usb-wifi" in m for m in d["usb_wifi_link_bad"]), d["usb_wifi_link_bad"]),
+    ("Assertion negativ: udev-MAC-Pin", bool(d["udev_mac_pin_bad"]) and any("generisch ueber DEVTYPE==wlan" in m for m in d["udev_mac_pin_bad"]), d["udev_mac_pin_bad"]),
     ("Assertion negativ: systemd-networkd deaktiviert", bool(d["networkd_disabled"]) and any("systemd-networkd" in m for m in d["networkd_disabled"]), d["networkd_disabled"]),
     ("Assertion negativ: WLAN-Autoerkennung deaktiviert", bool(d["autodetect_disabled"]) and any("autoDetectInterfaces" in m for m in d["autodetect_disabled"]), d["autodetect_disabled"]),
     ("Assertion negativ: fester LAN-Interfacename", bool(d["fixed_lan_name"]) and any("Schnittstellenbezeichnung" in m for m in d["fixed_lan_name"]), d["fixed_lan_name"]),

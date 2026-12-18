@@ -46,14 +46,6 @@ in
 
   options.medinix.network.wlanRecovery = {
     enable = lib.mkEnableOption "Generische WLAN-Recovery (Powersave, wpa_supplicant-Runtime-Verzeichnis, 3-Stufen-Hotplug-Reset, S3-Resume)";
-    interface = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = ''
-        WLAN-Link-Interface fuer Recovery-Regeln und Resume-Hook.
-        null = konfiguriertes `medinix.host.wifiLinkName`, sonst alle wl*-Interfaces.
-      '';
-    };
     usbReset = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -800,13 +792,6 @@ in
         };
       };
 
-      # USB-WLAN-Stick optional portunabhaengig auf den Host-Link-Namen pinnen.
-      systemd.network.links."10-usb-wifi" =
-        lib.mkIf (cfg.host.wifiMacAddress != null && cfg.host.wifiLinkName != null)
-          {
-            matchConfig.MACAddress = lib.toLower cfg.host.wifiMacAddress;
-            linkConfig.Name = cfg.host.wifiLinkName;
-          };
       # PCI-Ethernet-Runtime-PM sperren, damit Hotplug-Wakeups stabil bleiben.
       services.udev.extraRules = lib.mkAfter ''
         ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x020000", TEST=="power/control", ATTR{power/control}="on"
@@ -1246,11 +1231,6 @@ in
     # ── Generische WLAN-Recovery (Powersave, wpa_supplicant-Runtime, Reset) ──
     (lib.mkIf cfg.network.wlanRecovery.enable (
       let
-        recIface =
-          if cfg.network.wlanRecovery.interface != null then
-            cfg.network.wlanRecovery.interface
-          else
-            cfg.host.wifiLinkName;
         secretsFile =
           if (config.networking.wireless.secretsFile or null) != null then
             lib.escapeShellArg (toString config.networking.wireless.secretsFile)
@@ -2210,26 +2190,16 @@ in
           fi
           exec ${recoveryScript} --health
         '';
-        resumeCommands =
-          if recIface != null then
-            ''
-              iface=${recIface}
-              ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
-              ${pkgs.iproute2}/bin/ip link set "$iface" up || true
-              ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
-              ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
-            ''
-          else
-            ''
-              for p in /sys/class/net/*; do
-                [ -d "$p/wireless" ] || [ -e "$p/phy80211" ] || continue
-                iface=$(${pkgs.coreutils}/bin/basename "$p")
-                ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
-                ${pkgs.iproute2}/bin/ip link set "$iface" up || true
-                ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
-                ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
-              done
-            '';
+        resumeCommands = ''
+          for p in /sys/class/net/*; do
+            [ -d "$p/wireless" ] || [ -e "$p/phy80211" ] || continue
+            iface=$(${pkgs.coreutils}/bin/basename "$p")
+            ${pkgs.iw}/bin/iw dev "$iface" set power_save off || true
+            ${pkgs.iproute2}/bin/ip link set "$iface" up || true
+            ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
+            ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
+          done
+        '';
       in
       {
         services.udev.extraRules = lib.mkAfter ''
@@ -2241,10 +2211,7 @@ in
         systemd.tmpfiles.rules = [
           "d /run/wpa_supplicant 0755 wpa_supplicant wpa_supplicant -"
           "d /run/wpa_supplicant/client 2770 root wpa_supplicant -"
-        ]
-        ++ lib.optional (
-          recIface != null
-        ) "L+ /run/wpa_supplicant/client/${recIface} - - - - /run/wpa_supplicant/${recIface}";
+        ];
 
         systemd.services.wpa_supplicant = {
           unitConfig.StartLimitIntervalSec = 0;
@@ -2368,8 +2335,20 @@ in
         wirelessNetworks = config.networking.wireless.networks or { };
         wirelessSecretsFile = config.networking.wireless.secretsFile or null;
         wirelessSecretsFileOk = wirelessSecretsFile != null && toString wirelessSecretsFile != "";
+        wirelessInterfacesEmpty = (config.networking.wireless.interfaces or [ ]) == [ ];
+        wirelessNetworksOk = lib.all (
+          name:
+          let
+            net = wirelessNetworks.${name};
+            ssid = net.ssid or name;
+            psk = net.psk or null;
+            pskRaw = net.pskRaw or null;
+            ssidOk = ssid != null && toString ssid != "";
+            pskOk = (psk != null && toString psk != "") || (pskRaw != null && toString pskRaw != "");
+          in
+          name != "" && ssidOk && pskOk
+        ) (lib.attrNames wirelessNetworks);
         wlanConfigured = wirelessEnabled && wirelessNetworks != { };
-        hasWifiMarkers = cfg.host.wifiMacAddress != null || cfg.host.wifiLinkName != null;
         dispatcherRules = config.services.networkd-dispatcher.rules or { };
         recoveryRule = dispatcherRules."wlan-reset" or null;
         healthyRule = dispatcherRules."wlan-healthy" or null;
@@ -2507,10 +2486,12 @@ in
             {
               assertion =
                 lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" config.services.udev.extraRules
-                && lib.hasInfix "power_save off" config.services.udev.extraRules
+                && lib.hasInfix "iw dev %k set power_save off" config.services.udev.extraRules
                 && lib.hasInfix "ip link set %k up" config.services.udev.extraRules
-                && lib.hasInfix "restart wpa_supplicant.service" config.services.udev.extraRules;
-              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen, Power-Save aus/Link-Up setzen und wpa_supplicant neu starten.";
+                && lib.hasInfix "restart wpa_supplicant.service" config.services.udev.extraRules
+                && !(lib.hasInfix "ATTR{address}" config.services.udev.extraRules)
+                && !(lib.hasInfix "ATTRS{address}" config.services.udev.extraRules);
+              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan mit %k matchen (kein MAC-/Interface-Pin), Power-Save aus/Link-Up setzen und wpa_supplicant neu starten.";
             }
             {
               assertion =
@@ -2586,8 +2567,12 @@ in
               message = "[mediNix/network] networkd-dispatcher braucht wlan-reset onState [no-carrier, off, dormant] und wlan-healthy [routable, configured]; sonst greifen Reset/Healthy nicht. Fix: Regeln in 500-host-baseline beibehalten.";
             }
             {
-              assertion = !hasWifiMarkers;
-              message = "[mediNix/network] WLAN-Recovery verbietet tote Host-Pins (medinix.host.wifiMacAddress/wifiLinkName muessen null sein), weil 10-usb-wifi sonst den generischen Stick blockiert. Fix: Host-Werte entfernen.";
+              assertion = wirelessInterfacesEmpty;
+              message = "[mediNix/network] WLAN-Recovery verbietet feste Interface-Listen (networking.wireless.interfaces muss leer sein); jeder USB-WLAN-Dongle in jedem Port wird ueber DEVTYPE=wlan/autoDetectInterfaces erkannt. Fix: interfaces nicht setzen.";
+            }
+            {
+              assertion = wirelessNetworksOk;
+              message = "[mediNix/network] Jedes WLAN-Profil braucht eine nichtleere SSID und einen WLAN-Schluessel (psk oder pskRaw, z. B. ext:-Referenz auf secretsFile); sonst kann wpa_supplicant nicht authentifizieren. Fix: SSID und Key in networking.wireless.networks konfigurieren.";
             }
             {
               assertion = !usbWifiLinkPresent;
