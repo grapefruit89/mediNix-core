@@ -1274,6 +1274,8 @@ in
           WPA_CTL_DIR="''${MEDINIX_WPA_CTL_DIR:-/run/wpa_supplicant}"
           SECRETS_FILE=${secretsFile}
           HEALTH_ENABLE=${if health.enable then "1" else "0"}
+          RETRY_WINDOW_SECONDS="''${MEDINIX_RETRY_WINDOW_SEC:-300}"
+          BOUNDED_INTERVAL_SECONDS=30
           LAN_METRIC=${toString lanRouteMetric}
           WLAN_METRIC=${toString wlanRouteMetric}
           DEMOTE_METRIC=${toString demoteMetric}
@@ -1920,6 +1922,24 @@ in
             done
           }
 
+          bounded_sweep() {
+            deadline=$(( $(date +%s) + RETRY_WINDOW_SECONDS ))
+            while :; do
+              any_wireless=0
+              for p in "$SYSFS_ROOT"/class/net/*; do
+                [ -e "$p" ] || [ -L "$p" ] || continue
+                iface=$(basename "$p")
+                is_wireless "$iface" || continue
+                any_wireless=1
+                handle_iface "$iface"
+              done
+              [ "$any_wireless" -eq 1 ] || return 0
+              health_sweep
+              [ "$(date +%s)" -lt "$deadline" ] || return 0
+              sleep "$BOUNDED_INTERVAL_SECONDS"
+            done
+          }
+
           stage1() {
             iface=$1
             status=$2
@@ -2137,6 +2157,9 @@ in
             --health)
               health_sweep
               ;;
+            --bounded)
+              bounded_sweep
+              ;;
             --sweep)
               for p in "$SYSFS_ROOT"/class/net/*; do
                 [ -e "$p" ] || [ -L "$p" ] || continue
@@ -2161,7 +2184,8 @@ in
           SYSFS_ROOT="''${MEDINIX_SYSFS_ROOT:-/sys}"
           [ -e "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
           if [ -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/device" ]; then
-            exec ${recoveryScript} "$IFACE"
+            ${recoveryScript} "$IFACE" || true
+            ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
           fi
           exit 0
         '';
@@ -2188,7 +2212,8 @@ in
           elif [ ! -e "$SYSFS_ROOT/class/net/$IFACE/device" ]; then
             exit 0
           fi
-          exec ${recoveryScript} --health
+          ${recoveryScript} --health || true
+          ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
         '';
         resumeCommands = ''
           for p in /sys/class/net/*; do
@@ -2199,6 +2224,7 @@ in
             ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
             ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
           done
+          ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service || true
         '';
       in
       {
@@ -2206,6 +2232,7 @@ in
           ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
           ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iproute2}/bin/ip link set %k up"
           ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/run/current-system/systemd/bin/systemctl --no-block restart wpa_supplicant.service"
+          ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/run/current-system/systemd/bin/systemctl --no-block start medinix-wlan-recovery.service"
         '';
 
         systemd.tmpfiles.rules = [
@@ -2234,7 +2261,8 @@ in
           description = "mediNix generic WLAN recovery sweep";
           serviceConfig = {
             Type = "oneshot";
-            ExecStart = "${recoveryScript} --sweep";
+            ExecStart = "${recoveryScript} --bounded";
+            TimeoutStartSec = "360s";
             CapabilityBoundingSet = [
               "CAP_NET_ADMIN"
               "CAP_DAC_OVERRIDE"
@@ -2265,16 +2293,8 @@ in
           };
         };
 
-        systemd.timers.medinix-wlan-recovery = {
-          description = "mediNix generic WLAN recovery sweep timer";
-          wantedBy = [ "timers.target" ];
-          timerConfig = {
-            OnBootSec = "30s";
-            OnUnitActiveSec = "30s";
-            AccuracySec = "5s";
-          };
-        };
-
+        # Kein periodischer Recovery-Timer: Ereignisse (udev, networkd-dispatcher,
+        # Resume) starten den Dienst; --bounded prueft danach hoechstens 5 Minuten.
         powerManagement.resumeCommands = resumeCommands;
 
         services.networkd-dispatcher = {
@@ -2359,10 +2379,11 @@ in
         wlanMatch = wlanNet.matchConfig or { };
         wlanNetCfg = wlanNet.networkConfig or { };
         wlanLinkCfg = wlanNet.linkConfig or { };
+        recoverySvcPresent = builtins.hasAttr "medinix-wlan-recovery" (config.systemd.services or { });
+        recoveryTimerPresent = builtins.hasAttr "medinix-wlan-recovery" (config.systemd.timers or { });
         recoverySvc = (config.systemd.services or { }).medinix-wlan-recovery or { };
-        recoveryTimer = (config.systemd.timers or { }).medinix-wlan-recovery or { };
         recoverySvcCaps = recoverySvc.serviceConfig.CapabilityBoundingSet or [ ];
-        recoveryTimerCfg = recoveryTimer.timerConfig or { };
+        recoveryExecStart = toString (recoverySvc.serviceConfig.ExecStart or "");
         udevWlanLines = lib.filter (
           line: lib.hasInfix "SUBSYSTEM==\"net\"" line && lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" line
         ) (lib.splitString "\n" config.services.udev.extraRules);
@@ -2472,12 +2493,8 @@ in
               message = "[mediNix/network] WLAN-Recovery-Regeln (wlan-reset/wlan-healthy) muessen erzeugt sein.";
             }
             {
-              assertion =
-                builtins.hasAttr "medinix-wlan-recovery" config.systemd.services
-                && builtins.hasAttr "medinix-wlan-recovery" config.systemd.timers
-                && (config.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart or "") != ""
-                && builtins.elem "timers.target" (config.systemd.timers.medinix-wlan-recovery.wantedBy or [ ]);
-              message = "[mediNix/network] WLAN-Recovery erfordert Dienst und aktivierten Timer (wantedBy timers.target).";
+              assertion = recoverySvcPresent && recoveryExecStart != "" && !recoveryTimerPresent;
+              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert als Dienst ohne Dauertimer laufen (kein systemd.timers.medinix-wlan-recovery; Start nur per udev/networkd-dispatcher/Resume, danach begrenztes 5-Minuten-Fenster). Fix: Timer nicht einfuehren.";
             }
             {
               assertion = !(lib.hasInfix "KERNEL==\"wl" config.services.udev.extraRules);
@@ -2489,9 +2506,10 @@ in
                 && lib.hasInfix "iw dev %k set power_save off" config.services.udev.extraRules
                 && lib.hasInfix "ip link set %k up" config.services.udev.extraRules
                 && lib.hasInfix "restart wpa_supplicant.service" config.services.udev.extraRules
+                && lib.hasInfix "start medinix-wlan-recovery.service" config.services.udev.extraRules
                 && !(lib.hasInfix "ATTR{address}" config.services.udev.extraRules)
                 && !(lib.hasInfix "ATTRS{address}" config.services.udev.extraRules);
-              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan mit %k matchen (kein MAC-/Interface-Pin), Power-Save aus/Link-Up setzen und wpa_supplicant neu starten.";
+              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan mit %k matchen (kein MAC-/Interface-Pin), Power-Save aus/Link-Up setzen, wpa_supplicant neu starten und die begrenzte Recovery anstossen.";
             }
             {
               assertion =
@@ -2547,10 +2565,11 @@ in
             }
             {
               assertion =
-                (recoveryTimerCfg.OnBootSec or "") != ""
-                && (recoveryTimerCfg.OnUnitActiveSec or "") != ""
-                && builtins.elem "CAP_NET_ADMIN" recoverySvcCaps;
-              message = "[mediNix/network] WLAN-Recovery braucht periodischen Timer (OnBootSec/OnUnitActiveSec) und CAP_NET_ADMIN im Recovery-Service; sonst laeuft kein Sweep bzw. kein Link-Reset. Fix: Timer/Service nicht entfernen.";
+                recoverySvcPresent
+                && builtins.elem "CAP_NET_ADMIN" recoverySvcCaps
+                && lib.hasInfix "--bounded" recoveryExecStart
+                && !recoveryTimerPresent;
+              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert mit begrenztem 5-Minuten-Fenster laufen (ExecStart --bounded), CAP_NET_ADMIN im Recovery-Service besitzen und darf keinen periodischen Timer haben. Fix: Service nicht entfernen, keinen Timer einfuehren.";
             }
             {
               assertion =

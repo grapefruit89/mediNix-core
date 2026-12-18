@@ -273,10 +273,8 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
             hasScript = (r.script or "") != "";
           }) cfg.services.networkd-dispatcher.rules;
           recoveryService = builtins.hasAttr "medinix-wlan-recovery" cfg.systemd.services;
-          recoveryTimer = builtins.hasAttr "medinix-wlan-recovery" cfg.systemd.timers;
-          timerWantedBy = cfg.systemd.timers.medinix-wlan-recovery.wantedBy or [ ];
-          timerOnBootSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnBootSec or "";
-          timerOnUnitActiveSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnUnitActiveSec or "";
+          recoveryTimerPresent = builtins.hasAttr "medinix-wlan-recovery" cfg.systemd.timers;
+          recoveryBounded = lib.hasInfix "--bounded" (toString cfg.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart);
           wpaServiceRestart = cfg.systemd.services.wpa_supplicant.serviceConfig.Restart or "";
           wpaStartLimitIntervalSec = cfg.systemd.services.wpa_supplicant.unitConfig.StartLimitIntervalSec or null;
           wpaRuntimeDirectoryPreserve = cfg.systemd.services.wpa_supplicant.serviceConfig.RuntimeDirectoryPreserve or "";
@@ -397,12 +395,12 @@ if grep -Eq 'wlan0|eno1|rtl8xxxu|0bda:8179|a8:42:a1|1-8\.4|s740|q958|KERNEL=="wl
 else
   ok "generischer Netzwerk-Core enthaelt keine festen Host-/Hardware-Kennungen"
 fi
-recovery_services="$(grep -R -l --include='*.nix' 'systemd\.services\.medinix-wlan-recovery' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]')"
-recovery_timers="$(grep -R -l --include='*.nix' 'systemd\.timers\.medinix-wlan-recovery' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]')"
-if [ "$recovery_services" = "1" ] && [ "$recovery_timers" = "1" ]; then
-  ok "genau eine Recovery-Dienst-/Timer-Definition im Core"
+recovery_services="$(grep -R -l --include='*.nix' 'systemd\.services\.medinix-wlan-recovery' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]' || true)"
+recovery_timers="$(grep -R -l --include='*.nix' 'systemd\.timers\.medinix-wlan-recovery[[:space:]]*=' "$REPO_ROOT/5-medinix-core" 2>/dev/null | wc -l | tr -d '[:space:]' || true)"
+if [ "$recovery_services" = "1" ] && [ "$recovery_timers" = "0" ]; then
+  ok "genau eine Recovery-Dienst-Definition und kein periodischer Timer im Core"
 else
-  bad "konkurrierende oder fehlende Recovery-Dienst-/Timer-Definition (services=$recovery_services timers=$recovery_timers)"
+  bad "konkurrierende/fehlende Recovery-Dienstdefinition oder periodischer Timer (services=$recovery_services timers=$recovery_timers)"
 fi
 if python3 - "$FIX/network.json" > "$TMP/network-results.txt" <<'PYEOF'
 import json, sys
@@ -418,7 +416,7 @@ checks = [
     ("Link-Autonomie: ActivationPolicy=up und RequiredForOnline=no", n["lanActivationPolicy"] == "up" and n["wlanActivationPolicy"] == "up" and n["lanRequiredForOnline"] == "no" and n["wlanRequiredForOnline"] == "no"),
     ("DHCP-Allowlist bleibt auf LAN und WLAN erhalten", n["lanAllowList"] == n["allowedDhcpServers"] and n["wlanAllowList"] == n["allowedDhcpServers"]),
     ("WLAN-Autoerkennung aktiv", n["autoDetectInterfaces"] is True),
-    ("Recovery-Komponenten aktiv und rebootfest", n["dispatcherEnable"] and n["recoveryService"] and n["recoveryTimer"] and "timers.target" in n["timerWantedBy"] and n["timerOnBootSec"] != "" and n["timerOnUnitActiveSec"] != "" and n["wpaServiceRestart"] == "always" and n["wpaStartLimitIntervalSec"] == 0 and n["wpaRuntimeDirectoryPreserve"] == "yes"),
+    ("Recovery-Komponenten aktiv, eventbasiert und ohne Dauertimer", n["dispatcherEnable"] and n["recoveryService"] and not n["recoveryTimerPresent"] and n["recoveryBounded"] and n["wpaServiceRestart"] == "always" and n["wpaStartLimitIntervalSec"] == 0 and n["wpaRuntimeDirectoryPreserve"] == "yes"),
     ("Dispatcher-Regeln wlan-reset/wlan-healthy vollstaendig", bool(n["dispatcherRules"].get("wlan-reset", {}).get("hasScript")) and bool(n["dispatcherRules"].get("wlan-healthy", {}).get("hasScript")) and all(s in n["dispatcherRules"]["wlan-reset"]["onState"] for s in ("no-carrier", "off", "dormant")) and all(s in n["dispatcherRules"]["wlan-healthy"]["onState"] for s in ("routable", "configured"))),
     ("Health-Ziele: mindestens zwei unabhaengige TCP-Ziele je IPv4/IPv6", n["healthEnable"] is True and isinstance(n["healthUpstreamV4"], list) and len(n["healthUpstreamV4"]) >= 2 and len({t["host"] for t in n["healthUpstreamV4"]}) == len(n["healthUpstreamV4"]) and all(t["host"] and t["port"] > 0 for t in n["healthUpstreamV4"]) and isinstance(n["healthUpstreamV6"], list) and len(n["healthUpstreamV6"]) >= 2 and len({t["host"] for t in n["healthUpstreamV6"]}) == len(n["healthUpstreamV6"]) and all(t["host"] and t["port"] > 0 for t in n["healthUpstreamV6"])),
     ("Health-Hysterese: Schwellen >=2, Timeout/Cooldown/DNS-Name gesetzt", isinstance(n["healthTimeoutSec"], int) and 1 <= n["healthTimeoutSec"] <= 10 and isinstance(n["healthFailThreshold"], int) and n["healthFailThreshold"] >= 2 and isinstance(n["healthSuccessThreshold"], int) and n["healthSuccessThreshold"] >= 2 and isinstance(n["healthCooldownSec"], int) and n["healthCooldownSec"] > 0 and bool(n["healthDnsProbeName"])),
@@ -745,6 +743,11 @@ if "$FIX/wlan-recovery" --sweep && [ ! -s "$LOG" ]; then
   ok "Sweep ohne WLAN-Adapter ist still und sauber"
 else
   bad "Sweep ohne WLAN-Adapter fehlerhaft"
+fi
+if MEDINIX_RETRY_WINDOW_SEC=0 "$FIX/wlan-recovery" --bounded && [ ! -s "$LOG" ]; then
+  ok "Bounded-Sweep ohne WLAN-Adapter beendet sich sofort"
+else
+  bad "Bounded-Sweep ohne WLAN-Adapter fehlerhaft"
 fi
 
 # 6b) Preflight-Diagnose: Eskalation unterdruecken, Recovery aber nicht blockieren
