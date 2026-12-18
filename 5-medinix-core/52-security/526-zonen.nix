@@ -260,6 +260,14 @@ in
         '';
       }
       {
+        assertion = cfg.lanCidrs != [ ];
+        message = ''
+          [mediNix/zones] security.zones.enable = true ohne lanCidrs.
+          Ohne LAN-Quellnetze wuerde Regel 9 ein leeres Set rendern und
+          nft -c brechen -- fail-closed statt ungueltiger Syntax.
+        '';
+      }
+      {
         # Fail-closed: ohne festen ListenPort waere die Transport-Regel nach
         # dem naechsten Reboot wirkungslos, weil der Kernel einen zufaelligen
         # Port vergibt. Nur der Host selbst kann das Interface vorgeben
@@ -292,15 +300,16 @@ in
           iifname "${lanIf}" udp sport 67 udp dport 68 counter accept
           iifname "${lanIf}" udp sport 547 udp dport 546 counter accept
 
-          # 2) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
-          #    VOLLSTAENDIG gesperrt -- vor Loopback und vor Rueckverkehr.
+          # 2) Loopback zuerst: lokale Prozesse loesen localhost ggf. auf ::1
+          #    auf und duerfen nicht vom IPv6-Drop darunter getroffen werden.
+          iifname "lo" counter accept
+
+          # 3) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
+          #    nach Loopback VOLLSTAENDIG gesperrt -- vor Rueckverkehr.
           #    Nach `established` waeren etablierte IPv6-Verbindungen und ::1
           #    weiterhin erlaubt; die dokumentierte Policy waere dann nur
           #    teilweise durchgesetzt.
           meta nfproto ipv6 counter drop
-
-          # 3) Loopback: blocky:53, exportarr:8532, Sonarr:5320, Helper:5410
-          iifname "lo" counter accept
 
           # 4) Tunnel-Quellen, die es nicht geben kann (LAN, Loopback,
           #    Link-Local, Multicast, eigene Tunnel-Adresse).
@@ -329,14 +338,18 @@ in
           #    einem Endpoint-Wechsel stillschweigend toeten. Die
           #    Peer-Authentifizierung macht WireGuard kryptografisch, nicht
           #    die Firewall.
-          iifname "${lanIf}" udp dport ${wgPortSet} counter accept
+          ${lib.optionalString (cfg.wireguardUdpPorts != [ ]) ''
+            iifname "${lanIf}" udp dport ${wgPortSet} counter accept
+          ''}
 
           # 9) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
           #    Quelle auftreten.
           iifname "${lanIf}" ip saddr != ${lanCidrSet} counter drop
 
           # 10) LAN-Dienste
-          iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
+          ${lib.optionalString (cfg.tcpPorts != [ ]) ''
+            iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
+          ''}
         ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
         ${lib.concatMapStringsSep "\n" (r: ''iifname "${lanIf}" ${r}'') cfg.extraLanInputRules}
 

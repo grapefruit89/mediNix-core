@@ -82,26 +82,49 @@ let
   serviceCredentialChecks = lib.concatLists (
     lib.mapAttrsToList (
       svc: unit:
-      let
-        sc = unit.serviceConfig or { };
-        rawEntries = sc.LoadCredentialEncrypted or [ ];
-        entries = lib.filter (e: e != null && e != "") (
-          if builtins.isList rawEntries then rawEntries else [ rawEntries ]
-        );
-      in
-      lib.concatLists (
-        lib.imap0 (
-          idx: entry:
-          let
-            credPath = parseCredentialPath entry;
-            name = "systemd.services.${svc}.serviceConfig.LoadCredentialEncrypted[${toString idx}]";
-          in
-          [
-            (check name credPath)
-            (notMedia name credPath)
-          ]
-        ) entries
-      )
+      # Negative Tests bauen absichtlich ungueltige Configs (null-Secrets bei
+      # aktiviertem oauth2-proxy/vpn); deren serviceConfig interpoliert null.
+      # Die fachlichen Assertions der Module feuern weiterhin; hier nur die
+      # valide Konfiguration scannen statt am fremden Fehler zu scheitern.
+      if
+        (
+          svc == "oauth2-proxy"
+          && (cfg.oauth2Proxy.enable or false)
+          && (
+            (cfg.oauth2Proxy.oidcIssuerUrl or "") == ""
+            || (cfg.oauth2Proxy.clientSecretCredential or null) == null
+            || (cfg.oauth2Proxy.cookieSecretCredential or null) == null
+          )
+        )
+        || (
+          lib.hasPrefix "wireguard-" svc
+          && (cfg.vpn.enable or false)
+          && !(cfg.vpn.useExistingInterface or false)
+          && (cfg.vpn.privateKeyCredentialPath or null) == null
+        )
+      then
+        [ ]
+      else
+        let
+          sc = unit.serviceConfig or { };
+          rawEntries = sc.LoadCredentialEncrypted or [ ];
+          entries = lib.filter (e: e != null && e != "") (
+            if builtins.isList rawEntries then rawEntries else [ rawEntries ]
+          );
+        in
+        lib.concatLists (
+          lib.imap0 (
+            idx: entry:
+            let
+              credPath = parseCredentialPath entry;
+              name = "systemd.services.${svc}.serviceConfig.LoadCredentialEncrypted[${toString idx}]";
+            in
+            [
+              (check name credPath)
+              (notMedia name credPath)
+            ]
+          ) entries
+        )
     ) (config.systemd.services or { })
   );
 

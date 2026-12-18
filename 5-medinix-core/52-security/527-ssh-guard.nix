@@ -67,6 +67,7 @@ let
 
   missingFromFirewall = builtins.filter (p: !(builtins.elem p firewallPorts)) sshPorts;
   missingFromZones = builtins.filter (p: !(builtins.elem p zonePorts)) sshPorts;
+  firewallClaims = (config.networking.firewall.enable or false) && !zones.enable;
 
   # Laufzeitprobe: dieselben Bedingungen, aber am laufenden System.
   guard = pkgs.writeShellApplication {
@@ -216,7 +217,7 @@ in
           '';
         }
         {
-          assertion = missingFromFirewall == [ ];
+          assertion = !firewallClaims || missingFromFirewall == [ ];
           message = ''
             [mediNix/527] SSH-Port(s) ${toString missingFromFirewall} fehlen in
             networking.firewall.allowedTCPPorts (${toString firewallPorts}).

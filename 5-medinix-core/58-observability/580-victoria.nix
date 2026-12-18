@@ -63,6 +63,11 @@ let
   extraScrapeAllIpv4 = lib.all (
     h: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+" h != null
   ) extraScrapeIps;
+  allowedLanCidrs =
+    if vcfg.logs.ingestAllowedCidrs != [ ] then
+      vcfg.logs.ingestAllowedCidrs
+    else
+      cfg.cluster.lanCidrs or [ ];
   metricsNetworkHardening =
     if extraScrapeAllIpv4 then
       {
@@ -70,7 +75,10 @@ let
         IPAddressAllow = [ "localhost" ] ++ extraScrapeIps;
       }
     else
-      { };
+      {
+        IPAddressDeny = "any";
+        IPAddressAllow = [ "localhost" ] ++ allowedLanCidrs;
+      };
 
   ingestCidrSet = "{ ${lib.concatStringsSep ", " vcfg.logs.ingestAllowedCidrs} }";
   ingestTls = vcfg.logs.tls.enable;
@@ -175,6 +183,11 @@ in
           {
             assertion = vcfg.logs.ingestAllowedCidrs == [ ] || ingestTls;
             message = "[mediNix/observability] victoria.logs.ingestAllowedCidrs erfordert victoria.logs.tls.enable (kein Klartext-LAN-Ingest).";
+          }
+          {
+            assertion =
+              !(vcfg.metrics.extraScrapeTargets != [ ] && !extraScrapeAllIpv4 && allowedLanCidrs == [ ]);
+            message = "[mediNix/observability] extraScrapeTargets mit Hostnamen erfordern ingestAllowedCidrs oder cluster.lanCidrs (IPAddressDeny=any bleibt fail-closed).";
           }
         ];
 

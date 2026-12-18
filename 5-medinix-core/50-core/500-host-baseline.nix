@@ -827,10 +827,10 @@ in
       # Slice-Bewusstsein und ohne die 80%-Schwelle. Root- und System-Slice
       # sind Pflicht, sonst gilt die Policy nur fuer User-Sessions.
       systemd.oomd = {
-        enable = true;
-        enableRootSlice = true;
-        enableSystemSlice = true;
-        enableUserSlices = true;
+        enable = lib.mkDefault true;
+        enableRootSlice = lib.mkDefault true;
+        enableSystemSlice = lib.mkDefault true;
+        enableUserSlices = lib.mkDefault true;
       };
 
       system.nixos.label = lib.mkIf (
@@ -1105,6 +1105,7 @@ in
                 fi
                 port="''${srv%% *}"
                 target="''${srv#* }"
+                target="''${target%.}"
                 if [ -z "$port" ] || [ -z "$target" ]; then
                   continue
                 fi
