@@ -8,6 +8,10 @@ Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen
 (nixmeta_check.py, check_dendritic.py); nur der Einstieg ist gebuendelt. Jede Funktion laeuft als eigener
 Prozess (``python3 -B tools/checks/nixmeta.py <check>``), damit Exit-Codes und
 ``sys.exit``-Pfade exakt erhalten bleiben.
+
+Kopfstandards: nummerierte Module unter ``5-medinix-core/`` tragen das Gesetz-Kopfschema
+aus ``docs/gesetz/05-profil.md`` §5 (der Pruefer liest die Muster von dort). Der
+Altbestand ausserhalb dieses Bestands wird weiter gegen ADR-00-nixmeta-v3 geprueft.
 """
 
 from __future__ import annotations
@@ -240,6 +244,154 @@ def run_nixmeta(argv=None):
         return None, f"Header nicht geschlossen: die zweite `{FENCE}`-Zeile fehlt"
 
 
+    def gesetz_module(path):
+        """Nummerierte Module unter 5-medinix-core/ folgen dem Gesetz-Kopfschema."""
+        return bool(MODULE_RE.match(module_path(path)))
+
+
+    _gesetz_cache = {}
+
+    def gesetz_context():
+        """Laedt Profil + Pruefer-Helfer aus tools/gesetz (Muster aus 05-profil.md)."""
+        if "ctx" not in _gesetz_cache:
+            try:
+                gesetz_dir = _THIS_FILE.parents[2] / "tools" / "gesetz"
+                if str(gesetz_dir) not in sys.path:
+                    sys.path.insert(0, str(gesetz_dir))
+                import pruefer
+
+                _gesetz_cache["ctx"] = (pruefer, pruefer.lies_profil(), None)
+            except (ImportError, OSError, ValueError, SystemExit) as exc:
+                _gesetz_cache["ctx"] = (
+                    None,
+                    None,
+                    f"Gesetz-Pruefer/Profil nicht ladbar: {exc}",
+                )
+        return _gesetz_cache["ctx"]
+
+
+    def check_gesetz_header(path, data, block):
+        """Prueft das Kopf-Schema aus docs/gesetz/05-profil.md §5 (fail-closed)."""
+        bad = []
+        pruefer, profil, err = gesetz_context()
+        if err:
+            return [err], [], []
+        pflicht = [name for name, muss in profil["kopffelder"] if muss]
+        ordnung = profil.get("kopf_ordnung") or [name for name, _ in profil["kopffelder"]]
+        muster = profil.get("kopfmuster") or {}
+        zahlen = profil.get("kopfzahlen") or {}
+        formen = profil.get("changelog_formen") or ()
+
+        namen = []
+        for line in block:
+            m = re.match(r"^([A-Za-z_]+):\s*(.*)$", line)
+            if not m:
+                if line.strip():
+                    bad.append(f"Kopfzeile nicht als `Schluessel: Wert` lesbar: {line!r}")
+                continue
+            name, wert = m.group(1), m.group(2).strip()
+            namen.append(name)
+            if name not in ordnung:
+                bad.append(f"unbekanntes Kopf-Feld `{name}:` (05-profil.md §5)")
+            elif wert == "":
+                bad.append(f"Kopf-Feld `{name}:` ohne Wert")
+        for name in sorted({n for n in namen if namen.count(n) > 1}):
+            bad.append(f"Kopf-Feld `{name}:` doppelt")
+        bekannt = [n for n in namen if n in ordnung]
+        soll = [n for n in ordnung if n in bekannt]
+        if bekannt != soll:
+            bad.append("Feldreihenfolge weicht von docs/gesetz/05-profil.md §5 ab")
+
+        for feld in pflicht:
+            if not data.get(feld):
+                bad.append(f"Pflichtfeld `{feld}:` fehlt")
+
+        for feld in (
+            "id",
+            "num",
+            "title",
+            "status",
+            "upstream",
+            "changelog",
+            "version_source",
+            "package",
+            "unit_producer",
+        ):
+            wert = data.get(feld)
+            if wert in (None, ""):
+                continue
+            text = str(wert).strip()
+            muster_wert = muster.get(feld)
+            if muster_wert and not re.fullmatch(muster_wert, text):
+                bad.append(f"`{feld}: {text}` verletzt Muster aus 05-profil.md §5")
+            if feld == "upstream" and pruefer.UPSTREAM_PLATZHALTER.match(text):
+                bad.append("`upstream:` ist ein Platzhalter (example.com/localhost)")
+
+        up = str(data.get("upstream") or "").strip()
+        ch = str(data.get("changelog") or "").strip()
+        vs = str(data.get("version_source") or "").strip()
+        if up and up != "intern":
+            if not ch:
+                bad.append("Pflichtfeld `changelog:` fehlt (upstream != intern)")
+            if not vs:
+                bad.append("Pflichtfeld `version_source:` fehlt (upstream != intern)")
+            if vs == "github-release" and not (
+                pruefer._github_repo(up) or pruefer._github_repo(ch)
+            ):
+                bad.append(
+                    "`version_source: github-release` ohne GitHub-Repo in upstream/changelog"
+                )
+        if ch and not pruefer._ist_changelog(ch, formen):
+            bad.append("`changelog:` endet nicht auf eine Changelog-Form")
+
+        anker = data.get("anchors")
+        if anker is not None:
+            if not isinstance(anker, list):
+                bad.append("`anchors:` muss eine Liste sein")
+            else:
+                alo, ahi = zahlen.get("anchors", (1, 4))
+                if not alo <= len(anker) <= ahi:
+                    bad.append(f"`anchors:` {len(anker)} Eintraege (erlaubt {alo}-{ahi})")
+                if len(set(map(str, anker))) != len(anker):
+                    bad.append("`anchors:` doppelt")
+                if any(not isinstance(a, str) or not a.strip() for a in anker):
+                    bad.append("`anchors:` enthaelt leeren oder nicht-textlichen Eintrag")
+
+        links = data.get("links")
+        if links is not None:
+            if not isinstance(links, list):
+                bad.append("`links:` muss eine Liste sein")
+            else:
+                llo, lhi = zahlen.get("links", (1, 8))
+                if not llo <= len(links) <= lhi:
+                    bad.append(f"`links:` {len(links)} Eintraege (erlaubt {llo}-{lhi})")
+                if len(set(map(str, links))) != len(links):
+                    bad.append("`links:` doppelt")
+                for url in links:
+                    if muster.get("links") and not re.fullmatch(
+                        muster["links"], str(url)
+                    ):
+                        bad.append(f"`links:` keine URL {url!r}")
+                    elif pruefer.UPSTREAM_PLATZHALTER.match(str(url)):
+                        bad.append(f"`links:` Platzhalter {url!r}")
+
+        stem = os.path.basename(path)[:-4]
+        iid = str(data.get("id") or "").strip()
+        num = str(data.get("num") or "").strip()
+        if iid and num and stem != f"{num}-{iid}":
+            bad.append(f"Dateiname `{stem}` != `{num}-{iid}` (num + id)")
+        try:
+            num_i = int(num)
+        except ValueError:
+            num_i = None
+        if num_i is not None:
+            soll_ordner = (profil.get("ordner") or {}).get((num_i // 10) % 10)
+            ist_ordner = os.path.basename(os.path.dirname(path))
+            if soll_ordner and ist_ordner != soll_ordner:
+                bad.append(f"Ordner `{ist_ordner}` != Profil `{soll_ordner}`")
+        return bad, [], []
+
+
     def baseline():
         """Eintraege aus tools/gate-policy.json -> nixmeta_baseline."""
         return set(_policy("nixmeta_baseline", []))
@@ -267,6 +419,9 @@ def run_nixmeta(argv=None):
             return [f"Header ist kein gueltiges YAML: {first}"], [], []
         if not isinstance(data, dict):
             return ["Header ist kein YAML-Mapping (Schluessel: Wert)"], [], []
+
+        if gesetz_module(path):
+            return check_gesetz_header(path, data, block)
 
         for key in CORE:
             if data.get(key) in (None, ""):
@@ -425,7 +580,10 @@ def run_nixmeta(argv=None):
                 print(f"  {path}")
                 for msg in msgs:
                     print(f"      {msg}")
-            print("\nRegeln: docs/adr/ADR-00-nixmeta-v3-header.md")
+            print(
+                "\nRegeln: docs/gesetz/05-profil.md §5 (Module) und "
+                "docs/adr/ADR-00-nixmeta-v3-header.md (Altbestand)"
+            )
             sys.exit(1)
         print(f"nixmeta: {len(files)} .nix-Dateien konform")
         if ohne_upstream:
