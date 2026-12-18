@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "source": "https://github.com/LLM-Coding/Semantic-Anchors",
+  "anchor_catalog": "tools/gesetz/anchors.json",
+  "document_types": {
+    "adr": {
+      "description": "Architecture Decision Record",
+      "anchor": "adr-according-to-nygard"
+    },
+    "architecture": {
+      "description": "System- oder Softwarearchitektur",
+      "anchor": "arc42"
+    },
+    "guide": {
+      "description": "Handlungsorientierte Anleitung",
+      "anchor": "diataxis-framework"
+    },
+    "reference": {
+      "description": "Nachschlagewerk / Referenz",
+      "anchor": "diataxis-framework"
+    },
+    "runbook": {
+      "description": "Operative Schrittfolge für Betrieb und Störung",
+      "anchor": "site-reliability-engineering"
+    },
+    "law": {
+      "description": "Normatives Regelwerk / Verfassung",
+      "anchor": null
+    },
+    "agent": {
+      "description": "Agenten-, Skill- oder Arbeitsanweisung",
+      "anchor": null
+    },
+    "inventory": {
+      "description": "Bestands-, Index- oder Navigationsübersicht",
+      "anchor": null
+    }
+  }
+}
