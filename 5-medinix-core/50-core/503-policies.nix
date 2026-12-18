@@ -375,6 +375,10 @@ let
     };
 
   # ── 3. socket-proxyd fuer On-Demand-HTTP (ex on-demand-http.nix) ────────
+  # `mkProxy` ist die in BANNED_TECHNOLOGIES.md §2 benannte mkForce-Ausnahme:
+  # die Proxy-Unit traegt denselben Namen wie der Dienst und muss daher alle
+  # vom Dienstmodul gesetzten Felder (Hardening, User, StateDirectory) per
+  # mkForce vollstaendig zuruecksetzen — additiv ist das nicht darstellbar.
   onDemandHttp =
     {
       pkgs,
