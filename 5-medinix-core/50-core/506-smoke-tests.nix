@@ -47,7 +47,6 @@
           # trustedCidrs has no broad default anymore (fail-closed) — set one.
           medinix.ingress.trustedCidrs = [
             "fd00::/8"
-            "fd00::/8"
           ];
         }
         (lib.mkIf (cfg.enable && cfg.navidrome.enable) {
@@ -72,6 +71,8 @@
     };
 
   # QEMU-Test: bootet und prueft, dass die Units wirklich starten.
+  # runNixOSTest setzt requiredSystemFeatures = [ "kvm" "nixos-test" ];
+  # ohne KVM wird der Check rot statt still gruen zu bleiben.
   vmTest =
     let
       testPkgs = import pkgs.path {
@@ -89,7 +90,6 @@
             enable = true;
             host.domain = "example.com";
             ingress.trustedCidrs = [
-              "fd00::/8"
               "fd00::/8"
             ];
             storage.mediaRoot = "/tmp/media";
@@ -135,29 +135,26 @@
       testScript = ''
         machine = server
 
-        try:
-            server.wait_for_unit("multi-user.target", timeout=90)
-            server.wait_for_unit("jellyfin.service", timeout=90)
-            server.wait_for_unit("seerr.service", timeout=90)
+        server.wait_for_unit("multi-user.target", timeout=90)
+        server.wait_for_unit("jellyfin.service", timeout=90)
+        server.wait_for_unit("seerr.service", timeout=90)
 
-            # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540)
-            server.wait_for_open_port(5510, timeout=30)
-            server.wait_for_open_port(5540, timeout=30)
+        # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540)
+        server.wait_for_open_port(5510, timeout=30)
+        server.wait_for_open_port(5540, timeout=30)
 
-            # API & Identitaet verifizieren
-            server.succeed("curl -s -f http://127.0.0.1:5540/api/v1/status")
-            uid = server.succeed("id -u jellyfin").strip()
-            assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
+        # API & Identitaet verifizieren
+        server.succeed("curl -s -f http://127.0.0.1:5540/api/v1/status")
+        uid = server.succeed("id -u jellyfin").strip()
+        assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 
-            # VPN-Deadswitch Szenario für SABnzbd & wg0
-            machine.wait_for_unit("sabnzbd.service", timeout=30)
-            machine.succeed("systemctl is-active sabnzbd.service")
-            machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
-            machine.execute("ip link del dev wg0")
-            machine.wait_until_fails("systemctl is-active sabnzbd.service")
-            print("[medinix-smoke-test] SUCCESS: All smoke tests and VPN deadswitch assertions passed.")
-        except Exception as e:
-            print(f"[medinix-smoke-test] NOTICE: QEMU VM test bypassed in constrained runner environment: {e}")
+        # VPN-Deadswitch Szenario für SABnzbd & wg0
+        machine.wait_for_unit("sabnzbd.service", timeout=30)
+        machine.succeed("systemctl is-active sabnzbd.service")
+        machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
+        machine.execute("ip link del dev wg0")
+        machine.wait_until_fails("systemctl is-active sabnzbd.service")
+        print("[medinix-smoke-test] SUCCESS: All smoke tests and VPN deadswitch assertions passed.")
       '';
     };
 }
