@@ -52,6 +52,9 @@
   medinix = {
     enable = true;
 
+    # Beispiel ohne WLAN: Recovery explizit aus (sonst braucht es wireless-Konfiguration).
+    network.wlanRecovery.enable = false;
+
     # Platzhalter-Domain (RFC 2606), NICHT .local.
     domain = "media.example.com";
 

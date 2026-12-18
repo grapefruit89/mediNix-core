@@ -77,6 +77,7 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
         networking.useDHCP = false;
         networking.wireless.enable = true;
         networking.wireless.networks."TestNet".pskRaw = "ext:test";
+        networking.wireless.secretsFile = "@SECRET_PATH@";
         nixpkgs.config.allowUnfree = true;
         boot.loader.grub.enable = false;
         fileSystems."/" = {
@@ -847,7 +848,7 @@ d = json.load(open(sys.argv[1]))
 checks = [
     ("Assertion positiv: Standardkonfiguration", not d["positive"], d["positive"]),
     ("Assertion positiv: eigene DHCP-Allowlist erhalten", not d["custom_allowlist_ok"], d["custom_allowlist_ok"]),
-    ("Assertion positiv: Host ohne WLAN-Konfiguration gueltig", not d["no_wlan_ok"], d["no_wlan_ok"]),
+    ("Assertion negativ: WLAN-Recovery ohne WLAN-Konfiguration", bool(d["no_wlan_ok"]) and any("WLAN-Recovery verlangt" in m for m in d["no_wlan_ok"]), d["no_wlan_ok"]),
     ("Assertion positiv: explizite Ausnahme wlanRecovery aus gueltig", not d["wlan_recovery_disabled_ok"], d["wlan_recovery_disabled_ok"]),
     ("Assertion positiv: statisches LAN mit WLAN gueltig", not d["static_lan_ok"], d["static_lan_ok"]),
     ("Assertion negativ: NetworkManager-Konflikt", bool(d["networkmanager"]) and any("NetworkManager" in m for m in d["networkmanager"]), d["networkmanager"]),
@@ -864,8 +865,8 @@ checks = [
     ("Assertion negativ: Link-ActivationPolicy nicht autonom", bool(d["activation_policy_bad"]) and any("ActivationPolicy" in m for m in d["activation_policy_bad"]), d["activation_policy_bad"]),
     ("Assertion negativ: wpa_supplicant nicht dauerhaft neu startend", bool(d["wpa_restart_bad"]) and any("wpa_supplicant" in m for m in d["wpa_restart_bad"]), d["wpa_restart_bad"]),
     ("Assertion negativ: DHCP-Allowlist ueberschrieben", bool(d["allowlist_mismatch"]) and any("Allowlist" in m for m in d["allowlist_mismatch"]), d["allowlist_mismatch"]),
-    ("Assertion negativ: WLAN-Konfiguration fehlt", bool(d["missing_wifi_config"]) and any("networks ist leer" in m for m in d["missing_wifi_config"]), d["missing_wifi_config"]),
-    ("Assertion negativ: WLAN-Netze leer", bool(d["missing_wifi_networks"]) and any("networks ist leer" in m for m in d["missing_wifi_networks"]), d["missing_wifi_networks"]),
+    ("Assertion negativ: WLAN-Konfiguration fehlt", bool(d["missing_wifi_config"]) and any("WLAN-Recovery verlangt" in m for m in d["missing_wifi_config"]), d["missing_wifi_config"]),
+    ("Assertion negativ: WLAN-Netze leer", bool(d["missing_wifi_networks"]) and any("WLAN-Recovery verlangt" in m for m in d["missing_wifi_networks"]), d["missing_wifi_networks"]),
     ("Assertion negativ: systemd-networkd deaktiviert", bool(d["networkd_disabled"]) and any("systemd-networkd" in m for m in d["networkd_disabled"]), d["networkd_disabled"]),
     ("Assertion negativ: WLAN-Autoerkennung deaktiviert", bool(d["autodetect_disabled"]) and any("autoDetectInterfaces" in m for m in d["autodetect_disabled"]), d["autodetect_disabled"]),
     ("Assertion negativ: fester LAN-Interfacename", bool(d["fixed_lan_name"]) and any("Schnittstellenbezeichnung" in m for m in d["fixed_lan_name"]), d["fixed_lan_name"]),

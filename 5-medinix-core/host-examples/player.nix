@@ -18,6 +18,14 @@
 
   networking.hostName = "medinix-player";
 
+  # Synthetisches WLAN-Profil, damit die fail-closed Recovery-Vertraege
+  # (wireless.enable + networks + secretsFile) im Player-Beispiel greifen.
+  networking.wireless = {
+    enable = true;
+    secretsFile = "/run/secrets/wireless.env";
+    networks."example-wlan".pskRaw = "ext:example";
+  };
+
   services.openssh.enable = true;
   users.users.medinix = {
     isNormalUser = true;

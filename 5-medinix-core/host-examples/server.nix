@@ -36,6 +36,9 @@
     domain = "example.com";
     host.gpu.vendor = "intel-legacy";
 
+    # Beispiel ohne WLAN: Recovery explizit aus (sonst braucht es wireless-Konfiguration).
+    network.wlanRecovery.enable = false;
+
     cluster = {
       serverLanIp = "192.0.2.10";
       playerLanIp = "192.0.2.20";

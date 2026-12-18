@@ -2334,8 +2334,8 @@ in
     # ── Network Availability Contract: Fail-Closed-Invarianten ────────────
     (lib.mkIf (cfg.network.hotplug.enable || cfg.network.wlanRecovery.enable) (
       let
-        lanNet = config.systemd.network.networks."10-lan-hotplug";
-        wlanNet = config.systemd.network.networks."20-wlan-hotplug";
+        lanNet = config.systemd.network.networks."10-lan-hotplug" or { };
+        wlanNet = config.systemd.network.networks."20-wlan-hotplug" or { };
         lanDhcp = (lanNet.networkConfig.DHCP or "no") == "yes";
         wlanDhcp = (wlanNet.networkConfig.DHCP or "no") == "yes";
         lanRoutes = lanNet.routes or [ ];
@@ -2366,10 +2366,31 @@ in
         wlanAllowlist = wlanNet.dhcpV4Config.AllowList or [ ];
         wirelessEnabled = config.networking.wireless.enable or false;
         wirelessNetworks = config.networking.wireless.networks or { };
+        wirelessSecretsFile = config.networking.wireless.secretsFile or null;
+        wirelessSecretsFileOk = wirelessSecretsFile != null && toString wirelessSecretsFile != "";
         wlanConfigured = wirelessEnabled && wirelessNetworks != { };
         hasWifiMarkers = cfg.host.wifiMacAddress != null || cfg.host.wifiLinkName != null;
-        recoveryRule = config.services.networkd-dispatcher.rules."wlan-reset" or null;
-        healthyRule = config.services.networkd-dispatcher.rules."wlan-healthy" or null;
+        dispatcherRules = config.services.networkd-dispatcher.rules or { };
+        recoveryRule = dispatcherRules."wlan-reset" or null;
+        healthyRule = dispatcherRules."wlan-healthy" or null;
+        resetRuleStates = (dispatcherRules."wlan-reset" or { }).onState or [ ];
+        healthyRuleStates = (dispatcherRules."wlan-healthy" or { }).onState or [ ];
+        wpaSvcPresent = builtins.hasAttr "wpa_supplicant" (config.systemd.services or { });
+        wlanNetPresent = builtins.hasAttr "20-wlan-hotplug" (config.systemd.network.networks or { });
+        wlanMatch = wlanNet.matchConfig or { };
+        wlanNetCfg = wlanNet.networkConfig or { };
+        wlanLinkCfg = wlanNet.linkConfig or { };
+        recoverySvc = (config.systemd.services or { }).medinix-wlan-recovery or { };
+        recoveryTimer = (config.systemd.timers or { }).medinix-wlan-recovery or { };
+        recoverySvcCaps = recoverySvc.serviceConfig.CapabilityBoundingSet or [ ];
+        recoveryTimerCfg = recoveryTimer.timerConfig or { };
+        udevWlanLines = lib.filter (
+          line: lib.hasInfix "SUBSYSTEM==\"net\"" line && lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" line
+        ) (lib.splitString "\n" config.services.udev.extraRules);
+        udevHasTryRestart = lib.any (
+          line: lib.hasInfix "try-restart wpa_supplicant.service" line
+        ) udevWlanLines;
+        usbWifiLinkPresent = builtins.hasAttr "10-usb-wifi" (config.systemd.network.links or { });
         health = cfg.network.wlanRecovery.health;
         probeTargetsOk =
           targets:
@@ -2493,14 +2514,84 @@ in
             }
             {
               assertion =
-                (config.systemd.services.wpa_supplicant.serviceConfig.Restart or "") == "always"
+                wpaSvcPresent
+                && (config.systemd.services.wpa_supplicant.serviceConfig.Restart or "") == "always"
                 && (config.systemd.services.wpa_supplicant.unitConfig.StartLimitIntervalSec or null) == 0
                 && (config.systemd.services.wpa_supplicant.serviceConfig.RuntimeDirectoryPreserve or "") == "yes";
               message = "[mediNix/network] wpa_supplicant muss dauerhaft neu starten (Restart=always, StartLimitIntervalSec=0, RuntimeDirectoryPreserve=yes).";
             }
             {
-              assertion = !(wirelessEnabled || hasWifiMarkers) || wlanConfigured;
-              message = "[mediNix/network] WLAN ist aktiv/konfiguriert, aber networking.wireless.networks ist leer. Zugangsdaten konfigurieren oder WLAN-Recovery bewusst deaktivieren.";
+              assertion = wlanConfigured;
+              message = "[mediNix/network] WLAN-Recovery verlangt networking.wireless.enable = true und nichtleere networking.wireless.networks; sonst gibt es kein WLAN-Profil fuer den generischen Stick. Fix: WLAN-Zugang konfigurieren oder Recovery deaktivieren.";
+            }
+            {
+              assertion = wirelessSecretsFileOk;
+              message = "[mediNix/network] WLAN-Recovery braucht eine nichtleere secretsFile (networking.wireless.secretsFile), sonst fehlen PSK/Geheimnisse beim Reconnect. Fix: secretsFile setzen.";
+            }
+            {
+              assertion = cfg.network.hotplug.enable;
+              message = "[mediNix/network] WLAN-Recovery braucht generisches Hotplug (medinix.network.hotplug.enable = true); sonst fehlen 10-lan-/20-wlan-hotplug und die Metrik-/DHCP-Vertraege. Fix: Hotplug aktivieren oder Recovery deaktivieren.";
+            }
+            {
+              assertion = config.systemd.network.enable or false;
+              message = "[mediNix/network] WLAN-Recovery braucht systemd-networkd (systemd.network.enable = true), weil 20-wlan-hotplug und DHCP sonst nicht ausgefuehrt werden. Fix: systemd.network.enable = true setzen.";
+            }
+            {
+              assertion = wpaSvcPresent;
+              message = "[mediNix/network] WLAN-Recovery braucht die wpa_supplicant-Unit (networking.wireless.enable = true); ohne sie laeuft der udev-Restart ins Leere. Fix: Wireless aktivieren.";
+            }
+            {
+              assertion = config.networking.wireless.autoDetectInterfaces or false;
+              message = "[mediNix/network] WLAN-Recovery braucht autoDetectInterfaces (networking.wireless.autoDetectInterfaces = true), sonst wird kein wechselnder Stick erkannt. Fix: nicht ausschalten.";
+            }
+            {
+              assertion = !(config.networking.wireless.userControlled or false);
+              message = "[mediNix/network] WLAN-Recovery verbietet userControlled (networking.wireless.userControlled = false), weil dann wpa_supplicant/Interfaces nicht mehr vom deklarativen Root-Profil gesteuert werden. Fix: false lassen.";
+            }
+            {
+              assertion =
+                wlanNetPresent
+                && (wlanMatch.Type or "") == "wlan"
+                && !(wlanMatch ? Name)
+                && (wlanNetCfg.DHCP or "") == "yes"
+                && (wlanLinkCfg.ActivationPolicy or "") == "up"
+                && (wlanLinkCfg.RequiredForOnline or "") == "no";
+              message = "[mediNix/network] 20-wlan-hotplug muss generisch sein (Type=wlan, kein Name-Match, DHCP=yes, ActivationPolicy=up, RequiredForOnline=no); sonst greift der Hotplug-Vertrag nicht. Fix: Unit nicht ueberschreiben.";
+            }
+            {
+              assertion =
+                lib.hasInfix "--no-block restart wpa_supplicant.service" config.services.udev.extraRules
+                && !udevHasTryRestart;
+              message = "[mediNix/network] Die generische Wireless-udev-Regel muss --no-block restart wpa_supplicant.service nutzen und darf kein try-restart enthalten (sonst kein Neustart aus activating). Fix: Regel in 500-host-baseline beibehalten.";
+            }
+            {
+              assertion =
+                (recoveryTimerCfg.OnBootSec or "") != ""
+                && (recoveryTimerCfg.OnUnitActiveSec or "") != ""
+                && builtins.elem "CAP_NET_ADMIN" recoverySvcCaps;
+              message = "[mediNix/network] WLAN-Recovery braucht periodischen Timer (OnBootSec/OnUnitActiveSec) und CAP_NET_ADMIN im Recovery-Service; sonst laeuft kein Sweep bzw. kein Link-Reset. Fix: Timer/Service nicht entfernen.";
+            }
+            {
+              assertion =
+                resetRuleStates == [
+                  "no-carrier"
+                  "off"
+                  "dormant"
+                ]
+                &&
+                  healthyRuleStates == [
+                    "routable"
+                    "configured"
+                  ];
+              message = "[mediNix/network] networkd-dispatcher braucht wlan-reset onState [no-carrier, off, dormant] und wlan-healthy [routable, configured]; sonst greifen Reset/Healthy nicht. Fix: Regeln in 500-host-baseline beibehalten.";
+            }
+            {
+              assertion = !hasWifiMarkers;
+              message = "[mediNix/network] WLAN-Recovery verbietet tote Host-Pins (medinix.host.wifiMacAddress/wifiLinkName muessen null sein), weil 10-usb-wifi sonst den generischen Stick blockiert. Fix: Host-Werte entfernen.";
+            }
+            {
+              assertion = !usbWifiLinkPresent;
+              message = "[mediNix/network] WLAN-Recovery verbietet systemd.network.links.\"10-usb-wifi\" (MAC-/Link-Pin), weil der Stick generisch ueber DEVTYPE=wlan laufen muss. Fix: kein 10-usb-wifi-Link setzen.";
             }
             {
               assertion =
