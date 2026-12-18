@@ -1274,8 +1274,7 @@ in
           WPA_CTL_DIR="''${MEDINIX_WPA_CTL_DIR:-/run/wpa_supplicant}"
           SECRETS_FILE=${secretsFile}
           HEALTH_ENABLE=${if health.enable then "1" else "0"}
-          RETRY_WINDOW_SECONDS="''${MEDINIX_RETRY_WINDOW_SEC:-300}"
-          BOUNDED_INTERVAL_SECONDS=30
+          WATCH_INTERVAL_SECONDS="''${MEDINIX_WATCH_INTERVAL_SEC:-60}"
           LAN_METRIC=${toString lanRouteMetric}
           WLAN_METRIC=${toString wlanRouteMetric}
           DEMOTE_METRIC=${toString demoteMetric}
@@ -1922,8 +1921,24 @@ in
             done
           }
 
-          bounded_sweep() {
-            deadline=$(( $(date +%s) + RETRY_WINDOW_SECONDS ))
+          internet_healthy() {
+            if [ "$HEALTH_ENABLE" = "1" ]; then
+              for iface in $(managed_ifaces); do
+                [ "$(cat "$STATE_DIR/health/$iface.4.probe" 2>/dev/null || true)" = "ok" ] && return 0
+                [ "$(cat "$STATE_DIR/health/$iface.6.probe" 2>/dev/null || true)" = "ok" ] && return 0
+              done
+              return 1
+            fi
+            for p in "$SYSFS_ROOT"/class/net/*; do
+              [ -e "$p" ] || [ -L "$p" ] || continue
+              iface=$(basename "$p")
+              is_wireless "$iface" || continue
+              if is_connected "$(wpa_status "$iface")"; then return 0; fi
+            done
+            return 1
+          }
+
+          watch_sweep() {
             while :; do
               any_wireless=0
               for p in "$SYSFS_ROOT"/class/net/*; do
@@ -1933,10 +1948,11 @@ in
                 any_wireless=1
                 handle_iface "$iface"
               done
+              # Kein WLAN-Adapter (mehr) vorhanden: sofort beenden, kein Dauerlauf.
               [ "$any_wireless" -eq 1 ] || return 0
               health_sweep
-              [ "$(date +%s)" -lt "$deadline" ] || return 0
-              sleep "$BOUNDED_INTERVAL_SECONDS"
+              internet_healthy && return 0
+              sleep "$WATCH_INTERVAL_SECONDS"
             done
           }
 
@@ -2157,8 +2173,8 @@ in
             --health)
               health_sweep
               ;;
-            --bounded)
-              bounded_sweep
+            --watch)
+              watch_sweep
               ;;
             --sweep)
               for p in "$SYSFS_ROOT"/class/net/*; do
@@ -2260,9 +2276,8 @@ in
         systemd.services.medinix-wlan-recovery = {
           description = "mediNix generic WLAN recovery sweep";
           serviceConfig = {
-            Type = "oneshot";
-            ExecStart = "${recoveryScript} --bounded";
-            TimeoutStartSec = "360s";
+            Type = "simple";
+            ExecStart = "${recoveryScript} --watch";
             CapabilityBoundingSet = [
               "CAP_NET_ADMIN"
               "CAP_DAC_OVERRIDE"
@@ -2294,7 +2309,8 @@ in
         };
 
         # Kein periodischer Recovery-Timer: Ereignisse (udev, networkd-dispatcher,
-        # Resume) starten den Dienst; --bounded prueft danach hoechstens 5 Minuten.
+        # Resume) starten den Dienst; --watch prueft nur bei fehlendem Internet
+        # und vorhandenem WLAN-Adapter einmal pro Minute, bis es wieder geht.
         powerManagement.resumeCommands = resumeCommands;
 
         services.networkd-dispatcher = {
@@ -2494,7 +2510,7 @@ in
             }
             {
               assertion = recoverySvcPresent && recoveryExecStart != "" && !recoveryTimerPresent;
-              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert als Dienst ohne Dauertimer laufen (kein systemd.timers.medinix-wlan-recovery; Start nur per udev/networkd-dispatcher/Resume, danach begrenztes 5-Minuten-Fenster). Fix: Timer nicht einfuehren.";
+              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert als Dienst ohne Dauertimer laufen (kein systemd.timers.medinix-wlan-recovery; Start nur per udev/networkd-dispatcher/Resume; bei fehlendem Internet 60-s-Watch nur mit WLAN-Adapter). Fix: Timer nicht einfuehren.";
             }
             {
               assertion = !(lib.hasInfix "KERNEL==\"wl" config.services.udev.extraRules);
@@ -2567,9 +2583,10 @@ in
               assertion =
                 recoverySvcPresent
                 && builtins.elem "CAP_NET_ADMIN" recoverySvcCaps
-                && lib.hasInfix "--bounded" recoveryExecStart
+                && (recoverySvc.serviceConfig.Type or "") == "simple"
+                && lib.hasInfix "--watch" recoveryExecStart
                 && !recoveryTimerPresent;
-              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert mit begrenztem 5-Minuten-Fenster laufen (ExecStart --bounded), CAP_NET_ADMIN im Recovery-Service besitzen und darf keinen periodischen Timer haben. Fix: Service nicht entfernen, keinen Timer einfuehren.";
+              message = "[mediNix/network] WLAN-Recovery muss ereignisgetriggert mit Fault-Watch laufen (Type=simple, ExecStart --watch: bei fehlendem Internet 60-s-Pruefung nur solange ein WLAN-Adapter steckt), CAP_NET_ADMIN besitzen und darf keinen periodischen Timer haben. Fix: Service nicht entfernen, keinen Timer einfuehren.";
             }
             {
               assertion =
