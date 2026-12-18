@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "comment-leak",
+      "path": "5-medinix-core/52-security/526-zonen.nix",
+      "text": "# Kommentar-Leak: echte IP 91.148.245.125 und MAC aa:bb:cc:dd:ee:ff\n# Hostname q958 und Disk /dev/disk/by-uuid/12345678-1234-1234-1234-123456789abc\n",
+      "expect": [
+        "lan-ipv4",
+        "mac-address",
+        "disk-uuid-literal"
+      ]
+    },
+    {
+      "name": "hardware-leak",
+      "path": "5-medinix-core/50-core/502-host.nix",
+      "text": "{\n  disk = \"/dev/disk/by-uuid/12345678-1234-1234-1234-123456789abc\";\n  ata = \"/dev/disk/by-id/ata-WDC_WD40EFRX-68N32N0\";\n  key = \"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial\";\n  nic = \"eno1\";\n  usb = ''ATTRS{idVendor}==\"2017\", ATTRS{idProduct}==\"1688\"'';\n}\n",
+      "expect": [
+        "disk-uuid-literal",
+        "disk-id-ata",
+        "ssh-public-key",
+        "nic-name",
+        "usb-id-context",
+        "usb-id-context"
+      ]
+    },
+    {
+      "name": "allowed-placeholders",
+      "path": "5-medinix-core/52-security/526-zonen.nix",
+      "text": "# 192.168.0.0/16 192.0.2.10 198.51.100.10 203.0.113.7 127.0.0.1 9.9.9.9\n{ disk = \"/dev/disk/by-uuid/${fde.rootUuid}\"; }\n",
+      "expect": []
+    },
+    {
+      "name": "out-of-scope-host-example",
+      "path": "5-medinix-core/host-examples/q958/local.nix",
+      "text": "x = \"192.168.2.73\"; y = \"aa:bb:cc:dd:ee:ff\";\n",
+      "expect": []
+    }
+  ]
+}

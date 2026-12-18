@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "scope": {
+    "include": [
+      "^5-medinix-core/5[0-8]-[^/]+/.*\\.nix$",
+      "^5-medinix-core/default\\.nix$"
+    ],
+    "exclude": [
+      "^5-medinix-core/host-examples/.*$",
+      "^5-medinix-core/59-guardrails/.*$"
+    ]
+  },
+  "rules": [
+    {
+      "id": "lan-ipv4",
+      "pattern": "[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}(/[0-9]{1,2})?",
+      "reason": "Konkrete Host-/LAN-IPv4-Adressen gehoeren in Host-Optionen, nicht in portable Core-Dekaden (RFC5737 fuer Beispiele)."
+    },
+    {
+      "id": "mac-address",
+      "pattern": "([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}",
+      "reason": "MAC-Adressen sind Host-Hardwarewerte und gehoeren nicht in den Core."
+    },
+    {
+      "id": "disk-uuid-literal",
+      "pattern": "/dev/disk/by-uuid/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+      "reason": "Konkrete Disk-UUIDs gehoeren in Host-/Disko-Konfigurationen; Variablen wie ${fde.rootUuid} bleiben erlaubt."
+    },
+    {
+      "id": "disk-id-ata",
+      "pattern": "/dev/disk/by-id/ata-[A-Za-z0-9._-]{4,}",
+      "reason": "Konkrete ATA-Serienpfade sind Host-Hardwarewerte."
+    },
+    {
+      "id": "ssh-public-key",
+      "pattern": "(ssh-ed25519|ssh-rsa|ecdsa-sha2-[a-z0-9-]+)[ \t]+AAAA[A-Za-z0-9+/=]{8,}",
+      "reason": "Konkrete SSH-Public-Keys gehoeren in Host-Profile, nicht in den Core."
+    },
+    {
+      "id": "nic-name",
+      "pattern": "(eno[0-9]+|eth[0-9]+|wlan[0-9]+|enp[0-9]+s[0-9]+|wlp[0-9]+)",
+      "reason": "Feste Interface-Namen sind hostabhaengig; Core nutzt Optionen/Wildcards."
+    },
+    {
+      "id": "usb-id-context",
+      "pattern": "(idVendor|idProduct)[^\"]*\"[0-9a-fA-F]{4}\"|(usb|USB|wakeup)[^\"]*\"[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\"",
+      "reason": "Konkrete USB-VID/PID-Werte gehoeren in die Host-Hardware-Konfiguration."
+    }
+  ],
+  "allowlist": [
+    {
+      "rule": "lan-ipv4",
+      "path": ".*",
+      "match": "127\\.0\\.0\\.1|127\\.0\\.0\\.0/8",
+      "reason": "Loopback-Adressen sind standardmaessig erlaubt."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": ".*",
+      "match": "0\\.0\\.0\\.0(/0|/8)?",
+      "reason": "Wildcard-Bind und this-network-CIDR sind Protokollkonstanten."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": ".*",
+      "match": "1\\.1\\.1\\.1|1\\.0\\.0\\.1|9\\.9\\.9\\.9|149\\.112\\.112\\.112",
+      "reason": "Dokumentierte DoT-Upstream-Adressen der Default-Konfiguration."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": ".*",
+      "match": "(192\\.0\\.2|198\\.51\\.100|203\\.0\\.113)\\.[0-9]{1,3}(/[0-9]{1,2})?",
+      "reason": "RFC5737-Dokumentationsnetze fuer Beispiele und Fixtures."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": "5-medinix-core/(51-ingress/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
+      "match": "(10\\.0\\.0\\.0/8|172\\.16\\.0\\.0/12|192\\.168\\.0\\.0/16)",
+      "reason": "RFC1918-Netzmasken als Zonen-/SSH-Defaults in 516/526/527."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": "5-medinix-core/(51-ingress/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
+      "match": "(169\\.254\\.0\\.0/16|100\\.64\\.0\\.0/10|224\\.0\\.0\\.0/4)",
+      "reason": "Weitere nicht-oeffentliche Protokollnetze (Link-Local/CGNAT/Multicast) in 516/526/527."
+    }
+  ]
+}

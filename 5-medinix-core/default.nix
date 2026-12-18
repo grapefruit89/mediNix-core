@@ -537,7 +537,7 @@ in
         type = lib.types.listOf (lib.types.strMatching "^[0-9A-Fa-f:.]+/([1-9][0-9]{0,2})$");
         default = [ ];
         example = [
-          "192.168.0.0/16"
+          "192.0.2.0/24"
           "fd42:1234:5678::/64"
         ];
         description = ''

@@ -59,7 +59,6 @@ let
       else
         lib.optional (lib.hasSuffix ".nix" name) path
     ) (builtins.attrNames entries);
-  coreFiles = collectCoreFiles ../50-core;
   # Engine-Hygiene: alle .nix-Dateien in den Dekaden 5[0-8]-* (direkte
   # Geschwisterordner von 5-medinix-core). host-examples/ und 59-guardrails/
   # matchen nicht und bleiben ausgenommen.
@@ -75,6 +74,7 @@ let
   # Dieselbe Wrapper-Semantik (Scope, rawString, Kommentar-/String-Blinding) wie
   # tools/checks/banned_ratchet.py; Muster werden nicht in 592 dupliziert.
   bannedEval = import ../../tools/checks/banned-ratchet-eval.nix;
+  hostHygieneEval = import ../../tools/checks/host-hygiene-eval.nix;
   hygieneFileBad =
     file:
     let
@@ -84,21 +84,14 @@ let
   hygieneOffenders = lib.concatMap (
     file: lib.optional (hygieneFileBad file) (lib.removePrefix (toString (../.) + "/") (toString file))
   ) hygieneFiles;
-  coreLineBad =
-    line:
-    lib.any (pat: builtins.match ".*${pat}.*" line != null) [
-      "[0-9a-fA-F]{4}:[0-9a-fA-F]{4}"
-      "(idVendor|idProduct)[^\"]*\"[0-9a-fA-F]{4}\""
-      "192\\.168\\.[0-9]"
-      "(^|[^A-Za-z0-9_])(eno1|eth0|wlan0)([^A-Za-z0-9_]|$)"
-      "([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}"
-    ];
-  coreOffenders = lib.concatMap (
+  hostHygieneHits = lib.concatMap (
     file:
-    lib.optional (lib.any coreLineBad (lib.splitString "\n" (builtins.readFile file))) (
-      baseNameOf (toString file)
-    )
-  ) coreFiles;
+    let
+      rel = lib.removePrefix (toString (../.) + "/") (toString file);
+      hits = hostHygieneEval.evaluateText ("5-medinix-core/" + rel) (builtins.readFile file);
+    in
+    map (hit: "${rel}:${toString hit.line}:${hit.id}") hits
+  ) (hygieneFiles ++ [ ../default.nix ]);
   hostFiles = collectHostFiles ../host-examples;
   hasHostHack =
     content:
@@ -315,8 +308,8 @@ in
           message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
         }
         {
-          assertion = coreOffenders == [ ];
-          message = "[mediNix/architecture] 50-core muss hardware- und netzwerkagnostisch sein (keine USB-/MAC-IDs, privaten IP-Adressen oder festen Interface-Namen). Gefunden in: ${lib.concatStringsSep ", " coreOffenders}";
+          assertion = hostHygieneHits == [ ];
+          message = "[mediNix/architecture] Host-Hygiene-SSoT verletzt (50-core/host-hygiene-rules.json): ${lib.concatStringsSep ", " hostHygieneHits}";
         }
         {
           assertion = hygieneOffenders == [ ];

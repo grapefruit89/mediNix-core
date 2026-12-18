@@ -1,0 +1,7 @@
+{
+  disk = "/dev/disk/by-uuid/12345678-1234-1234-1234-123456789abc";
+  ata = "/dev/disk/by-id/ata-WDC_WD40EFRX-68N32N0";
+  key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial";
+  nic = "eno1";
+  usb = ''ATTRS{idVendor}=="2017", ATTRS{idProduct}=="1688"'';
+}

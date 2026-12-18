@@ -1,0 +1,2 @@
+# Kommentar-Leak: echte IP 91.148.245.125 und MAC aa:bb:cc:dd:ee:ff
+# Hostname q958 und Disk /dev/disk/by-uuid/12345678-1234-1234-1234-123456789abc

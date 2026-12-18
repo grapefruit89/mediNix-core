@@ -129,71 +129,6 @@ def run_banned(argv=None):
             )
         return out
 
-    _ALLOWED_EXACT_IPV4 = {
-        "127.0.0.1",
-        "0.0.0.0",
-        "1.1.1.1",
-        "1.0.0.1",
-        "9.9.9.9",
-        "149.112.112.112",
-    }
-    _ALLOWED_MASKS = {
-        "10.0.0.0/8",
-        "172.16.0.0/12",
-        "192.168.0.0/16",
-        "127.0.0.0/8",
-        "169.254.0.0/16",
-        "100.64.0.0/10",
-        "224.0.0.0/4",
-        "0.0.0.0/8",
-        "0.0.0.0/0",
-        "192.0.2.0/24",
-    }
-    _RFC5737_NETS = ("192.0.2.", "198.51.100.", "203.0.113.")
-    _IPV4_RE = re.compile(r"(?<![0-9A-Za-z_.-])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?(?![0-9A-Za-z_.-])")
-    _HOST_LEAK_PATTERNS = (
-        ("host-leak-mac", re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")),
-        ("host-leak-disk-id", re.compile(r"/dev/disk/by-(?:uuid|id)/[A-Za-z0-9][A-Za-z0-9._-]+")),
-        ("host-leak-usb-vid-pid", re.compile(r"(?<![0-9A-Za-z:])[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}(?![0-9A-Za-z:])")),
-        ("host-leak-nic-name", re.compile(r"\b(?:eno\d+|enp\d+s\d+)\b")),
-        ("host-leak-ssh-key", re.compile(r"ssh-ed25519 AAAA")),
-    )
-
-    def _ipv4_allowed(token: str) -> bool:
-        ip = token.split("/", 1)[0]
-        if token in _ALLOWED_MASKS or ip in _ALLOWED_EXACT_IPV4:
-            return True
-        if any(ip.startswith(net) for net in _RFC5737_NETS):
-            return True
-        return False
-
-    def structural_host_leak_hits(rel: str, text: str) -> list[str]:
-        """Host-agnostische Core-Invarianten: keine Host-IPs/Geraete/Keys im Core."""
-        out: list[str] = []
-        if not rel.startswith("5-medinix-core/") or not rel.endswith(".nix"):
-            return out
-        if "/host-examples/" in rel:
-            return out
-        lines = text.splitlines()
-        for idx, line in enumerate(lines, 1):
-            for m in _IPV4_RE.finditer(line):
-                tok = m.group(0)
-                octets = tok.split("/", 1)[0].split(".")
-                if any(not o.isdigit() or int(o) > 255 for o in octets):
-                    continue
-                if not _ipv4_allowed(tok):
-                    out.append(
-                        f"{rel}:{idx}: ratchet:host-leak-ipv4 (host-agnostic) -> '{tok}' "
-                        "| Nativ statt dessen: RFC5737-Beispiel (192.0.2.0/24) oder Host-Option"
-                    )
-            for name, rx in _HOST_LEAK_PATTERNS:
-                for m in rx.finditer(line):
-                    out.append(
-                        f"{rel}:{idx}: ratchet:{name} (host-agnostic) -> '{m.group(0)[:60]}' "
-                        "| Nativ statt dessen: Host-Option/Manifest oder Platzhalter"
-                    )
-        return out
-
     def structural_crypto_hits(rel: str, text: str) -> list[str]:
         """PP-26-4956-Strukturchecks fuer Nix-Module (Ergaenzung zu den Regex-Regeln)."""
         out: list[str] = []
@@ -261,7 +196,6 @@ def run_banned(argv=None):
                 preprocessed = br.preprocess(raw_text, raw=True)
                 hits.extend(structural_crypto_hits(rel, preprocessed))
                 hits.extend(structural_unit_hits(rel, preprocessed))
-                hits.extend(structural_host_leak_hits(rel, raw_text))
         for hit in hits:
             print(f"FEHLER: {hit}")
         if hits:
@@ -975,7 +909,247 @@ def run_corridor(argv=None):
     return _with_argv("corridor", argv, main_corridor)
 
 
-CHECKS = ("banned", "corridor", "polling", "systemd", "idioms")
+def run_hygiene(argv=None):
+    """Host-Hygiene-SSoT (5-medinix-core/50-core/host-hygiene-rules.json).
+
+    Gemeinsame Quelle fuer Python und Nix (host-hygiene-eval.nix). Kein
+    Kommentar-Stripping: Leaks in Kommentaren greifen genauso hart wie im Code.
+    Exit 1 = Verstoss oder ungueltige Policy; --dry-run meldet ohne Fehler-Exit.
+    """
+    import argparse
+    import json
+    import re
+    from pathlib import Path
+
+    import banned_ratchet as br
+
+    ROOT = _THIS_FILE.parents[2]
+    POLICY_REL = "5-medinix-core/50-core/host-hygiene-rules.json"
+    p = ROOT / POLICY_REL
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"FEHLER: {POLICY_REL}: nicht lesbar: {exc}")
+        return 1
+
+    errors: list[str] = []
+    if not isinstance(raw, dict):
+        print(f"FEHLER: {POLICY_REL}: Wurzel muss JSON-Objekt sein")
+        return 1
+    if raw.get("version") != 1:
+        errors.append("version muss int 1 sein")
+    scope = raw.get("scope")
+    if not isinstance(scope, dict):
+        errors.append("scope muss Objekt mit include/exclude sein")
+        scope = {"include": [], "exclude": []}
+
+    def compile_pat(pat: str):
+        return re.compile(br.translate_posix_ere(pat))
+
+    scope_res = []
+    for key in ("include", "exclude"):
+        pats = scope.get(key)
+        if not isinstance(pats, list) or not all(isinstance(x, str) and x for x in pats):
+            errors.append(f"scope.{key} muss Liste nichtleerer Strings sein")
+            pats = []
+        compiled = []
+        for pat in pats:
+            try:
+                compiled.append((pat, compile_pat(pat)))
+            except (ValueError, re.error) as exc:
+                errors.append(f"scope.{key}: ungueltiges POSIX-ERE '{pat}': {exc}")
+        scope_res.append(compiled)
+    include_res, exclude_res = scope_res
+
+    rules_raw = raw.get("rules")
+    rules = []
+    if not isinstance(rules_raw, list) or not rules_raw:
+        errors.append("rules muss nichtleere Liste sein")
+        rules_raw = []
+    seen_ids = set()
+    for idx, rule in enumerate(rules_raw):
+        if not isinstance(rule, dict):
+            errors.append(f"rules[{idx}] muss Objekt sein")
+            continue
+        for key in ("id", "pattern", "reason"):
+            if not isinstance(rule.get(key), str) or not rule.get(key, "").strip():
+                errors.append(f"rules[{idx}].{key} muss nichtleerer String sein")
+        rid = rule.get("id")
+        if isinstance(rid, str):
+            if rid in seen_ids:
+                errors.append(f"doppelte rule-id: {rid}")
+            seen_ids.add(rid)
+        try:
+            regex = compile_pat(rule["pattern"])
+        except Exception as exc:
+            errors.append(f"rules[{rid}]: ungueltiges POSIX-ERE: {exc}")
+            continue
+        rules.append({"id": rid, "reason": rule.get("reason", ""), "regex": regex})
+
+    allow_raw = raw.get("allowlist")
+    allow = []
+    if not isinstance(allow_raw, list):
+        errors.append("allowlist muss Liste sein")
+        allow_raw = []
+    for idx, entry in enumerate(allow_raw):
+        if not isinstance(entry, dict):
+            errors.append(f"allowlist[{idx}] muss Objekt sein")
+            continue
+        for key in ("rule", "path", "match", "reason"):
+            if not isinstance(entry.get(key), str) or not entry.get(key, "").strip():
+                errors.append(f"allowlist[{idx}].{key} muss nichtleerer String sein")
+        rid = entry.get("rule")
+        if isinstance(rid, str) and rid not in seen_ids:
+            errors.append(f"allowlist[{idx}] verweist auf unbekannte rule '{rid}'")
+        try:
+            path_re = compile_pat(entry["path"])
+            match_re = compile_pat(entry["match"])
+        except Exception as exc:
+            errors.append(f"allowlist[{idx}]: ungueltiges POSIX-ERE: {exc}")
+            continue
+        allow.append({
+            "rule": rid,
+            "path": entry["path"],
+            "match": entry["match"],
+            "reason": entry.get("reason", ""),
+            "path_re": path_re,
+            "match_re": match_re,
+        })
+    if errors:
+        for err in errors:
+            print(f"FEHLER: {POLICY_REL}: {err}")
+        return 1
+
+    def in_scope(rel: str) -> bool:
+        return any(rx.search(rel) for _, rx in include_res) and not any(
+            rx.search(rel) for _, rx in exclude_res
+        )
+
+    def evaluate_text(rel: str, text: str, used: set[int]) -> list[tuple[str, int, str, str, str]]:
+        if not in_scope(rel):
+            return []
+        hits = []
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for rule in rules:
+                for m in rule["regex"].finditer(line):
+                    matched = m.group(0)
+                    allowed_idx = None
+                    for idx, entry in enumerate(allow):
+                        if entry["rule"] != rule["id"]:
+                            continue
+                        if entry["path_re"].fullmatch(rel) is None:
+                            continue
+                        if entry["match_re"].fullmatch(matched) is None:
+                            continue
+                        allowed_idx = idx
+                        break
+                    if allowed_idx is not None:
+                        used.add(allowed_idx)
+                        continue
+                    hits.append((rel, lineno, rule["id"], matched, rule["reason"]))
+        return hits
+
+    def scan_repo(dry_run: bool) -> int:
+        hits = []
+        used: set[int] = set()
+        checked = 0
+        for path in sorted(ROOT.rglob("*.nix")):
+            if ".git" in path.parts:
+                continue
+            rel = path.relative_to(ROOT).as_posix()
+            if not in_scope(rel):
+                continue
+            checked += 1
+            hits.extend(
+                evaluate_text(rel, path.read_text(encoding="utf-8", errors="replace"), used)
+            )
+        for rel, line, rid, matched, reason in hits:
+            print(f"FEHLER: {rel}:{line}: hygiene:{rid} -> '{matched[:60]}' | {reason}")
+        dead = [i for i in range(len(allow)) if i not in used]
+        for i in dead:
+            e = allow[i]
+            print(
+                f"HINWEIS: toter Allowlist-Eintrag [{i}] {e['rule']} @ {e['path']} "
+                f"match={e['match']} -> entfernen"
+            )
+        if dry_run:
+            print(
+                f"\nDRY-RUN: {len(hits)} Verstoss/Verstoesse in {checked} Dateien, "
+                f"{len(dead)} tote Allowlist-Eintraege."
+            )
+            return 0
+        print(
+            f"\n{len(hits)} Verstoss/Verstoesse in {checked} Dateien, "
+            f"{len(dead)} tote Allowlist-Eintraege."
+        )
+        return 1 if hits else 0
+
+    def run_fixture(path: Path, rel: str) -> int:
+        used: set[int] = set()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        hits = evaluate_text(rel, text, used)
+        for hrel, line, rid, matched, reason in hits:
+            print(f"FEHLER: {hrel}:{line}: hygiene:{rid} -> '{matched[:60]}' | {reason}")
+        print(f"\n{len(hits)} Verstoss/Verstoesse in Fixture {path} ({rel}).")
+        return 1 if hits else 0
+
+    def run_cases(cases_path: Path, nix_results_path: Path | None) -> int:
+        try:
+            cases = json.loads(cases_path.read_text(encoding="utf-8")).get("cases", [])
+        except (OSError, ValueError) as exc:
+            print(f"FEHLER: {cases_path}: nicht lesbar: {exc}")
+            return 1
+        nix_map = None
+        if nix_results_path is not None:
+            try:
+                data = json.loads(nix_results_path.read_text(encoding="utf-8"))
+                nix_map = {item["name"]: item["ids"] for item in data}
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"FEHLER: Nix-Ergebnisse nicht lesbar: {exc}")
+                return 1
+        bad = 0
+        for case in cases:
+            name = case.get("name", "<unnamed>")
+            path = case.get("path", "")
+            text = case.get("text", "")
+            expect = sorted(case.get("expect", []))
+            hits = evaluate_text(path, text, set())
+            ids = sorted(h[2] for h in hits)
+            if ids != expect:
+                print(f"FEHLER: Case {name}: Python={ids} erwartet={expect}")
+                bad += 1
+            if nix_map is not None:
+                nix_ids = sorted(nix_map.get(name, []))
+                if ids != nix_ids:
+                    print(f"FEHLER: Case {name}: Python={ids} Nix={nix_ids}")
+                    bad += 1
+        if bad:
+            print(f"\nFAIL: {bad} Fixture-/Paritaetsfehler ({len(cases)} Faelle).")
+            return 1
+        print(
+            f"OK: {len(cases)} Host-Hygiene-Fixtures "
+            f"({'Python+Nix-Paritaet' if nix_map is not None else 'nur Python'}) bestanden."
+        )
+        return 0
+
+    parser = argparse.ArgumentParser(prog="security.py hygiene")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--fixture", type=Path)
+    parser.add_argument("--as", dest="as_path")
+    parser.add_argument("--cases", type=Path)
+    parser.add_argument("--nix-results", type=Path)
+    args = parser.parse_args(argv or [])
+    if args.cases is not None:
+        return run_cases(args.cases, args.nix_results)
+    if args.fixture is not None:
+        if not args.as_path:
+            print("FEHLER: --fixture braucht --as <relativer-core-pfad>")
+            return 2
+        return run_fixture(args.fixture, args.as_path)
+    return scan_repo(args.dry_run)
+
+
+CHECKS = ("banned", "corridor", "hygiene", "polling", "systemd", "idioms")
 
 
 def main(argv=None):

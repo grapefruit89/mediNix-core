@@ -219,6 +219,42 @@ check_security_fast() {
   return "$rc"
 }
 
+check_host_hygiene() {
+  local rc=0 nix_results
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/security.py hygiene || rc=1
+  if ! PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/security.py hygiene \
+    --fixture tools/tests/fixtures/host-hygiene/comment-leak.txt \
+    --as 5-medinix-core/52-security/526-zonen.nix >/dev/null 2>&1; then
+    :
+  else
+    echo "FAIL: Negativ-Fixture comment-leak wurde nicht als Verstoss erkannt."
+    rc=1
+  fi
+  if PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/security.py hygiene \
+    --fixture tools/tests/fixtures/host-hygiene/allowed-placeholders.txt \
+    --as 5-medinix-core/52-security/526-zonen.nix >/dev/null 2>&1; then
+    :
+  else
+    echo "FAIL: Positiv-Fixture allowed-placeholders wurde faelschlich abgelehnt."
+    rc=1
+  fi
+  if command -v nix >/dev/null 2>&1; then
+    nix_results="$(mktemp)"
+    if ! nix eval --json -f tools/tests/host-hygiene-nix-results.nix > "$nix_results"; then
+      rm -f -- "$nix_results"
+      echo "FAIL: Nix-Auswertung der host-hygiene-Testfaelle fehlgeschlagen."
+      return 1
+    fi
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/security.py hygiene \
+      --cases tools/tests/host-hygiene-cases.json --nix-results "$nix_results" || rc=1
+    rm -f -- "$nix_results"
+  else
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/security.py hygiene \
+      --cases tools/tests/host-hygiene-cases.json || rc=1
+  fi
+  return "$rc"
+}
+
 check_banned_ratchet_tests() {
   local nix_results rc
   if command -v nix >/dev/null 2>&1; then
@@ -534,6 +570,7 @@ run_fast_stage() {
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "security" check_security_fast
+  run "hygiene" check_host_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests
   run "scratchboard" check_scratchboard
   run "network-contract" check_network_contract
@@ -575,6 +612,7 @@ run "sources"             "${CLI[@]}" sources
 run "corridor"            "${CLI[@]}" corridor
 run "anchors"       "${CLI[@]}" anchors
 run "banned" "${CLI[@]}" banned
+run "hygiene" check_host_hygiene
 run "banned-ratchet-tests" check_banned_ratchet_tests
 run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
