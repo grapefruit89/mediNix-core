@@ -64,7 +64,7 @@ let
   # ── 2. Registry / SSoT (ex registry.nix) ─────────────────────────────────
   registry =
     let
-      # EINE Ableitungs-Formel (50-core/derive.nix) — nicht doppelt pflegen (DRY/SSOT).
+      # EINE Ableitungs-Formel (framework.derive in dieser Datei) — nicht doppelt pflegen (DRY/SSOT).
 
       mkServiceWithUnit = name: number: profile: caddyClass: unitName: {
         inherit name;
