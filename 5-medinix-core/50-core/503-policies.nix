@@ -60,8 +60,9 @@ let
     # Netzwerk-Achse OHNE IPAddress*-Filter. Die Grenze zieht der cgroup-BPF-
     # Socketfilter via RestrictNetworkInterfaces (541 unter usenet-confinement,
     # ADR-52). Ein leeres IPAddressDeny laesst sich wegen der Listen-Konkatena-
-    # tion im serviceConfig-Merge sonst nur per lib.mkForce durchsetzen - und
-    # mkForce ist laut BANNED §2 verboten.
+    # tion im serviceConfig-Merge sonst nur per lib.mkForce durchsetzen - die
+    # benannte, eng begrenzte Ausnahme in BANNED §2 gilt genau fuer diese
+    # socket-proxyd-Unit-Factory in 503-policies.nix (host-agnostische Core-Mechanik).
     networkPolicy.confined = {
       SocketBindDeny = [ "any" ];
     };

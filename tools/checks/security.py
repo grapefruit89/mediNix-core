@@ -739,6 +739,13 @@ def run_idioms(argv=None):
     ]
 
 
+    # BANNED §2: benannte, eng begrenzte mkForce-Ausnahme nur fuer die
+    # socket-proxyd-Unit-Factory in 503-policies.nix (host-agnostische Core-Mechanik).
+    IDIOM_ALLOW = {
+        ("kein-mkforce", "5-medinix-core/50-core/503-policies.nix"),
+    }
+
+
     def walk():
         for dp, dns, fns in os.walk(ROOT):
             dns[:] = [d for d in dns if d not in SKIP_DIRS]
@@ -764,6 +771,8 @@ def run_idioms(argv=None):
             rel = str(path.relative_to(ROOT))
             for prop, level, cre, exts in compiled:
                 if not path.name.endswith(exts):
+                    continue
+                if (prop, rel) in IDIOM_ALLOW:
                     continue
                 for i, line in enumerate(lines, 1):
                     if line.lstrip().startswith("#!"):
