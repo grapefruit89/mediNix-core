@@ -19,7 +19,7 @@ let
   flagFile = "/var/lib/mediNix-state/provisioned";
   ntfyEnabled = config.medinix.observability.ntfy.enable or false;
   manifest = config.medinix.manifest or { };
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
   # packages/ liegt im Repo-Root (seit 2026-12-16): ein Aufstieg.
   arrProv = pkgs.callPackage ../../packages/arr-provision { };
   cred = name: src: "${name}:${src}";

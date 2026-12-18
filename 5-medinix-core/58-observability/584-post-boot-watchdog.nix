@@ -17,10 +17,10 @@
 let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  ntfySvc = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  ntfySvc = (import ../50-core/framework.nix { inherit lib; }).services.ntfy;
   ntfy = "${ntfySvc.uds_url}/mediNix-boot";
 
-  registry = import ../50-core/500-framework.nix { inherit lib; };
+  registry = import ../50-core/framework.nix { inherit lib; };
   # All services from Registry with a systemd unit (excluding static SPAs)
   allUnits = lib.filter (u: u != null) (lib.mapAttrsToList (_: svc: svc.unitName) registry.services);
   unitList = lib.concatStringsSep " " allUnits;

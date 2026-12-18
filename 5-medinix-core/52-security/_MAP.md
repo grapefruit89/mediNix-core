@@ -10,11 +10,11 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [520-core-security.nix](520-core-security.nix) | core-security | mod | 244 | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 | — | [framework](../50-core/500-framework.nix) | — |
-| [521-creds.nix](521-creds.nix) | creds | mod | 258 | Sealed-only systemd-creds contract | creds | [creds-helper](creds.nix) | — |
-| [525-vpn.nix](525-vpn.nix) | vpn | mod | 505 | WireGuard Interface, Policy Routing & Killswitch (52-security) | vpn | [framework](../50-core/500-framework.nix) | — |
-| [526-zonen.nix](526-zonen.nix) | zonen | draft | 353 | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad | zonen | — | — |
-| [527-ssh-guard.nix](527-ssh-guard.nix) | ssh-guard | mod | 360 | SSH-Aussperrschutz: Assertions für Port, Key und Policy | ssh-guard | — | — |
+| [520-core-security.nix](520-core-security.nix) | core-security | mod | 244 | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 | — | [framework](../50-core/framework.nix) | — |
+| [521-creds.nix](521-creds.nix) | creds | mod | 361 | Sealed-only systemd-creds contract | creds | [creds-helper](creds.nix) | — |
+| [525-vpn.nix](525-vpn.nix) | vpn | mod | 505 | WireGuard Interface, Policy Routing & Killswitch (52-security) | vpn | [framework](../50-core/framework.nix) | — |
+| [526-zonen.nix](526-zonen.nix) | zonen | draft | 366 | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad | zonen | — | — |
+| [527-ssh-guard.nix](527-ssh-guard.nix) | ssh-guard | mod | 361 | SSH-Aussperrschutz: Assertions für Port, Key und Policy | ssh-guard | — | — |
 | [528-geoip.nix](528-geoip.nix) | geoip | mod | 209 | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern | geoip | [policies](../50-core/503-policies.nix) | — |
 | [creds.nix](creds.nix) | creds-helper | lib | 69 | systemd-creds path contract | creds-helper, 52-security/creds | — | [521-creds.nix](521-creds.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix), [551-jellyfin.nix](../55-core/551-jellyfin.nix) [+4](#volle-rücklinks--3-verbraucher) |
 

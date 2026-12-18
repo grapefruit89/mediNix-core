@@ -26,7 +26,7 @@
 }:
 let
   # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
-  framework = import ../50-core/500-framework.nix { inherit lib; };
+  framework = import ../50-core/framework.nix { inherit lib; };
 
   # Host-Beispiele duerfen keine eigenen Netzwerk-Hacks definieren.
   collectHostFiles =

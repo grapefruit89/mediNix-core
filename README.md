@@ -18,7 +18,7 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
    in Sammeldateien ist **verboten** — auch wenn einzelne Dateien dadurch unter 10 KiB liegen.
 2. **Artikel II — keine Splitterdateien.** Ein Programm darf nicht ohne technischen Zwang in
    `*-options.nix`, `*-systemd.nix` oder `*-firewall.nix` zerrissen werden; geteilte Mechanik
-   wandert in eine explizite `kind: library`-Datei (`arr-factory.nix`, `500-framework.nix`, `503-policies.nix`).
+   wandert in eine explizite `kind: library`-Datei (`arr-factory.nix`, `framework.nix`, `503-policies.nix`).
 3. **Artikel III — abschließende Ausnahme.** Gebündelt werden darf nur, was dieselbe
    Modul-Factory erzeugt **und** fachlich ein untrennbares Pflicht-Trio ohne eigene
    Einzel-Logik ist: `53-acquisition/531-core-arrs.nix` (Sonarr, Radarr, Prowlarr).
@@ -27,7 +27,7 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
 
 * **Zero-Container Bare-Metal:** Native systemd-Units statt Docker-Overhead.
 * **Manifest Pub/Sub (`schemaVersion = 1`):** Vollständige Entkopplung. Caddy, Gatus und Exporter generieren sich autonom aus dem Dienst-Manifest.
-* **Dezimalrahmen (SSoT):** Deterministische Zuweisung von Port und UID über `5-medinix-core/50-core/500-framework.nix` (`Port = UID = Modul-ID × 10`).
+* **Dezimalrahmen (SSoT):** Deterministische Zuweisung von Port und UID über `5-medinix-core/50-core/framework.nix` (`Port = UID = Modul-ID × 10`).
 * **Kernel-Level VPN-Confinement:** SABnzbd läuft nativ unter UID 5410 mit nftables-Killswitch und getrennter DNS-Auflösung – ohne fragile Network Namespaces (`netns`).
 * **Fail-Closed Assertions:** Compile-Time-Wächter verhindern Host-Anti-Patterns (`logrotate`, unkontrollierte Auto-Reboots, Namespace-Bypässe).
 

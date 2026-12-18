@@ -15,9 +15,9 @@
 let
   mod = a: b: a - (a / b) * b;
 
-  # Eine Ableitungs-Quelle: 50-core/derive.nix (DRY/SSOT). Engine und Registry nutzen
+  # Eine Ableitungs-Quelle: 50-core/framework.nix (DRY/SSOT). Engine und Registry nutzen
   # dieselbe Formel — nicht doppelt pflegen.
-  df = import ./500-framework.nix { inherit lib; };
+  df = import ./framework.nix { inherit lib; };
   canonicalDecades = df.decadeNames;
   inherit (df) derive;
 
@@ -139,7 +139,7 @@ in
 
     # 4. UPG & Shared Group Definitions
     users.groups = {
-      # SSoT: sharedGid aus 50-core/derive.nix (projectDigit * 1000), kein Literal.
+      # SSoT: sharedGid aus 50-core/framework.nix (projectDigit * 1000), kein Literal.
       media = lib.mkDefault { gid = df.sharedGid; };
     }
     // lib.mapAttrs (

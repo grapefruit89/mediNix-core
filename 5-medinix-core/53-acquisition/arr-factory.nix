@@ -11,7 +11,7 @@
 #   adr: ADR-53, ADR-50
 # anchors: ["gof-factory-method-pattern", "dry", "twelve-factor-app", "least-privilege"]
 # provides: ["arr-factory", "53-acquisition/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
-# requires: ["50-core/500-framework", "50-core/service-factory", "50-core/503-policies", "51-ingress/ingress-access"]
+# requires: ["50-core/framework", "50-core/service-factory", "50-core/503-policies", "51-ingress/ingress-access"]
 # ---
 # 53-acquisition/arr-factory.nix — EINE Datei fuer alles, was alle Arrs teilen.
 #
@@ -160,7 +160,7 @@ let
       cfg = config.medinix.${name};
       svc = config.medinix;
       keySync = mkKeySync { inherit name; };
-      registry = (import ../50-core/500-framework.nix { inherit lib; }).registry.services;
+      registry = (import ../50-core/framework.nix { inherit lib; }).registry.services;
       reg = registry.${name};
       meta = config.medinix.manifest.${name};
 
@@ -244,7 +244,7 @@ let
               assertions = [
                 {
                   assertion = meta.num == reg.num;
-                  message = "[mediNix/${toString reg.num}-${name}] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+                  message = "[mediNix/${toString reg.num}-${name}] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
                 }
               ];
 

@@ -429,7 +429,7 @@ in
     # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
     (lib.mkIf (cfg.enable && st.enable) {
       users.groups.media = lib.mkDefault {
-        gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
+        gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
       };
 
       # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist

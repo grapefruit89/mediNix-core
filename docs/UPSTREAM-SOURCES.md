@@ -118,7 +118,7 @@ Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzi
 
 ## 6. Lokale SSoT-Anker in mediNix-core
 
-* **Dezimalrahmen & Identität:** [`../5-medinix-core/50-core/500-framework.nix`](../5-medinix-core/50-core/500-framework.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
+* **Dezimalrahmen & Identität:** [`../5-medinix-core/50-core/framework.nix`](../5-medinix-core/50-core/framework.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
 * **Dienst-Vertrag & Manifest-Schema:** [`../5-medinix-core/50-core/service-contract.nix`](../5-medinix-core/50-core/service-contract.nix) (`ui`, `monitoring`, `ops`, `sources`)
 * **Service-Schablone (Dendritischer Goldstandard):** [`../5-medinix-core/55-core/551-jellyfin.nix`](../5-medinix-core/55-core/551-jellyfin.nix)
 * **Zentrales Härtungsprofil:** [`../5-medinix-core/50-core/503-policies.nix`](../5-medinix-core/50-core/503-policies.nix)

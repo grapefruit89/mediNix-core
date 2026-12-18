@@ -4,7 +4,7 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 57 Module · 7 Libs · 11 Daten · 30 Docs · 7 Beispiele · 8 Pakete
+**Bestand:** 55 Module · 9 Libs · 11 Daten · 29 Docs · 7 Beispiele · 8 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
@@ -23,8 +23,8 @@ Dekadenkarten: [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) ·
 
 | Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |
 |---|---:|---:|---:|---|---|---|
-| [50-core](50-core/_MAP.md) | 9 | 4 | 3 | — | [51-ingress](51-ingress/_MAP.md) · [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
-| [51-ingress](51-ingress/_MAP.md) | 10 | 1 | 5 | [50-core](50-core/_MAP.md) | [53-acquisition](53-acquisition/_MAP.md) · [58-observability](58-observability/_MAP.md) | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
+| [50-core](50-core/_MAP.md) | 8 | 5 | 3 | — | [51-ingress](51-ingress/_MAP.md) · [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
+| [51-ingress](51-ingress/_MAP.md) | 9 | 2 | 4 | [50-core](50-core/_MAP.md) | [53-acquisition](53-acquisition/_MAP.md) · [58-observability](58-observability/_MAP.md) | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
 | [52-security](52-security/_MAP.md) | 6 | 1 | 3 | [50-core](50-core/_MAP.md) | [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-acquisition](53-acquisition/_MAP.md) | 5 | 1 | 3 | [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
 | [54-processing](54-processing/_MAP.md) | 1 | 0 | 3 | [50-core](50-core/_MAP.md) · [52-security](52-security/_MAP.md) | — | Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers. |
@@ -51,13 +51,13 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 | Paket | Referenziert von |
 |---|---|
 | [packages/arr-provision](../packages/arr-provision/default.nix) | [538-provisioning.nix](53-acquisition/538-provisioning.nix), [flake.nix](../flake.nix) |
-| [packages/droppedneedle](../packages/droppedneedle/default.nix) | [500-framework.nix](50-core/500-framework.nix), [556-droppedneedle.nix](55-core/556-droppedneedle.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/droppedneedle](../packages/droppedneedle/default.nix) | [framework.nix](50-core/framework.nix), [556-droppedneedle.nix](55-core/556-droppedneedle.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 | [packages/geoip-allow](../packages/geoip-allow/default.nix) | [528-geoip.nix](52-security/528-geoip.nix) |
 | [packages/hostctl](../packages/hostctl/default.nix) | [flake.nix](../flake.nix) |
 | [packages/learn-remote](../packages/learn-remote/default.nix) | — |
 | [packages/medinix-cli](../packages/medinix-cli/default.nix) | [default.nix](default.nix), [flake.nix](../flake.nix) |
-| [packages/overlook](../packages/overlook/default.nix) | [500-framework.nix](50-core/500-framework.nix), [511-caddy.nix](51-ingress/511-caddy.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
-| [packages/readmeabook](../packages/readmeabook/default.nix) | [500-framework.nix](50-core/500-framework.nix), [538-provisioning.nix](53-acquisition/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/overlook](../packages/overlook/default.nix) | [framework.nix](50-core/framework.nix), [511-caddy.nix](51-ingress/511-caddy.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/readmeabook](../packages/readmeabook/default.nix) | [framework.nix](50-core/framework.nix), [538-provisioning.nix](53-acquisition/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 
 ## Agentenführung
 

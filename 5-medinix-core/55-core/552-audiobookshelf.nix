@@ -20,7 +20,7 @@
 let
   cfg = config.medinix.audiobookshelf;
   svc = config.medinix;
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
   reg = registry.audiobookshelf;
   meta = config.medinix.manifest.audiobookshelf;
 
@@ -114,7 +114,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || cfg.setupCompleted;

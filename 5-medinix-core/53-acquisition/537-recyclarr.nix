@@ -21,7 +21,7 @@
 let
   cfg = config.medinix.maintenance.recyclarr;
   svc = config.medinix;
-  reg = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  reg = (import ../50-core/framework.nix { inherit lib; }).services;
   portRadarr = reg.radarr.port;
   portSonarr = reg.sonarr.port;
   ipRadarr = reg.radarr.ip;

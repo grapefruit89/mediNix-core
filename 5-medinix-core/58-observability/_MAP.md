@@ -10,16 +10,16 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [580-victoria.nix](580-victoria.nix) | victoria | mod | 285 | VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580) | — | — | — |
-| [581-ntfy.nix](581-ntfy.nix) | ntfy | mod | 203 | ntfy — internal notification backend | ntfy | [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix), [ingress-access](../51-ingress/ingress-access.nix) | — |
-| [582-gatus.nix](582-gatus.nix) | gatus | mod | 417 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | gatus | [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
-| [583-runtime-guard.nix](583-runtime-guard.nix) | runtime-guard | mod | 126 | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) | runtime-guard | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix) | — |
-| [584-post-boot-watchdog.nix](584-post-boot-watchdog.nix) | post-boot-watchdog | mod | 89 | Post-Boot Watchdog — once 180s after boot: restart failed services | post-boot-watchdog | [framework](../50-core/500-framework.nix), [policies](../50-core/503-policies.nix) | — |
+| [580-victoria.nix](580-victoria.nix) | victoria | mod | 351 | VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580) | — | — | — |
+| [581-ntfy.nix](581-ntfy.nix) | ntfy | mod | 203 | ntfy — internal notification backend | ntfy | [framework](../50-core/framework.nix), [service-factory](../50-core/service-factory.nix), [ingress-access](../51-ingress/ingress-access.nix) | — |
+| [582-gatus.nix](582-gatus.nix) | gatus | mod | 417 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | gatus | [framework](../50-core/framework.nix), [service-factory](../50-core/service-factory.nix) | — |
+| [583-runtime-guard.nix](583-runtime-guard.nix) | runtime-guard | mod | 126 | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) | runtime-guard | [policies](../50-core/503-policies.nix), [framework](../50-core/framework.nix) | — |
+| [584-post-boot-watchdog.nix](584-post-boot-watchdog.nix) | post-boot-watchdog | mod | 89 | Post-Boot Watchdog — once 180s after boot: restart failed services | post-boot-watchdog | [policies](../50-core/503-policies.nix), [framework](../50-core/framework.nix) | — |
 | [585-exporters.nix](585-exporters.nix) | exporters | mod | 108 | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) | exporters | [policies](../50-core/503-policies.nix) | — |
-| [586-vpn-selftest.nix](586-vpn-selftest.nix) | vpn-selftest | mod | 139 | VPN-Laufzeit-Selftest & Killswitch-Validierung | vpn-selftest | [framework](../50-core/500-framework.nix) | — |
-| [587-disk-health.nix](587-disk-health.nix) | disk-health | mod | 69 | SMART Physical Drive Health & Failure Alerts (smartd) | disk-health | [framework](../50-core/500-framework.nix) | — |
+| [586-vpn-selftest.nix](586-vpn-selftest.nix) | vpn-selftest | mod | 139 | VPN-Laufzeit-Selftest & Killswitch-Validierung | vpn-selftest | [framework](../50-core/framework.nix) | — |
+| [587-disk-health.nix](587-disk-health.nix) | disk-health | mod | 69 | SMART Physical Drive Health & Failure Alerts (smartd) | disk-health | [framework](../50-core/framework.nix) | — |
 | [588-audit-policy.nix](588-audit-policy.nix) | audit-policy | mod | 76 | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle | audit-policy | — | — |
-| [589-overlook.nix](589-overlook.nix) | overlook | mod | 383 | Overlook — Homelab-Dashboard (read-only Aggregator) | overlook | [framework](../50-core/500-framework.nix), [service-factory](../50-core/service-factory.nix) | — |
+| [589-overlook.nix](589-overlook.nix) | overlook | mod | 383 | Overlook — Homelab-Dashboard (read-only Aggregator) | overlook | [framework](../50-core/framework.nix), [service-factory](../50-core/service-factory.nix) | — |
 
 ## Metadaten-Header
 

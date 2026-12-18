@@ -17,7 +17,7 @@
 let
   cfg = config.medinix.maintenance.sqliteOptimize;
   svc = config.medinix;
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
 
   # Only grab active services that have a state directory and systemd unit
   activeServices = lib.filterAttrs (

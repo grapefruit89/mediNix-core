@@ -80,7 +80,7 @@ Four boundary slots frame every project and system root identically. Die Slots s
 
 | Slot | Role | Question | Content & Daemon Invariant |
 |---|---|---|---|
-| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `50-core/500-framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
+| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `50-core/framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
 | **`_1`** | **Access** | How do you get in? | Reverse proxy, DNS, ACME, identity provider, mDNS, edge defenses |
 | **`_2`** | **Security** | How is it protected? | Host firewall (`nftables`), VPN killswitch, `systemd-creds` |
 | **`_9`** | **Guardrails** | What must everything comply with? | Compile-time assertions (`config.assertions`), global invariants — **NEVER daemons** |
@@ -281,7 +281,7 @@ erst der Konsumweg entscheidet, welche Pflichtfelder gelten.
 | Kategorie | Pfad-Muster | Beispiel | YAML `kind:` |
 |---|---|---|---|
 | **Modul** | `5X-*/NNN-*.nix` | `51-ingress/511-caddy.nix` | implizit (Pfad) |
-| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `50-core/500-framework.nix` | `library` |
+| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `50-core/framework.nix` | `library` |
 | **Engine** | `50-core/501-decimal-engine.nix`, `50-core/service-contract.nix` | — | `engine` |
 | **Package** | `packages/<name>/*.nix` | `packages/arr-provision/default.nix` | `package` |
 | **Test** | `50-core/*-tests.nix` (explizite Liste in `TEST_FILES`) | `50-core/506-smoke-tests.nix` | `test` |
@@ -291,7 +291,7 @@ erst der Konsumweg entscheidet, welche Pflichtfelder gelten.
 Ist-Stand 2026-12-11 (72 `.nix`-Dateien):
 
 - **Modul (46):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-core/500`, `502`, `504`–`506`
-- **Library (7):** `50-core/500-framework.nix`, `50-core/503-policies.nix`,
+- **Library (7):** `50-core/framework.nix`, `50-core/503-policies.nix`,
   `50-core/gpu.nix`, `50-core/service-factory.nix`,
   `51-ingress/ingress-access.nix`, `52-security/creds.nix`,
   `53-acquisition/arr-factory.nix`
@@ -399,9 +399,9 @@ Zusätzlich:
 
 | Alt (`lib/`) | Neu |
 |---|---|
-| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `50-core/500-framework.nix` (derive) |
-| `lib/derive.nix` | `50-core/500-framework.nix` (Abschnitt derive) |
-| `lib/registry.nix` | `50-core/500-framework.nix` (Abschnitt registry) |
+| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `50-core/framework.nix` (derive) |
+| `lib/derive.nix` | `50-core/framework.nix` (Abschnitt derive) |
+| `lib/registry.nix` | `50-core/framework.nix` (Abschnitt registry) |
 | `lib/service-factory.nix` | `50-core/service-factory.nix` |
 | `lib/service-contract.nix` | `50-core/service-contract.nix` |
 | `lib/hardening-profiles.nix` | `50-core/503-policies.nix` (Abschnitt profiles) |
@@ -409,7 +409,7 @@ Zusätzlich:
 | `lib/arr-provision/` | `packages/arr-provision/` |
 
 Stand 2026-12-11 (Dekaden-Verdichtung): `registry.nix`, `derive.nix` und `manifest.nix` sind in
-`50-core/500-framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
+`50-core/framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
 `on-demand-http.nix` in `50-core/503-policies.nix`; `smoke-test.nix` heisst
 `50-core/506-smoke-tests.nix`. Die Spalte 'Neu' nennt deshalb die heutige Datei, nicht den
 Zwischenstand von 2026-10.
@@ -444,7 +444,7 @@ Ein einzelnes Programm darf nicht ohne technischen Zwang in künstliche Teil-Sch
 (`*-options.nix`, `*-systemd.nix`, `*-firewall.nix`) zerrissen werden. Alles, was
 exklusiv zu einem Programm gehört, bleibt in seiner Datei; geteilte Mechanik wandert
 in eine explizite `kind: library`-Datei (z. B. `arr-factory.nix`,
-`500-framework.nix`, `503-policies.nix`).
+`framework.nix`, `503-policies.nix`).
 
 ### 16.3 Artikel III — Abschließende Ausnahme (untrennbare Factory-Kerne)
 

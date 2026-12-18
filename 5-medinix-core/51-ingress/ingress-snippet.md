@@ -261,6 +261,6 @@ extraConfig = {
 | `README.md:453-463` | Slot-Tabelle endet bei 516 → 518; 517 fehlt | Zeile für **517** `oauth2-proxy` (forward-auth), ADR-51, Port/UID 5170 ergänzen |
 | `README.md:465-474` | „Planned slots: 517 … bleibt planned“ | Remove/aktualisieren: 517 ist `active` (`status: active` in 517-oauth2-proxy.nix:4) |
 | `README.md:668-675` | „Planned“ listet 516 (implemented) und 517 | Planned-Block bereinigen/entfernen |
-| `510-ingress-SERVICE.md:121` | `forwardAuthUpstream = "http://127.0.0.1:5170";` | `medinix.ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock";` (Default aus 517:197 mit `svc.uds_path = "/run/oauth2-proxy/oauth2-proxy.sock"`, 500-framework.nix:104/126) |
+| `510-ingress-SERVICE.md:121` | `forwardAuthUpstream = "http://127.0.0.1:5170";` | `medinix.ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock";` (Default aus 517:197 mit `svc.uds_path = "/run/oauth2-proxy/oauth2-proxy.sock"`, framework.nix:104/126) |
 | `512-pocket-id.nix:99` | Description: `via {name}.{domain} or {name}.local.` | `.lan` statt `.local` (511 rendert `.lan`, z. B. `511-caddy.nix:278-280`) |
 | `512-pocket-id.nix:19` | Kommentar: `511 delivers: … .local, catch-all.` | `.lan` statt `.local` |

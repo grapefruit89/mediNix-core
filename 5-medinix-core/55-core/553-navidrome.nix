@@ -20,7 +20,7 @@
 let
   cfg = config.medinix.navidrome;
   svc = config.medinix;
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
   reg = registry.navidrome;
   meta = config.medinix.manifest.navidrome;
 
@@ -119,7 +119,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || adminCred != null || cfg.setupCompleted;

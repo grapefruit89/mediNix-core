@@ -18,7 +18,7 @@ let
   cfg = config.medinix.maintenance.updateNotifier;
   # ntfy topic from observability.ntfy (if ntfy is running)
   ntfyTopic = config.medinix.observability.ntfy.topic or "mediNix-updates";
-  ntfy = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  ntfy = (import ../50-core/framework.nix { inherit lib; }).services.ntfy;
 in
 lib.mkIf cfg.enable {
   # Daily check: is a new mediNix-core version available?

@@ -50,7 +50,7 @@
 let
   cfg = config.medinix;
   ing = cfg.ingress;
-  svc = (import ../50-core/500-framework.nix { inherit lib; }).services."pocket-id";
+  svc = (import ../50-core/framework.nix { inherit lib; }).services."pocket-id";
   ia = import ./ingress-access.nix { inherit lib; };
 
   externalAuth = (cfg.authProxyPresent or false) && ((ing.auth.forwardAuthUpstream or "") != "");

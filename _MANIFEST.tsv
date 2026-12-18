@@ -1,5 +1,4 @@
 datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
-50-core/500-framework.nix	500	0	grundlage		0		
 50-core/500-host-baseline.nix	500	0	grundlage		0		
 50-core/501-decimal-engine.nix	501	0	grundlage		0		
 50-core/502-host.nix	502	0	grundlage		0		
@@ -11,7 +10,6 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 51-ingress/511-caddy.nix	511	1	modul	nixpkgs	0		
 51-ingress/512-pocket-id.nix	512	1	modul	nixpkgs	0		
 51-ingress/513-ddns.nix	513	1	modul		0		
-51-ingress/513-router-adapter-speedport.nix	513	1	modul		0		
 51-ingress/514-acme.nix	514	1	modul		0		
 51-ingress/515-blocky.nix	515	1	modul	nixpkgs	0		
 51-ingress/516-crowdsec.nix	516	1	modul	nixpkgs	0		

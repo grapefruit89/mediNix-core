@@ -611,7 +611,7 @@ def run_nixmap(argv=None):
     ALLOWLIST_WITH = set()
 
     ALLOWLIST_ASSERT = {
-        "50-core/500-framework.nix",      # Pure Helper Library Assertions
+        "50-core/framework.nix",      # Pure Helper Library Assertions
         "50-core/501-decimal-engine.nix",  # Pure Engine Assertions
     }
 

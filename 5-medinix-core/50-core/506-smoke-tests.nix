@@ -55,12 +55,12 @@
           assertions = [
             {
               assertion =
-                (import ../50-core/500-framework.nix { inherit lib; }).services.navidrome.port == navidromePort;
+                (import ../50-core/framework.nix { inherit lib; }).services.navidrome.port == navidromePort;
               message = "[SMOKE-TEST] Navidrome-Port in Registry != 5530 (Dezimalrahmen verletzt)";
             }
             {
               assertion =
-                (import ../50-core/500-framework.nix { inherit lib; }).services.navidrome.uid == navidromePort;
+                (import ../50-core/framework.nix { inherit lib; }).services.navidrome.uid == navidromePort;
               message = "[SMOKE-TEST] Navidrome-UID in Registry != 5530 (Dezimalrahmen verletzt)";
             }
           ];

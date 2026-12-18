@@ -7,7 +7,7 @@
 ## Inhalt
 
 - [Externe Upstreams (20)](#externe-upstreams)
-- [Interne Module (37)](#interne-module)
+- [Interne Module (35)](#interne-module)
 
 ## Externe Upstreams
 
@@ -38,7 +38,6 @@
 
 | ID | Datei | Titel |
 |---|---|---|
-| framework | [500-framework.nix](50-core/500-framework.nix) | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) |
 | host-baseline | [500-host-baseline.nix](50-core/500-host-baseline.nix) | Host Hygiene & Systemd Journald Baseline |
 | decimal-engine | [501-decimal-engine.nix](50-core/501-decimal-engine.nix) | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) |
 | host | [502-host.nix](50-core/502-host.nix) | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) |
@@ -48,7 +47,6 @@
 | cluster-contract | [508-cluster-contract.nix](50-core/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
 | installer | [509-installer.nix](50-core/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
 | ddns | [513-ddns.nix](51-ingress/513-ddns.nix) | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) |
-| router-adapter-speedport | [513-router-adapter-speedport.nix](51-ingress/513-router-adapter-speedport.nix) | Speedport Smart 4 — Router-Adapter für 513-ddns |
 | acme | [514-acme.nix](51-ingress/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
 | landingpage | [518-landingpage.nix](51-ingress/518-landingpage.nix) | Family icon page — HTML organ of 511 |
 | ingress-guardrails | [519-ingress-guardrails.nix](51-ingress/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |

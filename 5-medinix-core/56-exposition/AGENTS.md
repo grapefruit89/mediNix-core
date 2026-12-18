@@ -7,7 +7,7 @@
 
 **Semantic Anchors:**
 - Role: `Producer` · `Separation of Concerns` (Anfrage getrennt von Wiedergabe)
-- Governance: `Single Source of Truth` (Dienste leben in `50-core/500-framework.nix`, nicht in einem Ordnernamen)
+- Governance: `Single Source of Truth` (Dienste leben in `50-core/framework.nix`, nicht in einem Ordnernamen)
 
 **Ein Programm, eine Datei:** `56-exposition` ist eine **leere Reserve-Dekade**; die drei Anfrage-Module
 liegen in `55-core/` als `554-seerr.nix`, `555-readmeabook.nix`,
@@ -20,7 +20,7 @@ Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 - Beschaffung/Indexer → `53-acquisition`
 
 Ein neuer Dienst hier braucht: eine freie Nummer im Band `56x`, einen Eintrag in
-`50-core/500-framework.nix`, ein Modul `55-core/NNN-<dienst>.nix` mit
+`50-core/framework.nix`, ein Modul `55-core/NNN-<dienst>.nix` mit
 NIXMETA-Header und eine ADR — keine Sammeldatei.
 
 

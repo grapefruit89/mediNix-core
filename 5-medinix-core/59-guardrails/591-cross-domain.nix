@@ -10,8 +10,8 @@
 
 let
   cfg = config.medinix;
-  svcReg = import ../50-core/500-framework.nix { inherit lib; };
-  df = import ../50-core/500-framework.nix { inherit lib; };
+  svcReg = import ../50-core/framework.nix { inherit lib; };
+  df = import ../50-core/framework.nix { inherit lib; };
   ks = config.services.vpnKillSwitch or { instances = { }; };
   confined = name: (builtins.hasAttr name ks.instances) && ks.instances.${name}.enable;
 
@@ -199,7 +199,7 @@ lib.mkIf cfg.enable {
     {
       assertion = udsViolations == [ ];
       message = ''
-        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in 50-core/500-framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
+        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in 50-core/framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
         ${lib.concatStringsSep ", " udsViolations}
         Ein UDS-Dienst darf NIEMALS auf TCP zurückfallen!
       '';

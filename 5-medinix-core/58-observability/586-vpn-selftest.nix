@@ -22,7 +22,7 @@
 let
   cfg = config.medinix.observability.vpnSelftest;
   vpnCfg = config.services.vpnKillSwitch;
-  reg = import ../50-core/500-framework.nix { inherit lib; };
+  reg = import ../50-core/framework.nix { inherit lib; };
   ntfySock = (reg.services.ntfy or { }).uds_path or "/run/ntfy/ntfy.sock";
   ntfyUrl = "http://localhost/alerts";
 

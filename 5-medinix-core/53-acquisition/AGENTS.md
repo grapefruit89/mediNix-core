@@ -30,7 +30,7 @@ liegt gemeinsam in `531-core-arrs.nix`.
 - WAN-Zugang und Auth → `51-ingress`; die Registry führt diese Dienste als `internal`
 
 **Source of truth:**
-- Port/UID/Dienstnummer → `50-core/500-framework.nix` (Dezimalrahmen, ADR-0000)
+- Port/UID/Dienstnummer → `50-core/framework.nix` (Dezimalrahmen, ADR-0000)
 - Kategorie je Dienst → `50-core/service-contract.nix` (`arr.category`), provisioniert in `53-acquisition/538-provisioning.nix`
 - WAN-Freigabe heißt `ingress.vhosts.<name>.accessGroup = "public"` setzen — nicht das Modul ändern
 
@@ -58,7 +58,7 @@ liegt gemeinsam in `531-core-arrs.nix`.
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- [`50-core/500-framework`](../50-core/500-framework.nix)
+- [`50-core/framework`](../50-core/framework.nix)
 - [`50-core/503-policies`](../50-core/503-policies.nix)
 - [`50-core/service-factory`](../50-core/service-factory.nix)
 - [`51-ingress/ingress-access`](../51-ingress/ingress-access.nix)
@@ -69,7 +69,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  arr_factory["arr-factory"] --> 500_framework["50-core/500-framework"]
+  arr_factory["arr-factory"] --> 500_framework["50-core/framework"]
   arr_factory["arr-factory"] --> service_factory["50-core/service-factory"]
   arr_factory["arr-factory"] --> 503_policies["50-core/503-policies"]
   arr_factory["arr-factory"] --> ingress_access["51-ingress/ingress-access"]

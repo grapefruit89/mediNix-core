@@ -20,7 +20,7 @@
 
 let
   cfg = config.medinix;
-  df = import ./500-framework.nix { inherit lib; };
+  df = import ./framework.nix { inherit lib; };
 in
 {
   options.medinix.schemaVersion = lib.mkOption {

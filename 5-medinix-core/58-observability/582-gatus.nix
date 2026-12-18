@@ -20,7 +20,7 @@
 let
   cfg = config.medinix.gatus;
   svc = config.medinix;
-  reg = (import ../50-core/500-framework.nix { inherit lib; }).services.gatus;
+  reg = (import ../50-core/framework.nix { inherit lib; }).services.gatus;
 
   inherit (reg)
     num
@@ -36,7 +36,7 @@ let
     _: m: m.enable && m.monitoring.enable && m.monitoring.type != "none"
   ) config.medinix.manifest;
 
-  svcRegistry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  svcRegistry = (import ../50-core/framework.nix { inherit lib; }).services;
   ntfyReg = svcRegistry.ntfy;
   # `medinix.ntfy` existiert nicht (die Option liegt unter observability);
   # `svc.ntfy.enable or false` war deshalb immer false und haengte an keinen

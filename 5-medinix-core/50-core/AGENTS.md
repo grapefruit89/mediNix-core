@@ -23,7 +23,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Edge/Ingress → `51-ingress` · Host-Security-Dienste → `52-security`
 
 **Source of truth:**
-- Nummer, UID, Port, GID → `50-core/500-framework.nix` (`derive`, `sharedGid`) + ADR-0000
+- Nummer, UID, Port, GID → `50-core/framework.nix` (`derive`, `sharedGid`) + ADR-0000
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain` (`502-host.nix:24`)
 - LAN-Erkennung/Namensauflösung: `medinix.network.lanDiscovery` (`500-host-baseline.nix`) aktiviert natives systemd-resolved-mDNS (`.local`) ohne Avahi; Hostnamen und Host-spezifische Werte liegen ausschließlich in `mediNix-hosts`.
 - Lokaler Dienst-DNS: `medinix.network.localDns` ist die eng begrenzte Ausnahme (genau eine IPv4, explizite `~`-Domains); mDNS und globales DoT bleiben unberührt. Blocky-Zusatzrecords kommen über `medinix.blocky.localRecords`.
@@ -31,7 +31,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Was der Host selbst besitzt → `hostIntegration` in `5-medinix-core/default.nix`
 
 **Arbeitsregel:**
-- Jede Zahl (Nummer, UID, Port, GID) kommt aus `50-core/500-framework.nix` — **keine Literale**.
+- Jede Zahl (Nummer, UID, Port, GID) kommt aus `50-core/framework.nix` — **keine Literale**.
 - `hostIntegration = "external"` heißt: die Ressource gehört dem Host — nicht überschreiben.
 
 ## Was hier leicht schiefgeht (hart erarbeitet)
@@ -76,7 +76,7 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | 3/5 | - |
 | `cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | -/5 | - |
 | `decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | -/5 | - |
-| `framework` | [`500-framework.nix`](500-framework.nix) | active | -/5 | - |
+| `framework` | [`framework.nix`](framework.nix) | active | -/5 | - |
 | `host` | [`502-host.nix`](502-host.nix) | active | -/5 | - |
 | `host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | -/5 | - |
 | `installer` | [`509-installer.nix`](509-installer.nix) | active | -/5 | - |

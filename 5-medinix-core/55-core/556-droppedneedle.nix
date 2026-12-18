@@ -20,7 +20,7 @@
 let
   cfg = config.medinix.droppedneedle;
   svc = config.medinix;
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
   reg = registry.droppedneedle;
   meta = config.medinix.manifest.droppedneedle;
 
@@ -112,7 +112,7 @@ in
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

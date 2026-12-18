@@ -20,8 +20,8 @@
 let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  df = import ../50-core/500-framework.nix { inherit lib; };
-  ntfy = (import ../50-core/500-framework.nix { inherit lib; }).services.ntfy;
+  df = import ../50-core/framework.nix { inherit lib; };
+  ntfy = (import ../50-core/framework.nix { inherit lib; }).services.ntfy;
   driftNtfy = "${ntfy.uds_url}/mediNix-drift";
 
   # ── Drift Detection Skript ─────────────────────────────────────────────────

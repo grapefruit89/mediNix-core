@@ -122,7 +122,7 @@ def run_nixmeta(argv=None):
     TOOLING_FILES = {"50-core/repl.nix"}
     # NNN-Dateien, die trotz Praefix eine BIBLIOTHEK sind (kein Dienst, keine Unit):
     # sie tragen `kind: library` statt gar keinem `kind:`.
-    LIBRARY_FILES = {"50-core/500-framework.nix", "50-core/503-policies.nix"}
+    LIBRARY_FILES = {"50-core/framework.nix", "50-core/503-policies.nix"}
     MODULE_RE = re.compile(r"^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$")
     LIBRARY_RE = re.compile(r"^[0-9]{2}-[^/]+/[^/]+\.nix$")
     PACKAGE_RE = re.compile(r"^packages/[^/]+/[^/]+\.nix$")
@@ -491,7 +491,7 @@ def run_dendritic(argv=None):
     )
 
     # Artikel II: geteilte Mechanik, die ein Modul importieren darf
-    LIBRARY_MODULES = {"500-framework", "503-policies", "506-smoke-tests"}
+    LIBRARY_MODULES = {"framework", "503-policies", "506-smoke-tests"}
 
     MODULE_IMPORT = re.compile(r"\./(\d{3}-[a-z0-9-]+)\.nix")
 

@@ -27,9 +27,9 @@ let
   ing = cfg.ingress;
   ingressActive = cfg.enable && ing.enable;
   domain = cfg.host.domain;
-  df = import ../50-core/500-framework.nix { inherit lib; };
+  df = import ../50-core/framework.nix { inherit lib; };
   ia = import ./ingress-access.nix { inherit lib; };
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
 
   # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
   # 51-ingress/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.

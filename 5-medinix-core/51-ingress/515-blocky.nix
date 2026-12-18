@@ -36,7 +36,7 @@ let
   managed = active && cfg.blocky.mode == "managed";
   external = active && cfg.blocky.mode == "external";
 
-  reg = (import ../50-core/500-framework.nix { inherit lib; }).services.blocky;
+  reg = (import ../50-core/framework.nix { inherit lib; }).services.blocky;
   targetIp = cfg.host.lanIp or reg.ip;
   customMapping = {
     "lan" = targetIp;

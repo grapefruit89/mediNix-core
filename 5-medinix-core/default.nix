@@ -10,7 +10,7 @@
 # links:
 #   adr: ADR-0000
 # provides: ["options.medinix"]
-# requires: ["50-core/500-framework", "50-core/service-factory"]
+# requires: ["50-core/framework", "50-core/service-factory"]
 # ports: []
 # upstream_docs: []
 # forum_links: []
@@ -63,7 +63,7 @@ let
       # Test-Helfer. Sie werden per `import` benutzt (flake.nix, andere
       # Module), nicht vom Modul-System geladen.
       libraryFiles = [
-        "500-framework.nix"
+        "framework.nix"
         "503-policies.nix"
         "506-smoke-tests.nix"
       ];
@@ -1107,7 +1107,7 @@ in
         inherit default;
         description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-50).";
       }
-    ) (import ./50-core/500-framework.nix { inherit lib; }).ports;
+    ) (import ./50-core/framework.nix { inherit lib; }).ports;
 
     # --- Hardware ---
     hardware = {
@@ -1534,7 +1534,7 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ../packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (import ./50-core/500-framework.nix { inherit lib; }).services;
+        registryJson = builtins.toJSON (import ./50-core/framework.nix { inherit lib; }).services;
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

@@ -30,7 +30,7 @@ let
     uid
     ip
     ;
-  gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
+  gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
   package = if cfg.package != null then cfg.package else pkgs.jellyfin;
   creds = import ../52-security/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";

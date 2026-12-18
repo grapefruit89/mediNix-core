@@ -1,19 +1,25 @@
 # ---
 # id: "framework"
-# num: 500
 # title: "Dezimalrahmen + Registry + Manifest-Schema (eine Datei)"
+# domain: 50
+# folder: 50-core
 # status: active
+# kind: library
+# complexity: 2
+# last_reviewed: 2026-12-18
 # anchors: ["ssot-principle", "dry", "design-by-contract", "mece"]
+# links:
+#   adr: ADR-0000
 # upstream: "intern"
 # ---
-# 50-core/500-framework.nix — der Dezimalrahmen in EINER Datei.
+# 50-core/framework.nix — der Dezimalrahmen in EINER Datei.
 #
 # Zusammengelegt am 2026-12-11 (Dekaden-Verdichtung): `derive.nix` (1,5 KiB),
 # `registry.nix` (4 KiB) und `manifest.nix` (3,5 KiB) waren drei Dateien fuer
 # denselben Vertrag. Inhalt unveraendert, nur eine Import-Adresse:
 #
-#   (import ../50-core/500-framework.nix { inherit lib; }).registry.services
-#   (import ../50-core/500-framework.nix { inherit lib; }).sharedGid
+#   (import ../50-core/framework.nix { inherit lib; }).registry.services
+#   (import ../50-core/framework.nix { inherit lib; }).sharedGid
 #
 # Die Ableitungsformel bleibt die EINZIGE Quelle: Port = UID = Primaer-GID =
 # num * 10 (ADR-0000 §4). `framework` ist der rec-Block, `registry` und
@@ -64,7 +70,7 @@ let
   # ── 2. Registry / SSoT (ex registry.nix) ─────────────────────────────────
   registry =
     let
-      # EINE Ableitungs-Formel (50-core/derive.nix) — nicht doppelt pflegen (DRY/SSOT).
+      # EINE Ableitungs-Formel (50-core/framework.nix) — nicht doppelt pflegen (DRY/SSOT).
 
       mkServiceWithUnit = name: number: profile: caddyClass: unitName: {
         inherit name;

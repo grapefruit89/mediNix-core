@@ -26,7 +26,7 @@
 
 let
   profiles = import ./503-policies.nix { inherit lib; };
-  registry = (import ./500-framework.nix { inherit lib; }).services;
+  registry = (import ./framework.nix { inherit lib; }).services;
   memoryPolicy = import ./503-policies.nix { inherit lib; };
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition

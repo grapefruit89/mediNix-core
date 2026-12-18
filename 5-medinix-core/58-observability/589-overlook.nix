@@ -28,7 +28,7 @@
 let
   svc = config.medinix;
   cfg = svc.overlook;
-  framework = import ../50-core/500-framework.nix { inherit lib; };
+  framework = import ../50-core/framework.nix { inherit lib; };
   inherit (framework) services;
   inherit (services.overlook)
     num

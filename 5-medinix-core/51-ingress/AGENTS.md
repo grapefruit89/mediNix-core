@@ -29,7 +29,7 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
 - Service-/Vhost-Intent → `ingress.vhosts`
 - Effektive Zugriffsgruppe + Caddy-Modus → `51-ingress/ingress-access.nix`
   (`accessGroupOf`, `isWan` = `public|stream|idp`, `caddyUnitOf`)
-- Runtime-Identitäten → `50-core/500-framework.nix`
+- Runtime-Identitäten → `50-core/framework.nix`
 - Modulbeziehungen → NIXMETA-Header
 - Caddy-Implementierung → `511-caddy.nix`
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain`
@@ -147,7 +147,7 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 | `landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | -/5 | - |
 | `oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | -/5 | - |
 | `pocket-id` | [`512-pocket-id.nix`](512-pocket-id.nix) | active | -/5 | - |
-| `router-adapter-speedport` | [`513-router-adapter-speedport.nix`](513-router-adapter-speedport.nix) | active | -/5 | - |
+| `router-adapter-speedport` | [`router-adapter-speedport.nix`](router-adapter-speedport.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 

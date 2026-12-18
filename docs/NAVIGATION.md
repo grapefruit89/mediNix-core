@@ -24,8 +24,8 @@ weil mkdocs sie sonst nicht auflöst.
 **Reihenfolge** — jede Zeile nennt, was du dort holst, nicht was drinsteht:
 
 1. `/home/moritz/repos/mediNix-core/docs/adr/ADR-0000-dezimalrahmen-verfassung.md` — Slot 0 ist reserviert, Dekaden, Formel
-2. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
-3. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/500-framework.nix` — der SSoT-Eintrag (genau eine Zeile)
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/framework.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
+3. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/framework.nix` — der SSoT-Eintrag (genau eine Zeile)
 4. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-contract.nix` — Manifest-Schema und die Assertions
 5. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
 6. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/service-factory.nix` — Unit-Gerüst, `ownsAccount`
@@ -42,12 +42,12 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | Falle | Beleg |
 |---|---|
 | Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `tools/gen_service_map.py:50-60` → `SystemExit` bei unbekanntem Muster; `tools/check_manifest_edge.py:19` liest dieselbe Form textuell |
-| `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `50-core/500-framework.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
+| `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `50-core/framework.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
 | `583`, `584`, `586`, `587`, `588` sind Oneshot-/Timer-Units **ohne** Manifest und **ohne** Registry-Eintrag. Sie sind **kein** Vorbild für einen Dienst mit Port. | `grep 'medinix\.manifest\.'` = 0 in allen fünf Dateien |
 | Keine eigene Caddy-Datei anlegen. Der Ingress liest den Manifest-Eintrag. | `51-ingress/ingress-access.nix:30` — `accessGroupOf` = Vhost-Override, sonst Manifest |
 | `num` 500–599 wird nur geprüft, wenn ein Manifest-Eintrag existiert. | `50-core/service-contract.nix:427-432` |
-| Zwei fast gleiche Enums: `caddyClass` (Registry) hat 4 Werte, `accessGroup` (Manifest) hat 5. `idp` gibt es **nur** in `accessGroup`. | `50-core/500-framework.nix` (`none/internal/public/stream`) vs. `50-core/500-framework.nix:22-28` (`stream/internal/public/idp/none`) |
-| Der Registry-Key ist der **nackte** Dienstname, nicht die Datei-ID: `test = mkService "test" 589 …`, Datei `589-test.nix`. In allen 18 Einträgen ist Key = erstes Argument. | `50-core/500-framework.nix` — 18/18 geprüft |
+| Zwei fast gleiche Enums: `caddyClass` (Registry) hat 4 Werte, `accessGroup` (Manifest) hat 5. `idp` gibt es **nur** in `accessGroup`. | `50-core/framework.nix` (`none/internal/public/stream`) vs. `50-core/framework.nix:22-28` (`stream/internal/public/idp/none`) |
+| Der Registry-Key ist der **nackte** Dienstname, nicht die Datei-ID: `test = mkService "test" 589 …`, Datei `589-test.nix`. In allen 18 Einträgen ist Key = erstes Argument. | `50-core/framework.nix` — 18/18 geprüft |
 | `accessGroup = "internal"` erzeugt einen vHost. Ein vHost mit **leerem** `trustedCidrs` ist ein Build-Fehler — es gibt keinen impliziten LAN-Vertrauensbereich. | `default.nix:412-416` |
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `50-core/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |

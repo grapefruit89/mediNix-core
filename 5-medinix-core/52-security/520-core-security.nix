@@ -19,7 +19,7 @@ let
       enable = false;
       rootUuid = null;
     };
-  registry = import ../50-core/500-framework.nix { inherit lib; };
+  registry = import ../50-core/framework.nix { inherit lib; };
 
   # ── Keyformat-Politik (SCRATCHBOARD S-82) ─────────────────────────────────
   # Erlaubt sind genau drei Typen: ed25519 und die beiden FIDO2-Varianten.
@@ -77,7 +77,7 @@ in
   config = lib.mkMerge [
 
     (lib.mkIf cfg.enable {
-      users.groups.media.gid = (import ../50-core/500-framework.nix { inherit lib; }).sharedGid;
+      users.groups.media.gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
       users.users.media = {
         isSystemUser = true;
         group = "media";

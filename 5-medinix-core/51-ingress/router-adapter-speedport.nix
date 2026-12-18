@@ -1,9 +1,15 @@
 # ---
 # id: "router-adapter-speedport"
-# num: 513
 # title: "Speedport Smart 4 — Router-Adapter für 513-ddns"
+# domain: 51
+# folder: 51-ingress
 # status: active
+# kind: library
+# complexity: 2
+# last_reviewed: 2026-12-18
 # anchors: ["separation-of-concerns", "defensive-programming"]
+# links:
+#   adr: ADR-0000
 # upstream: "intern"
 # provides: ["router-adapter-speedport"]
 # requires: ["ddns"]

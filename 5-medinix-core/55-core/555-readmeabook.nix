@@ -18,7 +18,7 @@
 }:
 let
   cfg = config.medinix.readmeabook;
-  registry = (import ../50-core/500-framework.nix { inherit lib; }).services;
+  registry = (import ../50-core/framework.nix { inherit lib; }).services;
   reg = registry.readmeabook;
   meta = config.medinix.manifest.readmeabook;
 
@@ -142,7 +142,7 @@ in
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/500-framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

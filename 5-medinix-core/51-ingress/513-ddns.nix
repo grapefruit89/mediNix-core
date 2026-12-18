@@ -28,7 +28,7 @@
 let
   cfg = config.medinix;
   ddns = cfg.dns.ddns;
-  df = import ../50-core/500-framework.nix { inherit lib; };
+  df = import ../50-core/framework.nix { inherit lib; };
   cfStateDir = "/var/lib/cloudflare-ddns";
   cfUid = (df.derive "cloudflare-ddns" 513).uid; # 5130
   domain = if cfg.host.domain != null then cfg.host.domain else cfg.domain;
@@ -66,7 +66,7 @@ let
 
   credPath = ddns.cloudflareTokenCredential or null;
 
-  # Vom Router-Adapter bereitgestellte Skripte (siehe 513-router-adapter-speedport.nix).
+  # Vom Router-Adapter bereitgestellte Skripte (siehe router-adapter-speedport.nix).
   # Leer = kein Router-Adapter konfiguriert → check nutzt externen Fallback.
   routerScripts = config.medinix._internal.ddns.routerScripts;
   hasReconnect = routerScripts ? reconnect;
@@ -300,12 +300,14 @@ let
 
 in
 {
+  imports = [ ./router-adapter-speedport.nix ];
+
   options.medinix._internal.ddns.routerScripts = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
     default = { };
     internal = true;
     description = ''
-      Vom Router-Adapter (z. B. 513-router-adapter-speedport.nix) bereitgestellte
+      Vom Router-Adapter (z. B. router-adapter-speedport.nix) bereitgestellte
       Skripte. Schlüssel "check" und "reconnect". Leer = kein Router-Adapter.
     '';
   };
@@ -344,7 +346,7 @@ in
         assertion = ddns.wanIp.provider != "speedport" || hasReconnect;
         message = ''
           [mediNix/513] wanIp.provider = "speedport", aber kein Router-Adapter
-          aktiv. Bitte 513-router-adapter-speedport.nix importieren.
+          aktiv. Bitte router-adapter-speedport.nix importieren.
         '';
       }
     ];

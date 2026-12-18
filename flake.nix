@@ -37,7 +37,7 @@
       # Registry als JSON für Build-Zeit-Embedding (CLI-Tool)
       registryJson =
         builtins.toJSON
-          (import ./5-medinix-core/50-core/500-framework.nix { inherit (nixpkgs) lib; }).services;
+          (import ./5-medinix-core/50-core/framework.nix { inherit (nixpkgs) lib; }).services;
 
     in
     {
@@ -102,7 +102,7 @@
             installerImageAttr
             ;
           lib = nixpkgs.lib;
-          framework = import ./5-medinix-core/50-core/500-framework.nix { inherit (nixpkgs) lib; };
+          framework = import ./5-medinix-core/50-core/framework.nix { inherit (nixpkgs) lib; };
         };
     }
     // flake-utils.lib.eachDefaultSystem (
@@ -852,8 +852,7 @@
             };
             # UDS-Dienst: Pfad aus der Registry (SSoT), nicht als Literal gepflegt.
             # mkUdsService setzt uds_path = "/run/<name>/<name>.sock".
-            ntfyUds =
-              (import ./5-medinix-core/50-core/500-framework.nix { inherit lib; }).services.ntfy.uds_path;
+            ntfyUds = (import ./5-medinix-core/50-core/framework.nix { inherit lib; }).services.ntfy.uds_path;
             ntfyConfig = c.environment.etc."ntfy/server.yml".source or null;
             uncovered = builtins.filter (name: wiredOf name == [ ] && !(filePorts ? ${name})) names;
             covered = builtins.filter (name: wiredOf name != [ ]) names;
@@ -1697,7 +1696,7 @@
                   medinix.sabnzbd.enable = true;
                 };
               }).config;
-            registry = (import ./5-medinix-core/50-core/500-framework.nix { inherit lib; }).services;
+            registry = (import ./5-medinix-core/50-core/framework.nix { inherit lib; }).services;
             wantOf = u: if (u.stateDir or null) == null then null else lib.removePrefix "/var/lib/" u.stateDir;
             badFactory = lib.flatten (
               lib.mapAttrsToList (
@@ -2095,15 +2094,15 @@
         # gehoert in einen check, nicht in eine Assertion (Assertions laufen
         # waehrend der Config-Auswertung und lesen nur Quellen). Als Assertion
         # scheiterte jede Konfiguration mit synthetischem Manifest-Dienst.
-        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/500-framework.nix), der
+        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/framework.nix), der
         # Fabrik-/Exporter-Absicht (medinix.factoryUnits/exporters) und den
         # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie ab.
         checks.mediNix-frameband-fremdkonten =
           let
-            bandDf = import ./5-medinix-core/50-core/500-framework.nix { inherit lib; };
+            bandDf = import ./5-medinix-core/50-core/framework.nix { inherit lib; };
             bandLo = bandDf.projectDigit * 1000;
             bandHi = bandLo + 999;
-            ssot = import ./5-medinix-core/50-core/500-framework.nix { inherit lib; };
+            ssot = import ./5-medinix-core/50-core/framework.nix { inherit lib; };
             foreignOf =
               c:
               let

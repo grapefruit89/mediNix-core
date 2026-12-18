@@ -36,7 +36,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - Speicherpfade/Tiering → `57-maintenance`
 
 **Source of truth:**
-- Port/UID/Rolle → `50-core/500-framework.nix` (`551`–`556`)
+- Port/UID/Rolle → `50-core/framework.nix` (`551`–`556`)
 - Kachel-Darstellung → `51-ingress/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
 - Optionspfade: `medinix.jellyfin.*`, `medinix.audiobookshelf.*`, `medinix.navidrome.*`,
   `medinix.seerr.*` (**bewusst unverändert**, Vertrag mit der Host-Config),

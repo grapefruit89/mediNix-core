@@ -36,7 +36,7 @@
 | Aufgabe | Zuerst lesen | Dann / Aktion |
 |---|---|---|
 | Modul/Dienst finden | [5-medinix-core/_MAP.md](5-medinix-core/_MAP.md) | Dekaden-`_MAP.md` (`Nutzt →` / `Genutzt von ←`) |
-| Neuen Dienst anlegen | [docs/NAVIGATION.md](docs/NAVIGATION.md) | `50-core/500-framework.nix`, `service-factory.nix` |
+| Neuen Dienst anlegen | [docs/NAVIGATION.md](docs/NAVIGATION.md) | `50-core/framework.nix`, `service-factory.nix` |
 | UID/Port/GID ableiten | `50-core/501-decimal-engine.nix` | [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md) (UPG) |
 | Hardening / Ratsche | `50-core/503-policies.nix` | `50-core/banned-ratchet.json`, `592-architecture-guardrails.nix` |
 | Ingress / Route / SSO | `51-ingress/_MAP.md` | [docs/ingress-security-matrix.md](docs/ingress-security-matrix.md), `519-ingress-guardrails.nix` |

@@ -4,7 +4,7 @@ Engine, Host-Grundlagen und Rollen-Preset (`medinix.role`). Diese Domäne ist
 kein Dienst; sie liefert den Dezimalrahmen (Port = UID = GID = Nummer × 10) und
 die Bausteine, die alle anderen Dekaden konsumieren.
 
-- `500-framework.nix` — SSoT Dezimalrahmen, Registry, Manifest-Schema
+- `framework.nix` — SSoT Dezimalrahmen, Registry, Manifest-Schema
 - `500-host-baseline.nix`, `502-host.nix`, `503-policies.nix` — Host-Baseline,
   Host-Optionen und Härtungs-Policies
 - `501-decimal-engine.nix` — Identitäts-Injektion
