@@ -188,9 +188,6 @@ let
             }
             open(my $fh, "<:raw", $path) or next;
             $fds{$path} = { fh => $fh, kind => $kind };
-            if ($kind eq "controller") {
-                set_target(\%fds, "moonlight");
-            }
         }
         for my $path (keys %fds) {
             unless (exists $found{$path}) {

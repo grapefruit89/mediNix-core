@@ -26,6 +26,9 @@ let
   # Einzige, eng begrenzte Klartext-DNS-Ausnahme: expliziter LAN-Resolver
   # fuer explizite Routing-Domains; alle anderen Links/Domains bleiben DoT.
   localDnsTlsMode = if cfg.network.localDns.enable then "no" else "yes";
+  journalTls = lib.hasPrefix "https://" cfg.observability.journalUpload.url;
+  journalUploadTls = journalTls || cfg.observability.journalUpload.discovery.enable;
+  collectorDropin = "/run/systemd/journal-upload.conf.d/10-medinix-collector.conf";
 in
 {
   options.medinix.hostHygiene = {
@@ -178,7 +181,7 @@ in
   };
 
   # Optionaler Ausbaupfad: Standard bleibt KISS `.local` via `lanDiscovery` + 508-cluster-contract.nix (ohne aktives WireGuard).
-  # Trust-Bootstrap bei Aktivierung per `hostctl enroll` oder 256-Bit-Join-Key auf `MEDINIX_CFG` (nicht USB-Seriennummern).
+  # Schluessel werden hostlokal deklariert; im 80/20-Pfad gibt es keinen Enrollment-Dienst.
   options.medinix.network.lanMesh = {
     enable = lib.mkEnableOption "Optionale, anonyme Peer-to-Peer WireGuard-LAN-Verbindung (Zero-Custom-Code)";
     interface = lib.mkOption {
@@ -189,7 +192,7 @@ in
     address = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "Lokale Interface-Adresse inkl. Prefixlaenge (z. B. 10.0.0.1/24).";
+      description = "Lokale Interface-Adresse inkl. Prefixlaenge (z. B. 192.0.2.1/24).";
     };
     listenPort = lib.mkOption {
       type = lib.types.port;
@@ -236,11 +239,34 @@ in
     lib.mkEnableOption "Diagnose-Werkzeuge (usbutils, iw, ethtool, pciutils) installieren";
 
   options.medinix.observability.journalUpload = {
-    enable = lib.mkEnableOption "Natives systemd-journal-upload Richtung lokalem VictoriaLogs (/insert/journald, HTTP/1.1)";
+    enable = lib.mkEnableOption "Natives systemd-journal-upload Richtung VictoriaLogs (/insert/journald, HTTPS mit Vertrauensanker; HTTP nur Loopback auf der Server-Rolle)";
     url = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "Ziel-URL fuer systemd-journal-upload (z. B. http://127.0.0.1:9428/insert/journald).";
+      description = "Ziel-URL fuer systemd-journal-upload (z. B. https://127.0.0.1:9429/insert/journald auf dem Server oder https://<collector>.local:9429/insert/journald).";
+    };
+    trustedCertificateFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Pfad zu einer oeffentlichen CA-/Server-Zertifikatsdatei fuer HTTPS-Pinning (TrustedCertificateFile=).";
+    };
+    trustAnchorPem = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = "Deklarativer PEM-Vertrauensanker fuer HTTPS-Pinning; wird als schreibgeschuetzte Datei eingebunden.";
+    };
+    discovery = {
+      enable = lib.mkEnableOption "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pin-Pruefung";
+      serviceType = lib.mkOption {
+        type = lib.types.str;
+        default = "_medinix-collector._tcp";
+        description = "DNS-SD-Servicetyp der Collector-Faehigkeit.";
+      };
+      domain = lib.mkOption {
+        type = lib.types.str;
+        default = "local";
+        description = "DNS-SD-Domaene fuer mDNS (ohne fuehrenden Punkt).";
+      };
     };
   };
 
@@ -580,17 +606,28 @@ in
       }
     ))
 
-    (lib.mkIf (baselineActive && cfg.network.lanDiscovery.enable) {
-      systemd.network.networks."10-lan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
-      systemd.network.networks."20-wlan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
-      networking.firewall.allowedUDPPorts = [ 5353 ];
-      medinix.security.zones.extraLanInputRules = [ "udp dport 5353 counter accept" ];
-      environment.etc."systemd/dnssd/medinix-server.dnssd" =
-        lib.mkIf cfg.network.lanDiscovery.announceService
-          {
-            text = "[Service]\nName=%H\nType=${cfg.network.lanDiscovery.serviceType}\nPort=${toString cfg.network.lanDiscovery.servicePort}\n";
-          };
-    })
+    (lib.mkIf (baselineActive && cfg.network.lanDiscovery.enable) (
+      let
+        dnssdText = "# mediNix capability announcement\n[Service]\nName=%H\nType=${cfg.network.lanDiscovery.serviceType}\nPort=${toString cfg.network.lanDiscovery.servicePort}\n";
+        dnssdFile = pkgs.writeText "medinix-server.dnssd" dnssdText;
+      in
+      {
+        systemd.network.networks."10-lan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
+        systemd.network.networks."20-wlan-hotplug".networkConfig.MulticastDNS = lib.mkIf hotplugActive true;
+        networking.firewall.allowedUDPPorts = [ 5353 ];
+        medinix.security.zones.extraLanInputRules = [ "udp dport 5353 counter accept" ];
+        environment.etc."systemd/dnssd/medinix-server.dnssd" =
+          lib.mkIf cfg.network.lanDiscovery.announceService
+            {
+              text = dnssdText;
+            };
+        systemd.services.systemd-resolved.restartTriggers =
+          lib.optionals cfg.network.lanDiscovery.announceService
+            [
+              dnssdFile
+            ];
+      }
+    ))
 
     (lib.mkIf (baselineActive && cfg.network.localDns.enable) {
       assertions = [
@@ -632,7 +669,7 @@ in
       assertions = [
         {
           assertion = cfg.network.lanMesh.address != "";
-          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert eine lokale Adresse (address, z. B. 10.99.0.1/24).";
+          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert eine lokale Adresse (address, z. B. 192.0.2.1/24).";
         }
         {
           assertion = cfg.network.lanMesh.privateKeyFile != "";
@@ -925,14 +962,60 @@ in
     (lib.mkIf (baselineActive && cfg.observability.journalUpload.enable) {
       assertions = [
         {
-          assertion = cfg.observability.journalUpload.url != "";
-          message = "[mediNix/observability] medinix.observability.journalUpload.enable erfordert eine Ziel-URL (z. B. http://127.0.0.1:9428/insert/journald).";
+          assertion =
+            cfg.observability.journalUpload.discovery.enable || cfg.observability.journalUpload.url != "";
+          message = "[mediNix/observability] medinix.observability.journalUpload.enable erfordert eine Ziel-URL oder aktivierte Discovery.";
+        }
+        {
+          assertion =
+            !(
+              cfg.observability.journalUpload.trustAnchorPem != ""
+              && cfg.observability.journalUpload.trustedCertificateFile != null
+            );
+          message = "[mediNix/observability] trustAnchorPem und trustedCertificateFile duerfen nicht gleichzeitig gesetzt sein.";
+        }
+        {
+          assertion =
+            !cfg.observability.journalUpload.discovery.enable
+            || cfg.observability.journalUpload.trustAnchorPem != ""
+            || cfg.observability.journalUpload.trustedCertificateFile != null;
+          message = "[mediNix/observability] journalUpload.discovery.enable erfordert einen TLS-Vertrauensanker.";
+        }
+        {
+          assertion =
+            !journalTls
+            || cfg.observability.journalUpload.trustAnchorPem != ""
+            || cfg.observability.journalUpload.trustedCertificateFile != null;
+          message = "[mediNix/observability] Eine https-Ziel-URL erfordert einen TLS-Vertrauensanker.";
+        }
+        {
+          assertion =
+            let
+              url = cfg.observability.journalUpload.url;
+              loopbackHttp = builtins.match "http://127\\.0\\.0\\.1(:[0-9]+)?(/.*)?" url != null;
+            in
+            url == "" || lib.hasPrefix "https://" url || ((cfg.role or "") == "server" && loopbackHttp);
+          message = "[mediNix/observability] journalUpload.url muss https:// verwenden (http:// nur fuer explizites 127.0.0.1 auf der Server-Rolle).";
         }
       ];
 
       services.journald.upload = {
         enable = true;
-        settings.Upload.URL = cfg.observability.journalUpload.url;
+        settings.Upload = {
+          URL = cfg.observability.journalUpload.url;
+        }
+        // lib.optionalAttrs (cfg.observability.journalUpload.trustAnchorPem != "") {
+          TrustedCertificateFile = toString (
+            pkgs.writeText "medinix-journal-upload-trust-anchor.pem" cfg.observability.journalUpload.trustAnchorPem
+          );
+        }
+        // lib.optionalAttrs (cfg.observability.journalUpload.trustedCertificateFile != null) {
+          TrustedCertificateFile = cfg.observability.journalUpload.trustedCertificateFile;
+        }
+        // lib.optionalAttrs journalUploadTls {
+          ServerCertificateFile = "-";
+          ServerKeyFile = "-";
+        };
       };
 
       systemd.services.systemd-journal-upload.serviceConfig = {
@@ -966,8 +1049,142 @@ in
         ];
         SystemCallArchitectures = "native";
         UMask = "0077";
+        TimeoutStopSec = 10;
       };
+      systemd.services.systemd-journal-upload.unitConfig =
+        lib.mkIf cfg.observability.journalUpload.discovery.enable
+          {
+            ConditionPathExists = collectorDropin;
+          };
     })
+
+    # ── Collector-Discovery (DNS-SD) mit TLS-Pin-Pruefung ────────────────
+    (lib.mkIf
+      (
+        baselineActive
+        && cfg.observability.journalUpload.enable
+        && cfg.observability.journalUpload.discovery.enable
+      )
+      (
+        let
+          ju = cfg.observability.journalUpload;
+          trustAnchorFile =
+            if ju.trustAnchorPem != "" then
+              toString (pkgs.writeText "medinix-journal-upload-trust-anchor.pem" ju.trustAnchorPem)
+            else
+              ju.trustedCertificateFile or "";
+          caFile = trustAnchorFile;
+          resolver = pkgs.writeShellApplication {
+            name = "medinix-collector-resolve";
+            runtimeInputs = with pkgs; [
+              systemd
+              curl
+              coreutils
+              gawk
+              gnugrep
+            ];
+            text = ''
+              set -euo pipefail
+              service_type=${lib.escapeShellArg ju.discovery.serviceType}
+              domain=${lib.escapeShellArg ju.discovery.domain}
+              ca=${lib.escapeShellArg caFile}
+              ptr="$service_type.$domain"
+              dropin_dir="/run/systemd/journal-upload.conf.d"
+              dropin="$dropin_dir/10-medinix-collector.conf"
+              instances="$(resolvectl query --cache=no --type=PTR "$ptr" 2>/dev/null | awk '$2 == "IN" && $3 == "PTR" { print $4 }' | sort -u || true)"
+              chosen=""
+              cert_args=(--cacert "$ca")
+              mapfile -t instance_list <<< "$instances"
+              for instance in "''${instance_list[@]}"; do
+                if [ -z "$instance" ]; then
+                  continue
+                fi
+                srv="$(resolvectl query --cache=no --type=SRV "$instance" 2>/dev/null | awk '$2 == "IN" && $3 == "SRV" { print $6, $7 }' | head -n 1 || true)"
+                if [ -z "$srv" ]; then
+                  continue
+                fi
+                port="''${srv%% *}"
+                target="''${srv#* }"
+                if [ -z "$port" ] || [ -z "$target" ]; then
+                  continue
+                fi
+                url="https://$target:$port/insert/journald"
+                if curl --silent --show-error --fail --max-time 4 "''${cert_args[@]}" "https://$target:$port/health" >/dev/null 2>&1; then
+                  chosen="$url"
+                  break
+                fi
+              done
+              if [ -z "$chosen" ]; then
+                echo "collector-discovery: no verified candidate; keeping last target"
+                exit 0
+              fi
+              desired="$(printf '[Upload]\nURL=%s\n' "$chosen")"
+              if [ -f "$dropin" ] && [ "$(cat "$dropin")" = "$desired" ]; then
+                echo "collector-discovery: unchanged $chosen"
+                exit 0
+              fi
+              printf '%s\n' "$desired" > "$dropin"
+              chmod 0644 "$dropin"
+              systemctl restart systemd-journal-upload.service
+              echo "collector-discovery: using $chosen"
+            '';
+          };
+        in
+        {
+          systemd.tmpfiles.rules = [
+            "d /run/systemd/journal-upload.conf.d 0755 root root -"
+          ];
+          systemd.services.medinix-collector-resolve = {
+            description = "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pruefung";
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = "${resolver}/bin/medinix-collector-resolve";
+              CapabilityBoundingSet = "";
+              AmbientCapabilities = "";
+              NoNewPrivileges = true;
+              ProtectSystem = "strict";
+              ProtectHome = true;
+              PrivateTmp = true;
+              PrivateDevices = true;
+              ProtectKernelTunables = true;
+              ProtectKernelModules = true;
+              ProtectControlGroups = true;
+              ProtectClock = true;
+              ProtectKernelLogs = true;
+              ProtectHostname = true;
+              RestrictNamespaces = true;
+              LockPersonality = true;
+              MemoryDenyWriteExecute = true;
+              RestrictSUIDSGID = true;
+              RestrictRealtime = true;
+              RestrictAddressFamilies = [
+                "AF_INET"
+                "AF_INET6"
+                "AF_UNIX"
+              ];
+              SystemCallFilter = [
+                "@system-service"
+                "~@privileged"
+                "~@resources"
+              ];
+              SystemCallArchitectures = "native";
+              ReadWritePaths = [ "/run/systemd/journal-upload.conf.d" ];
+              UMask = "0022";
+            };
+          };
+          systemd.timers.medinix-collector-resolve = {
+            description = "Periodische Collector-Discovery mit TLS-Pruefung";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnBootSec = "15s";
+              OnUnitActiveSec = "20s";
+              AccuracySec = "5s";
+              Unit = "medinix-collector-resolve.service";
+            };
+          };
+        }
+      )
+    )
 
     # ── Prometheus node_exporter (alle Rollen inkl. player, CIDR-gepinnt) ──
     (lib.mkIf (baselineActive && cfg.observability.nodeExporter.enable) (

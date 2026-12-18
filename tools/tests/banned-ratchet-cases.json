@@ -128,6 +128,20 @@
       "expect": [
         "crypto-3des"
       ]
+    },
+    {
+      "name": "crypto-p256-paramgen-curve",
+      "path": "5-medinix-core/58-observability/580-example.nix",
+      "text": "x = ''\nopenssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes;\n'';",
+      "expect": [
+        "crypto-p256-paramgen-curve"
+      ]
+    },
+    {
+      "name": "crypto-p384-paramgen-curve-allowed",
+      "path": "5-medinix-core/58-observability/580-example.nix",
+      "text": "x = ''\nopenssl req -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes;\n'';",
+      "expect": []
     }
   ]
 }

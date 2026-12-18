@@ -476,7 +476,7 @@ lib.mkMerge [
         # Den Zeichensatz + `/0` + fuehrende Nullen erzwingt bereits der Optionstyp
         # (default.nix). Hier bleibt die SEMANTIK: privates Netz UND sinnvolle
         # Prefix-Grenzen. Vorher pruefte nur ein Praefix-Match (`10\.` …) plus
-        # `hasSuffix "/0"` — `10.0.0.0/1` kam damit durch, und `lanAbort`
+        # `hasSuffix "/0"` — ein zu weites /1 kam damit durch, und `lanAbort`
         # (`not remote_ip …`) haette halb IPv4 in Richtung WAN geoeffnet.
         # Ref: Review 2026-10-17, Finding 4; ausgelagert nach 51-ingress/ingress-access.nix (D-14-02).
         assertion = lib.all ia.isPrivateCidr trustedCidrs;

@@ -103,6 +103,97 @@ def run_banned(argv=None):
                     return text[open_idx : i + 1]
         return text[open_idx:]
 
+    def structural_unit_hits(rel: str, text: str) -> list[str]:
+        """DynamicUser nur fuer zustandslose Oneshot-Units (BANNED_TECHNOLOGIES.md)."""
+        out: list[str] = []
+        if not re.match(r"^5-medinix-core/5[0-8]-", rel) or not rel.endswith(".nix"):
+            return out
+        for m in re.finditer(r'\bsystemd\.services\.[A-Za-z0-9_."@-]+\s*=\s*\{', text):
+            block = _brace_block(text, m.end() - 1)
+            if not re.search(r"\bDynamicUser\s*=\s*true\b", block):
+                continue
+            is_oneshot = re.search(r'\bType\s*=\s*"oneshot"', block) is not None
+            has_state = re.search(r"\bStateDirectory\s*=", block) is not None
+            if is_oneshot and not has_state:
+                continue
+            reasons = []
+            if not is_oneshot:
+                reasons.append('kein Type = "oneshot"')
+            if has_state:
+                reasons.append("StateDirectory gesetzt")
+            line = text[: m.start()].count("\n") + 1
+            out.append(
+                f"{rel}:{line}: ratchet:systemd-dynamicuser-stateful (sys-systemd) -> "
+                f"DynamicUser = true mit {', '.join(reasons)} | Nativ statt dessen: "
+                "UPG-User/Group fuer zustandshaltende Dienste oder zustandsloses Oneshot"
+            )
+        return out
+
+    _ALLOWED_EXACT_IPV4 = {
+        "127.0.0.1",
+        "0.0.0.0",
+        "1.1.1.1",
+        "1.0.0.1",
+        "9.9.9.9",
+        "149.112.112.112",
+    }
+    _ALLOWED_MASKS = {
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
+        "100.64.0.0/10",
+        "224.0.0.0/4",
+        "0.0.0.0/8",
+        "0.0.0.0/0",
+        "192.0.2.0/24",
+    }
+    _RFC5737_NETS = ("192.0.2.", "198.51.100.", "203.0.113.")
+    _IPV4_RE = re.compile(r"(?<![0-9A-Za-z_.-])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?(?![0-9A-Za-z_.-])")
+    _HOST_LEAK_PATTERNS = (
+        ("host-leak-mac", re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")),
+        ("host-leak-disk-id", re.compile(r"/dev/disk/by-(?:uuid|id)/[A-Za-z0-9][A-Za-z0-9._-]+")),
+        ("host-leak-usb-vid-pid", re.compile(r"(?<![0-9A-Za-z:])[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}(?![0-9A-Za-z:])")),
+        ("host-leak-nic-name", re.compile(r"\b(?:eno\d+|enp\d+s\d+)\b")),
+        ("host-leak-ssh-key", re.compile(r"ssh-ed25519 AAAA")),
+    )
+
+    def _ipv4_allowed(token: str) -> bool:
+        ip = token.split("/", 1)[0]
+        if token in _ALLOWED_MASKS or ip in _ALLOWED_EXACT_IPV4:
+            return True
+        if any(ip.startswith(net) for net in _RFC5737_NETS):
+            return True
+        return False
+
+    def structural_host_leak_hits(rel: str, text: str) -> list[str]:
+        """Host-agnostische Core-Invarianten: keine Host-IPs/Geraete/Keys im Core."""
+        out: list[str] = []
+        if not rel.startswith("5-medinix-core/") or not rel.endswith(".nix"):
+            return out
+        if "/host-examples/" in rel:
+            return out
+        lines = text.splitlines()
+        for idx, line in enumerate(lines, 1):
+            for m in _IPV4_RE.finditer(line):
+                tok = m.group(0)
+                octets = tok.split("/", 1)[0].split(".")
+                if any(not o.isdigit() or int(o) > 255 for o in octets):
+                    continue
+                if not _ipv4_allowed(tok):
+                    out.append(
+                        f"{rel}:{idx}: ratchet:host-leak-ipv4 (host-agnostic) -> '{tok}' "
+                        "| Nativ statt dessen: RFC5737-Beispiel (192.0.2.0/24) oder Host-Option"
+                    )
+            for name, rx in _HOST_LEAK_PATTERNS:
+                for m in rx.finditer(line):
+                    out.append(
+                        f"{rel}:{idx}: ratchet:{name} (host-agnostic) -> '{m.group(0)[:60]}' "
+                        "| Nativ statt dessen: Host-Option/Manifest oder Platzhalter"
+                    )
+        return out
+
     def structural_crypto_hits(rel: str, text: str) -> list[str]:
         """PP-26-4956-Strukturchecks fuer Nix-Module (Ergaenzung zu den Regex-Regeln)."""
         out: list[str] = []
@@ -167,7 +258,10 @@ def run_banned(argv=None):
                     f" | Nativ statt dessen: {hit.rule.replacement}"
                 )
             if path.suffix == ".nix":
-                hits.extend(structural_crypto_hits(rel, br.preprocess(raw_text, raw=True)))
+                preprocessed = br.preprocess(raw_text, raw=True)
+                hits.extend(structural_crypto_hits(rel, preprocessed))
+                hits.extend(structural_unit_hits(rel, preprocessed))
+                hits.extend(structural_host_leak_hits(rel, raw_text))
         for hit in hits:
             print(f"FEHLER: {hit}")
         if hits:

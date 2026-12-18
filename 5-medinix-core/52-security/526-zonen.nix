@@ -67,7 +67,7 @@ let
   # Quelladressen, die ueber einen Ausgangstunnel niemals legitim ankommen
   # koennen. Bewusst NICHT enthalten: 10/8, 172.16/12, 100.64/10 und
   # 198.18/15 -- dafuer gibt es keinen Beleg, dass der Provider sie nicht
-  # intern verwendet (die Tunnel-DNS laeuft laut host.nix auf 198.18.0.1/2).
+  # intern verwendet (die Tunnel-DNS des Providers liegt in einem solchen Bereich).
   # Die eigene Tunnel-Adresse wird mitgesperrt: sie kann nie Quelle sein.
   wgForbiddenSet = "{ ${
     lib.concatStringsSep ", " (cfg.vpnForbiddenSources ++ (vpn.address or [ ]))
@@ -222,10 +222,10 @@ in
         ein passender Conntrack-Eintrag existiert.
 
         Bewusst NICHT in der Liste: 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10
-        und 198.18.0.0/15. Fuer diese gibt es keinen Beleg, dass der
-        VPN-Anbieter sie nicht intern nutzt -- die Tunnel-DNS laeuft sogar
-        explizit auf 198.18.0.1/2. Ein pauschales RFC1918-Drop wuerde den
-        DNS-Verkehr durch den Tunnel toeten.
+        und weitere vom Provider intern genutzte Bereiche. Fuer diese gibt
+        es keinen Beleg, dass der VPN-Anbieter sie nicht intern nutzt -- die
+        Tunnel-DNS liegt ebenfalls dort. Ein pauschales RFC1918-Drop wuerde
+        den DNS-Verkehr durch den Tunnel toeten.
 
         Die eigene Tunnel-Adresse (medinix.vpn.address) wird automatisch
         ergaenzt.
@@ -323,8 +323,8 @@ in
           ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } counter accept
 
           # 8) WireGuard-Transport zum lokalen Listener.
-          #    Die Endpoint-IP ist ABSICHTLICH nicht gepinnt: ob
-          #    91.148.245.125 dauerhaft stabil ist, ist nicht belegbar (kein
+          #    Die Endpoint-IP ist ABSICHTLICH nicht gepinnt: ob eine
+          #    Endpoint-IP dauerhaft stabil ist, ist nicht belegbar (kein
           #    DNS-Name, keine Historie). Ein IP-Pin wuerde den Tunnel nach
           #    einem Endpoint-Wechsel stillschweigend toeten. Die
           #    Peer-Authentifizierung macht WireGuard kryptografisch, nicht

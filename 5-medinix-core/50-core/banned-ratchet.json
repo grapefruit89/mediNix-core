@@ -1082,6 +1082,16 @@
       "scope": "all",
       "reason": "xcaddy (lokaler Caddy-Plugin-Build) ist nicht reproduzierbar und widerspricht dem Binary-Cache-First-Ansatz; vorkompilierte Caddy-Distributionen sind erlaubt.",
       "replacement": "offizielle vorkompilierte Caddy-Binaries bzw. Caddy-Build-Service nutzen; kein xcaddy"
+    },
+    {
+      "id": "crypto-p256-paramgen-curve",
+      "category": "crypto-pq",
+      "docToken": "nistp256",
+      "pattern": "ec_paramgen_curve[ ]*:[ ]*\"?P-256",
+      "rawString": true,
+      "scope": "nix",
+      "reason": "PP-26-4956 sperrt P-256 (nistp256/secp256r1/prime256v1); ec_paramgen_curve:P-256 ist ein weiterer Alias fuer dieselbe Kurve.",
+      "replacement": "P-384/P-521 (ec_paramgen_curve:P-384) oder Hybrid-PQC"
     }
   ]
 }

@@ -532,7 +532,7 @@ in
         # Prefix ohne fuehrende Null und >= 1 (`[1-9][0-9]{0,2}`): damit sind
         # `/0` und `/08` schon hier ein Eval-Fehler statt erst in Caddy.
         # Die Prefix-GRENZEN (v4 >= /8, v6 >= /7) prueft 511 — ein zu weites
-        # `10.0.0.0/1` haette sonst `lanAbort` halb IPv4 geoeffnet.
+        # ein /1 haette sonst `lanAbort` halb IPv4 geoeffnet.
         # Ref: Review 2026-10-17, Finding 4.
         type = lib.types.listOf (lib.types.strMatching "^[0-9A-Fa-f:.]+/([1-9][0-9]{0,2})$");
         default = [ ];
@@ -837,7 +837,7 @@ in
       loginKeys = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        example = [ "ssh-ed25519 AAAA... admin@host" ];
+        example = [ "ssh-ed25519 <base64> admin@host" ];
         description = ''
           SSH-Public-Keys fuer den Root-Login. Die Engine erzwingt
           `users.mutableUsers = lib.mkDefault false`; ohne ein privilegiertes
@@ -1232,7 +1232,7 @@ in
       devices = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ "DEVICESCAN" ];
-        example = [ "/dev/disk/by-id/ata-WDC_WD40EFRX-68N32N0_WD-WCC7K..." ];
+        example = [ "/dev/disk/by-uuid/<UUID>" ];
         description = ''
           Disks for smartd to monitor. Defaults to DEVICESCAN.
           To target specific mechanical HDDs or avoid scanning virtual/SSD devices,
@@ -1316,7 +1316,7 @@ in
       address = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        example = [ "10.64.0.2/32" ];
+        example = [ "192.0.2.1/32" ];
         description = "IP-Adressen (CIDR) des WireGuard-Interfaces.";
       };
 
@@ -1341,7 +1341,7 @@ in
       dns = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        example = [ "10.64.0.1" ];
+        example = [ "192.0.2.1" ];
         description = ''
           DNS-Server für das WireGuard-Interface (DNS-Leak-Schutz).
           Werden auch in dnsServers gespiegelt (Killswitch-Compat).
@@ -1414,7 +1414,7 @@ in
       dnsServers = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ]; # Fail-Closed: Keine automatischen Public-DNS Fallbacks
-        example = [ "10.0.0.1" ];
+        example = [ "192.0.2.1" ];
         description = ''
           DNS-Server für Usenet-Sandbox (VPN-DNS). LEER default (kein stiller Public-DNS).
           Wenn vpn.enable = true: automatisch aus vpn.dns befüllt (mkDefault).

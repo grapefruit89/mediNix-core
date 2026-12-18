@@ -97,7 +97,7 @@ in
       default = "https://${cfg.cluster.jellyfinDomain}/";
       description = ''
         Start-Webadresse der Jellyfin-Instanz (z. B. Cluster-Domain oder
-        `http://127.0.0.1:<port>` fuer ein lokales mTLS-Dock). Kein
+        `http://127.0.0.1:<port>` fuer einen lokalen Loopback-Proxy). Kein
         Schema-Zwang.
       '';
     };

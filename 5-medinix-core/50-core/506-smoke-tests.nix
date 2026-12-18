@@ -103,7 +103,7 @@
             vpn.enable = true;
             vpn.useExistingInterface = true;
             vpn.interface = "wg0";
-            vpn.dnsServers = [ "10.64.0.1" ];
+            vpn.dnsServers = [ "192.0.2.53" ];
             usenet-confinement.enable = true;
             sabnzbd.enable = true;
           };
@@ -112,7 +112,7 @@
           networking.nftables.enable = true;
           services.vpnKillSwitch.vpnInterface = "wg0";
           services.vpnKillSwitch.dnsServers = [
-            "10.64.0.1"
+            "192.0.2.53"
             "fd00::1"
           ];
           services.vpnKillSwitch.ipv6 = true;

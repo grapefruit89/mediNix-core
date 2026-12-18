@@ -46,10 +46,64 @@ let
       cfg.maintenance.backup.offsite.passwordCredentialPath or null;
     "maintenance.backup.offsite.rcloneConfigFile" =
       cfg.maintenance.backup.offsite.rcloneConfigFile or null;
+    "oauth2Proxy.clientSecretCredential" = cfg.oauth2Proxy.clientSecretCredential or null;
+    "oauth2Proxy.cookieSecretCredential" = cfg.oauth2Proxy.cookieSecretCredential or null;
+    "network.lanMesh.privateKeyFile" = cfg.network.lanMesh.privateKeyFile or "";
   };
 
   secretChecks = lib.mapAttrsToList check namedSecrets;
   mediaChecks = lib.mapAttrsToList notMedia namedSecrets;
+
+  lanMeshPeerChecks = lib.concatLists (
+    lib.imap0 (
+      i: p:
+      let
+        name = "network.lanMesh.peers[${toString i}].presharedKeyFile";
+      in
+      [
+        (check name p.presharedKeyFile)
+        (notMedia name p.presharedKeyFile)
+      ]
+    ) (cfg.network.lanMesh.peers or [ ])
+  );
+
+  # Kein rekursives Durchlaufen von config.medinix: nur die realen
+  # systemd-Credentials und die WireGuard-Key-Pfade pruefen.
+  parseCredentialPath =
+    entry:
+    if builtins.isAttrs entry then
+      entry.path or ""
+    else
+      let
+        m = builtins.match "([^:]+):(.*)" entry;
+      in
+      if m == null then entry else builtins.elemAt m 1;
+
+  serviceCredentialChecks = lib.concatLists (
+    lib.mapAttrsToList (
+      svc: unit:
+      let
+        sc = unit.serviceConfig or { };
+        rawEntries = sc.LoadCredentialEncrypted or [ ];
+        entries = lib.filter (e: e != null && e != "") (
+          if builtins.isList rawEntries then rawEntries else [ rawEntries ]
+        );
+      in
+      lib.concatLists (
+        lib.imap0 (
+          idx: entry:
+          let
+            credPath = parseCredentialPath entry;
+            name = "systemd.services.${svc}.serviceConfig.LoadCredentialEncrypted[${toString idx}]";
+          in
+          [
+            (check name credPath)
+            (notMedia name credPath)
+          ]
+        ) entries
+      )
+    ) (config.systemd.services or { })
+  );
 
   mkSecret = path: credentialName: service: {
     inherit credentialName service;
@@ -163,7 +217,31 @@ let
       "backup-offsite-rclone-conf" =
         mkSecret bkpOffsiteRclone "rclone.conf"
           "mediNix-backup-offsite-copy.service";
-    };
+    }
+    //
+      lib.optionalAttrs
+        ((cfg.oauth2Proxy.enable or false) && (cfg.oauth2Proxy.clientSecretCredential or null) != null)
+        {
+          "oauth2-proxy-client-secret" =
+            mkSecret cfg.oauth2Proxy.clientSecretCredential "client-secret"
+              "oauth2-proxy.service";
+        }
+    //
+      lib.optionalAttrs
+        ((cfg.oauth2Proxy.enable or false) && (cfg.oauth2Proxy.cookieSecretCredential or null) != null)
+        {
+          "oauth2-proxy-cookie-secret" =
+            mkSecret cfg.oauth2Proxy.cookieSecretCredential "cookie-secret"
+              "oauth2-proxy.service";
+        }
+    //
+      lib.optionalAttrs
+        ((cfg.network.lanMesh.enable or false) && (cfg.network.lanMesh.privateKeyFile or "") != "")
+        {
+          "lanmesh-wg-private-key" =
+            mkSecret cfg.network.lanMesh.privateKeyFile "wg-private-key"
+              "wireguard-${cfg.network.lanMesh.interface or "wg-lan"}.service";
+        };
 in
 {
   options.medinix.secrets.required = lib.mkOption {
@@ -206,6 +284,8 @@ in
       secretChecks
       ++ mediaChecks
       ++ hostCreds
+      ++ lanMeshPeerChecks
+      ++ serviceCredentialChecks
       ++ [
         (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
         {
