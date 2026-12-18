@@ -1,17 +1,11 @@
 # ---
 # id: "ingress-access"
 # title: "Ein Produzent fuer die effektive vHost-Exposure (Vhost-Override gewinnt)"
-# domain: 51
-# folder: 51-ingress
 # status: active
-# kind: library
-# complexity: 1
-# last_reviewed: 2026-11-03
+# anchors: ["single-source-of-truth", "dry", "design-by-contract"]
+# upstream: "intern"
 # provides: ["ingress-access", "51-ingress/ingress-access"]
 # requires: []
-# links:
-#   adr: ADR-51
-# anchors: ["single-source-of-truth", "dry", "design-by-contract"]
 # ---
 # SSOT fuer die effektive `accessGroup` eines vHosts: der Vhost-Override
 # (`ingress.vhosts.<name>.accessGroup`) gewinnt, sonst das Manifest.

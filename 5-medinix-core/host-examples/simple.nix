@@ -1,13 +1,9 @@
 # ---
 # id: "simple"
 # title: "Minimale mediNix-Host-Konfiguration (Beispiel)"
-# domain: 50
-# folder: "host-examples"
 # status: example
-# complexity: 1
-# last_reviewed: 2026-11-07
-# links:
-#   adr: ADR-0000
+# anchors: ["least-privilege", "dry", "separation-of-concerns"]
+# upstream: "intern"
 # ---
 # 5-medinix-core/host-examples/simple.nix — Minimal mediNix-core host config
 #

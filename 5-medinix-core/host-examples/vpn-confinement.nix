@@ -1,13 +1,9 @@
 # ---
 # id: "vpn-confinement"
 # title: "Usenet-VPN-Confinement (Beispiel)"
-# domain: 52
-# folder: "host-examples"
 # status: example
-# complexity: 2
-# last_reviewed: 2026-11-07
-# links:
-#   adr: ADR-0000
+# anchors: ["defense-in-depth", "least-privilege", "separation-of-concerns"]
+# upstream: "intern"
 # ---
 # 5-medinix-core/host-examples/vpn-confinement.nix — mediNix-core with VPN + Usenet Sandbox
 #

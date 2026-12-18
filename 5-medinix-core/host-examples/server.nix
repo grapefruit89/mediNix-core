@@ -1,14 +1,9 @@
 # ---
 # id: "server-example"
 # title: "Anonymes Server-Fixture (nixosModules.server)"
-# domain: 50
-# folder: "host-examples"
 # status: example
-# complexity: 1
-# last_reviewed: 2026-12-15
-# links:
-#   adr: ADR-0000
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]
+# upstream: "intern"
 # ---
 # 5-medinix-core/host-examples/server.nix — anonymes, rein synthetisches
 # Server-Beispiel. Keine echten Host-Werte; Adressen sind RFC 5737.

@@ -35,14 +35,14 @@ Dekadenkarten: [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) ·
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1544 Z)
+- [default.nix](default.nix) (1531 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (147 Z)
-- [host-template.nix](host-examples/host-template.nix) (86 Z)
-- [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (107 Z)
-- [player.nix](host-examples/player.nix) (44 Z)
-- [server.nix](host-examples/server.nix) (58 Z)
-- [simple.nix](host-examples/simple.nix) (81 Z)
-- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (130 Z)
+- [host-template.nix](host-examples/host-template.nix) (84 Z)
+- [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (103 Z)
+- [player.nix](host-examples/player.nix) (47 Z)
+- [server.nix](host-examples/server.nix) (56 Z)
+- [simple.nix](host-examples/simple.nix) (77 Z)
+- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (126 Z)
 
 ## Pakete & Beziehungen
 

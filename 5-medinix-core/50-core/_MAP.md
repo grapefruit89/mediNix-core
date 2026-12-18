@@ -10,19 +10,19 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 2519 | Host Hygiene & Systemd Journald Baseline | — | — | — |
+| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 2631 | Host Hygiene & Systemd Journald Baseline | — | — | — |
 | [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 194 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](framework.nix) | — |
-| [502-host.nix](502-host.nix) | host | mod | 343 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — | — | — |
+| [502-host.nix](502-host.nix) | host | mod | 331 | Host Settings, Domain Baseline & Chameleon Host Integration (50-core) | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 567 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [service-factory.nix](service-factory.nix), [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix) [+16](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 71 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — | — | — |
 | [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 160 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](framework.nix) | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 109 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 707 | Headless WLAN-SSH-USB-Installer | — | — | — |
-| [framework.nix](framework.nix) | framework | lib | 333 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | — | [501-decimal-engine.nix](501-decimal-engine.nix), [506-smoke-tests.nix](506-smoke-tests.nix), [service-contract.nix](service-contract.nix) [+31](#volle-rücklinks--3-verbraucher) |
-| [gpu.nix](gpu.nix) | 50-core-gpu | lib | 271 | GPU hardware acceleration abstraction | gpuLib | — | [551-jellyfin.nix](../55-core/551-jellyfin.nix), [557-player.nix](../55-core/557-player.nix) |
-| [repl.nix](repl.nix) | repl | lib | 34 | Nix-REPL mit gepinnten nixpkgs | — | — | — |
-| [service-contract.nix](service-contract.nix) | service-contract | lib | 504 | Manifest-Schema und Compliance-Assertions | — | [framework](framework.nix) | — |
-| [service-factory.nix](service-factory.nix) | service-factory | lib | 247 | Systemd-native Service Factory (mkService, isolation=systemd-only) | mkService | [policies](503-policies.nix), [framework](framework.nix) | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [513-ddns.nix](../51-ingress/513-ddns.nix) [+6](#volle-rücklinks--3-verbraucher) |
+| [framework.nix](framework.nix) | framework | lib | 326 | Dezimalrahmen + Registry + Manifest-Schema (eine Datei) | — | — | [501-decimal-engine.nix](501-decimal-engine.nix), [506-smoke-tests.nix](506-smoke-tests.nix), [service-contract.nix](service-contract.nix) [+31](#volle-rücklinks--3-verbraucher) |
+| [gpu.nix](gpu.nix) | 50-core-gpu | lib | 265 | GPU hardware acceleration abstraction | gpuLib | — | [551-jellyfin.nix](../55-core/551-jellyfin.nix), [557-player.nix](../55-core/557-player.nix) |
+| [repl.nix](repl.nix) | repl | lib | 28 | Nix-REPL mit gepinnten nixpkgs | — | — | — |
+| [service-contract.nix](service-contract.nix) | service-contract | lib | 498 | Manifest-Schema und Compliance-Assertions | — | [framework](framework.nix) | — |
+| [service-factory.nix](service-factory.nix) | service-factory | lib | 239 | Systemd-native Service Factory (mkService, isolation=systemd-only) | mkService | [policies](503-policies.nix), [framework](framework.nix) | [511-caddy.nix](../51-ingress/511-caddy.nix), [512-pocket-id.nix](../51-ingress/512-pocket-id.nix), [513-ddns.nix](../51-ingress/513-ddns.nix) [+6](#volle-rücklinks--3-verbraucher) |
 
 ## Metadaten-Header
 
@@ -36,11 +36,11 @@
 | [506-smoke-tests.nix](506-smoke-tests.nix) | active | [testing-pyramid](../../docs/anchors/testing-pyramid.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | intern | — |
 | [509-installer.nix](509-installer.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
-| [framework.nix](framework.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [dry](../../docs/anchors/dry.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [mece](../../docs/anchors/mece.md) | intern | [ADR-0000](../../docs/adr/ADR-0000-dezimalrahmen-verfassung.md) |
-| [gpu.nix](gpu.nix) | active | `abstraction`, [poka-yoke](../../docs/anchors/poka-yoke.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | [ADR-0000](../../docs/adr/ADR-0000-dezimalrahmen-verfassung.md) |
-| [repl.nix](repl.nix) | active | `developer-experience`, [dry](../../docs/anchors/dry.md), [unix-philosophy](../../docs/anchors/unix-philosophy.md) | intern | [ADR-0000](../../docs/adr/ADR-0000-dezimalrahmen-verfassung.md) |
-| [service-contract.nix](service-contract.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [poka-yoke](../../docs/anchors/poka-yoke.md), `single-source-of-truth`, `fail-loud` | intern | [ADR-0010](../../docs/adr/ADR-0010-api-vs-filesystem.md) |
-| [service-factory.nix](service-factory.nix) | active | [gof-factory-method-pattern](../../docs/anchors/gof-factory-method-pattern.md), [dry](../../docs/anchors/dry.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [ADR-0000](../../docs/adr/ADR-0000-dezimalrahmen-verfassung.md), [ADR-50](../../docs/adr/ADR-50-core.md) |
+| [framework.nix](framework.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [dry](../../docs/anchors/dry.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [mece](../../docs/anchors/mece.md) | intern | — |
+| [gpu.nix](gpu.nix) | active | `abstraction`, [poka-yoke](../../docs/anchors/poka-yoke.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | — |
+| [repl.nix](repl.nix) | active | `developer-experience`, [dry](../../docs/anchors/dry.md), [unix-philosophy](../../docs/anchors/unix-philosophy.md) | intern | — |
+| [service-contract.nix](service-contract.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [poka-yoke](../../docs/anchors/poka-yoke.md), `single-source-of-truth`, `fail-loud` | intern | — |
+| [service-factory.nix](service-factory.nix) | active | [gof-factory-method-pattern](../../docs/anchors/gof-factory-method-pattern.md), [dry](../../docs/anchors/dry.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
 
 ## Querverbindungen
 

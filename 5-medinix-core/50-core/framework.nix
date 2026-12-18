@@ -1,15 +1,8 @@
 # ---
 # id: "framework"
 # title: "Dezimalrahmen + Registry + Manifest-Schema (eine Datei)"
-# domain: 50
-# folder: 50-core
 # status: active
-# kind: library
-# complexity: 2
-# last_reviewed: 2026-12-18
 # anchors: ["ssot-principle", "dry", "design-by-contract", "mece"]
-# links:
-#   adr: ADR-0000
 # upstream: "intern"
 # ---
 # 50-core/framework.nix — der Dezimalrahmen in EINER Datei.

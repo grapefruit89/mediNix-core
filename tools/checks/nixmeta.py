@@ -9,9 +9,10 @@ Die Pruefungen sind unveraendert aus den frueheren Einzelwerkzeugen uebernommen
 Prozess (``python3 -B tools/checks/nixmeta.py <check>``), damit Exit-Codes und
 ``sys.exit``-Pfade exakt erhalten bleiben.
 
-Kopfstandards: nummerierte Module unter ``5-medinix-core/`` tragen das Gesetz-Kopfschema
-aus ``docs/gesetz/05-profil.md`` §5 (der Pruefer liest die Muster von dort). Der
-Altbestand ausserhalb dieses Bestands wird weiter gegen ADR-00-nixmeta-v3 geprueft.
+Kopfstandards: alle .nix-Dateien unter ``5-medinix-core/`` tragen das neue
+Kopfschema aus ``docs/gesetz/05-profil.md`` §5 (nummerierte Module mit ``num``,
+nicht-nummerierte Dateien und Beispiele ohne ``num``). Der Altbestand ausserhalb
+dieses Bestands wird weiter gegen ADR-00-nixmeta-v3 geprueft.
 """
 
 from __future__ import annotations
@@ -249,6 +250,11 @@ def run_nixmeta(argv=None):
         return bool(MODULE_RE.match(module_path(path)))
 
 
+    def gesetz_core_file(path):
+        """Alle .nix-Dateien unter 5-medinix-core/ folgen dem neuen Kopfschema."""
+        return path.replace("\\", "/").startswith("5-medinix-core/")
+
+
     _gesetz_cache = {}
 
     def gesetz_context():
@@ -270,7 +276,7 @@ def run_nixmeta(argv=None):
         return _gesetz_cache["ctx"]
 
 
-    def check_gesetz_header(path, data, block):
+    def check_gesetz_header(path, data, block, require_num=True):
         """Prueft das Kopf-Schema aus docs/gesetz/05-profil.md §5 (fail-closed)."""
         bad = []
         pruefer, profil, err = gesetz_context()
@@ -278,9 +284,15 @@ def run_nixmeta(argv=None):
             return [err], [], []
         pflicht = [name for name, muss in profil["kopffelder"] if muss]
         ordnung = profil.get("kopf_ordnung") or [name for name, _ in profil["kopffelder"]]
+        if not require_num:
+            pflicht = [name for name in pflicht if name != "num"]
+            ordnung = [name for name in ordnung if name != "num"]
         muster = profil.get("kopfmuster") or {}
         zahlen = profil.get("kopfzahlen") or {}
         formen = profil.get("changelog_formen") or ()
+        ist_host_example = path.replace("\\", "/").startswith(
+            "5-medinix-core/host-examples/"
+        )
 
         namen = []
         for line in block:
@@ -322,7 +334,15 @@ def run_nixmeta(argv=None):
                 continue
             text = str(wert).strip()
             muster_wert = muster.get(feld)
-            if muster_wert and not re.fullmatch(muster_wert, text):
+            if feld == "num" and not require_num:
+                continue
+            if (
+                feld == "status"
+                and ist_host_example
+                and text == "example"
+            ):
+                pass
+            elif muster_wert and not re.fullmatch(muster_wert, text):
                 bad.append(f"`{feld}: {text}` verletzt Muster aus 05-profil.md §5")
             if feld == "upstream" and pruefer.UPSTREAM_PLATZHALTER.match(text):
                 bad.append("`upstream:` ist ein Platzhalter (example.com/localhost)")
@@ -375,20 +395,21 @@ def run_nixmeta(argv=None):
                     elif pruefer.UPSTREAM_PLATZHALTER.match(str(url)):
                         bad.append(f"`links:` Platzhalter {url!r}")
 
-        stem = os.path.basename(path)[:-4]
-        iid = str(data.get("id") or "").strip()
-        num = str(data.get("num") or "").strip()
-        if iid and num and stem != f"{num}-{iid}":
-            bad.append(f"Dateiname `{stem}` != `{num}-{iid}` (num + id)")
-        try:
-            num_i = int(num)
-        except ValueError:
-            num_i = None
-        if num_i is not None:
-            soll_ordner = (profil.get("ordner") or {}).get((num_i // 10) % 10)
-            ist_ordner = os.path.basename(os.path.dirname(path))
-            if soll_ordner and ist_ordner != soll_ordner:
-                bad.append(f"Ordner `{ist_ordner}` != Profil `{soll_ordner}`")
+        if require_num:
+            stem = os.path.basename(path)[:-4]
+            iid = str(data.get("id") or "").strip()
+            num = str(data.get("num") or "").strip()
+            if iid and num and stem != f"{num}-{iid}":
+                bad.append(f"Dateiname `{stem}` != `{num}-{iid}` (num + id)")
+            try:
+                num_i = int(num)
+            except ValueError:
+                num_i = None
+            if num_i is not None:
+                soll_ordner = (profil.get("ordner") or {}).get((num_i // 10) % 10)
+                ist_ordner = os.path.basename(os.path.dirname(path))
+                if soll_ordner and ist_ordner != soll_ordner:
+                    bad.append(f"Ordner `{ist_ordner}` != Profil `{soll_ordner}`")
         return bad, [], []
 
 
@@ -420,8 +441,8 @@ def run_nixmeta(argv=None):
         if not isinstance(data, dict):
             return ["Header ist kein YAML-Mapping (Schluessel: Wert)"], [], []
 
-        if gesetz_module(path):
-            return check_gesetz_header(path, data, block)
+        if gesetz_core_file(path):
+            return check_gesetz_header(path, data, block, require_num=gesetz_module(path))
 
         for key in CORE:
             if data.get(key) in (None, ""):
@@ -581,8 +602,8 @@ def run_nixmeta(argv=None):
                 for msg in msgs:
                     print(f"      {msg}")
             print(
-                "\nRegeln: docs/gesetz/05-profil.md §5 (Module) und "
-                "docs/adr/ADR-00-nixmeta-v3-header.md (Altbestand)"
+                "\nRegeln: docs/gesetz/05-profil.md §5 (5-medinix-core) und "
+                "docs/adr/ADR-00-nixmeta-v3-header.md (Altbestand ausserhalb)"
             )
             sys.exit(1)
         print(f"nixmeta: {len(files)} .nix-Dateien konform")

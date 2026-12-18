@@ -1,17 +1,11 @@
 # ---
 # id: "creds-helper"
 # title: "systemd-creds path contract"
-# domain: 52
-# folder: 52-security
 # status: active
-# kind: library
-# complexity: 1
-# last_reviewed: 2026-11-03
+# anchors: ["defense-in-depth", "least-privilege", "separation-of-concerns", "single-source-of-truth"]
+# upstream: "intern"
 # provides: ["creds-helper", "52-security/creds"]
 # requires: []
-# links:
-#   adr: ADR-52
-# anchors: ["defense-in-depth",  "least-privilege",  "separation-of-concerns",  "single-source-of-truth"]
 # ---
 # LoadCredentialEncrypted only accepts a systemd-creds blob.
 # Eval cannot open the host file, so we require a sealed *name*:

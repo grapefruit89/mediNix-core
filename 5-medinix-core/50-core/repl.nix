@@ -1,15 +1,9 @@
 # ---
 # id: "repl"
 # title: "Nix-REPL mit gepinnten nixpkgs"
-# domain: 50
-# folder: 50-core
 # status: active
-# kind: tooling
-# complexity: 1
-# last_reviewed: 2026-10-15
-# links:
-#   adr: ADR-0000
 # anchors: ["developer-experience", "dry", "unix-philosophy"]
+# upstream: "intern"
 # ---
 # Aufruf: nix repl --file 50-core/repl.nix
 let

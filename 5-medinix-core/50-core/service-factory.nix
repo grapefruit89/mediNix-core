@@ -1,19 +1,11 @@
 # ---
 # id: "service-factory"
 # title: "Systemd-native Service Factory (mkService, isolation=systemd-only)"
-# domain: 50
-# folder: 50-core
 # status: active
-# kind: library
-# complexity: 4
-# last_reviewed: 2026-08-11
 # anchors: ["gof-factory-method-pattern", "dry", "least-privilege"]
-# links:
-#   adr: ADR-0000, ADR-50
+# upstream: "intern"
 # provides: ["mkService"]
 # requires: []
-# ports: []
-# upstream_github: "https://github.com/grapefruit89/mediNix-core"
 # ---
 #
 # 50-core/service-factory.nix — Systemd-native Service Factory

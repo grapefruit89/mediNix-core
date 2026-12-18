@@ -1,24 +1,11 @@
 # ---
 # id: "50-core-default"
 # title: "mediNix Master Boilerplate (SSoT, auto-imports all decades)"
-# domain: 50
-# folder: "."
 # status: active
-# kind: root-config
-# complexity: 5
-# last_reviewed: 2026-10-02
-# links:
-#   adr: ADR-0000
+# anchors: ["ssot-principle", "dry", "design-by-contract"]
+# upstream: "intern"
 # provides: ["options.medinix"]
 # requires: ["50-core/framework", "50-core/service-factory"]
-# ports: []
-# upstream_docs: []
-# forum_links: []
-# upstream_github: "https://github.com/grapefruit89/mediNix-core"
-# nixpkgs_attr: ""
-# state_dir: ""
-# uds_socket: false
-# systemd_hardened: false
 # ---
 
 # 50-mediNix Master Boilerplate (SSoT)

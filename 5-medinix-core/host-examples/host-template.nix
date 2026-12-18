@@ -1,14 +1,9 @@
 # ---
 # id: "host-template"
 # title: "Blanko-Host (duenne Anbindung an nixosModules.minimal)"
-# domain: 50
-# folder: "host-examples"
 # status: example
-# complexity: 1
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-0000
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]
+# upstream: "intern"
 # ---
 # 5-medinix-core/host-examples/host-template.nix — Kopiervorlage fuer einen NEUEN Zielhost.
 #

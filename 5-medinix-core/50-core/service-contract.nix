@@ -1,15 +1,9 @@
 # ---
 # id: "service-contract"
 # title: "Manifest-Schema und Compliance-Assertions"
-# domain: 50
-# folder: 50-core
 # status: active
-# kind: engine
-# complexity: 4
-# last_reviewed: 2026-10-15
-# links:
-#   adr: ADR-0010
 # anchors: ["design-by-contract", "poka-yoke", "single-source-of-truth", "fail-loud"]
+# upstream: "intern"
 # ---
 # 50-core/service-contract.nix
 #

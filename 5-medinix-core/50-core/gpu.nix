@@ -1,15 +1,9 @@
 # ---
 # id: "50-core-gpu"
 # title: "GPU hardware acceleration abstraction"
-# domain: 50
-# folder: "50-core"
 # status: active
-# kind: library
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-0000
 # anchors: ["abstraction", "poka-yoke", "least-privilege", "dry"]
+# upstream: "intern"
 # provides: ["gpuLib"]
 # requires: []
 # ---

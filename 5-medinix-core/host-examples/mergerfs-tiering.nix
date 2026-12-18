@@ -1,13 +1,9 @@
 # ---
 # id: "mergerfs-tiering"
 # title: "mergerfs-ABC-Tiering (Beispiel)"
-# domain: 57
-# folder: "host-examples"
 # status: example
-# complexity: 2
-# last_reviewed: 2026-11-26
-# links:
-#   adr: ADR-57
+# anchors: ["least-privilege", "dry", "separation-of-concerns"]
+# upstream: "intern"
 # ---
 # Bewusst NICHT in checks.mediNix-example-*: rein host-seitig (MergerFS-
 # Mounts), enthaelt kein mediNix-Modul und ist deshalb nicht evaluierbar.

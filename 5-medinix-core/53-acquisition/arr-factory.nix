@@ -1,15 +1,9 @@
 # ---
 # id: "arr-factory"
 # title: "Servarr-Factory: Modul-Factory + .NET-Env + API-Key-Sync (eine Datei)"
-# domain: 53
-# folder: "53-acquisition"
 # status: active
-# kind: library
-# complexity: 3
-# last_reviewed: 2026-12-11
-# links:
-#   adr: ADR-53, ADR-50
 # anchors: ["gof-factory-method-pattern", "dry", "twelve-factor-app", "least-privilege"]
+# upstream: "intern"
 # provides: ["arr-factory", "53-acquisition/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
 # requires: ["50-core/framework", "50-core/service-factory", "50-core/503-policies", "51-ingress/ingress-access"]
 # ---

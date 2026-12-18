@@ -16,7 +16,7 @@
 | [526-zonen.nix](526-zonen.nix) | zonen | draft | 366 | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad | zonen | — | — |
 | [527-ssh-guard.nix](527-ssh-guard.nix) | ssh-guard | mod | 361 | SSH-Aussperrschutz: Assertions für Port, Key und Policy | ssh-guard | — | — |
 | [528-geoip.nix](528-geoip.nix) | geoip | mod | 209 | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern | geoip | [policies](../50-core/503-policies.nix) | — |
-| [creds.nix](creds.nix) | creds-helper | lib | 69 | systemd-creds path contract | creds-helper, 52-security/creds | — | [521-creds.nix](521-creds.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix), [551-jellyfin.nix](../55-core/551-jellyfin.nix) [+4](#volle-rücklinks--3-verbraucher) |
+| [creds.nix](creds.nix) | creds-helper | lib | 63 | systemd-creds path contract | creds-helper, 52-security/creds | — | [521-creds.nix](521-creds.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix), [551-jellyfin.nix](../55-core/551-jellyfin.nix) [+4](#volle-rücklinks--3-verbraucher) |
 
 ## Metadaten-Header
 
@@ -28,7 +28,7 @@
 | [526-zonen.nix](526-zonen.nix) | draft | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
 | [527-ssh-guard.nix](527-ssh-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
 | [528-geoip.nix](528-geoip.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
-| [creds.nix](creds.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), `single-source-of-truth` | intern | [ADR-52](../../docs/adr/ADR-52-security.md) |
+| [creds.nix](creds.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), `single-source-of-truth` | intern | — |
 
 ## Querverbindungen
 
