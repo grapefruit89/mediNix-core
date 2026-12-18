@@ -2235,6 +2235,7 @@ in
         services.udev.extraRules = lib.mkAfter ''
           ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
           ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="${pkgs.iproute2}/bin/ip link set %k up"
+          ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/run/current-system/systemd/bin/systemctl --no-block restart wpa_supplicant.service"
         '';
 
         systemd.tmpfiles.rules = [
@@ -2486,8 +2487,9 @@ in
               assertion =
                 lib.hasInfix "ENV{DEVTYPE}==\"wlan\"" config.services.udev.extraRules
                 && lib.hasInfix "power_save off" config.services.udev.extraRules
-                && lib.hasInfix "ip link set %k up" config.services.udev.extraRules;
-              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen und Power-Save aus/Link-Up setzen.";
+                && lib.hasInfix "ip link set %k up" config.services.udev.extraRules
+                && lib.hasInfix "restart wpa_supplicant.service" config.services.udev.extraRules;
+              message = "[mediNix/network] Wireless-udev-Regel muss generisch ueber DEVTYPE==wlan matchen, Power-Save aus/Link-Up setzen und wpa_supplicant neu starten.";
             }
             {
               assertion =

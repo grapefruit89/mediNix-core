@@ -347,6 +347,11 @@ if grep -q 'power_save off' "$FIX/udev-rules" \
 else
   bad "udev-Regel ohne Power-Save/Link-Up"
 fi
+if grep -q 'restart wpa_supplicant.service' "$FIX/udev-rules"; then
+  ok "udev-Regel startet wpa_supplicant bei WLAN-Hotplug neu"
+else
+  bad "udev-Regel ohne wpa_supplicant-Neustart"
+fi
 if grep -q '/sys/class/net/wl\*' "$FIX/resume-commands"; then
   bad "Resume-Schleife nutzt Interface-Namenspraefix"
 else
