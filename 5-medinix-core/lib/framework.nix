@@ -46,6 +46,24 @@ let
     decadeOf = num: (num / 10) - (num / 100) * 10;
     leafOf = num: num - (num / 10) * 10;
 
+    # Gemeinsame Projektgruppe "media" (GID = projectDigit * 1000) fuer diese
+    # Dekaden (Profil §4.6); Engine wendet die Regel an, Manifest-Overrides gewinnen.
+    mediaDecades = [
+      3
+      4
+      5
+      7
+    ];
+
+    # Gueltiger Dienstnummernraum: Dekaden 1..8, Blaetter 1..9 (51x..58x).
+    # Foundation (50x) und Guardrails (59x) sind Struktur, keine Dienstidentitaeten.
+    validServiceNums = lib.concatLists (
+      lib.map (d: lib.map (b: projectDigit * 100 + d * 10 + b) (lib.range 1 9)) (lib.range 1 8)
+    );
+    validServiceId = s: builtins.isString s && builtins.match "[a-z][a-z0-9-]*" s != null;
+    validUnitName = s: builtins.isString s && builtins.match "[a-z][a-z0-9@-]*(\\.service)?" s != null;
+    normalizeUnitName = s: if builtins.match ".*\\.service" s != null then s else "${s}.service";
+
     # Reine Identitaetsformel (EINZIGE Quelle fuer num*10-Werte, ADR-0000 §4).
     deriveIdentity = name: num: {
       inherit name num;
@@ -119,16 +137,26 @@ let
         uds_url = "http://localhost";
       };
 
+    # Exportarr-Identitaet (eigener Nummernraum 8xxx): uid = gid = 8000 + num.
+    exporterPort = num: 8000 + num;
+    deriveExporter = name: num: {
+      inherit name num;
+      uid = exporterPort num;
+      primaryGid = exporterPort num;
+    };
+
     # Kompatibilitaets-Alias fuer reine TCP-Identitaeten (Altaufrufer).
+    # Delegiert an deriveService, damit transport/stateMode die Realisierung
+    # bestimmen (UDS/none -> port = null, stateless -> stateDir = null).
     derive =
       name: num:
-      let
-        ident = deriveIdentity name num;
-      in
-      ident
-      // {
-        port = ident.derivedPort;
-        stateDir = ident.baseStateDir;
+      deriveService {
+        id = name;
+        inherit num;
+        unitName = name;
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
       };
   };
 
@@ -163,6 +191,19 @@ let
     "folder"
     "path"
     "kind"
+    "derivedPort"
+    "baseStateDir"
+    "sharedGid"
+    "decadeIndex"
+    "leafIndex"
+    "decadeName"
+    "endpoint"
+    "runtimeDir"
+    "udsPath"
+    "udsUrl"
+    "uds_socket"
+    "uds_path"
+    "uds_url"
   ];
   requiredServiceFields = [
     "num"
@@ -185,9 +226,17 @@ let
       ++ lib.optionals ((e.id or null) != key) [
         "services.${key}: id '${toString (e.id or "")}' != Schluessel '${key}'"
       ]
-      ++ lib.optionals (e ? num && !(builtins.isInt e.num && e.num >= 500 && e.num <= 599)) [
-        "services.${key}: num ungueltig"
+      ++ lib.optionals (!framework.validServiceId key) [
+        "services.${key}: id ungueltig"
       ]
+      ++ lib.optionals (e ? unitName && !framework.validUnitName e.unitName) [
+        "services.${key}: unitName ungueltig"
+      ]
+      ++
+        lib.optionals (e ? num && !(builtins.isInt e.num && builtins.elem e.num framework.validServiceNums))
+          [
+            "services.${key}: num ungueltig (erlaubt: Dekaden 1..8, Blaetter 1..9)"
+          ]
       ++ lib.optionals (e ? transport && !(builtins.elem e.transport validTransports)) [
         "services.${key}: transport ungueltig"
       ]
@@ -221,10 +270,21 @@ let
     ++ lib.concatLists (map (k: badService k rawServices.${k}) serviceKeys)
     ++ (
       let
-        nums = map (e: if builtins.isAttrs e then e.num or null else null) servicesList;
+        entries = lib.filter builtins.isAttrs servicesList;
+        nums = map (e: e.num or null) entries;
+        ids = map (e: if builtins.isString (e.id or null) then e.id else "") entries;
+        units = map (
+          e: framework.normalizeUnitName (if builtins.isString (e.unitName or null) then e.unitName else "")
+        ) entries;
       in
       lib.optionals (lib.length nums != lib.length (lib.unique nums)) [
         "registry.json: doppelte num"
+      ]
+      ++ lib.optionals (lib.length ids != lib.length (lib.unique ids)) [
+        "registry.json: doppelte id"
+      ]
+      ++ lib.optionals (lib.length units != lib.length (lib.unique units)) [
+        "registry.json: doppelte unitName"
       ]
     );
   registryData =
@@ -321,11 +381,13 @@ let
           needsMediaGroup ? null,
         }:
         assert (
-          lib.assertMsg (num >= 500 && num <= 599)
-            "mkManifestEntry [${name}]: num muss zwischen 500 und 599 liegen (ADR-0000), gegeben: ${toString num}"
+          lib.assertMsg (num >= framework.projectDigit * 100 && num < (framework.projectDigit + 1) * 100)
+            "mkManifestEntry [${name}]: num muss zwischen ${toString (framework.projectDigit * 100)} und ${
+              toString (framework.projectDigit * 100 + 99)
+            } liegen (ADR-0000), gegeben: ${toString num}"
         );
         assert (
-          lib.assertMsg ((num - (num / 10) * 10) != 0 || !hasDaemon)
+          lib.assertMsg (framework.leafOf num != 0 || !hasDaemon)
             "mkManifestEntry [${name}]: Slot 0 (num=${toString num}) ist fuer Ordner/Engines reserviert und darf keinen Daemon tragen (ADR-0000 §2)"
         );
         assert (

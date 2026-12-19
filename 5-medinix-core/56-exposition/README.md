@@ -9,7 +9,7 @@ anchors: [separation-of-concerns, producer, twelve-factor-app, single-source-of-
 
 # 56-exposition — Anfrage & Frontend
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix`.
 
 Domain 56 ist eine **leere Reserve-Dekade**. Die früheren Expositions-Apps
 (Seerr, ReadMeABook, DroppedNeedle) liegen jetzt als Anfrage-Module in `55-core/`

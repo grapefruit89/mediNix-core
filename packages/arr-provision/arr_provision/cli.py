@@ -97,7 +97,7 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
         )
 
     if os.environ.get("SYNC_SABNZBD", "0") == "1":
-        port = int(os.environ.get("SAB_PORT", "5410"))
+        port = int(os.environ.get("SAB_PORT", "5390"))
         targets.append(
             ReadinessTarget(
                 name="sabnzbd",

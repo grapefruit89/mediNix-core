@@ -27,7 +27,7 @@ CRITICAL COROLLARIES (all violated at least once — do NOT repeat):
 1. **4-digit numbers derive NOTHING.** `5055`, `5003`, `5004`, `5020` as "ports"
    are INVALID. A 4-digit number is never a port. If a chat says "Pocket ID port
    5055", that is an error — correct is `512 → 5120`.
-2. **2-digit numbers derive NOTHING** (domain blocks: 50-foundation, 51-ingress…).
+2. **2-digit numbers derive NOTHING** (domain blocks: 50-foundation, 51-access…).
 3. **NO running numbers in ADR prefixes.** `ADR-5001`, `ADR-5002`, `ADR-5003`,
    `ADR-5101` are WRONG. The prefix must be `Dienstnummer × 10`. Schicht-Basis
    uses `Ordner00` (`ADR-5000`, `ADR-5700`). A service ADR uses the service
@@ -45,7 +45,7 @@ CRITICAL COROLLARIES (all violated at least once — do NOT repeat):
 | Pocket ID      | 512    | 5120 | 5120 | 5000 | ADR-5120 |
 | Cloudflare DNS | 513    | —    | —    | —    | ADR-5130 |
 | OIDC SSO       | 514    | 5140 | 5140 | 5000 | ADR-5140 |
-| SABnzbd        | 541    | 5410 | 5410 | 5000 | ADR-5260 |
+| SABnzbd        | 539    | 5390 | 5390 | 5000 | ADR-5260 |
 | Sonarr         | 532    | 5320 | 5320 | 5000 | ADR-5320 |
 | Jellyfin       | 551    | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552    | 5520 | 5520 | 5000 | ADR-5520 |
@@ -75,7 +75,7 @@ own ADR with the full UID/GID/Port/ADR-prefix row above.
    ports) may remain.
 2. `../../shared/../../shared/scripts/scan_duplicates.py` — full duplicate probe: same filename in different
    paths, content-identical files (sha256), SAME Dienstnummer in multiple files,
-   same NIXMETA `id`. Real collisions found this session: `541-mover.nix` (SABnzbd
+   same NIXMETA `id`. Real collisions found this session: `539-mover.nix` (SABnzbd
    number, belongs in 54-transfer) → renamed `543-mover.nix`; and two Caddy files
    sharing number 511. A number appearing in two service files is a COLLISION,
    not two halves — merge them. `default.nix` appearing 3× (Master + 53-factory +
@@ -86,7 +86,7 @@ own ADR with the full UID/GID/Port/ADR-prefix row above.
 + regex `^[0-9]{2}-.*` (dirs) and `^[0-9]{3}-.*\.nix$` (files). NO hardcoded
 import list — adding a module file is enough. Per-domain `default.nix` that only
 re-auto-imports (e.g. `55-core/default.nix`) is REDUNDANT and was removed;
-only `53-acquisition/default.nix` (arr factory) and `57-maintenance/default.nix`
+only `53-ingestion/default.nix` (arr factory) and `57-maintenance/default.nix`
 (provisioning) keep logic. Do NOT add a new `default.nix` that just globs.
 
 ## Reorg safety (learned the hard way)

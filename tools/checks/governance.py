@@ -465,7 +465,7 @@ def run_sources(argv=None):
 
     BASELINE_FILE = "tools/gate-policy.json"
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/. Baseline-Schluessel
-    # bleiben modul-relativ (`53-acquisition/532-sonarr.nix`), damit die Liste lesbar
+    # bleiben modul-relativ (`53-ingestion/532-sonarr.nix`), damit die Liste lesbar
     # und unabhaengig von der Repo-Wurzel bleibt.
     DECADES_DIR = "5-medinix-core"
     SERVICE_FILE = re.compile(r"^\d{3}-.*\.nix$")
@@ -595,9 +595,9 @@ def run_nixmap(argv=None):
         f"{DECADES_DIR}/{d}"
         for d in (
             "50-foundation",
-            "51-ingress",
+            "51-access",
             "52-security",
-            "53-acquisition",
+            "53-ingestion",
             "54-processing",
             "55-core",
             "56-exposition",

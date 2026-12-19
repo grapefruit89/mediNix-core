@@ -2,7 +2,7 @@
 # id: "lidarr"
 # kind: module
 # num: 535
-# title: "Lidarr — Music Download Manager (53-acquisition, Service 535)"
+# title: "Lidarr — Music Download Manager (53-ingestion, Service 535)"
 # status: active
 # anchors: ["twelve-factor-app", "least-privilege", "separation-of-concerns"]
 # upstream: "github:Lidarr/Lidarr"
@@ -12,7 +12,7 @@
 # requires: ["arr-factory"]
 # package: "lidarr"
 # ---
-# 53-acquisition/535-lidarr.nix — ein Programm, eine Datei (dendritische Struktur).
+# 53-ingestion/535-lidarr.nix — ein Programm, eine Datei (dendritische Struktur).
 # Nur das untrennbare Kern-Trio Sonarr/Radarr/Prowlarr bleibt in
 # `531-core-arrs.nix` gebuendelt.
 {

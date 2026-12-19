@@ -12,14 +12,14 @@ tags:
   - audit
 links:
   adr: ""
-  model: "ARCH-51-ingress-architecture-model"
+  model: "ARCH-51-access-architecture-model"
   matrix: "../ingress-security-matrix.md"
 sections: [classification, matrix, notes-on-selected-items, phases, rule-for-phase-a-onward]
 ---
 
 # ARCH 51 — Historical Failure → Contract Registry
 
-Baseline: **`c604ec6`** (`main`, tree clean, `nix flake check` green, 51-ingress
+Baseline: **`c604ec6`** (`main`, tree clean, `nix flake check` green, 51-access
 frozen).
 
 This registry answers, for each historical failure class:
@@ -94,7 +94,7 @@ precision.
   are `wan` / `lan` / wildcard / apex **technical zone anchors** (stay at
   `zone`) or should they also live under `domain`?
 
-- **H18 = REAL / CI-GAP** (repo/agent infrastructure, not 51-ingress): the guard
+- **H18 = REAL / CI-GAP** (repo/agent infrastructure, not 51-access): the guard
   (`medinix-cli.py meta check-docs`, exits non-zero on drift/missing) exists but is
   **not** referenced in `.github/workflows/flake-check.yml`.
 
@@ -116,7 +116,7 @@ precision.
   missing path (`/run/secrets`, or a foreign `/var/lib/<svc>` before its first
   run) aborts the unit with `226/NAMESPACE` at mount-namespace setup. Every
   mediNix-owned `InaccessiblePaths` entry is now `-`-prefixed (ignore-if-missing)
-  in `50-foundation/hardening-profiles.nix`, `lib/service-factory.nix` and 541/551/552/553.
+  in `50-foundation/hardening-profiles.nix`, `lib/service-factory.nix` and 539/551/552/553.
   Enforced by `checks.mediNix-inaccessible-paths-optional`.
 
 - **H29** (found at **runtime** on mediahost, fixed in `ebe0d28`): the factory's peer
@@ -165,5 +165,5 @@ failure → desired state → precise invariant
 Otherwise an assertion that prevents one historical failure can forbid a
 legitimate configuration.
 
-Related: `ARCH-51-ingress-architecture-model`, `../ingress-security-matrix.md`
+Related: `ARCH-51-access-architecture-model`, `../ingress-security-matrix.md`
 (R1–R20 / F1–F9), `docs/agents/01-discipline/medinix-change-pipeline/SKILL.md`.

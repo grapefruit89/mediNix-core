@@ -99,7 +99,7 @@
     sonarr.enable = true;
     sabnzbd.enable = true;
 
-    # SABnzbd nur durch den Tunnel (541/525); der WG-Key bleibt Credential.
+    # SABnzbd nur durch den Tunnel (539/525); der WG-Key bleibt Credential.
     usenet-confinement.enable = true;
 
     security.zones = {

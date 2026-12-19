@@ -1,5 +1,5 @@
 ---
-id: "ARCH-51-ingress-architecture-model"
+id: "ARCH-51-access-architecture-model"
 title: "ARCH 51 — Ingress Architecture Model"
 domain: 51
 status: active
@@ -22,7 +22,7 @@ sections: [layered-model, 1-declarative-intent-model, 2-registry-is-the-identity
 
 Baseline: `c604ec6` (see `ARCH-51-invariant-registry`).
 
-`51-ingress` is **not** "Caddy configuration". It is the declarative
+`51-access` is **not** "Caddy configuration". It is the declarative
 **access / edge layer** of mediNix-core.
 
 ## Layered model
@@ -42,7 +42,7 @@ Baseline: `c604ec6` (see `ARCH-51-invariant-registry`).
               ┌────────────────────┼────────────────────┐
               │                    │                    │
               ▼                    ▼                    ▼
-       Service modules         51-ingress            52-security
+       Service modules         51-access            52-security
        55x / registry           "the door"            "the house"
               │                    │                    │
               │                    ▼                    │
@@ -109,10 +109,10 @@ incident → H17, see the change pipeline).
 ## 4. Ownership boundary: 51 = door, 52 = house
 
 ```text
-INTERNET / LAN ──► 51-ingress ("who gets in?") ──► service backend ──► 52-security ("how does the house stay safe?")
+INTERNET / LAN ──► 51-access ("who gets in?") ──► service backend ──► 52-security ("how does the house stay safe?")
 ```
 
-`51-ingress`: Caddy, public/private vhosts, auth integration, DNS, ACME, mDNS,
+`51-access`: Caddy, public/private vhosts, auth integration, DNS, ACME, mDNS,
 landing page, edge guardrails.
 
 `52-security`: firewall, VPN, credentials, host protection, emergency access,
@@ -271,9 +271,9 @@ This is **engineering integrity** security, distinct from firewall/auth. See
 
 ## 16. The seven core models
 
-1. **Declarative intent model** — services declare edge intent; 51-ingress consumes it.
+1. **Declarative intent model** — services declare edge intent; 51-access consumes it.
 2. **Single source of truth / identity** — registry defines identity; factory/units must adopt it.
-3. **Ownership boundary** — 51-ingress = door, 52-security = house.
+3. **Ownership boundary** — 51-access = door, 52-security = house.
 4. **Canonical address model** — exactly `{service}.local` + `{service}.{domain}`; `zone` is infrastructure, not a second namespace.
 5. **Fail-closed invariant model** — contradictions are rejected at Nix evaluation.
 6. **Consumer graph model** — Caddy/DNS/ACME/mDNS/Landing consume the same intent (H13/H14/H15 not yet centralised).
@@ -286,9 +286,9 @@ architecture rebuild — see `ARCH-51-invariant-registry` (phases A–E).
 
 ## 8. Caddy (511): der Edge-Standard
 
-Caddy ist die **eine** WAN-Tür; Backends binden ausschließlich `127.0.0.1:<port>` (`51-ingress/511-caddy.nix`).
+Caddy ist die **eine** WAN-Tür; Backends binden ausschließlich `127.0.0.1:<port>` (`51-access/511-caddy.nix`).
 
-- **TLS via ACME:** `51-ingress/514-acme.nix` holt ein Wildcard-Zertifikat über NixOS-ACME/Lego (Cloudflare DNS-01). Caddy spricht nie mit Let's Encrypt (`auto_https off`) und liest `/var/lib/acme/{acmeHost}/fullchain.pem` + `key.pem`.
+- **TLS via ACME:** `51-access/514-acme.nix` holt ein Wildcard-Zertifikat über NixOS-ACME/Lego (Cloudflare DNS-01). Caddy spricht nie mit Let's Encrypt (`auto_https off`) und liest `/var/lib/acme/{acmeHost}/fullchain.pem` + `key.pem`.
 - **Admin-API:** nur Unix-Socket im RuntimeDirectory (`/run/caddy-media/admin.sock`), **nicht** `127.0.0.1:2019` (RT-1).
 - **Zugriff:** über den `accessGroup`-Vertrag statt handgeschriebener vHosts.
 - **Härtung:** aus `50-foundation/hardening-profiles.nix` (`ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges`, `SystemCallFilter`).

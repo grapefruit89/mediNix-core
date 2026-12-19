@@ -881,12 +881,12 @@ in
     exporters = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
-          options.uid = lib.mkOption { type = lib.types.int; };
+          options.num = lib.mkOption { type = lib.types.int; };
         }
       );
       default = { };
       internal = true;
-      description = "Absicht: Exporter-Units mit eigener Identitaet (uid = gid); die Engine legt die Konten an.";
+      description = "Absicht: Exporter-Units mit eigener Identitaet (uid = gid = 8000 + num); die Engine leitet die Konten ueber framework.deriveExporter ab.";
     };
 
     factoryUnits = lib.mkOption {

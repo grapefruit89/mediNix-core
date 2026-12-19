@@ -1,7 +1,7 @@
 # Acquisition-Snippets aus der NotebookLM-Wissensbasis
 
 **Quelle:** NotebookLM `❄️NixOs Knowledge Base` (Stand der Quellen: März 2026, 274 Quellen; u. a. nixarr, nixflix, *arr-Doku, TRaSH-/Self-Hosting-Quellen).
-**Abgleich:** gegen `5-medinix-core/53-acquisition/` (531, 534, 535, arr-factory, 537, 538) am 2026-12-16.
+**Abgleich:** gegen `5-medinix-core/53-ingestion/` (531, 534, 535, arr-factory, 537, 538) am 2026-12-16.
 **Charakter:** Konzept- und Fallstrick-Sammlung. Nichts davon ist hier verdrahtet; Übernahme nur über den Modul-Contract.
 
 ## Kurzfazit pro Programm
@@ -32,7 +32,7 @@
 ### 3. Hardlinks, Atomic Moves, Rechte
 
 - SABnzbd, die `*Arr`-Dienste und Jellyfin müssen auf demselben Mountpoint arbeiten, damit Hardlinks/Atomic Moves ohne doppelten Speicher funktionieren (KB-Beispiel: mergerfs `/mnt/storage` mit `category.create=ff`). Repo-ADR-57 entscheidet sich bewusst gegen mergerfs (Spindown), teilt aber die Anforderung „gleicher Pfadbaum“.
-- Für Verschieben ohne `Permission Denied` bei 640-Dateien: feste UIDs/GIDs, gemeinsame Gruppe `media`, **Setgid-Bit 2775** auf Medien-/Download-Verzeichnissen per `systemd.tmpfiles.rules`. Repo: `UMask = "0002"` in arr-factory/541 und gemeinsame media-GID 5000 → Setgid auf Verzeichnissen prüfen falls Permission-Probleme auftreten.
+- Für Verschieben ohne `Permission Denied` bei 640-Dateien: feste UIDs/GIDs, gemeinsame Gruppe `media`, **Setgid-Bit 2775** auf Medien-/Download-Verzeichnissen per `systemd.tmpfiles.rules`. Repo: `UMask = "0002"` in arr-factory/539 und gemeinsame media-GID 5000 → Setgid auf Verzeichnissen prüfen falls Permission-Probleme auftreten.
 - `ProtectSystem = "strict"` blockiert `curl`/`sh` im Service-Kontext — relevant für Provisionierungs-Skripte: die gehören in eine eigene Unit (Repo: 538), nicht in den App-Service.
 - `/var/lib/<app>` muss persistent sein (Qualitätsprofile, Suchlisten); App-Logs können zur SSD-Schonung per `systemd.tmpfiles.rules` nach `/tmp` (RAM) ausgelagert werden. Repo: State-Persistenz vorhanden; Log-Auslagerung nur prüfen, falls SSD-Schreiblast ein Thema wird.
 
@@ -80,9 +80,9 @@ systemd.services.radarr.postStart = lib.mkAfter ''
 
 ## SABnzbd (Randbezug, 54-processing, aus derselben KB-Antwort)
 
-- SABnzbd nutzt eine `.ini` **ohne** Env-Expansion; `api_key` und Usenet-Zugangsdaten stehen im Klartext → niemals ins `/nix/store`. Wegen schreibendem Zugriff auf die Config muss der Pfad beschreibbar sein oder Read-Only-Config + separates State-Verzeichnis kombiniert werden. Repo: Credential-/Config-Pfade über 521/541 vorhanden.
+- SABnzbd nutzt eine `.ini` **ohne** Env-Expansion; `api_key` und Usenet-Zugangsdaten stehen im Klartext → niemals ins `/nix/store`. Wegen schreibendem Zugriff auf die Config muss der Pfad beschreibbar sein oder Read-Only-Config + separates State-Verzeichnis kombiniert werden. Repo: Credential-/Config-Pfade über 521/539 vorhanden.
 - Unter systemd wird `/etc/conf.d/sabnzbd` ignoriert; Netzwerk-Binding gehört in `sabnzbd.ini`. Repo setzt das über die Service-Konfiguration.
-- **Isolation (KB-Muster netns):** eigener Network Namespace, nur Web-/API-Port per `veth` durchgereicht; `BindPaths` nur auf `incomplete`/`complete`, `InaccessiblePaths` für Medien und fremde States, Download-Partition mit `noexec`. Repo: UID+nftables-Killswitch + `InaccessiblePaths` (service-factory/541) statt netns; eine `noexec`-Option für die Download-Partition ist ein prüfbarer Härtegewinn, falls das Host-Mounting das zulässt (Skripte werden nach dem Download nicht ausgeführt).
+- **Isolation (KB-Muster netns):** eigener Network Namespace, nur Web-/API-Port per `veth` durchgereicht; `BindPaths` nur auf `incomplete`/`complete`, `InaccessiblePaths` für Medien und fremde States, Download-Partition mit `noexec`. Repo: UID+nftables-Killswitch + `InaccessiblePaths` (service-factory/539) statt netns; eine `noexec`-Option für die Download-Partition ist ein prüfbarer Härtegewinn, falls das Host-Mounting das zulässt (Skripte werden nach dem Download nicht ausgeführt).
 - Rechte: UMask, gemeinsame Gruppe `media`, Setgid 2775 für Hardlinks — siehe oben.
 
 ---

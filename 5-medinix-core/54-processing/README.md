@@ -28,7 +28,7 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 
 | ID  | Module / Service | Port/UID | Status | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **541** | [sabnzbd](541-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5410` | active | **SABnzbd** — The primary Usenet downloader. Writes strictly to the SSD staging directory. |
+| **539** | [sabnzbd](../53-ingestion/539-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5390` | active | **SABnzbd** — Der primäre Usenet-Downloader; liegt in Dekade 3 (Ingestion). |
 
 *(Hinweis: Der Tier-B → Tier-C Mover wurde im Rahmen der Storage-Konsolidierung in [`570-storage.nix`](../57-maintenance/570-storage.nix) überführt).*
 
@@ -37,18 +37,18 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 Die Module in diesem Ordner greifen auf folgende zentrale System-Bibliotheken zurück:
 
 - `50-foundation/503-policies` (Python- und Skript-Hardening)
-- `50-foundation/registry` (SSoT für Port 5410, UID 5410, StateDir)
+- `50-foundation/registry` (SSoT für Port 5390, UID 5390, StateDir)
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> policies["50-foundation/503-policies"]
-  541_sabnzbd["541-sabnzbd"] --> registry["50-foundation/registry"]
+  541_sabnzbd["539-sabnzbd"] --> policies["50-foundation/503-policies"]
+  541_sabnzbd["539-sabnzbd"] --> registry["50-foundation/registry"]
 ```
 
 ## 🛡️ Key Architecture Decisions
 
 - **Storage-Zentrum & Mover:** Der Mover läuft kanonisch über [`570-storage.nix`](../57-maintenance/570-storage.nix) ([ADR-57](../../docs/adr/ADR-57-maintenance.md)). Er wacht nur auf, wenn Daten auf der SSD liegen und verschiebt erst bei Bedarf auf die HDDs, um Spindown zu maximieren.
 - **Mover Safety Safeguards:** Active-handle check via `lsof -t` avoids touching files actively written by unpackers; a 5-minute age buffer (`-mmin +5`) ensures write finality; atomic publish via `.staging_mover` and `mktemp` prevents partially transferred files from being visible; destination collision checks prevent silent overwrites; concurrency protection via `flock`; source files are deleted only upon verified transfer success. Operates directly on the physical storage backends (SSD HOT → HDD COLD) while Jellyfin reads seamlessly via MergerFS.
-- **RAM-Disk for Downloads:** SABnzbd (`541-sabnzbd.nix`) uses a `tmpfs` (RAM disk) mounted at `/run/sabnzbd-tmp` for its temporary download chunks. This drastically reduces write wear on the SSD during the unpacking and repairing phase of large media files.
+- **RAM-Disk for Downloads:** SABnzbd (`539-sabnzbd.nix`) uses a `tmpfs` (RAM disk) mounted at `/run/sabnzbd-tmp` for its temporary download chunks. This drastically reduces write wear on the SSD during the unpacking and repairing phase of large media files.
 - **TPM-Bound Provider Credentials:** Usenet provider credentials are not stored in plaintext. They are injected directly from a TPM-encrypted `systemd-credential` file at runtime (`LoadCredentialEncrypted`).
 - **Defense-in-Depth Network Confinement:** SABnzbd is dual-protected when usenet-confinement is active: nftables policy routing routes Usenet traffic over the VPN interface with a hard drop rule, while systemd's cgroup-BPF `RestrictNetworkInterfaces = [ "lo" vpnIf ]` restricts network interfaces directly in the Linux kernel.

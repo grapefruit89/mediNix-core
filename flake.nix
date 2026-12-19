@@ -203,9 +203,9 @@
               ) folders
             );
             # Ordner-Rollen-Isomorphie (ADR-0000 §2/§3): die Dekade der Dateinummer
-            # muss zur Dekade des Ordners passen (53-acquisition -> 53x). Die
+            # muss zur Dekade des Ordners passen (53-ingestion -> 53x). Die
             # Rollen-NAMEN im ADR sind bewusst nicht mit den Ordnernamen identisch
-            # (Dekade 3 = "Ingestion" vs. Ordner "53-acquisition"), deshalb wird nur
+            # (Dekade 3 = "Ingestion" vs. Ordner "53-ingestion"), deshalb wird nur
             # die ZAHL geprueft. Slot 0 (Block-ID, kein Daemon) prueft der Contract.
             decadeOf = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).decadeOf;
             fileViolations = lib.flatten (
@@ -848,7 +848,7 @@
         # Der Zahlen-Check prueft `port == num * 10`. Hier wird geprueft, dass
         # der Port beim Daemon WIRKLICH ankommt — sonst proxyt Caddy auf einen
         # Port, auf dem niemand lauscht (genau die Fehlerklasse, die ein
-        # Manifest-Port erzeugen kann). Muster aus 541-sabnzbd.nix:115 (dort
+        # Manifest-Port erzeugen kann). Muster aus 539-sabnzbd.nix:115 (dort
         # schon als Einzel-Assertion).
         #
         # Die Traeger werden aus der Konfiguration ABGELEITET, nicht gepflegt:
@@ -856,7 +856,7 @@
         #   2. nixpkgs-Module, die wirklich AKTIV sind (services.pocket-id,
         #      services.sabnzbd) — nicht die Defaults ungenutzter Module
         #      (sonst meldet z. B. services.sonarr den nixpkgs-Default 8989,
-        #      obwohl 5-medinix-core/53-acquisition/531-core-arrs.nix eine eigene Unit baut).
+        #      obwohl 5-medinix-core/53-ingestion/531-core-arrs.nix eine eigene Unit baut).
         # Dienste ohne eval-sichtbaren Traeger (Datei-basiert: gatus, jellyfin;
         # Socket-basiert: ntfy) werden im Ergebnis AUSGEWIESEN, damit
         # die Luecke sichtbar ist statt still.
@@ -1365,7 +1365,7 @@
           medinix.ingress.tls.acmeHost = "example.com";
           medinix.ingress.tls.acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
         };
-        # ── Red-Team Runde 3 (51-ingress, 2026-10-02) ──────────────────────
+        # ── Red-Team Runde 3 (51-access, 2026-10-02) ──────────────────────
         # RT-2: first-run admin race on WAN-exposed stream services.
         checks.mediNix-negative-first-run = expectAssertion "first-run" "first-run setup" {
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
@@ -1379,7 +1379,7 @@
           medinix.ingress.vhosts."ghost-app".accessGroup = "internal";
         };
 
-        # ── Review 2026-10-17 (51-ingress): Fixes mit Fixture festgenagelt ──
+        # ── Review 2026-10-17 (51-access): Fixes mit Fixture festgenagelt ──
         # F1: der Vhost-Override GEWINNT bei allowUnauthenticated. Hier widerruft
         # der Host die Manifest-Ack von seerr (554 setzt sie auf true) — der
         # public-vhost ist damit ungeschuetzt und muss den Build brechen.
@@ -1522,7 +1522,7 @@
 
         # (1) ADR-0000 §2: Slot 0 ist die Block-ID eines Ordners - nie ein Daemon.
         checks.mediNix-negative-slot0-daemon = expectAssertion "slot0-daemon" "Slot 0 ist reserviert" {
-          medinix.manifest.probe = {
+          medinix.manifest."cloudflare-dns" = {
             enable = true;
             num = 550;
             accessGroup = "internal";
@@ -1549,16 +1549,16 @@
               # trustedCidrs ist Pflicht (eigener Negativtest): ohne ihn bricht
               # jede Konfiguration - dann bewiese der Testpaar-Vergleich nichts.
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              medinix.manifest.probe = {
+              medinix.manifest."cloudflare-dns" = {
                 enable = true;
-                num = 559;
+                num = 513;
                 accessGroup = "internal";
                 monitoring.enable = false;
               }
               // extra;
-              # Der synthetische Probe-Manifest-Dienst durchlaeuft die
+              # Der Probe-Manifest-Dienst durchlaeuft die
               # Service-Factory und muss daher das Basis-Hardening-Profil tragen.
-              systemd.services.probe.serviceConfig = {
+              systemd.services."cloudflare-ddns".serviceConfig = {
                 NoNewPrivileges = true;
                 ProtectSystem = "strict";
                 ProtectHome = true;

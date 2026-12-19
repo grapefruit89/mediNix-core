@@ -400,34 +400,38 @@ let
     }
   '') allSites;
 
-  caddyStandalone = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
-    name = "caddy-media";
-    inherit (df.deriveIdentity "caddy-media" 511) uid; # 5110 — aus der SSoT abgeleitet
-    # KEIN mediaGroup: ADR-0000 §4 ist explizit — "Edge ingress (511) and
-    # identity (512) never receive GID 5000". 511 serviert keine Medienablage:
-    # der Landing-Root kommt aus 518 (pkgs.runCommand -> Nix-Store-Pfad, fuer
-    # alle lesbar), alles andere geht per reverse_proxy an den Dienst. Vorher
-    # stand hier mediaGroup = true mit einem Kommentar, der §4 als Begruendung
-    # zitierte, obwohl §4 genau das verbietet (Review 2026-10-17, Finding 6).
-    execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
-    stateDir = "/var/lib/caddy-media";
-    profile = "network";
-    # CPU/IO/Memory stehen in 50-foundation/503-policies.nix (SSoT). Hier nur, was NICHT
-    # zur Memory-/Ressourcen-Policy gehoert.
-    extraConfig = {
-      Type = lib.mkDefault "notify";
-      # Kein WatchdogSec: Caddy 2.11 sendet READY=1/RELOADING=1/STOPPING=1 über
-      # NOTIFY_SOCKET, aber keine WATCHDOG=1-Keepalives (WatchdogSec würde zu
-      # periodischen SIGABRT-Restarts führen).
-      # Plain statt mkDefault, damit profiles.network (mkDefault "on-failure"/"5s")
-      # sauber überschrieben wird ohne Priority-1000-Kollision.
-      Restart = "always";
-      RestartSec = "2s";
-      LimitNOFILE = lib.mkDefault 1048576;
-      RuntimeDirectoryMode = "0700";
-      ExecReload = "${pkgs.caddy}/bin/caddy reload --config /etc/caddy-media/Caddyfile --adapter caddyfile --address unix//run/caddy-media/admin.sock --force";
+  caddyStandalone =
+    let
+      caddyIdent = df.deriveIdentity "caddy-media" 511; # UID 5110, StateDir /var/lib/caddy-media
+    in
+    (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
+      name = "caddy-media";
+      inherit (caddyIdent) uid;
+      # KEIN mediaGroup: ADR-0000 §4 ist explizit — "Edge ingress (511) and
+      # identity (512) never receive GID 5000". 511 serviert keine Medienablage:
+      # der Landing-Root kommt aus 518 (pkgs.runCommand -> Nix-Store-Pfad, fuer
+      # alle lesbar), alles andere geht per reverse_proxy an den Dienst. Vorher
+      # stand hier mediaGroup = true mit einem Kommentar, der §4 als Begruendung
+      # zitierte, obwohl §4 genau das verbietet (Review 2026-10-17, Finding 6).
+      execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
+      stateDir = caddyIdent.baseStateDir;
+      profile = "network";
+      # CPU/IO/Memory stehen in 50-foundation/503-policies.nix (SSoT). Hier nur, was NICHT
+      # zur Memory-/Ressourcen-Policy gehoert.
+      extraConfig = {
+        Type = lib.mkDefault "notify";
+        # Kein WatchdogSec: Caddy 2.11 sendet READY=1/RELOADING=1/STOPPING=1 über
+        # NOTIFY_SOCKET, aber keine WATCHDOG=1-Keepalives (WatchdogSec würde zu
+        # periodischen SIGABRT-Restarts führen).
+        # Plain statt mkDefault, damit profiles.network (mkDefault "on-failure"/"5s")
+        # sauber überschrieben wird ohne Priority-1000-Kollision.
+        Restart = "always";
+        RestartSec = "2s";
+        LimitNOFILE = lib.mkDefault 1048576;
+        RuntimeDirectoryMode = "0700";
+        ExecReload = "${pkgs.caddy}/bin/caddy reload --config /etc/caddy-media/Caddyfile --adapter caddyfile --address unix//run/caddy-media/admin.sock --force";
+      };
     };
-  };
 in
 lib.mkMerge [
   (lib.mkIf ingressActive {

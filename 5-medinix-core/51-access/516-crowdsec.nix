@@ -12,7 +12,7 @@
 # requires: ["framework", "ingress-access", "service-factory", "caddy"]
 # package: "crowdsec"
 # ---
-# 51-ingress/516-crowdsec.nix — CrowdSec Edge-IPS
+# 51-access/516-crowdsec.nix — CrowdSec Edge-IPS
 # ADR-51: genau EIN Edge-Bouncer (ADR-0000 §3, _1 = Access).
 #
 # Was hier passiert:
@@ -23,8 +23,9 @@
 #           nftables um — NUR wenn der Host die Firewall verwaltet
 #           (hostIntegration.nftables == "managed", Publish-Don't-Apply).
 #
-# Nicht hier: TLS/ACME (514), Caddyfile (511). 516 kennt keinen Port und
-# keinen Caddy-vHost (caddyClass = "none").
+# Nicht hier: TLS/ACME (514), Caddyfile (511). 516 hat keinen Ingress-Port und
+# keinen Caddy-vHost (caddyClass = "none"); die lokale CrowdSec-LAPI lauscht
+# ausschliesslich auf dem Betriebsport 8080 (SocketBindAllow, kein Registry-Endpunkt).
 #
 # Vorher war der Rand OHNE Bouncer: 519 (RT-3) liess fail2ban bewusst
 # ungeschoren, weil 516 nicht existierte. Mit diesem Modul greift RT-3.

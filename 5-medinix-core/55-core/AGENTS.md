@@ -30,14 +30,14 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; GPU-Familie, Decoder-Auswahl und Treiberumgebung kommen generisch aus `medinix.host.gpu.vendor` (`lib/gpu.nix`: VAAPI bei Intel/AMD, NVDEC bei NVIDIA, `copy`-Pfad fuer libmpv), Audio laeuft ueber PipeWire (ALSA/Pulse inkl. HDMI), der User-Manager startet per `linger` vor dem Kiosk.
 
 **Nicht verantwortlich für:**
-- Zugangskontrolle → `51-ingress`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
+- Zugangskontrolle → `51-access`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
 - Transcoding-/GPU-Hardware → `50-foundation`
-- Beschaffung der Inhalte → `53-acquisition` (dort laufen Sonarr/Radarr/Prowlarr/SABnzbd)
+- Beschaffung der Inhalte → `53-ingestion` (dort laufen Sonarr/Radarr/Prowlarr/SABnzbd)
 - Speicherpfade/Tiering → `57-maintenance`
 
 **Source of truth:**
 - Port/UID/Rolle → `lib/framework.nix` (`551`–`556`)
-- Kachel-Darstellung → `51-ingress/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
+- Kachel-Darstellung → `51-access/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
 - Optionspfade: `medinix.jellyfin.*`, `medinix.audiobookshelf.*`, `medinix.navidrome.*`,
   `medinix.seerr.*` (**bewusst unverändert**, Vertrag mit der Host-Config),
   `medinix.readmeabook.*`, `medinix.droppedneedle.*`.

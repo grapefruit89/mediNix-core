@@ -1,4 +1,4 @@
-# LLM Wiki: `51-ingress`
+# LLM Wiki: `51-access`
 
 Agentenorientierte Arbeitskarte. Menschliche Architektur-/Betriebsdoku: [`README.md`](README.md).
 
@@ -101,7 +101,7 @@ Mit `nix`: die CI nutzt die **flake-gepinnten** Tools, nicht die PATH-Versionen
 
 ```bash
 FN=$(nix build --no-link --print-out-paths .#formatter.x86_64-linux)
-$FN/bin/nixfmt --check 51-ingress/*.nix
+$FN/bin/nixfmt --check 51-access/*.nix
 nix build --no-link .#checks.x86_64-linux.mediNix-ingress-header-strip-superset  # ein einzelner Check
 nix flake check                        # alles: 47 Checks inkl. VM-Smoke-Test (dauert)
 ```

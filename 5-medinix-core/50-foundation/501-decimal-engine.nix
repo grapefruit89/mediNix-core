@@ -21,17 +21,24 @@ let
   inherit (df) derive deriveIdentity deriveService;
 
   mkSpec =
-    name: meta:
+    name:
     let
-      reg = df.services.${name} or { };
+      # Registry ist SSOT (Entscheidung 2026-12-19): keine Defaults, num und
+      # Realisierung kommen ausschliesslich aus registry.json. Diskrepanzen
+      # meldet die Assertion unten (fail-closed).
+      reg =
+        df.services.${name}
+          or (throw "[mediNix/501] Dienst '${name}' fehlt in registry.json (Registry ist SSOT, kein Fallback).");
     in
     df.deriveService {
       id = name;
-      inherit (meta) num;
-      transport = reg.transport or "tcp";
-      stateMode = reg.stateMode or "stateful";
-      unitName = reg.unitName or name;
-      realization = reg.realization or "module";
+      inherit (reg)
+        num
+        transport
+        stateMode
+        unitName
+        realization
+        ;
     };
 
   # 2. Hard Invariants Validation (Design by Contract: I1 - I4)
@@ -73,18 +80,15 @@ let
     _name: meta: (meta.enable or false) && (meta.hasDaemon or true)
   ) manifests;
   allActiveIds = lib.mapAttrsToList (_name: meta: meta.num) activeServices;
+  allManifestIds = lib.mapAttrsToList (_name: meta: meta.num) manifests;
+  exporterAccounts = lib.mapAttrs (_n: e: df.deriveExporter _n e.num) exporterIntent;
 
   # Helper: Determines if a service needs the shared storage group (5000 media)
   requiresMediaGroup =
     meta:
     let
       decade = df.decadeOf meta.num;
-      defaultByDecade = builtins.elem decade [
-        3
-        4
-        5
-        7
-      ];
+      defaultByDecade = builtins.elem decade df.mediaDecades;
     in
     if meta.needsSharedGroup != null then
       meta.needsSharedGroup
@@ -144,6 +148,21 @@ in
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);
           message = "[ADR-0000 Collision] What: Duplicate service IDs detected among active services. Expected: Strictly injective 3-digit IDs.";
         }
+        {
+          assertion = lib.length allManifestIds == lib.length (lib.unique allManifestIds);
+          message = "[ADR-0000 Collision] What: Duplicate service IDs detected among manifest entries. Expected: Strictly injective 3-digit IDs.";
+        }
+        {
+          assertion = lib.all (
+            name:
+            let
+              meta = manifests.${name};
+              reg = df.services.${name} or null;
+            in
+            reg != null && reg.num == meta.num
+          ) (builtins.attrNames manifests);
+          message = "[ADR-0000 SSOT] What: medinix.manifest.<name>.num weicht von registry.json ab (oder Eintrag fehlt). Registry ist die einzige Quelle der Dienstnummer; Header/Manifest sind gepruefter Spiegel.";
+        }
       ];
 
     # Konten sind rein deklarativ: kein ad-hoc `useradd` (kein Fremd-Konto im 5xxx-Band).
@@ -157,21 +176,21 @@ in
       media = lib.mkDefault { gid = df.sharedGid; };
     }
     // lib.mapAttrs (
-      _name: meta:
+      _name: _meta:
       let
-        spec = mkSpec _name meta;
+        spec = mkSpec _name;
       in
       {
         gid = spec.primaryGid;
       }
     ) daemonServices
-    // lib.mapAttrs (_n: e: { gid = e.uid; }) exporterIntent;
+    // lib.mapAttrs (_n: spec: { gid = spec.primaryGid; }) exporterAccounts;
 
     users.users =
       lib.mapAttrs (
         name: meta:
         let
-          spec = mkSpec name meta;
+          spec = mkSpec name;
         in
         {
           inherit (spec) uid;
@@ -183,19 +202,22 @@ in
           home = spec.stateDir;
         }
       ) daemonServices
-      // lib.mapAttrs (n: e: {
-        inherit (e) uid;
+      // lib.mapAttrs (n: spec: {
+        inherit (spec) uid;
         group = n;
         isSystemUser = true;
-      }) exporterIntent;
+      }) exporterAccounts;
 
     # 5. Systemd Hardening Defaults (UPG, UMask 0002, clean StateDirectory)
-    systemd.services = lib.mapAttrs (
-      name: meta:
+    # Key ist der deklarierte Registry-Unit-Name (spec.unitName), nicht der
+    # Manifest-Schluessel (DR-21): beide sind im Normalfall identisch, bei
+    # cloudflare-dns/cloudflare-ddns aber nicht.
+    systemd.services = lib.mapAttrs' (
+      name: _meta:
       let
-        spec = mkSpec name meta;
+        spec = mkSpec name;
       in
-      {
+      lib.nameValuePair spec.unitName {
         serviceConfig = {
           User = lib.mkOptionDefault name;
           Group = lib.mkOptionDefault name;

@@ -147,7 +147,7 @@
       },
       {
         "id": "D-14-01",
-        "block_id": "14-config-review-51-ingress",
+        "block_id": "14-config-review-51-access",
         "theme": "caddy-ingress",
         "statement": "Caddy `customConfig`-Escape-Hatch strikt hinter Authentifizierungs- und Bouncer-Direktiven platzieren.",
         "status": "decided",
@@ -156,7 +156,7 @@
       },
       {
         "id": "D-14-03",
-        "block_id": "14-config-review-51-ingress",
+        "block_id": "14-config-review-51-access",
         "theme": "caddy-ingress",
         "statement": "LLM-Verarbeitungsstrategie: Granulares JSON-Block-Chunking mit Topic-Index und Code-Abgleich statt monolithischem Dump.",
         "status": "decided",
@@ -165,7 +165,7 @@
       },
       {
         "id": "D-14-04",
-        "block_id": "14-config-review-51-ingress",
+        "block_id": "14-config-review-51-access",
         "theme": "caddy-ingress",
         "statement": "Pocket-ID Setup-Lockdown (`setupCompleted` Assertion) zur Vermeidung von Takeovers offener IdP-Instanzen nach Deployment.",
         "status": "decided",
@@ -939,7 +939,7 @@
     },
     {
       "id": "D-14-01",
-      "block_id": "14-config-review-51-ingress",
+      "block_id": "14-config-review-51-access",
       "theme": "caddy-ingress",
       "statement": "Caddy `customConfig`-Escape-Hatch strikt hinter Authentifizierungs- und Bouncer-Direktiven platzieren.",
       "status": "decided",
@@ -948,7 +948,7 @@
     },
     {
       "id": "D-14-03",
-      "block_id": "14-config-review-51-ingress",
+      "block_id": "14-config-review-51-access",
       "theme": "caddy-ingress",
       "statement": "LLM-Verarbeitungsstrategie: Granulares JSON-Block-Chunking mit Topic-Index und Code-Abgleich statt monolithischem Dump.",
       "status": "decided",
@@ -957,7 +957,7 @@
     },
     {
       "id": "D-14-04",
-      "block_id": "14-config-review-51-ingress",
+      "block_id": "14-config-review-51-access",
       "theme": "caddy-ingress",
       "statement": "Pocket-ID Setup-Lockdown (`setupCompleted` Assertion) zur Vermeidung von Takeovers offener IdP-Instanzen nach Deployment.",
       "status": "decided",

@@ -13,7 +13,7 @@ tags:
 links:
   adr: ""
   registry: "ARCH-51-invariant-registry"
-  model: "ARCH-51-ingress-architecture-model"
+  model: "ARCH-51-access-architecture-model"
 sections: [phase-c-edge-security-feature-audit-actual-activation, phase-a-known-runtime-eval-bugs, phase-b-open-invariants, summary]
 ---
 
@@ -79,8 +79,8 @@ Notes:
 
 - **H30 — SABnzbd StateDirectory conflict** `FIXED`
   - Frage: who owns the service state path?
-  - Dateien: `54-processing/541-sabnzbd.nix` vs nixpkgs `services.sabnzbd`.
-  - Evidence: `"sabnzbd"` (nixpkgs) vs `"sabnzbd-5410"` (mediNix) → eval error the
+  - Dateien: `53-ingestion/539-sabnzbd.nix` vs nixpkgs `services.sabnzbd`.
+  - Evidence: `"sabnzbd"` (nixpkgs) vs `"sabnzbd-5390"` (mediNix) → eval error the
     moment the service is enabled (latent for Gate-4 base).
   - Entscheidung: **registry `stateDir` is canonical**; propagate via the nixpkgs
     option `services.sabnzbd.stateDir`, which derives `StateDirectory` **and**

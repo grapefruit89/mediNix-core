@@ -52,7 +52,7 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `lib/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |
 | Eine Modulseite (Vorlage: `docs/MODULE-PAGES.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für Modulseiten in `tools/` und `.github/` |
-| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-foundation/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
+| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5390). | `50-foundation/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
 
 **Nicht ableitbar, also Entscheidung:** welches Hardening-Profil (`base`, `network`, …) zu
 welchem Diensttyp passt. `50-foundation/503-policies.nix` liefert die Sets, aber keine
@@ -68,8 +68,8 @@ Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anha
 **Reihenfolge:**
 
 1. `/home/moritz/repos/mediNix-core/5-medinix-core/lib/ingress-access.nix` — die Auflösung: Vhost-Override gewinnt, sonst Manifest
-2. `/home/moritz/repos/mediNix-core/5-medinix-core/51-ingress/511-caddy.nix` — wer den vHost rendert (managed vs. dediziert)
-3. `/home/moritz/repos/mediNix-core/5-medinix-core/51-ingress/AGENTS.md` — Rolle der Domäne, bekannte Klemmen
+2. `/home/moritz/repos/mediNix-core/5-medinix-core/51-access/511-caddy.nix` — wer den vHost rendert (managed vs. dediziert)
+3. `/home/moritz/repos/mediNix-core/5-medinix-core/51-access/AGENTS.md` — Rolle der Domäne, bekannte Klemmen
 
 **Falle:** `accessGroup` hat den Default `null`. Ein Vhost-Eintrag ohne `accessGroup`
 (z. B. nur `landing = true`) ist deshalb **kein** Override — er fällt auf das Manifest zurück

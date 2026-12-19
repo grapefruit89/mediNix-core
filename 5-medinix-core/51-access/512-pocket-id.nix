@@ -12,11 +12,11 @@
 # requires: ["ingress-access", "framework", "service-factory"]
 # package: "pocket-id"
 # ---
-# 51-ingress/512-pocket-id.nix — Pocket ID OIDC IdP
-# ADR-51: Pocket ID = OIDC Provider (512, Port 5120, UID 5120).
+# 51-access/512-pocket-id.nix — Pocket ID OIDC IdP
+# ADR-51: Pocket ID = OIDC Provider (512, UDS /run/pocket-id/pocket-id.sock, UID 5120).
 #
 # Contract with 511 (ADR-5110 / master plan 2026-09-01):
-#   512 delivers: process + 127.0.0.1:port + optional ingress.vhosts entry.
+#   512 delivers: process + Unix-Socket + optional ingress.vhosts entry.
 #   511 delivers: TLS, templates, forward_auth, abort, .lan, catch-all.
 #   512 never writes services.caddy.* / Caddyfiles / ACME / DNS.
 #
@@ -34,7 +34,8 @@
 #
 # Exposure (browser vs. Caddy):
 #   Caddy forward_auth talks to the AUTH PROXY, never to Pocket-ID itself:
-#   517 oauth2-proxy on 127.0.0.1:5170 (5120 is Pocket-ID's own OIDC port).
+#   517 oauth2-proxy on Unix-Socket /run/oauth2-proxy/oauth2-proxy.sock (5120 is
+#   Pocket-ID's own UID/identitaetswert, kein TCP-Port).
 #   The login UI / OIDC redirect needs a hostname the *browser* can reach.
 #   Default accessGroup=idp: HTTPS on the wildcard, no forward_auth (deadlock),
 #   no CIDR abort. Override via medinix.ingress.vhosts."pocket-id".accessGroup:
@@ -99,9 +100,9 @@ in
 
       - idp: public hostname, no forward_auth, no LAN-abort (browser login / OIDC).
       - internal: same hostname, abort outside ingress.trustedCidrs.
-      - none: do not register an ingress vhost. Caddy may still reach
-        127.0.0.1:<port> for forward_auth; users cannot open the IdP in a browser
-        via {name}.{domain} or {name}.lan.
+      - none: do not register an ingress vhost. Pocket-ID ist ein OIDC-Provider
+        und kein forward_auth-Upstream; 511 spricht nur mit 517. Nutzer koennen
+        das IdP nicht ueber {name}.{domain} oder {name}.lan im Browser oeffnen.
 
       This option only writes medinix.ingress.vhosts."pocket-id".accessGroup
       as mkDefault. A host-level vhosts."pocket-id".accessGroup wins.
@@ -178,7 +179,7 @@ in
             (${ing.auth.forwardAuthUpstream}) back at ${svc.uds_path}. Pick one owner:
             local Pocket-ID (no local forward-auth proxy) or an external proxy
             (different upstream port). Scheme/trailing slash are tolerated here.
-            Ref: ADR-51 / 51-ingress contracts.authentication
+            Ref: ADR-51 / 51-access contracts.authentication
           '';
         }
         {
@@ -249,7 +250,8 @@ in
 # Gold-Standard (ADR-51):
 # - Pocket ID is the OIDC IdP; 511 decides if/when a forward_auth upstream exists
 #   (Pocket-ID itself is never one)
-# - Port 5120 is loopback-only; no TLS/DNS/Caddyfile logic in this file
+# - Unix-Socket /run/pocket-id/pocket-id.sock (UID 5120 als Identitaet);
+#   kein TCP-Listener, keine TLS/DNS/Caddyfile-Logik in dieser Datei
 # - enable is explicit; forward-auth no longer implies a local IdP
 # - vhost class idp = deadlock shield; exposure is a declared policy
 # - UPG: Primaergruppe = pocket-id (UID/GID 5120); media (GID 5000) nur als

@@ -1,4 +1,4 @@
-# _MAP.md — 53-acquisition
+# _MAP.md — 53-ingestion
 
 [← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-53-acquisition](../../docs/adr/ADR-53-acquisition.md)
 
@@ -11,10 +11,11 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 86 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs | [arr-factory](../lib/arr-factory.nix) | — |
-| [534-readarr.nix](534-readarr.nix) | readarr | mod | 35 | Readarr — Book Management (53-acquisition, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
-| [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 35 | Lidarr — Music Download Manager (53-acquisition, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
+| [534-readarr.nix](534-readarr.nix) | readarr | mod | 35 | Readarr — Book Management (53-ingestion, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
+| [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 35 | Lidarr — Music Download Manager (53-ingestion, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 277 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
 | [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 270 | Arr API provisioning oneshot | provisioning | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
+| [539-sabnzbd.nix](539-sabnzbd.nix) | sabnzbd | mod | 355 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
@@ -25,6 +26,7 @@
 | [535-lidarr.nix](535-lidarr.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) · [releases](https://github.com/Lidarr/Lidarr/releases) · pkg:`lidarr` | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [ssot-principle](../../docs/anchors/ssot-principle.md) | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) · [releases](https://github.com/recyclarr/recyclarr/releases) · pkg:`recyclarr` | — |
 | [538-provisioning.nix](538-provisioning.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [design-by-contract](../../docs/anchors/design-by-contract.md) | intern | — |
+| [539-sabnzbd.nix](539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
 
 ## Querverbindungen
 

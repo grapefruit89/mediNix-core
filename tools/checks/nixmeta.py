@@ -782,7 +782,7 @@ def run_dendritic(argv=None):
                 zu einem Programm gehoert, bleibt in seiner Datei; geteilte Mechanik
                 ist eine explizite `kind: library`-Datei.
     Artikel III Einzige Ausnahme ist das untrennbare Arr-Kern-Trio
-                `53-acquisition/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
+                `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
 
     Exit 1 = Verstoss. Die Ausnahme steht als Konstante im Code, nicht in einer
     Konfigurationsdatei: ein zweites Buendel ist damit automatisch rot.
@@ -803,7 +803,7 @@ def run_dendritic(argv=None):
     ARR_NAME = re.compile(r'(?m)^\s*name = "([a-z0-9][a-z0-9-]*)";')
 
     # Artikel III: die eine erlaubte Ausnahme
-    TRIO_FILE = Path("53-acquisition/531-core-arrs.nix")
+    TRIO_FILE = Path("53-ingestion/531-core-arrs.nix")
     TRIO = {"sonarr", "radarr", "prowlarr"}
 
     # Artikel II: verbotene Splitter-Endungen fuer Moduldateien

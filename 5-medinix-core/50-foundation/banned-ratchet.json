@@ -231,7 +231,7 @@
       "rawString": false,
       "scope": "all",
       "reason": "Kein zweiter Reverse-Proxy neben Caddy.",
-      "replacement": "Caddy (51-ingress/511-caddy.nix)"
+      "replacement": "Caddy (51-access/511-caddy.nix)"
     },
     {
       "id": "auth-authelia-caddysec",

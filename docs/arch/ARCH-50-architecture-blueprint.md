@@ -43,11 +43,11 @@ QuickSync).
     Als Default abgelehnt, weil es beim Verzeichnis-Scan alle Platten weckt.
 
 ### Netzwerk & Sicherheit
-*   **Reverse Proxy:** **Caddy** (`51-ingress/511-caddy.nix`) — die **eine** WAN-Tür;
+*   **Reverse Proxy:** **Caddy** (`51-access/511-caddy.nix`) — die **eine** WAN-Tür;
     Backends binden ausschließlich `127.0.0.1:<port>`.
-*   **TLS:** NixOS-ACME/Lego via Cloudflare **DNS-01** (`51-ingress/514-acme.nix`);
+*   **TLS:** NixOS-ACME/Lego via Cloudflare **DNS-01** (`51-access/514-acme.nix`);
     Caddy läuft mit `auto_https off` und liest `/var/lib/acme/{acmeHost}/…`.
-*   **Identity:** **Pocket ID** (`51-ingress/512-pocket-id.nix`) = OIDC-IdP
+*   **Identity:** **Pocket ID** (`51-access/512-pocket-id.nix`) = OIDC-IdP
     (Passkeys). **Wichtig:** Pocket ID hat **keinen forward-auth-Endpoint** — ein
     Caddy-Gate (`auth.mode = "forward-auth"`) braucht einen separaten Auth-Proxy
     (oauth2-proxy, ADR-51), nicht Pocket ID.
@@ -75,7 +75,7 @@ Auto-Import der Domänen über `builtins.readDir` (kein `import-tree`).
 ### Spezifische Service-Implementierungen
 *   **Jellyfin (551):** nativ, QuickSync/VAAPI; `auto` wird zu `intel` aufgelöst,
     RAM-Transcoding über `config/encoding.xml` (`TranscodingTempPath=/transcode`).
-*   **SABnzbd (541):** VPN-Confinement über UID-Routing/nftables (`526`) plus
+*   **SABnzbd (539):** VPN-Confinement über UID-Routing/nftables (`526`) plus
     `RestrictNetworkInterfaces`-Invariante.
 *   **Beobachtbarkeit:** ntfy (`581`), Gatus (`582`), smartd (`587`).
 
@@ -90,6 +90,6 @@ Auto-Import der Domänen über `builtins.readDir` (kein `import-tree`).
     imperativen `ip netns`-Skripte (ADR-0011).
 
 ---
-*Quellen: Repo-Code (Stand 2026-10-17) — `flake.nix`, `50-foundation/`, `51-ingress/`,
+*Quellen: Repo-Code (Stand 2026-10-17) — `flake.nix`, `50-foundation/`, `51-access/`,
 `52-security/`, `55-core/551`, `58-observability/587`;
 ADR-0000, ADR-0002, ADR-0011, ADR-52, ADR-57.*

@@ -27,7 +27,7 @@ class CommonHelpersTest(unittest.TestCase):
 
     def test_read_key_file_ini_with_sections(self) -> None:
         with tempfile.NamedTemporaryFile("w+", delete=False) as tf:
-            tf.write("[misc]\nport = 5410\napi_key = a1b2c3d4e5f678901234567890abcdef\nnzb_key = z9y8x7w6\n")
+            tf.write("[misc]\nport = 5390\napi_key = a1b2c3d4e5f678901234567890abcdef\nnzb_key = z9y8x7w6\n")
             tf.flush()
             path = tf.name
         try:

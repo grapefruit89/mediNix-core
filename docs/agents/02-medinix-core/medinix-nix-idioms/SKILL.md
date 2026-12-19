@@ -31,7 +31,7 @@ systemd.services."${name}" = { ... };   # name = "sonarr" → Unit = sonarr.serv
 - **`listenStreams` (socket) HAS the port**: `127.0.0.1:5320`
 - **NEVER mix these up.** If you see `after = [ "sonarr-5320.service" ]` → WRONG. Must be
   `after = [ "sonarr.service" ]`.
-- SABnzbd (541) is native nixpkgs (`services.sabnzbd.enable = true` → `sabnzbd.service`), same
+- SABnzbd (539) is native nixpkgs (`services.sabnzbd.enable = true` → `sabnzbd.service`), same
   plain name rule.
 - **Verification:** grep the repo for `systemd.services."${name}"` in service-factory.nix — that
   is the SSoT. Do NOT infer unit names from `StateDirectory` paths.

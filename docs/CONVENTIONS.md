@@ -14,7 +14,7 @@ Diese Datei ist die **verbindliche Ordnungs-Regel** des Repos. Ziel: **kein
 
 | Ausnahme | Warum |
 |---|---|
-| `NN-…/` (z. B. `51-ingress/`) | Domain-Ordner des Decimal-Frameworks (ADR-0000); `default.nix` **auto-importiert** sie. |
+| `NN-…/` (z. B. `51-access/`) | Domain-Ordner des Decimal-Frameworks (ADR-0000); `default.nix` **auto-importiert** sie. |
 | Ordner mit `default.nix` | Nix-Paket-Layout (Einstiegspunkt + Code) |
 | Ordner mit `SKILL.md` | Agent-Skill: pro Skill **ein** Ordner mit `SKILL.md` (+ `references/`). |
 | `tests` · `scripts` · `references` · `templates` | Konventions-Orte |

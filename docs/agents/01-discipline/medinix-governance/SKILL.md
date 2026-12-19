@@ -23,7 +23,7 @@ and must be `hermes curator adopt`-ed to patch — see bottom).
 - Flake must evaluate with zero Host assumptions. A new consumer must learn everything they need
   to set on their machine from ADMIN-HANDOFF alone.
 - **Host-responsibility list (post Phase 7/8):** Policy-Routing is NOW in the module
-  (`526-vpn-policy-routing.nix`, UID tables 5410/5360 + routingPolicyRules + fail-closed
+  (`526-vpn-policy-routing.nix`, UID tables 5390/5360 + routingPolicyRules + fail-closed
   `unreachable`, mkIf confinement && vpn.interface != ""). Host delivers ONLY: WireGuard interface
   + Keys (secret store), `vpn.interface`, `vpn.dnsServers`, and `sabnzbd.enable`/`prowlarr.enable`.
   ADMIN-HANDOFF §4 is a ≤5-line checklist + test — NO ip-rule manual.

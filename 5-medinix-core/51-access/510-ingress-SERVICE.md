@@ -3,7 +3,7 @@ sections: [the-access-path-who-gets-in, checklist, vhost-that-is-the-whole-contr
 ---
 # 510 — Attach a service to Caddy, Pocket ID and the landing page
 
-How-to for domain **51-ingress**. File id `510` is the service-attachment layer for the ingress modules in this domain.
+How-to for domain **51-access**. File id `510` is the service-attachment layer for the ingress modules in this domain.
 
 [`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix), [`515-blocky.nix`](515-blocky.nix) and [`518-landingpage.nix`](518-landingpage.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`lib/framework.nix`](../lib/framework.nix) entry.
 
@@ -36,7 +36,7 @@ DNS (513) · TLS/ACME (514) · Split-DNS (515) · landing (518)
 **not** its position in a chain. The numbers stay stable. Current slots:
 [`511` caddy](511-caddy.nix) · [`512` pocket-id](512-pocket-id.nix) · [`513` cloudflare-dns](513-cloudflare-dns.nix) · [`514` acme](514-acme.nix) · [`515` blocky](515-blocky.nix) ·
 [`516` crowdsec](516-crowdsec.nix) · [`517` oauth2-proxy](517-oauth2-proxy.nix) · [`518` landingpage](518-landingpage.nix) ·
-[`519` guardrails](519-ingress-guardrails.nix). Port/UID of 517 = **5170** (num × 10).
+[`519` guardrails](519-ingress-guardrails.nix). UID of 517 = **5170** (num × 10; Unix-Socket `/run/oauth2-proxy/oauth2-proxy.sock`, kein TCP-Listener).
 
 Domain guardrails: **[`519-ingress-guardrails.nix`](519-ingress-guardrails.nix)** — advisory assertions (no nginx/httpd/iptables; Caddy +
 firewall stay on; fail2ban is now Legacy — RT-3 aufgelöst, CrowdSec 516 ist der

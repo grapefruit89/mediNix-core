@@ -27,7 +27,7 @@ ADR prefix looks wrong, this is the arbiter.
 - mediNix = 50: GID 5000, UID/Port 5xx0 (all end in 0).
 
 ## Confirmed map (mediNix)
-511=Caddy (5110), 512=Pocket ID (5120), 541=SABnzbd (5410), 532=Sonarr (5320),
+511=Caddy (5110), 512=Pocket ID (5120), 539=SABnzbd (5390), 532=Sonarr (5320),
 551=Jellyfin (5510), 552=Audiobookshelf (5520), 553=Navidrome (5530), 564=Seerr (5640).
 **511 is Caddy — never Pocket ID.**
 

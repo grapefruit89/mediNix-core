@@ -243,9 +243,9 @@ def run_polling(argv=None):
         f"{DECADES_DIR}/{d}"
         for d in (
             "50-foundation",
-            "51-ingress",
+            "51-access",
             "52-security",
-            "53-acquisition",
+            "53-ingestion",
             "54-processing",
             "55-core",
             "56-exposition",

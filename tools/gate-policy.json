@@ -52,7 +52,7 @@
     },
     {
       "pattern": "media-primaergruppe",
-      "path": "53-acquisition/538-provisioning.nix",
+      "path": "53-ingestion/538-provisioning.nix",
       "reason": "Provisioning legt Ablagestruktur an (SetGID-Erbe)."
     },
     {
@@ -67,12 +67,12 @@
     },
     {
       "pattern": "dynamicuser",
-      "path": "51-ingress/513-speedport-reconnect.nix",
+      "path": "51-access/513-speedport-reconnect.nix",
       "reason": "Stateless Oneshot-Wartungsdienst fuer Speedport-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
     },
     {
       "pattern": "dynamicuser",
-      "path": "51-ingress/513-fritzbox-reconnect.nix",
+      "path": "51-access/513-fritzbox-reconnect.nix",
       "reason": "Stateless Oneshot-Wartungsdienst fuer FritzBox-Reconnect ohne Dateisystemzustand (wie alert-ntfy@)."
     },
     {

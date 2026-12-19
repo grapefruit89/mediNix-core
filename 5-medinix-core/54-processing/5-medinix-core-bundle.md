@@ -14,12 +14,12 @@ path	lang	role	status	bytes	lines	tokens	src	bundle	inc	id	title	provides	requir
 AGENTS.md	markdown	doc		2532	60	633	1-60	31-90	1		LLM Wiki: `54-processing`					
 README.md	markdown	doc		4115	54	1029	1-54	95-148	1	54-processing	Processing & Storage Maintenance Domain					
 _MAP.md	markdown	map		1667	31	417	1-31	153-183	1		_MAP.md — 54-processing					
-541-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-foundation/503-policies.nix,../lib/creds.nix
+53-ingestion/539-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-foundation/503-policies.nix,../lib/creds.nix
 
 ## GRAPH
 from	relation	raw	resolution	target	lines	candidates
-541-sabnzbd.nix	imports	../50-foundation/503-policies.nix	not_scanned		34,35	
-541-sabnzbd.nix	imports	../lib/creds.nix	not_scanned		33	
+53-ingestion/539-sabnzbd.nix	imports	../50-foundation/503-policies.nix	not_scanned		34,35	
+53-ingestion/539-sabnzbd.nix	imports	../lib/creds.nix	not_scanned		33	
 
 ## EXCLUSIONS
 reason	path	detail
@@ -45,17 +45,17 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 **Rolle:** Processing-/Logistikdomäne (54x).
 
 **Verantwortung:**
-- `541` SABnzbd — Usenet-Downloader (`internal`, mit `RestrictNetworkInterfaces`)
+- `539` SABnzbd — Usenet-Downloader (`internal`, mit `RestrictNetworkInterfaces`)
 - Ondemand-Mover — schiebt Medien von Tier B (SSD) nach Tier C (HDD), wenn der SSD-Platz knapp wird
 
 **Nicht verantwortlich für:**
-- Beschaffung/Job-Erzeugung → `53-acquisition` (die *arr setzen die Aufträge ab)
+- Beschaffung/Job-Erzeugung → `53-ingestion` (die *arr setzen die Aufträge ab)
 - Zielstruktur der Verzeichnisse/MergerFS → `57-maintenance`
 - Backup → `57-maintenance` (Restic)
 
 **Source of truth:**
 - Port/UID → `lib/framework.nix`
-- Kategoriename je Auftrag → `lib/service-contract.nix` (`arr.category`), Provisioning in `53-acquisition/538-provisioning.nix`
+- Kategoriename je Auftrag → `lib/service-contract.nix` (`arr.category`), Provisioning in `53-ingestion/538-provisioning.nix`
 - Tiering-Pfade und Schwellen → das Mover-Modul selbst
 
 **Bekannte Klemmen:**
@@ -71,7 +71,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `sabnzbd` | [`541-sabnzbd.nix`](541-sabnzbd.nix) | active | -/5 | - |
+| `sabnzbd` | [`53-ingestion/539-sabnzbd.nix`](53-ingestion/539-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -122,7 +122,7 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 
 | ID  | Module / Service | Port/UID | Status | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **541** | [sabnzbd](541-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5410` | active | **SABnzbd** — The primary Usenet downloader. Writes strictly to the SSD staging directory. |
+| **541** | [sabnzbd](53-ingestion/539-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5410` | active | **SABnzbd** — The primary Usenet downloader. Writes strictly to the SSD staging directory. |
 
 *(Hinweis: Der Tier-B → Tier-C Mover wurde im Rahmen der Storage-Konsolidierung in [`570-storage.nix`](../57-maintenance/570-storage.nix) überführt).*
 
@@ -131,19 +131,19 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 Die Module in diesem Ordner greifen auf folgende zentrale System-Bibliotheken zurück:
 
 - `50-foundation/503-policies` (Python- und Skript-Hardening)
-- `50-foundation/registry` (SSoT für Port 5410, UID 5410, StateDir)
+- `50-foundation/registry` (SSoT für Port 5390, UID 5390, StateDir)
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> policies["50-foundation/503-policies"]
-  541_sabnzbd["541-sabnzbd"] --> registry["50-foundation/registry"]
+  541_sabnzbd["539-sabnzbd"] --> policies["50-foundation/503-policies"]
+  541_sabnzbd["539-sabnzbd"] --> registry["50-foundation/registry"]
 ```
 
 ## 🛡️ Key Architecture Decisions
 
 - **Storage-Zentrum & Mover:** Der Mover läuft kanonisch über [`570-storage.nix`](../57-maintenance/570-storage.nix) ([ADR-57](../../docs/adr/ADR-57-maintenance.md)). Er wacht nur auf, wenn Daten auf der SSD liegen und verschiebt erst bei Bedarf auf die HDDs, um Spindown zu maximieren.
 - **Mover Safety Safeguards:** Active-handle check via `lsof -t` avoids touching files actively written by unpackers; a 5-minute age buffer (`-mmin +5`) ensures write finality; atomic publish via `.staging_mover` and `mktemp` prevents partially transferred files from being visible; destination collision checks prevent silent overwrites; concurrency protection via `flock`; source files are deleted only upon verified transfer success. Operates directly on the physical storage backends (SSD HOT → HDD COLD) while Jellyfin reads seamlessly via MergerFS.
-- **RAM-Disk for Downloads:** SABnzbd (`541-sabnzbd.nix`) uses a `tmpfs` (RAM disk) mounted at `/run/sabnzbd-tmp` for its temporary download chunks. This drastically reduces write wear on the SSD during the unpacking and repairing phase of large media files.
+- **RAM-Disk for Downloads:** SABnzbd (`53-ingestion/539-sabnzbd.nix`) uses a `tmpfs` (RAM disk) mounted at `/run/sabnzbd-tmp` for its temporary download chunks. This drastically reduces write wear on the SSD during the unpacking and repairing phase of large media files.
 - **TPM-Bound Provider Credentials:** Usenet provider credentials are not stored in plaintext. They are injected directly from a TPM-encrypted `systemd-credential` file at runtime (`LoadCredentialEncrypted`).
 - **Defense-in-Depth Network Confinement:** SABnzbd is dual-protected when usenet-confinement is active: nftables policy routing routes Usenet traffic over the VPN interface with a hard drop rule, while systemd's cgroup-BPF `RestrictNetworkInterfaces = [ "lo" vpnIf ]` restricts network interfaces directly in the Linux kernel.
 ````
@@ -162,13 +162,13 @@ graph TD
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
+| [53-ingestion/539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
+| [53-ingestion/539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
 
 ## Querverbindungen
 
@@ -183,7 +183,7 @@ graph TD
 - [README.md](README.md) (4.0K)
 ```
 
-@@FILE path="541-sabnzbd.nix" lang="nix" role="mod" status="active" lines=354 bytes=13245 src=1-354 bundle=188-541>>
+@@FILE path="53-ingestion/539-sabnzbd.nix" lang="nix" role="mod" status="active" lines=354 bytes=13245 src=1-354 bundle=188-541>>
 ```nix
 # ---
 # id: "sabnzbd"
@@ -322,7 +322,7 @@ in
         {
           assertion = svc.usenet-confinement.enable || cfg.allowUnconfinedEgress;
           message = ''
-            [mediNix/541-sabnzbd] POKA-YOKE: FEHLBEDIENUNGSSCHUTZ AKTIV!
+            [mediNix/539-sabnzbd] POKA-YOKE: FEHLBEDIENUNGSSCHUTZ AKTIV!
             SABnzbd ist aktiviert (medinix.sabnzbd.enable = true), aber 'medinix.usenet-confinement.enable' ist false!
             Usenet-Traffic darf niemals ungeschuetzt ueber das LAN/WAN geleitet werden.
 
@@ -335,22 +335,22 @@ in
         }
         {
           assertion = config.services.sabnzbd.settings.misc.port == meta.port;
-          message = "[mediNix/541-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
+          message = "[mediNix/539-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
         }
         {
           assertion = !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false);
-          message = "[mediNix/541-sabnzbd] 'PrivateNetwork = true' (netns) ist verboten! SABnzbd nutzt UID-Routing (${toString meta.uid}).";
+          message = "[mediNix/539-sabnzbd] 'PrivateNetwork = true' (netns) ist verboten! SABnzbd nutzt UID-Routing (${toString meta.uid}).";
         }
         {
           assertion =
             (!svc.usenet-confinement.enable)
             || ((config.services.vpnKillSwitch.instances.sabnzbd.uid or null) == meta.uid);
-          message = "[mediNix/541-sabnzbd] UID-Mismatch: SABnzbd muss für den Killswitch zwingend UID ${toString meta.uid} nutzen.";
+          message = "[mediNix/539-sabnzbd] UID-Mismatch: SABnzbd muss für den Killswitch zwingend UID ${toString meta.uid} nutzen.";
         }
         {
           assertion = (!svc.usenet-confinement.enable) || (vpnIf != "");
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: VPN-DEADSWITCH KONFIGURATIONSFEHLER!
+            [mediNix/539-sabnzbd] FEHLER: VPN-DEADSWITCH KONFIGURATIONSFEHLER!
             SABnzbd ist aktiv mit usenet-confinement.enable = true, aber weder 'medinix.vpn.interface' noch 'services.vpnKillSwitch.vpnInterface' ist definiert.
 
             ARCHITEKTUR-GRUND:
@@ -371,7 +371,7 @@ in
             (!svc.usenet-confinement.enable)
             || (lib.elem "lo" ifaces && lib.elem vpnIf ifaces && (lib.length ifaces == 2));
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
+            [mediNix/539-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
             Die cgroup-Schnittstellenbeschränkung für SABnzbd wurde manipuliert oder ist unvollständig:
             ${toString (config.systemd.services.sabnzbd.serviceConfig.RestrictNetworkInterfaces or [ ])}
 
@@ -395,7 +395,7 @@ in
               ]
             ) (config.systemd.services.sabnzbd.serviceConfig.IPAddressAllow or [ ]));
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: IPAddressAllow darf bei aktivem Usenet-Confinement
+            [mediNix/539-sabnzbd] FEHLER: IPAddressAllow darf bei aktivem Usenet-Confinement
             kein Wildcard-Routing enthalten!
             Gefunden: "0.0.0.0/0" in serviceConfig.IPAddressAllow.
 
@@ -411,11 +411,11 @@ in
         }
         {
           assertion = !(svc.usenet-confinement.enable && cfg.allowUnconfinedEgress);
-          message = "[mediNix/541-sabnzbd] Widerspruch: usenet-confinement.enable = true und sabnzbd.allowUnconfinedEgress = true duerfen nicht gleichzeitig aktiv sein.";
+          message = "[mediNix/539-sabnzbd] Widerspruch: usenet-confinement.enable = true und sabnzbd.allowUnconfinedEgress = true duerfen nicht gleichzeitig aktiv sein.";
         }
         {
           assertion = (config.systemd.services.sabnzbd.serviceConfig.TemporaryFileSystem or null) != null;
-          message = "[mediNix/541-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
+          message = "[mediNix/539-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
         }
       ];
 
@@ -473,7 +473,7 @@ in
           if [ -f "/sys/block/$DISK/queue/rotational" ]; then
             ROTATIONAL=$(${pkgs.coreutils}/bin/cat "/sys/block/$DISK/queue/rotational")
             if [ "$ROTATIONAL" -eq "1" ]; then
-              echo "[mediNix/541-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
+              echo "[mediNix/539-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
               echo "Usenet-Downloads und PAR2-Entpackvorgänge auf rotierenden Platten sind verboten (IOPS-Kollaps)." >&2
               exit 1
             fi

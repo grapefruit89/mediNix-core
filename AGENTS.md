@@ -31,7 +31,7 @@
 
 ## 3. Gestaltungsregeln
 
-- **Dendritisch:** Ein Programm = eine Datei (`NNN-<programm>.nix`), eigener Lifecycle/StateDir/Security; keine Splitter (`*-options/-systemd/-firewall.nix`), geteilt = `kind: library`; Ausnahme `53-acquisition/531-core-arrs.nix`.
+- **Dendritisch:** Ein Programm = eine Datei (`NNN-<programm>.nix`), eigener Lifecycle/StateDir/Security; keine Splitter (`*-options/-systemd/-firewall.nix`), geteilt = `kind: library`; Ausnahme `53-ingestion/531-core-arrs.nix`.
 - **UPG:** `Port = UID = Primär-GID = num × 10` (nur TCP); `media` (GID 5000) nur supplementär; Ablagen `2775 root:media`; flach `XX-domain/NNN-dienst.nix`.
 - **Host-Grenze (ports-and-adapters):** Core strikt host-agnostisch: keine Hostnamen, LAN-IPs, Domains, Hardware-/Gerätepfade, Credentials; Instanzwerte über Host-Optionen/Adapter aus `mediNix-hosts` (`lib.mkHost`/`mkInstallerSystem`). Tests nur mit Dummy-Werten (`example.invalid`).
 - **systemd-first & Zero Docker:** journald, timer/tmpfiles/creds/resolved, Socket-Activation, nftables, oomd, `WatchdogSec`; keine Container/netns; VPN via `meta skuid` + Policy-Routing; Backends `127.0.0.1`.

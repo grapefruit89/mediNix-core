@@ -47,7 +47,7 @@ Two files in the SAME folder with the same function (same number, or
 `X-Y-z.nix` + `X-Y-z-other.nix`) → delete the older. Known legacy dupes from
 task 12c: `52-security/` had 522/523/524/525/526 (replaced by 521–524, not
 deleted); `59-guardrails/` had 592-emergency-user (dup of 593), 595-ssh-assertions
-(legacy); `53-acquisition/` had 536-sqlite-wal (belongs 542), 541-sabnzbd-isolation
+(legacy); `53-ingestion/` had 536-sqlite-wal (belongs 542), 539-sabnzbd-isolation
 (belongs 541). The scanner will NOT warn — check manually every task.
 
 ## 4. Portability / artifact verification

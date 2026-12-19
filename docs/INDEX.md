@@ -61,7 +61,7 @@ Aus [`5-medinix-core/lib/framework.nix`](../5-medinix-core/lib/framework.nix) (S
 | `readarr` | `–` | 534 | 5340 | 5340 | **5340** | `dotnet` | `internal` |
 | `lidarr` | `–` | 535 | 5350 | 5350 | **5350** | `dotnet` | `internal` |
 | `prowlarr` | `–` | 536 | 5360 | 5360 | **5360** | `dotnet` | `internal` |
-| `sabnzbd` | `–` | 541 | 5410 | 5410 | **5410** | `python` | `internal` |
+| `sabnzbd` | `–` | 539 | 5390 | 5390 | **5390** | `python` | `internal` |
 | `jellyfin` | `–` | 551 | 5510 | 5510 | **5510** | `dotnet-gpu` | `stream` |
 | `audiobookshelf` | `–` | 552 | 5520 | 5520 | **5520** | `nodejs` | `stream` |
 | `navidrome` | `–` | 553 | 5530 | 5530 | **5530** | `nodejs` | `stream` |
@@ -102,9 +102,9 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-0011 — UID-basiertes nftables-Routing vs. Network Namespaces (netns)](adr/ADR-0011-uid-routing-vs-netns.md)
 - [Community-Flakes Benchmark & Architektur-Abgrenzung](adr/ADR-019-community-flakes-benchmark.md)
 - [Gerichtete Abhängigkeiten: Quelle → Ableitung (Guardrails lesen nie das Abgeleitete)](adr/ADR-040-gerichtete-abhaengigkeiten.md)
-- [ADR-51 — Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage](adr/ADR-51-ingress.md)
+- [ADR-51 — Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage](adr/ADR-51-access.md)
 - [ADR-52 — Security: Host-Baseline, Secrets und VPN-Killswitch](adr/ADR-52-security.md)
-- [ADR-53 — Acquisition: *arr-Stack und Provisioning](adr/ADR-53-acquisition.md)
+- [ADR-53 — Acquisition: *arr-Stack und Provisioning](adr/ADR-53-ingestion.md)
 - [ADR-54 — Processing: Usenet-Download mit SABnzbd](adr/ADR-54-processing.md)
 - [ADR-55 — Core: Jellyfin, Audiobookshelf, Navidrome](adr/ADR-55-core.md)
 - [ADR-56 — Exposition: Seerr, ReadMeABook, DroppedNeedle](adr/ADR-56-exposition.md)
@@ -120,6 +120,6 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ARCH 50 — Architecture Blueprint](arch/ARCH-50-architecture-blueprint.md)
 - [ARCH 51 — Closure Matrix (OPEN + Edge Security)](arch/ARCH-51-closure-matrix.md)
 - [ARCH 51 — DNS & Ingress Strategy (Grey Cloud)](arch/ARCH-51-dns-and-ingress-strategy.md)
-- [ARCH 51 — Ingress Architecture Model](arch/ARCH-51-ingress-architecture-model.md)
+- [ARCH 51 — Ingress Architecture Model](arch/ARCH-51-access-architecture-model.md)
 - [ARCH 51 — Historical Failure → Contract Registry](arch/ARCH-51-invariant-registry.md)
 - [ARCH 57 — Impermanence & Tiered Storage](arch/ARCH-57-impermanence-storage.md)

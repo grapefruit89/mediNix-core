@@ -20,7 +20,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 
 **Nicht verantwortlich für:**
 - Dienste, Ports, Units → die `5X-*`-Domänen
-- Edge/Ingress → `51-ingress` · Host-Security-Dienste → `52-security`
+- Edge/Ingress → `51-access` · Host-Security-Dienste → `52-security`
 
 **Source of truth:**
 - Nummer, UID, Port, GID → `lib/framework.nix` (`derive`, `sharedGid`) + ADR-0000

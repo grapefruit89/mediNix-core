@@ -21,6 +21,7 @@
 
 let
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
 
   # Aktive Dienste mit Exportarr-Metriken filtern
   exportarrServices = lib.filterAttrs (
@@ -32,14 +33,14 @@ let
   # die Engine ab (ADR-040/L-046: kein Modul schreibt users.*, waehrend es das
   # Manifest liest).
   unitOf = name: "exportarr-${name}";
-  uidOf = m: 8000 + m.num;
+  uidOf = m: df.exporterPort m.num;
 
   # Generiere einen systemd-Service pro exportarr-fähigem Dienst
   mkExportarrService =
     name: m:
     let
       unit = unitOf name;
-      exporterPort = 8000 + m.num;
+      exporterPort = df.exporterPort m.num;
 
       # Exportarr braucht einen API-Key, sonst beendet es sich mit der
       # Usage-Meldung (status=1). Der Key kommt aus demselben versiegelten
@@ -90,7 +91,7 @@ in
     medinix.exporters = lib.listToAttrs (
       lib.mapAttrsToList (name: m: {
         name = unitOf name;
-        value.uid = uidOf m;
+        value.num = m.num;
       }) exportarrServices
     );
 

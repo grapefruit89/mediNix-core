@@ -11,12 +11,12 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1263 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 212 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 234 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
-| [503-policies.nix](503-policies.nix) | policies | mod | 568 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
+| [503-policies.nix](503-policies.nix) | policies | mod | 568 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-ingestion/538-provisioning.nix), [539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 72 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — | — | — |
-| [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1228 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
-| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 161 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
+| [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1234 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
+| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 190 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
 | [507-observability-baseline.nix](507-observability-baseline.nix) | observability-baseline | mod | 360 | Generic observability baseline: journal upload and node exporter | — | — | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 110 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 811 | Headless WLAN-SSH-USB-Installer | — | — | — |
@@ -40,15 +40,17 @@
 
 - **Dekaden-ADR:** [ADR-50-foundation.md](../../docs/adr/ADR-50-foundation.md)
 - **Ausgehende Dekaden:** —
-- **Eingehende Dekaden:** [52-security](../52-security/_MAP.md) · [53-acquisition](../53-acquisition/_MAP.md) · [54-processing](../54-processing/_MAP.md) · [55-core](../55-core/_MAP.md) · [57-maintenance](../57-maintenance/_MAP.md) · [58-observability](../58-observability/_MAP.md)
+- **Eingehende Dekaden:** [52-security](../52-security/_MAP.md) · [53-ingestion](../53-ingestion/_MAP.md) · [55-core](../55-core/_MAP.md) · [57-maintenance](../57-maintenance/_MAP.md) · [58-observability](../58-observability/_MAP.md)
 - **Genutzte Pakete:** —
 
 ### Volle Rücklinks (> 3 Verbraucher)
 
-- [503-policies.nix](503-policies.nix): [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix), [551-jellyfin.nix](../55-core/551-jellyfin.nix), [552-audiobookshelf.nix](../55-core/552-audiobookshelf.nix), [553-navidrome.nix](../55-core/553-navidrome.nix), [554-seerr.nix](../55-core/554-seerr.nix), [555-readmeabook.nix](../55-core/555-readmeabook.nix), [556-droppedneedle.nix](../55-core/556-droppedneedle.nix), [570-storage.nix](../57-maintenance/570-storage.nix), [571-sqlite-wal.nix](../57-maintenance/571-sqlite-wal.nix), [575-update-notifier.nix](../57-maintenance/575-update-notifier.nix), [576-backup.nix](../57-maintenance/576-backup.nix), [577-hygiene.nix](../57-maintenance/577-hygiene.nix), [583-runtime-guard.nix](../58-observability/583-runtime-guard.nix), [584-post-boot-watchdog.nix](../58-observability/584-post-boot-watchdog.nix), [585-exporters.nix](../58-observability/585-exporters.nix), [arr-factory.nix](../lib/arr-factory.nix), [service-factory.nix](../lib/service-factory.nix)
+- [503-policies.nix](503-policies.nix): [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-ingestion/538-provisioning.nix), [539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix), [551-jellyfin.nix](../55-core/551-jellyfin.nix), [552-audiobookshelf.nix](../55-core/552-audiobookshelf.nix), [553-navidrome.nix](../55-core/553-navidrome.nix), [554-seerr.nix](../55-core/554-seerr.nix), [555-readmeabook.nix](../55-core/555-readmeabook.nix), [556-droppedneedle.nix](../55-core/556-droppedneedle.nix), [570-storage.nix](../57-maintenance/570-storage.nix), [571-sqlite-wal.nix](../57-maintenance/571-sqlite-wal.nix), [575-update-notifier.nix](../57-maintenance/575-update-notifier.nix), [576-backup.nix](../57-maintenance/576-backup.nix), [577-hygiene.nix](../57-maintenance/577-hygiene.nix), [583-runtime-guard.nix](../58-observability/583-runtime-guard.nix), [584-post-boot-watchdog.nix](../58-observability/584-post-boot-watchdog.nix), [585-exporters.nix](../58-observability/585-exporters.nix), [arr-factory.nix](../lib/arr-factory.nix), [service-factory.nix](../lib/service-factory.nix)
 
 ## Begleitdateien
 
+- [00-gesetz.md](00-gesetz.md) (36K)
+- [05-profil.md](05-profil.md) (21K)
 - [AGENTS.md](AGENTS.md) (5.7K)
 - [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (31K)
 - [README.md](README.md) (1.0K)

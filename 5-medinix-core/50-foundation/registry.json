@@ -112,7 +112,7 @@
       "realization": "factory"
     },
     "sabnzbd": {
-      "num": 541,
+      "num": 539,
       "id": "sabnzbd",
       "unitName": "sabnzbd",
       "transport": "tcp",

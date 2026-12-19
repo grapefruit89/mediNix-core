@@ -1,5 +1,5 @@
 ---
-sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-acquisition-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
+sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-ingestion-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
 ---
 # TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
 
@@ -30,7 +30,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 
 → Ausführlich in [`docs/adr/ADR-0000-dezimalrahmen-verfassung.md`](adr/ADR-0000-dezimalrahmen-verfassung.md) §11.
 
-## 51-ingress (Start)
+## 51-access (Start)
 
 | Unser Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
@@ -91,7 +91,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 | Kleine Module, schmale Schnittstelle, ein Zweck | [Deep Modules](anchors/deep-modules.md) + [Separation of Concerns](anchors/separation-of-concerns.md) |
 | 4 nie verdrahtete Module am 2026-10-16 archiviert (`docs/audit/`) | [YAGNI](anchors/yagni.md) + [Chesterton's Fence](anchors/chestertons-fence.md) |
 
-## 53-acquisition (Arr-Stack & Provisioning)
+## 53-ingestion (Arr-Stack & Provisioning)
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
@@ -104,7 +104,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
-| SABnzbd strikt im VPN-Namespace isoliert | [Bulkhead Pattern](anchors/bulkhead.md) + [Defense in Depth](anchors/defense-in-depth.md) | `541-sabnzbd.nix` |
+| SABnzbd strikt im VPN-Namespace isoliert | [Bulkhead Pattern](anchors/bulkhead.md) + [Defense in Depth](anchors/defense-in-depth.md) | `539-sabnzbd.nix` |
 | Speichertier-Entkopplung (Fast NVMe Ingestion vs. SATA Array) | [Separation of Concerns](anchors/separation-of-concerns.md) | `543-mover.nix` |
 | Mover Mount-Checks: Abbruch bei fehlendem Ziel (fail-closed) | [Defensive Programming](anchors/defensive-programming.md) + [Poka-Yoke](anchors/poka-yoke.md) | `543-mover.nix` |
 

@@ -217,7 +217,7 @@ eigenes (fast identisches) ADR zu fuehren.
 
 Gemäß der Konsolidierung aus `docs/concepts/vpn-killswitch.md`:
 1. **Dual-Layer Confinement:**
-   - Layer 1 (Enforcement): `526-vpn-killswitch.nix` markiert Pakete der VPN-UIDs via nftables (`meta skuid 5410 mark set 0x5410`) und routet sie strikt über die VPN-Routing-Table (Table 5410).
+   - Layer 1 (Enforcement): `526-vpn-killswitch.nix` markiert Pakete der VPN-UIDs via nftables (`meta skuid 5390 mark set 0x5390`) und routet sie strikt über die VPN-Routing-Table (Table 5390).
    - Layer 2 (Hard Drop / Killswitch): Pakete mit dieser UID, die versuchen das Standard-Gateway oder Ethernet-Interfaces zu verlassen, werden verworfen (`drop`).
 2. **Klarstellung zu BPF / NetNS:**
    - Die ursprüngliche historische Ablehnung („BPF-Monster") von 2026-08 bezog sich auf komplexe Custom-eBPF-Filterprogramme. Mit modernem `systemd` und `nftables` ist der UID-basierte nftables-Ansatz der kanonische Standard. Network Namespaces (`netns`) bleiben verboten, da sie Dateisystem- und IPC-Isolation künstlich erschweren.

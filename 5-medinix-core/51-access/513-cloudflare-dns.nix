@@ -2,7 +2,7 @@
 # id: "cloudflare-dns"
 # kind: module
 # num: 513
-# title: "Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511)"
+# title: "Anchor DDNS — wan A + wildcard/apex CNAME to wan (organ of 511)"
 # status: active
 # anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "design-by-contract"]
 # upstream: "intern"
@@ -30,8 +30,9 @@ let
   cfg = config.medinix;
   ddns = cfg.dns.ddns;
   df = import ../lib/framework.nix { inherit lib; };
-  cfStateDir = "/var/lib/cloudflare-ddns";
-  cfUid = (df.deriveIdentity "cloudflare-ddns" 513).uid; # 5130
+  cfIdent = df.deriveIdentity "cloudflare-ddns" 513; # UID 5130, StateDir /var/lib/cloudflare-ddns
+  cfStateDir = cfIdent.baseStateDir;
+  cfUid = cfIdent.uid;
   domain = if cfg.host.domain != null then cfg.host.domain else cfg.domain;
   zone = if ddns.zone != null then ddns.zone else domain;
 

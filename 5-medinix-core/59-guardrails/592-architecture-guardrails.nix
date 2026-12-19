@@ -323,11 +323,13 @@ in
               activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) (
                 config.medinix.manifest or { }
               );
+              reg = (import ../lib/framework.nix { inherit lib; }).services;
             in
             lib.all (
               name:
               let
-                svc = config.systemd.services.${name} or null;
+                unit = reg.${name}.unitName or name;
+                svc = config.systemd.services.${unit} or null;
                 sc = if svc == null then { } else svc.serviceConfig or { };
               in
               svc != null

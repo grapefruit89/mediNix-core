@@ -9,7 +9,7 @@
 # provides: ["core-arrs"]
 # requires: ["arr-factory"]
 # ---
-# 53-acquisition/531-core-arrs.nix — das unverzichtbare Kern-Trio in einer Datei.
+# 53-ingestion/531-core-arrs.nix — das unverzichtbare Kern-Trio in einer Datei.
 #
 # Die drei Module waren je ~1 KiB und riefen dieselbe Factory auf. Ihre
 # Dienst-Nummern (532/533/536 -> Ports/UIDs 5320/5330/5360) kommen unveraendert

@@ -5,7 +5,7 @@
 # status: active
 # anchors: ["single-source-of-truth", "dry", "design-by-contract"]
 # upstream: "intern"
-# provides: ["ingress-access", "51-ingress/ingress-access"]
+# provides: ["ingress-access", "51-access/ingress-access"]
 # requires: []
 # ---
 # SSOT fuer die effektive `accessGroup` eines vHosts: der Vhost-Override

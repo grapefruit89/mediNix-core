@@ -15,7 +15,7 @@
 | Pocket ID      | 512    | 5120 | 5120 | 5000 | ADR-5120 |
 | Cloudflare DNS | 513    | —    | —    | —    | ADR-5130 |
 | OIDC SSO       | 514    | 5140 | 5140 | 5000 | ADR-5140 |
-| SABnzbd        | 541    | 5410 | 5410 | 5000 | ADR-5260 |
+| SABnzbd        | 539    | 5390 | 5390 | 5000 | ADR-5260 |
 | Sonarr         | 532    | 5320 | 5320 | 5000 | ADR-5320 |
 | Jellyfin       | 551    | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552    | 5520 | 5520 | 5000 | ADR-5520 |
@@ -31,8 +31,8 @@
 - Each service gets its own ADR with UID/GID/Port/ADR-prefix row.
 - git init + commit before destructive reorg; verify file parity (CLAUDE.md/data/ too).
 
-## Reorg history (51-ingress fix)
+## Reorg history (51-access fix)
 Before: 511-caddy-reverse-proxy, 512-three-way-ingress (set services.caddy!),
-531-sabnzbd-isolation (set sabnzbd, but 531≠541).
+531-sabnzbd-isolation (set sabnzbd, but 531≠539).
 After: 511-caddy-reverse-proxy, 511-three-way-ingress, 512-pocket-id (new),
-513-cloudflare-dns (new), 541-sabnzbd-isolation. No double-Caddy, no misnumbered 512.
+513-cloudflare-dns (new), 539-sabnzbd-isolation. No double-Caddy, no misnumbered 512.

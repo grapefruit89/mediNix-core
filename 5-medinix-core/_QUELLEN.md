@@ -13,15 +13,15 @@
 
 | ID | Datei | Versionsquelle | Upstream | Changelog | Paket |
 |---|---|---|---|---|---|
-| caddy | [511-caddy.nix](51-ingress/511-caddy.nix) | nixpkgs | [caddyserver/caddy](https://github.com/caddyserver/caddy) | [releases](https://github.com/caddyserver/caddy/releases) | caddy |
-| pocket-id | [512-pocket-id.nix](51-ingress/512-pocket-id.nix) | nixpkgs | [pocket-id/pocket-id](https://github.com/pocket-id/pocket-id) | [releases](https://github.com/pocket-id/pocket-id/releases) | pocket-id |
-| blocky | [515-blocky.nix](51-ingress/515-blocky.nix) | nixpkgs | [0xERR0R/blocky](https://github.com/0xERR0R/blocky) | [releases](https://github.com/0xERR0R/blocky/releases) | blocky |
-| crowdsec | [516-crowdsec.nix](51-ingress/516-crowdsec.nix) | nixpkgs | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec) | [releases](https://github.com/crowdsecurity/crowdsec/releases) | crowdsec |
-| oauth2-proxy | [517-oauth2-proxy.nix](51-ingress/517-oauth2-proxy.nix) | nixpkgs | [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy) | [releases](https://github.com/oauth2-proxy/oauth2-proxy/releases) | oauth2-proxy |
-| readarr | [534-readarr.nix](53-acquisition/534-readarr.nix) | nixpkgs | [Readarr/Readarr](https://github.com/Readarr/Readarr) | [releases](https://github.com/Readarr/Readarr/releases) | readarr |
-| lidarr | [535-lidarr.nix](53-acquisition/535-lidarr.nix) | nixpkgs | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) | [releases](https://github.com/Lidarr/Lidarr/releases) | lidarr |
-| recyclarr | [537-recyclarr.nix](53-acquisition/537-recyclarr.nix) | nixpkgs | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) | [releases](https://github.com/recyclarr/recyclarr/releases) | recyclarr |
-| sabnzbd | [541-sabnzbd.nix](54-processing/541-sabnzbd.nix) | nixpkgs | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) | [releases](https://github.com/sabnzbd/sabnzbd/releases) | sabnzbd |
+| caddy | [511-caddy.nix](51-access/511-caddy.nix) | nixpkgs | [caddyserver/caddy](https://github.com/caddyserver/caddy) | [releases](https://github.com/caddyserver/caddy/releases) | caddy |
+| pocket-id | [512-pocket-id.nix](51-access/512-pocket-id.nix) | nixpkgs | [pocket-id/pocket-id](https://github.com/pocket-id/pocket-id) | [releases](https://github.com/pocket-id/pocket-id/releases) | pocket-id |
+| blocky | [515-blocky.nix](51-access/515-blocky.nix) | nixpkgs | [0xERR0R/blocky](https://github.com/0xERR0R/blocky) | [releases](https://github.com/0xERR0R/blocky/releases) | blocky |
+| crowdsec | [516-crowdsec.nix](51-access/516-crowdsec.nix) | nixpkgs | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec) | [releases](https://github.com/crowdsecurity/crowdsec/releases) | crowdsec |
+| oauth2-proxy | [517-oauth2-proxy.nix](51-access/517-oauth2-proxy.nix) | nixpkgs | [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy) | [releases](https://github.com/oauth2-proxy/oauth2-proxy/releases) | oauth2-proxy |
+| readarr | [534-readarr.nix](53-ingestion/534-readarr.nix) | nixpkgs | [Readarr/Readarr](https://github.com/Readarr/Readarr) | [releases](https://github.com/Readarr/Readarr/releases) | readarr |
+| lidarr | [535-lidarr.nix](53-ingestion/535-lidarr.nix) | nixpkgs | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) | [releases](https://github.com/Lidarr/Lidarr/releases) | lidarr |
+| recyclarr | [537-recyclarr.nix](53-ingestion/537-recyclarr.nix) | nixpkgs | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) | [releases](https://github.com/recyclarr/recyclarr/releases) | recyclarr |
+| sabnzbd | [539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | nixpkgs | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) | [releases](https://github.com/sabnzbd/sabnzbd/releases) | sabnzbd |
 | jellyfin | [551-jellyfin.nix](55-core/551-jellyfin.nix) | nixpkgs | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) | [releases](https://github.com/jellyfin/jellyfin/releases) | jellyfin |
 | audiobookshelf | [552-audiobookshelf.nix](55-core/552-audiobookshelf.nix) | nixpkgs | [advplyr/audiobookshelf](https://github.com/advplyr/audiobookshelf) | [releases](https://github.com/advplyr/audiobookshelf/releases) | audiobookshelf |
 | navidrome | [553-navidrome.nix](55-core/553-navidrome.nix) | nixpkgs | [navidrome/navidrome](https://github.com/navidrome/navidrome) | [releases](https://github.com/navidrome/navidrome/releases) | navidrome |
@@ -48,10 +48,10 @@
 | observability-baseline | [507-observability-baseline.nix](50-foundation/507-observability-baseline.nix) | Generic observability baseline: journal upload and node exporter |
 | cluster-contract | [508-cluster-contract.nix](50-foundation/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
 | installer | [509-installer.nix](50-foundation/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
-| cloudflare-dns | [513-cloudflare-dns.nix](51-ingress/513-cloudflare-dns.nix) | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) |
-| acme | [514-acme.nix](51-ingress/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
-| landingpage | [518-landingpage.nix](51-ingress/518-landingpage.nix) | Family icon page — HTML organ of 511 |
-| ingress-guardrails | [519-ingress-guardrails.nix](51-ingress/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |
+| cloudflare-dns | [513-cloudflare-dns.nix](51-access/513-cloudflare-dns.nix) | Anchor DDNS — wan A + wildcard/apex CNAME to wan (organ of 511) |
+| acme | [514-acme.nix](51-access/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
+| landingpage | [518-landingpage.nix](51-access/518-landingpage.nix) | Family icon page — HTML organ of 511 |
+| ingress-guardrails | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |
 | core-security | [520-core-security.nix](52-security/520-core-security.nix) | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 |
 | creds | [521-creds.nix](52-security/521-creds.nix) | Sealed-only systemd-creds contract |
 | deploy-lockdown | [522-deploy-lockdown.nix](52-security/522-deploy-lockdown.nix) | Signierte Einbahnstrassen-Deploy- und Lockdown-Schicht |
@@ -59,8 +59,8 @@
 | zonen | [526-zonen.nix](52-security/526-zonen.nix) | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad |
 | ssh-guard | [527-ssh-guard.nix](52-security/527-ssh-guard.nix) | SSH-Aussperrschutz: Assertions für Port, Key und Policy |
 | geoip | [528-geoip.nix](52-security/528-geoip.nix) | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern |
-| core-arrs | [531-core-arrs.nix](53-acquisition/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
-| provisioning | [538-provisioning.nix](53-acquisition/538-provisioning.nix) | Arr API provisioning oneshot |
+| core-arrs | [531-core-arrs.nix](53-ingestion/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
+| provisioning | [538-provisioning.nix](53-ingestion/538-provisioning.nix) | Arr API provisioning oneshot |
 | player | [557-player.nix](55-core/557-player.nix) | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) |
 | storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |
 | sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL High-Performance Tuning + periodic Checkpoints |

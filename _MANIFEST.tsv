@@ -9,15 +9,15 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 50-foundation/507-observability-baseline.nix	507	0	grundlage		0		
 50-foundation/508-cluster-contract.nix	508	0	grundlage		0		
 50-foundation/509-installer.nix	509	0	grundlage		0		
-51-ingress/511-caddy.nix	511	1	modul	nixpkgs	0		
-51-ingress/512-pocket-id.nix	512	1	modul	nixpkgs	0		
-51-ingress/513-cloudflare-dns.nix	513	1	modul		0		
-51-ingress/514-acme.nix	514	1	modul		0		
-51-ingress/515-blocky.nix	515	1	modul	nixpkgs	0		
-51-ingress/516-crowdsec.nix	516	1	modul	nixpkgs	0		
-51-ingress/517-oauth2-proxy.nix	517	1	modul	nixpkgs	0		
-51-ingress/518-landingpage.nix	518	1	modul		0		
-51-ingress/519-ingress-guardrails.nix	519	1	modul		0		
+51-access/511-caddy.nix	511	1	modul	nixpkgs	0		
+51-access/512-pocket-id.nix	512	1	modul	nixpkgs	0		
+51-access/513-cloudflare-dns.nix	513	1	modul		0		
+51-access/514-acme.nix	514	1	modul		0		
+51-access/515-blocky.nix	515	1	modul	nixpkgs	0		
+51-access/516-crowdsec.nix	516	1	modul	nixpkgs	0		
+51-access/517-oauth2-proxy.nix	517	1	modul	nixpkgs	0		
+51-access/518-landingpage.nix	518	1	modul		0		
+51-access/519-ingress-guardrails.nix	519	1	modul		0		
 52-security/520-core-security.nix	520	2	grundlage		0		
 52-security/521-creds.nix	521	2	modul		0		
 52-security/522-deploy-lockdown.nix	522	2	modul		0		
@@ -25,12 +25,12 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 52-security/526-zonen.nix	526	2	modul		0		
 52-security/527-ssh-guard.nix	527	2	modul		0		
 52-security/528-geoip.nix	528	2	modul		0		
-53-acquisition/531-core-arrs.nix	531	3	modul		0		
-53-acquisition/534-readarr.nix	534	3	modul	nixpkgs	0		
-53-acquisition/535-lidarr.nix	535	3	modul	nixpkgs	0		
-53-acquisition/537-recyclarr.nix	537	3	modul	nixpkgs	0		
-53-acquisition/538-provisioning.nix	538	3	modul		0		
-54-processing/541-sabnzbd.nix	541	4	modul	nixpkgs	0		
+53-ingestion/531-core-arrs.nix	531	3	modul		0		
+53-ingestion/534-readarr.nix	534	3	modul	nixpkgs	0		
+53-ingestion/535-lidarr.nix	535	3	modul	nixpkgs	0		
+53-ingestion/537-recyclarr.nix	537	3	modul	nixpkgs	0		
+53-ingestion/538-provisioning.nix	538	3	modul		0		
+53-ingestion/539-sabnzbd.nix	539	3	modul	nixpkgs	0		
 55-core/551-jellyfin.nix	551	5	modul	nixpkgs	0		
 55-core/552-audiobookshelf.nix	552	5	modul	nixpkgs	0		
 55-core/553-navidrome.nix	553	5	modul	nixpkgs	0		

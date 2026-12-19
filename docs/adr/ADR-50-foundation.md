@@ -95,7 +95,7 @@ bug returns.
   lookup (ADR-0003 §3)
 - **Enum Drift:** Assertions MUST test against the actual current Enum values (e.g. `"none"` instead of `"off"`). Assertions that test outdated Enum values provide a false sense of security and always pass.
 
-### Änderung 2026-10-17 (Review 51-ingress, Finding 25)
+### Änderung 2026-10-17 (Review 51-access, Finding 25)
 Die Abschnitte 1, 2, 4, 5 und die Anti-Patterns beschrieben ein **zentrales Register**
 (`59-guardrails/590-registry.nix` mit `invariants`/`errors`, `mkInvariant`/`mkError`) und
 verlangten `[CODE]`-Präfixe. Dieses Schema wurde mit `533126e` ("Comprehensive architecture
@@ -148,22 +148,22 @@ Es gibt **keinen** Zwang zur Factory. Beides ist konform:
 - **Factory** — `lib/service-factory.nix` (ADR-5000 `mkService`), die Regel für neue
   Standard-Dienste.
 - **Direkte Komposition** — 14 Module importieren `50-foundation/hardening-profiles.nix` selbst
-  (u. a. `541-sabnzbd`, `543-mover`, `551-jellyfin`, `552-audiobookshelf`, `553-navidrome`,
+  (u. a. `539-sabnzbd`, `543-mover`, `551-jellyfin`, `552-audiobookshelf`, `553-navidrome`,
   `564-seerr`, `571-sqlite-wal`, `576-backup`, `583-runtime-guard`, `584-post-boot-watchdog`,
-  `585-exporters`, `588-update-notifier`). Beispiel `541`:
+  `585-exporters`, `588-update-notifier`). Beispiel `539`:
   `serviceConfig = lib.mkMerge [ profiles.python memoryPolicy.sabnzbd { … } ]`.
 
 #### Was NICHT Baseline ist
 
 `RestrictNetworkInterfaces` ist **keine** Baseline-Option. Sie steht ausschließlich in
-`54-processing/541-sabnzbd.nix` und greift nur bei `medinix.usenet-confinement.enable`:
+`53-ingestion/539-sabnzbd.nix` und greift nur bei `medinix.usenet-confinement.enable`:
 
 ```nix
 RestrictNetworkInterfaces = [ "lo" vpnIf ];
 ```
 
 Das ist eine **Confined-Regel für einen Dienst** (VPN-Confinement, ADR-52), keine
-allgemeine Härtung. 541 nutzt dafür das Profil `profiles.python-confined` (ohne
+allgemeine Härtung. 539 nutzt dafür das Profil `profiles.python-confined` (ohne
 `IPAddress*`-Filter); die Grenze zieht der cgroup-BPF-Socketfilter im Kernel.
 
 ### Consequences

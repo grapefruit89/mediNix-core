@@ -33,7 +33,8 @@ let
   #
   #   "managed"  = mediNix besitzt Blocky: Port, Upstreams, Blocklisten.
   #   "external" = Der Host betreibt Blocky bereits. mediNix fasst weder
-  #                `enable` noch `ports` an und haengt nur customDNS an.
+  #                `enable` noch `ports` an, haengt customDNS an und setzt
+  #                additiv die systemd-Haertung SystemCallErrorNumber=EPERM.
   managed = active && cfg.blocky.mode == "managed";
   external = active && cfg.blocky.mode == "external";
 
@@ -102,9 +103,11 @@ in
                      ports.dns = 0.0.0.0:53, Upstreams, Blocklisten).
         "external" = Ein Host-Blocky laeuft bereits (eigener Port, eigene
                      Upstreams, eigene Blocklisten). mediNix setzt weder
-                     `enable` noch `ports` und haengt nur `customDNS` an -
-                     ein Attrset, das sich Schluessel fuer Schluessel mergen
-                     laesst.
+                     `enable` noch `ports` und haengt `customDNS` an - ein
+                     Attrset, das sich Schluessel fuer Schluessel mergen
+                     laesst. Zusaetzlich setzt mediNix die systemd-Haertung
+                     `SystemCallErrorNumber = "EPERM"` als mkDefault; die
+                     Blocky-Konfiguration des Hosts bleibt sonst unberuehrt.
 
         Auto-Erkennung gibt es bewusst nicht: mediNix setzt
         `services.blocky.enable` selbst, ein Test darauf waere eine Rekursion.
@@ -261,7 +264,7 @@ in
                 builtins.head cfg.blocky.listenAddresses
               else
                 cfg.blocky.listenAddresses;
-            http = "${reg.ip}:5150";
+            http = "${reg.ip}:${toString reg.derivedPort}";
           };
           upstreams.groups.default = cfg.blocky.upstreams;
           bootstrapDns = {
@@ -346,7 +349,7 @@ in
             # Metrik-/HTTP-Endpoint bindet an die abgeleitete Loopback-IP.
             SocketBindAllow = [
               "53"
-              "ipv4:tcp:5150"
+              "ipv4:tcp:${toString reg.derivedPort}"
             ];
             # Kritische Infrastruktur: DNS darf unter Speicherdruck nie sterben
             Restart = lib.mkDefault "always";

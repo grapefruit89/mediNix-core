@@ -53,7 +53,8 @@ let
     lib.mapAttrsToList (
       n: m:
       let
-        unitCfg = config.systemd.services.${n}.serviceConfig or { };
+        unit = svcReg.services.${n}.unitName or n;
+        unitCfg = config.systemd.services.${unit}.serviceConfig or { };
         allow = unitCfg.SocketBindAllow or [ ];
         expected = "ipv4:tcp:${toString m.port}";
       in
@@ -175,20 +176,25 @@ let
     config.medinix.manifest or { }
   );
   daemonGroupViolations = lib.flatten (
-    lib.mapAttrsToList (n: _: [
-      (lib.optional ((svcCfgOf n).User or null != n) "${n}: systemd User != ${n} (ADR-0000 §4)")
-      (lib.optional
-        (
-          let
-            g = (svcCfgOf n).Group or null;
-          in
-          g != null && g != n
+    lib.mapAttrsToList (
+      n: _:
+      let
+        unit = svcReg.services.${n}.unitName or n;
+        unitCfg = svcCfgOf unit;
+      in
+      [
+        (lib.optional ((unitCfg.User or null) != n) "${n}: systemd User != ${n} (ADR-0000 §4)")
+        (lib.optional
+          (
+            let
+              g = unitCfg.Group or null;
+            in
+            g != null && g != n
+          )
+          "${n}: systemd Group = ${toString (unitCfg.Group or "")} != ${n} (UPG, ADR-0000 §4; media nur supplementary)"
         )
-        "${n}: systemd Group = ${
-          toString ((svcCfgOf n).Group or "")
-        } != ${n} (UPG, ADR-0000 §4; media nur supplementary)"
-      )
-    ]) manifestDaemons
+      ]
+    ) manifestDaemons
   );
 
   # UDS-Ratsche: Kein Dienst mit uds_socket = true darf TCP-Ports in SocketBindAllow haben

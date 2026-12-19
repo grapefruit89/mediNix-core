@@ -1,4 +1,4 @@
-# LLM Wiki: `53-acquisition`
+# LLM Wiki: `53-ingestion`
 
 > **Zweck:** Beschaffung — Indexer-Anbindung und die *arr-Suite (Suche, Überwachung, Download-Auftrag).
 
@@ -13,7 +13,7 @@ Alles **unterhalb der AUTO-GENERATED-Markierung** stammt aus den NIXMETA-Headern
 wird `check-docs` rot. Dieser manuelle Teil bleibt erhalten (den Marker-String
 nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix`.
 
 **Rolle:** Beschaffungsdomäne (Service-Nummern 53x). Jedes Programm hat seine eigene
 Datei: `534-readarr.nix`, `535-lidarr.nix`; nur das Kern-Trio Sonarr/Radarr/Prowlarr
@@ -25,13 +25,13 @@ liegt gemeinsam in `531-core-arrs.nix`.
 - Download-Kategorien (`tv`/`movies`/`books`/`music`) als Vertrag mit dem Downloader
 
 **Nicht verantwortlich für:**
-- Download selbst → `54-processing` (541 SABnzbd)
+- Download selbst → `53-ingestion` (539 SABnzbd)
 - Playback/Medienserver → `55-core`
-- WAN-Zugang und Auth → `51-ingress`; die Registry führt diese Dienste als `internal`
+- WAN-Zugang und Auth → `51-access`; die Registry führt diese Dienste als `internal`
 
 **Source of truth:**
 - Port/UID/Dienstnummer → `lib/framework.nix` (Dezimalrahmen, ADR-0000)
-- Kategorie je Dienst → `lib/service-contract.nix` (`arr.category`), provisioniert in `53-acquisition/538-provisioning.nix`
+- Kategorie je Dienst → `lib/service-contract.nix` (`arr.category`), provisioniert in `53-ingestion/538-provisioning.nix`
 - WAN-Freigabe heißt `ingress.vhosts.<name>.accessGroup = "public"` setzen — nicht das Modul ändern
 
 **Bekannte Klemmen:**

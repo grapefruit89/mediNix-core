@@ -2,7 +2,7 @@
 # id: "readarr"
 # kind: module
 # num: 534
-# title: "Readarr — Book Management (53-acquisition, Service 534)"
+# title: "Readarr — Book Management (53-ingestion, Service 534)"
 # status: active
 # anchors: ["twelve-factor-app", "least-privilege", "separation-of-concerns"]
 # upstream: "github:Readarr/Readarr"
@@ -12,7 +12,7 @@
 # requires: ["arr-factory"]
 # package: "readarr"
 # ---
-# 53-acquisition/534-readarr.nix — ein Programm, eine Datei (dendritische Struktur).
+# 53-ingestion/534-readarr.nix — ein Programm, eine Datei (dendritische Struktur).
 # Nur das untrennbare Kern-Trio Sonarr/Radarr/Prowlarr bleibt in
 # `531-core-arrs.nix` gebuendelt.
 {

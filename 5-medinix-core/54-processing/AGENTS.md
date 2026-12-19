@@ -15,17 +15,17 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 **Rolle:** Processing-/Logistikdomäne (54x).
 
 **Verantwortung:**
-- `541` SABnzbd — Usenet-Downloader (`internal`, mit `RestrictNetworkInterfaces`)
+- SABnzbd liegt seit dem Umzug in `53-ingestion/539-sabnzbd.nix` (Dekade 3 Ingestion)
 - Ondemand-Mover — schiebt Medien von Tier B (SSD) nach Tier C (HDD), wenn der SSD-Platz knapp wird
 
 **Nicht verantwortlich für:**
-- Beschaffung/Job-Erzeugung → `53-acquisition` (die *arr setzen die Aufträge ab)
+- Beschaffung/Job-Erzeugung → `53-ingestion` (die *arr setzen die Aufträge ab)
 - Zielstruktur der Verzeichnisse/MergerFS → `57-maintenance`
 - Backup → `57-maintenance` (Restic)
 
 **Source of truth:**
 - Port/UID → `lib/framework.nix`
-- Kategoriename je Auftrag → `lib/service-contract.nix` (`arr.category`), Provisioning in `53-acquisition/538-provisioning.nix`
+- Kategoriename je Auftrag → `lib/service-contract.nix` (`arr.category`), Provisioning in `53-ingestion/538-provisioning.nix`
 - Tiering-Pfade und Schwellen → das Mover-Modul selbst
 
 **Bekannte Klemmen:**
@@ -41,7 +41,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `sabnzbd` | [`541-sabnzbd.nix`](541-sabnzbd.nix) | active | -/5 | - |
+| `sabnzbd` | [`539-sabnzbd.nix`](539-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 

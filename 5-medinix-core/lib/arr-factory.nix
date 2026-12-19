@@ -5,7 +5,7 @@
 # status: active
 # anchors: ["gof-factory-method-pattern", "dry", "twelve-factor-app", "least-privilege"]
 # upstream: "intern"
-# provides: ["arr-factory", "53-acquisition/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
+# provides: ["arr-factory", "53-ingestion/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
 # requires: ["framework", "service-factory", "policies", "ingress-access"]
 # ---
 # lib/arr-factory.nix — EINE Datei fuer alles, was alle Arrs teilen.

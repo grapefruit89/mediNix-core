@@ -12,7 +12,7 @@ labels: kind:scratch
 <!-- observation | question | idea -->
 
 ## Where
-<!-- file:line (symbol), z.B. 51-ingress/511-caddy.nix:142 (socketConfig) -->
+<!-- file:line (symbol), z.B. 51-access/511-caddy.nix:142 (socketConfig) -->
 
 ## Observed
 <!-- was passiert — wörtlich, nicht interpretiert -->

@@ -1,5 +1,5 @@
 ---
-id: 51-ingress
+id: 51-access
 title: Ingress & Edge Domain
 description: Manages reverse proxies, DNS, certificates, Split-DNS (Blocky), and authentication boundaries.
 aliases: [Ingress, Edge, Caddy]
@@ -7,7 +7,7 @@ tags: [architecture, medinix, ingress, caddy, dns, acme, oidc, security]
 last_reviewed: 2026-11-26
 ---
 
-# 51-ingress: Ingress & Edge Domain
+# 51-access: Ingress & Edge Domain
 
 The **Ingress Domain** is the front door of mediNix-core.
 
@@ -28,10 +28,10 @@ It does **not** own individual applications.
 
 The decimal domains have deliberately different responsibilities:
 
-> **`51-ingress` = protect the door and control who gets through.**
+> **`51-access` = protect the door and control who gets through.**
 > **`52-security` = protect the house itself.**
 
-Therefore, edge-facing controls belong in `51-ingress`, including:
+Therefore, edge-facing controls belong in `51-access`, including:
 
 * access-group policy
 * authentication boundaries
@@ -737,7 +737,7 @@ The ingress domain follows six rules:
 
 # Operational rule
 
-When modifying `51-ingress`, do not ask:
+When modifying `51-access`, do not ask:
 
 > “Does this make Caddy work?”
 

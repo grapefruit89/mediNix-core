@@ -39,8 +39,8 @@
 | `A-26` | Credentials unverschlüsselt oder uneinheitlich über beliebige Unterordner verstreuen | Erhöht das Leak-Risiko drastisch und bricht die Nachvollziehbarkeit im Härtungsaudit. | `12-adr-dezimalrahmen` |
 | `A-27` | Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum | Führt zu Evaluationsfehlern, da pure Functions, Datensätze und Tests keine NixOS-Modul-Signatur haben. | `13-lib-vs-50-foundation` |
 | `A-28` | Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte | Erzeugt signifikanten Overhead bei der Flake-Evaluation und birgt das Risiko zirkulärer Modul-Abhängigkeiten. | `13-lib-vs-50-foundation` |
-| `A-29` | Monolithischen Chat-Dump in einem einzigen Schritt ohne Zwischenblöcke verarbeiten | Führt zu Token-Überlauf, Halluzinationen und Verlust kritischer Architektur-Details. | `14-config-review-51-ingress` |
-| `A-30` | Interne TLS-Zertifikate über eigene CA anstatt ACME DNS-01 verteilen | Erfordert manuelle Installation von Root-Zertifikaten auf allen Mobilgeräten und Smart-TVs; Nutzer lehnte dies explizit ab. | `14-config-review-51-ingress` |
+| `A-29` | Monolithischen Chat-Dump in einem einzigen Schritt ohne Zwischenblöcke verarbeiten | Führt zu Token-Überlauf, Halluzinationen und Verlust kritischer Architektur-Details. | `14-config-review-51-access` |
+| `A-30` | Interne TLS-Zertifikate über eigene CA anstatt ACME DNS-01 verteilen | Erfordert manuelle Installation von Root-Zertifikaten auf allen Mobilgeräten und Smart-TVs; Nutzer lehnte dies explizit ab. | `14-config-review-51-access` |
 | `A-32` | Nixmap als vollständigen Ersatz für NixOS-Modulhandbuch und Flake-Dokumentation betrachten | Nixmap deckt primär elementare Sprachregeln und AST-Muster ab; Modulspezifika wie mkOption-Typen, submodule-Merge und Flake-Outputs müssen separat geprüft werden. | `15-nixmap-ast-audit` |
 | `A-33` | Schwere Nix-Builds und QEMU-VM-Tests interaktiv im Vordergrund mit hohem Timeout blockierend ausführen | Blockiert Agenten-Sessions für 10–20 Minuten pro Lauf und führt zu Timeout-Abbrüchen; Hintergrund-Tasks oder no-build Checks sind vorzuziehen. | `16-agent-error-taxonomy` |
 | `A-34` | Vollständigen QEMU-VM-Boot bei jedem interaktiven Edit-Schritt erzwingen | Blockiert die Agenten-Ausführung für bis zu 20 Minuten und verbraucht massiv CPU/Token ohne Mehrwert bei reinen Doku- oder Optionsänderungen. | `18-flake-architecture-ci` |
@@ -228,11 +228,11 @@
 
 ## A-29: Monolithischen Chat-Dump in einem einzigen Schritt ohne Zwischenblöcke verarbeiten
 - **Warum verworfen:** Führt zu Token-Überlauf, Halluzinationen und Verlust kritischer Architektur-Details.
-- **Quelle:** `14-config-review-51-ingress`
+- **Quelle:** `14-config-review-51-access`
 
 ## A-30: Interne TLS-Zertifikate über eigene CA anstatt ACME DNS-01 verteilen
 - **Warum verworfen:** Erfordert manuelle Installation von Root-Zertifikaten auf allen Mobilgeräten und Smart-TVs; Nutzer lehnte dies explizit ab.
-- **Quelle:** `14-config-review-51-ingress`
+- **Quelle:** `14-config-review-51-access`
 
 ## A-32: Nixmap als vollständigen Ersatz für NixOS-Modulhandbuch und Flake-Dokumentation betrachten
 - **Warum verworfen:** Nixmap deckt primär elementare Sprachregeln und AST-Muster ab; Modulspezifika wie mkOption-Typen, submodule-Merge und Flake-Outputs müssen separat geprüft werden.
@@ -477,7 +477,7 @@
 - **Quelle:** `legacy/mynixos-v5/docs/adr/ADR-003-Ejected-Services.md:28-29`
 
 ## A-92: Ein gemeinsames `netns` für alle Media-Dienste
-- **Warum verworfen:** `media-ns` macht aus acht Diensten eine Netzgrenze. Was ein Dienst darin erreicht, erreicht jeder; der VPN-Kill-Switch lässt sich nicht mehr pro Unit beweisen, weil die Interface-Assertion (`["lo" "wg0"]`) gegen einen gemeinsamen Namespace prüft, in dem alle Interfaces aller Dienste liegen. mediNix trennt stattdessen nach UID + `fwmark` und prüft die Interface-Liste pro Unit (`54-processing/541-sabnzbd.nix:181-197`). Gleiche Klasse wie `A-30` (Isolation durch Namen statt durch Rechte).
+- **Warum verworfen:** `media-ns` macht aus acht Diensten eine Netzgrenze. Was ein Dienst darin erreicht, erreicht jeder; der VPN-Kill-Switch lässt sich nicht mehr pro Unit beweisen, weil die Interface-Assertion (`["lo" "wg0"]`) gegen einen gemeinsamen Namespace prüft, in dem alle Interfaces aller Dienste liegen. mediNix trennt stattdessen nach UID + `fwmark` und prüft die Interface-Liste pro Unit (`53-ingestion/539-sabnzbd.nix:181-197`). Gleiche Klasse wie `A-30` (Isolation durch Namen statt durch Rechte).
 - **Quelle:** `legacy/mynixos-v5/modules/services/media-network.nix:20`, `modules/apps/service-media-jellyfin.nix:74`
 
 ## A-93: Schreibzugriff auf die Medienbibliothek für Wiedergabe-Dienste
@@ -489,7 +489,7 @@
 - **Quelle:** `legacy/mynixos-v5/modules/apps/service-media-seerr.nix:41`
 
 ## A-95: Externe Media-Flakes als Flake-Input
-- **Warum verworfen:** Ein Media-Flake (`nixarr`, `nixflix`) liefert fertige *arr-Stacks als Input. Damit importiert man eine zweite `nixpkgs`-Instanz, eine fremde Modulstruktur und fremde Pfad-/UID-Konventionen in ein Repo, dessen Vertrag genau das Gegenteil ist (ADR-0000, Port=UID=Verzeichnis). Jeder Input-Bump ist ein Architekturwechsel; ein CVE im doppelt gepinnten Paketbaum hat zwei Wahrheiten. Ersatz: native Module + eigener Provisioner (`packages/arr-provision`, `53-acquisition/538-provisioning.nix`). Gleiche Klasse wie `A-02` (Ansible) und `A-27` (Blind-Import).
+- **Warum verworfen:** Ein Media-Flake (`nixarr`, `nixflix`) liefert fertige *arr-Stacks als Input. Damit importiert man eine zweite `nixpkgs`-Instanz, eine fremde Modulstruktur und fremde Pfad-/UID-Konventionen in ein Repo, dessen Vertrag genau das Gegenteil ist (ADR-0000, Port=UID=Verzeichnis). Jeder Input-Bump ist ein Architekturwechsel; ein CVE im doppelt gepinnten Paketbaum hat zwei Wahrheiten. Ersatz: native Module + eigener Provisioner (`packages/arr-provision`, `53-ingestion/538-provisioning.nix`). Gleiche Klasse wie `A-02` (Ansible) und `A-27` (Blind-Import).
 - **Quelle:** `legacy/nix-grok/docs/guides/ANTIPATTERNS.md:44-47`
 
 ## A-96: Auth-Bypass per User-Agent/`X-Emby-Authorization`

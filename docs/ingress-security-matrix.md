@@ -1,9 +1,9 @@
 ---
-sections: [findings, findings-from-the-independent-cold-start-audit-2nd-pass, findings-from-the-51-ingress-red-team-round-3-2026-10-02, runtime-access-matrix]
+sections: [findings, findings-from-the-independent-cold-start-audit-2nd-pass, findings-from-the-51-access-red-team-round-3-2026-10-02, runtime-access-matrix]
 ---
 # Ingress Security Matrix (Red-Team R1–R20)
 
-Scope: the red-team audit of `51-ingress` / `52-security`. This file records the
+Scope: the red-team audit of `51-access` / `52-security`. This file records the
 **verified verdict** per finding and **which assertion or test enforces it**.
 
 Rule for this document: it claims nothing that is not backed by an executed
@@ -59,12 +59,12 @@ read this file. They are kept separate from R1–R20.
 | F8  | fixed | `515-mdns` filter now also requires `accessGroup != "none"`. |
 | F9  | fixed | `unauthenticatedPaths` typed `strMatching "^/[^ \t\"{}]*$"` (global + per-vhost) → whitespace/quotes/braces rejected, no silent bypass widening. |
 
-## Findings from the 51-ingress red-team round 3 (2026-10-02)
+## Findings from the 51-access red-team round 3 (2026-10-02)
 
 Depth dissection of the ingress domain against the repo's own threat model
 (a compromised service is assumed; LAN semi-trusted, WAN hostile). Static
 analysis — `nix flake check` must be run on the target; runtime verification
-is still pending (see 51-ingress README).
+is still pending (see 51-access README).
 
 | ID  | Verdict | Action taken |
 | --- | --- | --- |

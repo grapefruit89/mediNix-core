@@ -1,1 +1,1 @@
-../../../../5-medinix-core/53-acquisition/531-core-arrs.nix
+../../../../5-medinix-core/53-ingestion/531-core-arrs.nix

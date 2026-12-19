@@ -8,8 +8,8 @@
 - **`50-foundation/` … `59-guardrails/`** — die zehn Dekaden. Jede Dekade hat ein
   **generiertes** `AGENTS.md` mit lokaler Modul- und Abhängigkeitskarte
   (`python3 -B tools/medinix-cli.py meta generate-docs`; nicht von Hand editieren).
-  - [50-foundation](50-foundation/AGENTS.md) · [51-ingress](51-ingress/AGENTS.md) ·
-    [52-security](52-security/AGENTS.md) · [53-acquisition](53-acquisition/AGENTS.md) ·
+  - [50-foundation](50-foundation/AGENTS.md) · [51-access](51-access/AGENTS.md) ·
+    [52-security](52-security/AGENTS.md) · [53-ingestion](53-ingestion/AGENTS.md) ·
     [54-processing](54-processing/AGENTS.md) · [55-core](55-core/AGENTS.md) ·
     [56-exposition](56-exposition/AGENTS.md) · [57-maintenance](57-maintenance/AGENTS.md) ·
     [58-observability](58-observability/AGENTS.md) · [59-guardrails](59-guardrails/AGENTS.md)

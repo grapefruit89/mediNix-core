@@ -13,7 +13,7 @@ supersedes: [ADR-511, ADR-512, ADR-513, ADR-515, ADR-516, ADR-517, ADR-518]
 # ADR-51: Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage
 
 > **Dekaden-ADR.** Diese Datei buendelt alle Entscheidungen der Dekade 51
-> (`5-medinix-core/51-ingress/`). Die frueheren Einzel-ADRs sind als Abschnitte
+> (`5-medinix-core/51-access/`). Die frueheren Einzel-ADRs sind als Abschnitte
 > erhalten; ihre IDs bleiben ueber explizite Anker (`#adr-<nummer>`) auffindbar.
 > Inhaltlich unveraendert — nur eine Gliederungsebene tiefer eingeordnet.
 
@@ -32,7 +32,7 @@ supersedes: [ADR-511, ADR-512, ADR-513, ADR-515, ADR-516, ADR-517, ADR-518]
 <a id="adr-511"></a>
 ## ADR-511 — Caddy als Chamäleon-Ingress (managed/external/off)
 
-- **Module:** `51-ingress/511-caddy.nix`
+- **Module:** `51-access/511-caddy.nix`
 - **Port / UID:** 5110 / 5110 · group `caddy` for Lego files (not a catch-all media GID on the daemon)
 - **Related:** ADR-512, ADR-513, ADR-514, ADR-518, ADR-551, ADR-552
 
@@ -136,11 +136,11 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 
 ### Context
 - WAN-Dienste (`caddyClass` `stream`/`public`) sind ueber `{service}.{domain}` erreichbar. Aus dem LAN muss derselbe Name aufloesbar sein, sonst entsteht Hairpin-NAT (Paket geht zum Router und zurueck).
-- Bis 2026-10-25 loeste mDNS/Avahi `{service}.local` auf (`51-ingress/515-mdns.nix`). Das deckte nur `.local` ab, oeffnete UDP/5353 gemaess nixpkgs-Default auf allen Interfaces (Review 2026-10-17, Finding 8) und war nicht deckungsgleich mit den oeffentlichen Namen.
+- Bis 2026-10-25 loeste mDNS/Avahi `{service}.local` auf (`51-access/515-mdns.nix`). Das deckte nur `.local` ab, oeffnete UDP/5353 gemaess nixpkgs-Default auf allen Interfaces (Review 2026-10-17, Finding 8) und war nicht deckungsgleich mit den oeffentlichen Namen.
 - Split-DNS war zuvor ausdruecklich Host-Sache (`ADR-51-split-dns-note`). Diese Note ist durch die folgende Entscheidung ueberholt.
 
 ### Decision
-- mediNix betreibt **Blocky** als DNS-Resolver im Ingress: `51-ingress/515-blocky.nix`, Registry `blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky"` (kein TCP-App-Port, Unit vorhanden; HTTP-API auf `127.0.0.1:5150`).
+- mediNix betreibt **Blocky** als DNS-Resolver im Ingress: `51-access/515-blocky.nix`, Registry `blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky"` (kein TCP-App-Port, Unit vorhanden; HTTP-API auf `127.0.0.1:5150`).
 - DNS lauscht auf `0.0.0.0:53`; Upstream ist DoH (`https://1.1.1.1/dns-query`).
 - `customDNS.mapping` ist fuer die Zonen `lan` und `<host.domain>` gesetzt (Wert jeweils `127.0.0.1`, `customTTL 1h`, `filterUnmappedTypes`).
 - mDNS/Avahi und das Modul `515-mdns` entfallen; UDP/5353 wird nicht mehr geoeffnet.
@@ -211,7 +211,7 @@ journald.
 
 ### Status: active
 ### Date: 2026-10-17
-### Source: `51-ingress/511-caddy.nix` (`forward_auth`), `51-ingress/512-pocket-id.nix` (OIDC-IdP), nixpkgs `services.oauth2-proxy`
+### Source: `51-access/511-caddy.nix` (`forward_auth`), `51-access/512-pocket-id.nix` (OIDC-IdP), nixpkgs `services.oauth2-proxy`
 ### Related: ADR-512 (Pocket ID), ADR-521 (Secrets), ADR-0000 (Dezimalrahmen)
 
 ### Kontext
@@ -233,7 +233,7 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
    Eine vorgeschaltete `forward_auth` ist **keine** Alternative: sie bricht die
    Subsonic-Clients unter `/rest/*`. Befund: `SCRATCHBOARD` `S-120`.
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
-   Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (541),
+   Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (539),
    ntfy (581), Gatus (582).
 3. **Jellyfin (551) und Seerr (564) bleiben KOMPLETT aus dem Auth-Flow:**
    551 ist `stream` (kein `forward_auth`), 564 wird `public` **mit**
@@ -256,7 +256,7 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
 
 ### Konsequenzen / nötige Änderungen
 
-- **Neu `51-ingress/517-oauth2-proxy.nix`** (loopback-only, `accessGroup = "none"`,
+- **Neu `51-access/517-oauth2-proxy.nix`** (loopback-only, `accessGroup = "none"`,
   Port/UID 5170 nach ADR-0000): `services.oauth2-proxy` mit `provider = "oidc"`,
   `oidcIssuerUrl` = Pocket-ID, Client-ID + **versiegelte** Secrets
   (`clientSecretFile`/`cookie.secretFile`, ADR-521), `setXauthrequest = true`.
@@ -279,13 +279,13 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
 
 ### Umsetzung (2026-10-17)
 
-Beide Teile sind gebaut (Review 51-ingress, Finding 19):
+Beide Teile sind gebaut (Review 51-access, Finding 19):
 
 - **511 reicht `/oauth2/*` durch** (`handle /oauth2/* { reverse_proxy
   <forwardAuthUpstream> }` vor der `route`, Pfad ungestrippt). Gilt für externe
   wie für den lokalen Proxy. Beweis: der gerenderte Caddyfile aus
   `checks.mediNix-ingress-header-strip` enthält das `handle` vor der `route`.
-- **`51-ingress/517-oauth2-proxy.nix`** existiert: loopback-only auf 5170,
+- **`51-access/517-oauth2-proxy.nix`** existiert: loopback-only auf 5170,
   `provider = "oidc"`, `setXauthrequest`/`reverseProxy` gesetzt,
   `accessGroup`-Klasse bleibt am jeweiligen Dienst (kein eigener vhost).
 - **Kein manueller Spiegel mehr:** `medinix.authProxyPresent` und

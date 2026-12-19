@@ -32,21 +32,11 @@ in
     default = { };
     type = lib.types.attrsOf (
       lib.types.submodule (
-        { name, config, ... }:
+        { name, ... }:
         let
-          regEntry = df.services.${name} or null;
-          svcView =
-            if regEntry != null then
-              regEntry
-            else
-              df.deriveService {
-                id = name;
-                inherit (config) num;
-                transport = "tcp";
-                stateMode = "stateful";
-                unitName = name;
-                realization = "module";
-              };
+          regEntry =
+            df.services.${name}
+              or (throw "[mediNix/manifest] Dienst '${name}' fehlt in registry.json (Registry ist SSOT).");
         in
         {
           options = {
@@ -367,7 +357,7 @@ in
               type = lib.types.nullOr lib.types.port;
               internal = true;
               readOnly = true;
-              default = svcView.port;
+              default = regEntry.port;
               description = "Abgeleiteter TCP-Port; null bei transport = uds|none.";
             };
 
@@ -375,7 +365,7 @@ in
               type = lib.types.int;
               internal = true;
               readOnly = true;
-              default = svcView.uid;
+              default = regEntry.uid;
               description = "Mathematisch abgeleitete Dienst-UID.";
             };
 
@@ -384,7 +374,7 @@ in
               internal = true;
               readOnly = true;
               # ADR-0000 §4: kein Port-Suffix; null bei stateMode = stateless.
-              default = svcView.stateDir;
+              default = regEntry.stateDir;
               description = "Standard-StateDirectory des Dienstes; null bei stateless.";
             };
 
@@ -392,7 +382,7 @@ in
               type = lib.types.str;
               internal = true;
               readOnly = true;
-              default = svcView.ip;
+              default = regEntry.ip;
               description = "Mathematisch abgeleitete Loopback-Adresse (127.0.(P·10+D).B).";
             };
           };
@@ -442,12 +432,12 @@ in
           '';
         }) cfg.manifest)
 
-        # 2. Dezimalrahmen Invariante: num muss im Bereich 500..599 liegen (ADR-0000)
+        # 2. Dezimalrahmen Invariante: num muss eine Dienstnummer sein (Dekade 1..8, Blatt 1..9)
         (lib.mapAttrsToList (name: m: {
-          assertion = m.num >= 500 && m.num <= 599;
+          assertion = builtins.elem m.num df.validServiceNums;
           message = ''
             [mediNix/manifest] Dienst '${name}' nutzt num = ${toString m.num}.
-            Der mediNix-Dezimalrahmen (ADR-0000) erlaubt für Projekt 5 nur Nummern zwischen 500 und 599!
+            Der mediNix-Dezimalrahmen (ADR-0000) erlaubt nur Dienstnummern in Dekaden 1..8 mit Blaettern 1..9 (z. B. 511..589)!
           '';
         }) cfg.manifest)
 
@@ -476,15 +466,15 @@ in
         # abgeleiteten Benutzer laeuft (UPG).
         (lib.mapAttrsToList (name: _: {
           assertion =
-            (config.systemd.services.${name} or { }) == { }
-            || (config.systemd.services.${name}.serviceConfig.User or name) == name;
+            (config.systemd.services.${df.services.${name}.unitName} or { }) == { }
+            || (config.systemd.services.${df.services.${name}.unitName}.serviceConfig.User or name) == name;
           message = "[mediNix/manifest] Dienst '${name}': die Unit laeuft nicht unter dem abgeleiteten Benutzer '${name}' (UPG, ADR-0000 §4).";
         }) cfg.manifest)
 
         # 6. Leaf-Slot-Invariante (ADR-0000 §2): Slot 0 ist die Block-ID eines
         # Ordners (Struktur/Engine) und traegt niemals einen Daemon.
         (lib.mapAttrsToList (name: m: {
-          assertion = (m.num - (m.num / 10) * 10) != 0 || !(m.hasDaemon or true);
+          assertion = df.leafOf m.num != 0 || !(m.hasDaemon or true);
           message = "[mediNix/manifest] Dienst '${name}': Slot 0 ist reserviert (Block-ID, ADR-0000 §2) — hier ist kein Daemon zulaessig.";
         }) cfg.manifest)
 

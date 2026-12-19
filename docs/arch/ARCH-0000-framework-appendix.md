@@ -41,7 +41,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 | **2. Constraints** | `AGENTS.md`, `docs/NO-CONTAINERS.md` | Non-negotiable technical, organizational, and operational constraints |
 | **3. Context & Scope** | `docs/arch/ARCH-50-architecture-blueprint.md`, `50-foundation/registry.nix` | Business and technical context, external interfaces, boundaries |
 | **4. Solution Strategy** | `docs/INDEX.md`, `docs/adr/ADR-0000-dezimalrahmen-verfassung.md`, `docs/adr/ADR-0010-api-vs-filesystem.md` | Key technical decisions, decomposition strategy |
-| **5. Building Block View** | `docs/arch/ARCH-51-ingress-architecture-model.md`, domains `50`–`59` | Hierarchical component decomposition (Level 1: 50-media, Level 2: 51x-59x) |
+| **5. Building Block View** | `docs/arch/ARCH-51-access-architecture-model.md`, domains `50`–`59` | Hierarchical component decomposition (Level 1: 50-media, Level 2: 51x-59x) |
 | **6. Runtime View** | `lib/service-factory.nix`, `packages/arr-provision/arr_provision/events.py` | Boot sequence, systemd dependency graphs, lifecycle interactions |
 | **7. Deployment View** | Service map in `docs/INDEX.md`, `50-foundation/registry.nix` | Infrastructure mapping, physical ports, file paths |
 | **8. Crosscutting Concepts** | `docs/adr/ADR-50-foundation.md`, `docs/adr/ADR-57-maintenance.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
@@ -53,7 +53,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 ### C4 Diagram Abstractions (`C4-PlantUML`)
 - **Context:** Host (`mediahost`) · WAN / Cloudflare · Client — plus the `_1`/`_2` ingress and boundary controls.
 - **Container:** NixOS host · systemd service daemons · Caddy ingress · `systemd-creds`.
-- **Component:** `lib/service-factory.nix`, `50-foundation/registry.nix`, `51-ingress`, `59-guardrails`.
+- **Component:** `lib/service-factory.nix`, `50-foundation/registry.nix`, `51-access`, `59-guardrails`.
 - **Code:** Used surgically only where complex logic warrants it (e.g. assertion chains in `591-cross-domain.nix`).
 
 ---
@@ -78,7 +78,7 @@ make them measurable and testable with concrete target values.
 
 - **QAS-1 (Maintainability):** *New agent or engineer* reads `docs/INDEX.md` → searches for canonical service spec → **navigation completes in ≤ 2 hops without prior chat history**. Evidence: `llm-index.json`.
 - **QAS-2 (Reliability):** *Host configuration* introduces an invalid or unsafe override (`mkForce`) → NixOS build evaluation aborts immediately → **0 unprotected or broken configurations reach deployment**. Evidence: `config.assertions`.
-- **QAS-3 (Security):** *Attacker or untrusted network node* attempts to connect to an internal service port from WAN → ingress firewall and loopback binding reject traffic → **0 internal service ports exposed outside the ingress boundary**. Evidence: `52-security`, `51-ingress`.
+- **QAS-3 (Security):** *Attacker or untrusted network node* attempts to connect to an internal service port from WAN → ingress firewall and loopback binding reject traffic → **0 internal service ports exposed outside the ingress boundary**. Evidence: `52-security`, `51-access`.
 - **QAS-4 (Portability):** *Target host hardware* adopts the module set → module evaluation succeeds without manual source edits → **0 host-specific hardcoded IPs or hostnames in `mediNix-core`**.
 
 ---
@@ -175,7 +175,7 @@ evolutionary architecture patterns:
 | **Strangler Fig** | Replace old components incrementally | Old numbers and routes remain aliased until all references migrate |
 | **Mikado Method** | Graph prerequisites before refactoring | Test renames against `generate_index.py` and `flake.nix` before committing |
 | **Walking Skeleton** | Prove end-to-end flow with one slice | One module family (e.g. `532-sonarr`) completely refactored before scaling |
-| **Thin Vertical Slice** | Domain-by-domain migration | Migrate `51-ingress` fully, verify green CI, then proceed to `52-security` |
+| **Thin Vertical Slice** | Domain-by-domain migration | Migrate `51-access` fully, verify green CI, then proceed to `52-security` |
 | **Spike Solution** | Timeboxed proof-of-concept | Evaluate isolated features in scratch branches before architectural adoption |
 | **Hemingway Bridge** | Leave clear handover status | Maintain progress and blockers in `.agent-state.json` (kein CHANGELOG mehr, Entscheid 2026-12-11) |
 

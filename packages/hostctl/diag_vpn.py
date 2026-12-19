@@ -39,7 +39,7 @@ def cmd_vpn_leak_test(host_cfg: dict, ip: str, args) -> int:
         vpn = host_cfg.get("vpn", {})
         iface = getattr(args, "interface", None) or vpn.get("interface") or "wg-medinix"
         test_user = vpn.get("testUser") or "sabnzbd"
-        test_uid = int(vpn.get("testUid") or 5410)
+        test_uid = int(vpn.get("testUid") or 5390)
         routing_table = int(vpn.get("routingTable") or 51820)
         nft_table = vpn.get("nftTable") or "medinix_vpn_filter"
 

@@ -17,10 +17,10 @@
 | Bereich | Rolle | Kerninhalt |
 |---|---|---|
 | [50-foundation](5-medinix-core/50-foundation/_MAP.md) | Foundation | 500 Framework/Baseline · 501 Engine · 502–504 · 506 Smoke · 508 Cluster · 509 Installer · `service-factory` · `banned-ratchet.json` |
-| [51-ingress](5-medinix-core/51-ingress/_MAP.md) | Ingress | 511 Caddy · 512 Pocket-ID · 513 DDNS/Speedport · 514 ACME · 515 Blocky · 516 CrowdSec · 517 OAuth2 · 518 Landing · 519 Guardrails |
+| [51-access](5-medinix-core/51-access/_MAP.md) | Ingress | 511 Caddy · 512 Pocket-ID · 513 DDNS/Speedport · 514 ACME · 515 Blocky · 516 CrowdSec · 517 OAuth2 · 518 Landing · 519 Guardrails |
 | [52-security](5-medinix-core/52-security/_MAP.md) | Security | 520 Baseline/nftables · 521 Creds · 525 VPN · 526 Zonen · 527 SSH-Guard · 528 GeoIP · `creds.nix` |
-| [53-acquisition](5-medinix-core/53-acquisition/_MAP.md) | Acquisition | 531 Kern-Trio · 534 Readarr · 535 Lidarr · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
-| [54-processing](5-medinix-core/54-processing/_MAP.md) | Processing | 541 SABnzbd |
+| [53-ingestion](5-medinix-core/53-ingestion/_MAP.md) | Acquisition | 531 Kern-Trio · 534 Readarr · 535 Lidarr · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
+| [53-ingestion](5-medinix-core/53-ingestion/_MAP.md) | Ingestion | 539 SABnzbd |
 | [55-core](5-medinix-core/55-core/_MAP.md) | Kern | 551 Jellyfin · 552 ABS · 553 Navidrome · 554 Seerr · 555 ReadMeABook · 556 DroppedNeedle · 557 Player |
 | `56-exposition/` | Reserve | Leer (Request-Portale 554–556 liegen in `55-core/`) |
 | [57-maintenance](5-medinix-core/57-maintenance/_MAP.md) | Maintenance | 570 Storage · 571 WAL · 575 Updates · 576 Backup · 577 Hygiene · 578 Admin-Triggers |
@@ -39,9 +39,9 @@
 | Neuen Dienst anlegen | [docs/NAVIGATION.md](docs/NAVIGATION.md) | `lib/framework.nix`, `service-factory.nix` |
 | UID/Port/GID ableiten | `50-foundation/501-decimal-engine.nix` | [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md) (UPG) |
 | Hardening / Ratsche | `50-foundation/503-policies.nix` | `50-foundation/banned-ratchet.json`, `592-architecture-guardrails.nix` |
-| Ingress / Route / SSO | `51-ingress/_MAP.md` | [docs/ingress-security-matrix.md](docs/ingress-security-matrix.md), `519-ingress-guardrails.nix` |
+| Ingress / Route / SSO | `51-access/_MAP.md` | [docs/ingress-security-matrix.md](docs/ingress-security-matrix.md), `519-ingress-guardrails.nix` |
 | Firewall / Secrets | `52-security/_MAP.md` | `520-core-security.nix`, `521-creds.nix` |
-| *arr / Provisioning | `53-acquisition/_MAP.md` | `531-core-arrs.nix`, `538-provisioning.nix`, `arr-factory.nix` |
+| *arr / Provisioning | `53-ingestion/_MAP.md` | `531-core-arrs.nix`, `538-provisioning.nix`, `arr-factory.nix` |
 | Wiedergabe / Portale | `55-core/_MAP.md` | `551-553` (Player), `554-556` (Requests), `557-player.nix` |
 | Backup / Storage | `57-maintenance/_MAP.md` | `570-storage.nix`, `576-backup.nix` |
 | Monitoring / Alerts | `58-observability/_MAP.md` | `580-victoria.nix`, `581-ntfy.nix`, `582-gatus.nix`, `589-overlook.nix` |

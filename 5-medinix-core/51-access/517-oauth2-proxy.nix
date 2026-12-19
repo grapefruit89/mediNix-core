@@ -12,16 +12,18 @@
 # requires: ["framework"]
 # package: "oauth2-proxy"
 # ---
-# 51-ingress/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-51)
+# 51-access/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-51)
 #
 # Rolle: Caddy (511) fragt diesen Proxy per `forward_auth`, der Proxy fragt das
 # IdP (Pocket ID, 512) per OIDC. Kein eigener vhost: 511 reicht `/oauth2/*`
 # jedes geschuetzten vhosts hierher durch.
 #
 # Vertrag mit 511:
-#   517 liefert: Prozess auf 127.0.0.1:5170, `authProxyPresent = true` und den
-#     Default-Upstream `http://127.0.0.1:5170`.
-#   517 liefert NICHT: TLS, vhosts, DNS, Caddyfiles — das bleibt bei 511.
+#   517 liefert: Prozess auf Unix-Socket `unix:///run/oauth2-proxy/oauth2-proxy.sock`,
+#     `authProxyPresent = true` und den Default-Upstream
+#     `unix//run/oauth2-proxy/oauth2-proxy.sock`.
+#   517 liefert NICHT: TCP-Listener, TLS, vhosts, DNS, Caddyfiles — das bleibt bei 511.
+#   (Port 5170 ist nur die abgeleitete Identitaets-/UID-Groesse, kein Listener.)
 #
 # Secrets sind versiegelt (ADR-52): der Klartext lebt nur im
 # Credential-Verzeichnis der Unit (`%d`); der Store sieht nur Pfade.

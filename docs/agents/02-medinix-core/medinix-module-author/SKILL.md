@@ -10,7 +10,7 @@ Dieses Skill kombiniert die Erstellung neuer Module und die Integration aus Refe
 
 ## 1. Trigger & Fokus
 - **Wann nutzen:** Jedes Mal, wenn ein neues `.nix` Service-Modul in `50-mediNix` (bzw. mediNix-core) erstellt oder Code dorthin integriert wird.
-- **Hard Focus Rule:** Schreibe NUR nach `51-ingress` bis `59-guardrails`. Nutze niemals Docker oder netns; mediNix ist strikt systemd-nativ.
+- **Hard Focus Rule:** Schreibe NUR nach `51-access` bis `59-guardrails`. Nutze niemals Docker oder netns; mediNix ist strikt systemd-nativ.
 
 ## 2. Die Dienstnummer (3 Digits, 500–599)
 - **Vergabe:** Muss FREI sein (prüfe `50-foundation/registry.nix`). Zwei Files mit demselben 3-Digit-Prefix = Kollision (illegal).

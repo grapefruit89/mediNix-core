@@ -13,7 +13,7 @@ supersedes: [ADR-532]
 # ADR-53: Acquisition: *arr-Stack und Provisioning
 
 > **Dekaden-ADR.** Diese Datei buendelt alle Entscheidungen der Dekade 53
-> (`5-medinix-core/53-acquisition/`). Die frueheren Einzel-ADRs sind als Abschnitte
+> (`5-medinix-core/53-ingestion/`). Die frueheren Einzel-ADRs sind als Abschnitte
 > erhalten; ihre IDs bleiben ueber explizite Anker (`#adr-<nummer>`) auffindbar.
 > Inhaltlich unveraendert — nur eine Gliederungsebene tiefer eingeordnet.
 
@@ -27,7 +27,7 @@ supersedes: [ADR-532]
 ## ADR-532 — Acquisition-Stack: Isolation, Recyclarr, Event-Provisioning
 
 ### Kontext
-Die Acquisition-Domäne (`53-acquisition`) bündelt alle Indexierungs- und Download-Automatisierungsdienste (Sonarr, Radarr, Prowlarr, Readarr, Lidarr). Die Herausforderung liegt im Dreiklang aus:
+Die Acquisition-Domäne (`53-ingestion`) bündelt alle Indexierungs- und Download-Automatisierungsdienste (Sonarr, Radarr, Prowlarr, Readarr, Lidarr). Die Herausforderung liegt im Dreiklang aus:
 1. **Dienst-Isolation:** Jeder Dienst benötigt eigene UIDs/Ports und minimale Schreibrechte, muss aber Medien in eine gemeinsame Bibliotheksstruktur (`mediaRoot`, GID 5000) schreiben können.
 2. **Qualitätsprofile & Formate:** Namensschemata und Custom Formats (TRaSH-Guides) dürfen nicht manuell in Web-GUIs gepflegt werden, um Konfigurationsdrift zu verhindern.
 3. **API-Provisioning:** Viele Einstellungen (Download-Client-Anbindung, App-Registrierung in Prowlarr, SABnzbd-Kategorien) existieren nur in REST-APIs, nicht in Konfigurationsdateien.

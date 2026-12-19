@@ -11,13 +11,13 @@ Recommend `hermes curator adopt nixos-medinix-authoring` so they can be merged.
 
 ## Unit-Naming Dualität (CRITICAL — avoid the trap)
 mediNIX has TWO unit-name worlds; mixing them breaks systemd ordering:
-- **Factory modules** (53-acquisition/532-sonarr.nix, 541-sabnzbd, 551-553, 564-566): the
+- **Factory modules** (53-ingestion/532-sonarr.nix, 539-sabnzbd, 551-553, 564-566): the
   unit is `systemd.services."<name>-<NUM>"` → e.g. `sonarr-5320.service`,
-  `sabnzbd-5410.service`. Port = Num×10 (Dezimalrahmen). These are the ACTIVE modules.
+  `sabnzbd-5390.service`. Port = Num×10 (Dezimalrahmen). These are the ACTIVE modules.
 - **Native nixpkgs modules** (Caddy, Pocket-ID, SABnzbd OPTION `config.services.sabnzbd.enable`):
   the unit is `services.<name>` → e.g. `sabnzbd.service` (IF the native option is enabled).
-- **WRONG fix**: "change `sabnzbd-5410.service` → `sabnzbd.service` in 574-provisioning.nix".
-  The provisioning module uses Factory units (`sabnzbd-5410.service` etc.) which is CORRECT.
+- **WRONG fix**: "change `sabnzbd-5390.service` → `sabnzbd.service` in 574-provisioning.nix".
+  The provisioning module uses Factory units (`sabnzbd-5390.service` etc.) which is CORRECT.
   Changing to `sabnzbd.service` breaks the After= ordering because no such Factory unit exists.
 
 ## Legacy residue in 57-maintenance/ (inert but Hygiene-Gate violation)

@@ -113,10 +113,10 @@ Definiert in `5-medinix-core/lib/framework.nix` (`decadeNames`):
 | Dekade | Ordner | Framework-Name | Rolle & Inhalt |
 |:---:|---|---|---|
 | `0` | `50-foundation` | `foundation` | Host-Baseline, Dezimal-Engine, Typverträge, Hardening-Profile |
-| `1` | `51-ingress` | `access` | Caddy Reverse Proxy, Pocket-ID, DDNS, ACME, Landingpage |
+| `1` | `51-access` | `access` | Caddy Reverse Proxy, Pocket-ID, DDNS, ACME, Landingpage |
 | `2` | `52-security` | `security` | nftables Firewall, systemd-creds (sealed), VPN-Killswitch |
-| `3` | `53-acquisition` | `ingestion` | *arr-Stack (Sonarr, Radarr, Lidarr, Prowlarr), Recyclarr (537), Provisioning (538) |
-| `4` | `54-processing` | `processing` | SABnzbd Usenet-Downloader (541), Ondemand SSD→HDD Mover (543) |
+| `3` | `53-ingestion` | `ingestion` | *arr-Stack (Sonarr, Radarr, Lidarr, Prowlarr), Recyclarr (537), Provisioning (538) |
+| `3` | `53-ingestion` | `ingestion` | SABnzbd Usenet-Downloader (539), Indexer und Arr-Suite |
 | `5` | `55-core` | `core` | Jellyfin Medienserver (551), Audiobookshelf (552), Navidrome (553) |
 | `6` | `56-exposition` | `exposition` | leer/Reserve (Expositions-Apps `564`–`566` in `56-exposition`) |
 | `7` | `57-maintenance` | `maintenance` | Storage/SetGID (570), SQLite-WAL (571), Restic Backup (576), Drift (577) |

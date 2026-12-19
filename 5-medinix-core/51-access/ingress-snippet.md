@@ -1,7 +1,7 @@
 # Ingress-Snippets aus der NotebookLM-Wissensbasis
 
 **Quelle:** NotebookLM `❄️NixOs Knowledge Base` (Stand der Quellen: März 2026, 274 Quellen, Schwerpunkt Caddy/NixOS-Wiki/Discourse/GitHub).
-**Abgleich:** gegen `5-medinix-core/51-ingress/` (511–519, ingress-access) am 2026-12-16.
+**Abgleich:** gegen `5-medinix-core/51-access/` (511–519, ingress-access) am 2026-12-16.
 **Charakter:** Sammlung verwertbarer Konzepte/Fallstricke/Snippets. Nichts davon ist hier aktiv verdrahtet; Übernahme nur über den normalen Modul-Contract.
 
 ## Kurzfazit pro Programm

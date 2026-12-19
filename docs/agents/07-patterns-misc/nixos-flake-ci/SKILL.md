@@ -51,7 +51,7 @@ module evaluation — any `attribute 'X' missing` or type error breaks the check
 ### 2. Decimal-framework Enforcer (ADR-0000 style)
 Use **Nix-native** readDir + regex, NOT bash grep. Bash glob
 `[0-9][0-9]-*` only matches 2-digit prefixes and silently misses 3-digit
-folder names like `51-ingress`.
+folder names like `51-access`.
 ```nix
 let
   entries    = builtins.readDir ./.;
@@ -127,7 +127,7 @@ moduleFiles = lib.pipe (builtins.readDir ./. ) [
 imports = moduleFiles;
 ```
 Idiomatic; any Nix dev reads it instantly. Keep the 2-digit folder regex here
-(folders are `51-ingress`) and the 3-digit file regex inside the per-dir
+(folders are `51-access`) and the 3-digit file regex inside the per-dir
 filter (`^[0-9]{3}-.*\\.nix$`).
 **NOTE:** the earlier version of this skill used
 `(map (d: import (./. + "/${d}")))` — that imports the DIRECTORY as a module,

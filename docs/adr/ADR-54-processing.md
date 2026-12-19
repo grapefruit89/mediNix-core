@@ -19,19 +19,19 @@ supersedes: [—]
 
 ## Inhalt
 
-- [ADR-541 — SABnzbd: Usenet-Download](#adr-541)
+- [ADR-539 — SABnzbd: Usenet-Download](#adr-539)
 
 ---
 
-<a id="adr-541"></a>
-## ADR-541 — SABnzbd: Usenet-Download
+<a id="adr-539"></a>
+## ADR-539 — SABnzbd: Usenet-Download
 
-**Kontext.** Die Dekade 54 traegt genau einen Dienst: SABnzbd (541). Der
+**Kontext.** Die Dekade 54 traegt genau einen Dienst: SABnzbd (539). Der
 urspruenglich hier gefuehrte Mover (`543-mover.nix`) ist nach `57-maintenance`
 gewandert und lebt heute in `570-storage.nix`; seine Entscheidung steht deshalb
 in **ADR-57** (Abschnitt `ADR-543`), nicht hier.
 
-**Entscheidung.** SABnzbd laeuft als eigener Dienst unter UID 5410 (Dezimalrahmen),
+**Entscheidung.** SABnzbd laeuft als eigener Dienst unter UID 5390 (Dezimalrahmen),
 konfiniert per nftables-Regeln auf die VPN-Schnittstelle — ohne Network-Namespace
 (ADR-0011). Downloads landen im Download-Verzeichnis des Hot-Tiers; das Verschieben
 ins Archiv ist Sache des Movers in 57.

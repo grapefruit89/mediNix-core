@@ -16,7 +16,7 @@ When laying `sandboxAttrs` / extra `serviceConfig` onto an EXISTING systemd unit
   via `mkMerge`, NOT recursiveUpdate-from-config.
 
 ## 2. VPN-Confinement — UID-Routing instead of netns
-Usenet stack (SABnzbd 5410, Prowlarr 5360) is NOT put in a network namespace. Instead
+Usenet stack (SABnzbd 5390, Prowlarr 5360) is NOT put in a network namespace. Instead
 UID-based routing: the host (systemd-networkd routeTables or wg-quick) routes those UIDs'
 packets through the VPN table.
 - Advantage vs netns: no port-mapping, no ns-overhead, loopback (127.0.0.1) between Arr

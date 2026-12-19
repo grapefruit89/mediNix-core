@@ -17,11 +17,11 @@ Quelle: GitHub-Issues + Docker/README der Upstream-Repos, extrahiert via
   journal mode=Wal` → bestätigt ADR-5700)
 - **Basis für alle anderen Arr-Dienste** (Prowlarr zuerst schreiben)
 
-## SABnzbd (541)
+## SABnzbd (539)
 - **Harvester:** Kein Unix Socket (nur TCP), `-b 0` statt `-d` für systemd
   (Issue #1283/#992: `--daemon` bricht fork → `Type=simple` + `-b 0`),
   TimeoutStopSec=30 (#992: Kill-Loop bei Stop), Python-basiert (kein .NET-EOL)
-- **State:** `/var/lib/sabnzbd-5410`, braucht `par2`+`unrar`
+- **State:** `/var/lib/sabnzbd-5390`, braucht `par2`+`unrar`
 - **VPN-Confinement:** NetworkNamespacePath + BindReadOnlyPaths (systemd-native)
 
 ## Jellyfin (551)
@@ -29,7 +29,7 @@ Quelle: GitHub-Issues + Docker/README der Upstream-Repos, extrahiert via
 - **NixOS-Pflicht:** `PrivateDevices=false` (sonst /dev/dri nicht sichtbar),
   `tmpfs /transcode:size=4G` via TemporaryFileSystem, `SupplementaryGroups=["video"]`
 - **3 Tiers:** SSD state/metadata, HDD media read-only
-- **Port:** 5510 (NICHT 5410 wie in alter CLAUDE.md falsch stand)
+- **Port:** 5510 (NICHT 5390 wie in alter CLAUDE.md falsch stand)
 
 ## Recyclarr (572, Port 560)
 - **Harvester:** .NET 10 (kein EOL-Problem), `recyclarr.yml` Config,

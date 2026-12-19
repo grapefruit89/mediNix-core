@@ -34,7 +34,7 @@ This is the project's SSoT for decisions and is reviewable months later.
 
 ## Decimal framework = SSoT in registry + factory (NO redundant modules)
 Ports/UIDs/services are defined ONCE in `50-foundation/registry.nix` and instantiated by a
-factory (e.g. `53-acquisition/default.nix` `mkArrService`).
+factory (e.g. `53-ingestion/default.nix` `mkArrService`).
 - **Do NOT create per-service modules that duplicate what the factory already
   generates** (e.g. 532-sonarr/533-radarr/... as standalone files when the
   registry already lists them). That violates SSoT — they had to be deleted
@@ -63,7 +63,7 @@ constitution. Rules that MUST be obeyed (violations cause hard rework):
 |---------|-------------|------|-----|-----|-----|
 | Caddy (Reverse-Proxy, _1 Zugang) | **511** | **5110** | 5110 | 5000 | ADR-5110 |
 | Pocket ID (OIDC) | **512** | **5120** | 5120 | 5000 | ADR-5120 |
-| SABnzbd | 541 | 5410 | 5410 | 5000 | ADR-5260 |
+| SABnzbd | 539 | 5390 | 5390 | 5000 | ADR-5260 |
 | Sonarr | 532 | 5320 | 5320 | 5000 | ADR-5320 |
 | Jellyfin | 551 | 5510 | 5510 | 5000 | ADR-5510 |
 | Audiobookshelf | 552 | 5520 | 5520 | 5000 | ADR-5520 |

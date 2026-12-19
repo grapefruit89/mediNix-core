@@ -54,7 +54,7 @@ jobs:
 
       # Architektur-Gesetz ADR-0000 §16: ein Programm = eine Datei. Eine Moduldatei
       # registriert hoechstens einen Dienst; Ausnahme ist nur das Arr-Kern-Trio in
-      # 53-acquisition/531-core-arrs.nix (Konstante im Skript, nicht konfigurierbar).
+      # 53-ingestion/531-core-arrs.nix (Konstante im Skript, nicht konfigurierbar).
       - name: "Dendritische Struktur ok? (medinix-cli gate dendritic)"
         run: python3 -B tools/medinix-cli.py gate dendritic
 

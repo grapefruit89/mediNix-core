@@ -15,7 +15,7 @@
 | [582-gatus.nix](582-gatus.nix) | gatus | mod | 418 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | gatus | [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 | [583-runtime-guard.nix](583-runtime-guard.nix) | runtime-guard | mod | 125 | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) | runtime-guard | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [584-post-boot-watchdog.nix](584-post-boot-watchdog.nix) | post-boot-watchdog | mod | 90 | Post-Boot Watchdog — once 180s after boot: restart failed services | post-boot-watchdog | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
-| [585-exporters.nix](585-exporters.nix) | exporters | mod | 109 | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) | exporters | [policies](../50-foundation/503-policies.nix) | — |
+| [585-exporters.nix](585-exporters.nix) | exporters | mod | 110 | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) | exporters | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [586-vpn-selftest.nix](586-vpn-selftest.nix) | vpn-selftest | mod | 140 | VPN-Laufzeit-Selftest & Killswitch-Validierung | vpn-selftest | [framework](../lib/framework.nix) | — |
 | [587-disk-health.nix](587-disk-health.nix) | disk-health | mod | 70 | SMART Physical Drive Health & Failure Alerts (smartd) | disk-health | [framework](../lib/framework.nix) | — |
 | [588-audit-policy.nix](588-audit-policy.nix) | audit-policy | mod | 77 | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle | audit-policy | — | — |

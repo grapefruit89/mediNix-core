@@ -21,10 +21,10 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Nicht verantwortlich für:**
 - die Dienste selbst → jeweilige Domäne
-- Ingress/Auth → `51-ingress`; Monitoring → `58-observability`
+- Ingress/Auth → `51-access`; Monitoring → `58-observability`
 
 **Source of truth:**
-- Provisioning-Vertrag → `manifest` (Dienste) + `53-acquisition/538-provisioning.nix`
+- Provisioning-Vertrag → `manifest` (Dienste) + `53-ingestion/538-provisioning.nix`
 - zu schützender Zustand → `lib/framework.nix` (`stateDir`)
 - Ignorier-Listen (z. B. Orphan-Cleanup) leben im jeweiligen Modul
 

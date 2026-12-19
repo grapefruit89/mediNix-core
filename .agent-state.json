@@ -18,7 +18,7 @@
     },
     {
       "date": "2026-10-14",
-      "component": "flake.nix / 51-ingress/511-caddy.nix",
+      "component": "flake.nix / 51-access/511-caddy.nix",
       "failure": "checks.mediNix-ingress-header-strip failed with 'no forward_auth rendered' because medinix.domain was null (wanSites omitted) and LAN sites do not render forward_auth",
       "solution": "Set medinix.domain = 'example.com' in check and adjust order assertion to '[ $req -le $strip ]' for inline request_header directives"
     },
@@ -73,7 +73,7 @@
     {
       "date": "2026-10-15",
       "component": "Port-Survey fuer checks.mediNix-ports-verdrahtet",
-      "failure": "Die erste Messung sah wie ein Massenbug aus: 8 Dienste mit 'falschem' Port (sonarr manifest 5320, verdrahtet 8989 usw.). Ursache: das waren die nixpkgs-DEFAULTS von Modulen, die das Repo gar nicht nutzt - 53-acquisition/532-sonarr.nix baut eine eigene Unit, und der Port reist als SONARR__SERVER__PORT in der Unit-Umgebung (lib/arr-settings.nix).",
+      "failure": "Die erste Messung sah wie ein Massenbug aus: 8 Dienste mit 'falschem' Port (sonarr manifest 5320, verdrahtet 8989 usw.). Ursache: das waren die nixpkgs-DEFAULTS von Modulen, die das Repo gar nicht nutzt - 53-ingestion/532-sonarr.nix baut eine eigene Unit, und der Port reist als SONARR__SERVER__PORT in der Unit-Umgebung (lib/arr-settings.nix).",
       "solution": "Traeger nur aus (a) der Unit-Umgebung und (b) den Settings AKTIVER nixpkgs-Module (c.services.<n>.enable == true) ableiten. Sonst misst man Defaults statt Wirkung - und haette 8 Phantom-Bugs gemeldet."
     },
     {
@@ -102,7 +102,7 @@
     },
     {
       "date": "2026-10-17",
-      "component": "51-ingress/514-acme.nix + 50-foundation/502-host-settings.nix",
+      "component": "51-access/514-acme.nix + 50-foundation/502-host-settings.nix",
       "failure": "Klartext-Env-Datei als ACME-Credential (medinix.secrets.cloudflareEnvFile, nullOr path) hatte Vorrang vor dem sealed Token: ein Secret im Nix-Store (ADR-0003 Abschnitt 4 verbietet das) und ein stiller Bypass der Trennungssicherung ACME-Token != DDNS-Token.",
       "solution": "Option und Fallback entfernt - sealed-only ueber ingress.tls.acmeCredential (ADR-514). Review 2026-10-17, Finding 9."
     }
@@ -263,19 +263,19 @@
     "2026-10-16: Projekt-Skills verankert: scripts/link-skills.sh (Symlinks docs/agents -> ~/.config/opencode/skills, idempotent, Ausschlussliste scripts/skills-exclude.txt) + scripts/check_skills.py in order-lint; 20 sichtbar, 9 fremde Workflows ausgeschlossen; Context7-Pflicht in medinix-build-gate durch die Live-Quelle-Rangfolge ersetzt.",
     "2026-10-16: ADR-Formregel + scripts/check_adrs.py (order-lint); 6 Altdateien auf ihre Inhalts-ID umbenannt, 25 ADRs im llm-index registriert; ADR-0002-nixos-grundfunktionen (bindend) + scripts/check_banned_technologies.py.",
     "2026-10-16: nixmeta-Ratsche 2: folder/status/complexity/links.adr + mindestens eine Upstream-Angabe sind fuer Dienst-Module Pflicht; 18 Header mechanisch nachgezogen, Rest in scripts/nixmeta-baseline.txt (42 Dateien, darf nur schrumpfen).",
-    "2026-10-17: F9 (Review 51-ingress): `medinix.secrets.cloudflareEnvFile` entfernt. Die Klartext-Env-Datei (nullOr path = Nix-Store-Pfad) hatte VORRANG vor dem sealed ACME-Credential und widersprach ADR-0003 Abschnitt 4 (no secrets in the Nix store); damit war auch die Trennungssicherung ACME != DDNS-Token blind. Jetzt sealed-only: credPath = ingress.tls.acmeCredential (ADR-514). 4 Dateien: 51-ingress/514-acme.nix, 50-foundation/502-host-settings.nix (Assertion + Message), default.nix (Option), tests/medinix-smoke.nix (Zeile war wirkungslos - acmeHost dort nicht gesetzt).",
-    "2026-10-17: F10 (Review 51-ingress): neue Option `medinix.ingress.landing.wanPublic` (bool, default false). Die WAN-Apex-Landing https://{domain} haengt in 511 jetzt daran (TLS-Redirect + Site + Nicht-TLS-Fall); die LAN-Landing dashboard.lan (lanAbort) bleibt unveraendert. README-Zusage auf den Opt-in umgestellt.",
-    "2026-10-17: F8 (Review 51-ingress): medinix.discovery.mdns.openFirewall war Dead-Config (0 Leser, Default true) - jetzt von 515 gelesen, Default = hostIntegration.firewall == managed; neue Option medinix.discovery.mdns.allowInterfaces (Default null wie nixpkgs). avahi enable/openFirewall mit mkDefault, damit der Host eingreifen kann.",
-    "2026-10-17: F15 (Review 51-ingress): prune_label in 513 loescht nur noch Records mit comment=managed-by=mediNix-core/513; fremde A/AAAA/CNAME werden gemeldet statt geloescht. update_record (Konflikt-Typen am eigenen Namen) bewusst unveraendert.",
-    "2026-10-17: F7 (Review 51-ingress): Global-Modus-Injektion dokumentiert (ingress.mode-Beschreibung + README) und die Unit-Anpassung (OOMScoreAdjust, RuntimeDirectoryMode) auf mkDefault - RuntimeDirectory bleibt hart, weil der Admin-Endpoint daran haengt; auto_https off bleibt (TLS kommt aus 514).",
-    "2026-10-17: F20 (Review 51-ingress): idp/stream sind WAN-offen ohne Ingress-Auth. Neue Assertions in 511: accessGroup=idp ist dem IdP selbst vorbehalten; accessGroup=stream nur, wenn der Manifest-Eintrag stream deklariert oder der Dienst in der neuen Option ingress.streamAck steht. Fixtures mediNix-negative-idp-reserved und mediNix-negative-stream-unacked.",
-    "2026-10-17: F26/1 (Review 51-ingress, Duplikate): tlsEnabled stand wortgleich in 511:85 und 518:62-65. Neuer Helfer ia.tlsEnabledOf in lib/ingress-access.nix (neben useGlobalOf/caddyUnitOf), beide Module nutzen ihn. Reiner Refactor, gleiche Semantik.",
-    "2026-10-17: F26/4 (Review 51-ingress, Altlasten): mkTile in 518 escapet n/title/id fuer den Attribut-Kontext per lib.escapeXML (nixpkgs-Standard; Eigenbau nach Live-Pruefung verworfen). iconSvg bleibt bewusst roh.",
-    "2026-10-17: F25/1 (Review 51-ingress, Contract): 510-ingress-SERVICE.md behauptete 'that is the whole contract', listete aber nur accessGroup. Neue Tabelle fuer customConfig/allowUnauthenticated/unauthenticatedPaths/landing/iconId/iconSvg inkl. Leser. F25/2 (ADR-0003 3 'no central assertion registries' vs ADR-5043 1 '590-registry.nix') bleibt offen = Governance-Entscheidung.",
-    "2026-10-17: F23-A2 (Review 51-ingress, Hardening): medinix-mdns-aliases-restart hatte keine Haertung; jetzt ProtectSystem/ProtectHome/PrivateTmp/NoNewPrivileges + CapabilityBoundingSet leer + RestrictAddressFamilies AF_UNIX. RestrictNetworkInterfaces aus ADR-5050 bewusst nicht (515 publiziert im LAN). NIXMETA systemd_hardened bleibt false (Haupt-Unit ohne CapabilityBoundingSet/SystemCallFilter, Laufzeitbeweis fehlt).",
-    "2026-10-17: F19a (Review 51-ingress / ADR-517): 511 rendert jetzt `handle /oauth2/* { reverse_proxy <forwardAuthUpstream> }` VOR der route, sobald needsAuth gilt - vorher lief der Login-Endpunkt selbst in forward_auth (Deadlock). Unabhaengig von 517. F19b (Modul 517 oauth2-proxy + versiegelte Secrets) bleibt offen: nixpkgs-Credential-Mechanik muss vorher exakt gelesen werden.",
+    "2026-10-17: F9 (Review 51-access): `medinix.secrets.cloudflareEnvFile` entfernt. Die Klartext-Env-Datei (nullOr path = Nix-Store-Pfad) hatte VORRANG vor dem sealed ACME-Credential und widersprach ADR-0003 Abschnitt 4 (no secrets in the Nix store); damit war auch die Trennungssicherung ACME != DDNS-Token blind. Jetzt sealed-only: credPath = ingress.tls.acmeCredential (ADR-514). 4 Dateien: 51-access/514-acme.nix, 50-foundation/502-host-settings.nix (Assertion + Message), default.nix (Option), tests/medinix-smoke.nix (Zeile war wirkungslos - acmeHost dort nicht gesetzt).",
+    "2026-10-17: F10 (Review 51-access): neue Option `medinix.ingress.landing.wanPublic` (bool, default false). Die WAN-Apex-Landing https://{domain} haengt in 511 jetzt daran (TLS-Redirect + Site + Nicht-TLS-Fall); die LAN-Landing dashboard.lan (lanAbort) bleibt unveraendert. README-Zusage auf den Opt-in umgestellt.",
+    "2026-10-17: F8 (Review 51-access): medinix.discovery.mdns.openFirewall war Dead-Config (0 Leser, Default true) - jetzt von 515 gelesen, Default = hostIntegration.firewall == managed; neue Option medinix.discovery.mdns.allowInterfaces (Default null wie nixpkgs). avahi enable/openFirewall mit mkDefault, damit der Host eingreifen kann.",
+    "2026-10-17: F15 (Review 51-access): prune_label in 513 loescht nur noch Records mit comment=managed-by=mediNix-core/513; fremde A/AAAA/CNAME werden gemeldet statt geloescht. update_record (Konflikt-Typen am eigenen Namen) bewusst unveraendert.",
+    "2026-10-17: F7 (Review 51-access): Global-Modus-Injektion dokumentiert (ingress.mode-Beschreibung + README) und die Unit-Anpassung (OOMScoreAdjust, RuntimeDirectoryMode) auf mkDefault - RuntimeDirectory bleibt hart, weil der Admin-Endpoint daran haengt; auto_https off bleibt (TLS kommt aus 514).",
+    "2026-10-17: F20 (Review 51-access): idp/stream sind WAN-offen ohne Ingress-Auth. Neue Assertions in 511: accessGroup=idp ist dem IdP selbst vorbehalten; accessGroup=stream nur, wenn der Manifest-Eintrag stream deklariert oder der Dienst in der neuen Option ingress.streamAck steht. Fixtures mediNix-negative-idp-reserved und mediNix-negative-stream-unacked.",
+    "2026-10-17: F26/1 (Review 51-access, Duplikate): tlsEnabled stand wortgleich in 511:85 und 518:62-65. Neuer Helfer ia.tlsEnabledOf in lib/ingress-access.nix (neben useGlobalOf/caddyUnitOf), beide Module nutzen ihn. Reiner Refactor, gleiche Semantik.",
+    "2026-10-17: F26/4 (Review 51-access, Altlasten): mkTile in 518 escapet n/title/id fuer den Attribut-Kontext per lib.escapeXML (nixpkgs-Standard; Eigenbau nach Live-Pruefung verworfen). iconSvg bleibt bewusst roh.",
+    "2026-10-17: F25/1 (Review 51-access, Contract): 510-ingress-SERVICE.md behauptete 'that is the whole contract', listete aber nur accessGroup. Neue Tabelle fuer customConfig/allowUnauthenticated/unauthenticatedPaths/landing/iconId/iconSvg inkl. Leser. F25/2 (ADR-0003 3 'no central assertion registries' vs ADR-5043 1 '590-registry.nix') bleibt offen = Governance-Entscheidung.",
+    "2026-10-17: F23-A2 (Review 51-access, Hardening): medinix-mdns-aliases-restart hatte keine Haertung; jetzt ProtectSystem/ProtectHome/PrivateTmp/NoNewPrivileges + CapabilityBoundingSet leer + RestrictAddressFamilies AF_UNIX. RestrictNetworkInterfaces aus ADR-5050 bewusst nicht (515 publiziert im LAN). NIXMETA systemd_hardened bleibt false (Haupt-Unit ohne CapabilityBoundingSet/SystemCallFilter, Laufzeitbeweis fehlt).",
+    "2026-10-17: F19a (Review 51-access / ADR-517): 511 rendert jetzt `handle /oauth2/* { reverse_proxy <forwardAuthUpstream> }` VOR der route, sobald needsAuth gilt - vorher lief der Login-Endpunkt selbst in forward_auth (Deadlock). Unabhaengig von 517. F19b (Modul 517 oauth2-proxy + versiegelte Secrets) bleibt offen: nixpkgs-Credential-Mechanik muss vorher exakt gelesen werden.",
     "2026-10-17: F19b (ADR-517): 517-oauth2-proxy.nix gebaut (loopback 5170, provider=oidc, reverseProxy+setXauthrequest, versiegelte Secrets via LoadCredentialEncrypted + %d-Pfade; clientSecretFile/cookie.secretFile bewusst null - das nixpkgs-Modul baut daraus ein unversiegeltes LoadCredential). Registry 517 -> uid/port 5170 (belegt). 517 setzt authProxyPresent + forwardAuthUpstream per mkDefault (kein manueller Spiegel). KEIN RestrictNetworkInterfaces (Proxy muss den Issuer erreichen). Fixtures mediNix-negative-oauth2-issuer/-secrets lokal gruen. check_manifest_edge verlangte einen Allowlist-Eintrag wie bei caddy.",
-    "2026-10-17: F25/2 (Review 51-ingress, Finding 25) = A umgesetzt: F25/2: ADR-5043 angeglichen - Register-Zwang (590-registry.nix) und [CODE]-Pflicht gestrichen, Was/Warum/Wie bleibt Pflicht. Historie belegt: 590-registry.nix existierte (angelegt 42687ab), wurde mit 533126e geloescht, dort entstand 591-cross-domain.nix. Angeglichen: ADR-5043, medinix-governance/SKILL.md, invariants-and-assertions-schema.md; Zeitdokumente (session-2026-08-12-patterns.md) nur mit Status-Hinweis markiert, 59-guardrails/AGENTS.md aktualisiert. Review-Doc hat jetzt eine Abschluss-Tabelle Finding->Commit.",
+    "2026-10-17: F25/2 (Review 51-access, Finding 25) = A umgesetzt: F25/2: ADR-5043 angeglichen - Register-Zwang (590-registry.nix) und [CODE]-Pflicht gestrichen, Was/Warum/Wie bleibt Pflicht. Historie belegt: 590-registry.nix existierte (angelegt 42687ab), wurde mit 533126e geloescht, dort entstand 591-cross-domain.nix. Angeglichen: ADR-5043, medinix-governance/SKILL.md, invariants-and-assertions-schema.md; Zeitdokumente (session-2026-08-12-patterns.md) nur mit Status-Hinweis markiert, 59-guardrails/AGENTS.md aktualisiert. Review-Doc hat jetzt eine Abschluss-Tabelle Finding->Commit.",
     {
       "date": "2026-10-26",
       "action": "fix(gates): 586-vpn-selftest nutzt activeInstances statt nicht existierendem vpnCfg.enable (Eval rot)",
@@ -398,7 +398,7 @@
         "codemap update"
       ],
       "neue_gates": [
-        "flake.nix decimalFrameworkCheck: Datei-Dekade == Ordner-Dekade (53-acquisition -> 53x); nur ZAHLEN, weil die ADR-Rollennamen bewusst von den Ordnernamen abweichen (Dekade 3 = 'Ingestion' vs. '53-acquisition')",
+        "flake.nix decimalFrameworkCheck: Datei-Dekade == Ordner-Dekade (53-ingestion -> 53x); nur ZAHLEN, weil die ADR-Rollennamen bewusst von den Ordnernamen abweichen (Dekade 3 = 'Ingestion' vs. '53-ingestion')",
         "service-contract (L-5): Verdrahtungs-Invariante - die Unit muss unter dem abgeleiteten Benutzer laufen (UPG). Ersetzt die tautologische Pruefung 'port == num*10'",
         "service-contract (L-6): Slot 0 ist die Block-ID (ADR-0000 §2) und traegt NIEMALS einen Daemon",
         "service-contract (L-7): Ankreuzbogen - liest ui.group/ops.priority/ops.ramBudget fuer jeden Eintrag, damit die Enums/Formate ueberhaupt feuern (Typen sind lazy)",
@@ -637,7 +637,7 @@
         "topic": "0.0.0.0/0 in IPAddressAllow bei aktivem Usenet-Confinement",
         "was": "Wildcard-Egress im Confinement-Fall",
         "warum": "hebelt RestrictNetworkInterfaces aus; die alte Assertion verbot es aber bedingungslos und brach damit SABnzbd ohne VPN",
-        "evidence": "541-sabnzbd.nix:166 vs networkPolicy.internet (hardening-profiles.nix:35)",
+        "evidence": "539-sabnzbd.nix:166 vs networkPolicy.internet (hardening-profiles.nix:35)",
         "status": "fixed",
         "revive_if": "Verbot bleibt hart, sobald usenet-confinement aktiv ist",
         "source": "Voll-Stack-Check",

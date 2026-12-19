@@ -57,9 +57,9 @@ medinix.host = {
 
 ## 3. Das VPN-Confinement (SABnzbd & Usenet)
 
-* **SABnzbd (UID 5410)** ist der **einzige** Dienst, der durch das WireGuard-VPN geroutet wird.
+* **SABnzbd (UID 5390)** ist der **einzige** Dienst, der durch das WireGuard-VPN geroutet wird.
 * Es gibt kein Torrenting und keine anderen VPN-Dienste im System.
-* **Localhost-Bypass:** SABnzbd lauscht auf `127.0.0.1:5410`. Lokaler Traffic (`lo`) ist vom VPN ausgenommen, damit Sonarr/Radarr die API ungehindert steuern können.
+* **Localhost-Bypass:** SABnzbd lauscht auf `127.0.0.1:5390`. Lokaler Traffic (`lo`) ist vom VPN ausgenommen, damit Sonarr/Radarr die API ungehindert steuern können.
 * **Kernel-Routing:** `networking.firewall.checkReversePath` muss auf `"loose"` stehen, um asymmetrische Drops im WireGuard-Rückpfad zu verhindern.
 * **DNS-Leak-Schutz:** SABnzbd erhält eine isolierte `resolv.conf`, die ausschließlich die VPN-DNS-Server nutzt.
 

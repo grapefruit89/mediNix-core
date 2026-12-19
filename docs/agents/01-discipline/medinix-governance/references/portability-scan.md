@@ -29,7 +29,7 @@ Allowed in `.nix`: `example = "wg0"`, `example = "example.com"`, `example = [ "1
 - `README.md` quickstart `domain = "example.com"` → `"example.com"`.
 
 ## Net result after Phase 7/8 (this session)
-- `526-vpn-policy-routing.nix` moved UID policy routing INTO the module (tables 5410/5360 +
+- `526-vpn-policy-routing.nix` moved UID policy routing INTO the module (tables 5390/5360 +
   routingPolicyRules + fail-closed `unreachable`). Host no longer writes ip-rule recipes.
 - `ADMIN-HANDOFF.md` §4 reduced to ≤5-line checklist + test. Host delivers only: WG interface +
   Keys (secret store), `vpn.interface`, `vpn.dnsServers`, `sabnzbd.enable`, `prowlarr.enable`.

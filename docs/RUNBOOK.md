@@ -92,9 +92,9 @@ Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`)
 | Bereich | Inhalt | Knopf |
 |---|---|---|
 | 50-foundation | Baseline/Journald, Engine, Host-Integration | `medinix triage 50` |
-| 51-ingress | Caddy · Pocket-ID · DDNS · ACME · mDNS · CrowdSec | `medinix triage 51` |
+| 51-access | Caddy · Pocket-ID · DDNS · ACME · mDNS · CrowdSec | `medinix triage 51` |
 | 52-security | Core-Security · Creds · WireGuard · Killswitch | `medinix triage 52` |
-| 53-acquisition | Sonarr · Radarr · Readarr · Lidarr · Prowlarr | `medinix triage 53` |
+| 53-ingestion | Sonarr · Radarr · Readarr · Lidarr · Prowlarr | `medinix triage 53` |
 | 54-processing | SABnzbd · Mover | `medinix triage 54` |
 | 55-core | Jellyfin · Audiobookshelf · Navidrome | `medinix triage 55` |
 | 56-exposition | Seerr | `medinix triage 56` |

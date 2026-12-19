@@ -23,14 +23,14 @@ let
 in { imports = allModules; ... }
 ```
 - Hardcoded lists rot after renames: this session's root default.nix still pointed at
-  `512-three-way-ingress`, `541-mover` (all renamed) → broken build.
-- Per-domain `default.nix` only kept if it holds logic (53-acquisition = *arr factory,
+  `512-three-way-ingress`, `539-mover` (all renamed) → broken build.
+- Per-domain `default.nix` only kept if it holds logic (53-ingestion = *arr factory,
   57-maintenance = provisioning). Pure auto-import `default.nix` (e.g. old
   `55-core/default.nix`) is REDUNDANT with the master → delete.
 
 ## 3. Number collision scan (run after EVERY rename/struct change)
 `../../shared/../../shared/scripts/scan_duplicates.py` catches: same Dienstnummer claimed by >1 file (real bug:
-`541-mover.nix` collided with SABnzbd `541-sabnzbd-isolation.nix` → moved mover to
+`539-mover.nix` collided with SABnzbd `539-sabnzbd.nix` → moved mover to
 `543-mover.nix`, free slot in 54-transfer), content-identical files (sha256 dupes),
 same NIXMETA `# id:` in multiple files.
 False-positives (legit, ignore): `default.nix`/`flake.nix`/`50-foundation/*.nix` (no number by

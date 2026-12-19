@@ -5,7 +5,7 @@
   "naming": "ADR-<id>-<slug>.md. Die Dekaden 50-59 haben je EINE Datei (ADR-50-foundation.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (5043, 511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter. Meta/Verfassung: 0000, 0001, 0002, 0003, 0010, 0011, 0019, 0040.",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
-    "ADR-51-ingress.md",
+    "ADR-51-access.md",
     "ADR-57-maintenance.md"
   ],
   "canonical": [
@@ -71,7 +71,7 @@
     },
     {
       "id": "51",
-      "file": "ADR-51-ingress.md",
+      "file": "ADR-51-access.md",
       "topic": "ingress: caddy, oidc, dns, crowdsec, landingpage",
       "status": "active"
     },
@@ -83,7 +83,7 @@
     },
     {
       "id": "53",
-      "file": "ADR-53-acquisition.md",
+      "file": "ADR-53-ingestion.md",
       "topic": "acquisition: arr stack, provisioning",
       "status": "active"
     },

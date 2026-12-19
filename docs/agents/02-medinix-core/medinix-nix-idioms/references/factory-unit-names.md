@@ -8,7 +8,7 @@ systemd.services."${name}" = { ... };
 `name` is passed as kebab-case from each module:
 - `532-sonarr.nix`: `mkService { name = "sonarr"; ... }` → `systemd.services.sonarr` → **sonarr.service**
 - `536-prowlarr.nix`: `name = "prowlarr"` → **prowlarr.service**
-- `541-sabnzbd.nix`: native nixpkgs `services.sabnzbd.enable = true` → **sabnzbd.service**
+- `539-sabnzbd.nix`: native nixpkgs `services.sabnzbd.enable = true` → **sabnzbd.service**
 
 ## What has the port, what doesn't
 | Concept | Has port? | Example |

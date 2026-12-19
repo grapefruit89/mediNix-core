@@ -54,11 +54,11 @@ get_purpose_block() {
   case "$domain" in
     "50-foundation")
       echo -e "> **Purpose:** Host-Baseline, Dezimal-Engine, System-Assertions.\n> **Constraint:** UID = Port = Num * 10 (ADR-0000). Assertions müssen fail-closed greifen.\n> **Dependency:** Bindet zentrale Typverträge ein." ;;
-    "51-ingress")
+    "51-access")
       echo -e "> **Purpose:** Caddy Reverse Proxy, Ingress-Steuerung, Split-Horizon.\n> **Constraint:** .lan ist unverschlüsselt; WAN-Exposition nur für public/stream.\n> **Dependency:** Konsumiert direkt das Manifest." ;;
     "52-security")
       echo -e "> **Purpose:** Host-Härtung, systemd-creds (Sealed-only), VPN-Killswitch.\n> **Constraint:** Keine Klartext-Secrets; Credentials nie unter mediaRoot.\n> **Dependency:** Basiert auf lib/creds.nix." ;;
-    "53-acquisition")
+    "53-ingestion")
       echo -e "> **Purpose:** Prowlarr und Indexer-Infrastruktur.\n> **Constraint:** Ausschließlich interne LAN-Erreichbarkeit (accessGroup = internal).\n> **Dependency:** Nutzt Dezimalrahmen." ;;
     "54-processing")
       echo -e "> **Purpose:** SABnzbd Usenet-Downloader, Confinement.\n> **Constraint:** Muss zwingend auf SSD/Cache laufen, Spindelwächter blockiert HDDs.\n> **Dependency:** Gekoppelt an VPN-Killswitch (526)." ;;
@@ -178,9 +178,9 @@ echo "→ 1. Erstelle _index.md (Navigation Hub)..."
   echo -e "\n---"
   echo -e "\n## Core Domains\n"
   echo "- \`50-foundation\` — Host-Baseline, Decimal-Engine, Assertions"
-  echo "- \`51-ingress\` — Caddy Reverse Proxy, Split-Horizon"
+  echo "- \`51-access\` — Caddy Reverse Proxy, Split-Horizon"
   echo "- \`52-security\` — Credentials, VPN-Killswitch"
-  echo "- \`53-acquisition\` — Prowlarr Indexer"
+  echo "- \`53-ingestion\` — Prowlarr Indexer"
   echo "- \`54-processing\` — SABnzbd Downloader, Spindel-Wächter"
   echo "- \`55-core\` — Jellyfin, Audiobookshelf, RAM-Transcode"
   echo "- \`56-exposition\` — Exposition & Request Management (Seerr)"

@@ -64,7 +64,7 @@ Nie wieder `ProtectSystem=strict` etc. im Modul hart reinschreiben — kommt aus
 `lib/service-factory.nix` `mkPeerIsolation selfName allowedPeers` generiert
 `InaccessiblePaths` für ALLE fremden State-Dirs aus der Registry, AUSSER
 `allowedPeers`. Arr-Module (532-536) nutzen `allowedPeers = [ "sabnzbd" "prowlarr" ]`,
-SABnzbd (541) `allowedPeers = []`. Module die `profiles.<profil>` direkt nutzen
+SABnzbd (539) `allowedPeers = []`. Module die `profiles.<profil>` direkt nutzen
 (statt Factory) ziehen `mkPeerIsolation` NICHT automatisch.
 
 ## systemd service `path` Pflicht bei CLI-Tools

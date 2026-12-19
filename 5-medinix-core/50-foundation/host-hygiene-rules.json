@@ -86,13 +86,13 @@
     },
     {
       "rule": "lan-ipv4",
-      "path": "5-medinix-core/(51-ingress/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
+      "path": "5-medinix-core/(51-access/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
       "match": "(10\\.0\\.0\\.0/8|172\\.16\\.0\\.0/12|192\\.168\\.0\\.0/16)",
       "reason": "RFC1918-Netzmasken als Zonen-/SSH-Defaults in 516/526/527."
     },
     {
       "rule": "lan-ipv4",
-      "path": "5-medinix-core/(51-ingress/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
+      "path": "5-medinix-core/(51-access/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
       "match": "(169\\.254\\.0\\.0/16|100\\.64\\.0\\.0/10|224\\.0\\.0\\.0/4)",
       "reason": "Weitere nicht-oeffentliche Protokollnetze (Link-Local/CGNAT/Multicast) in 516/526/527."
     }

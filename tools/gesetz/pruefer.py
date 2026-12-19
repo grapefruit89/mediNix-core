@@ -1438,7 +1438,7 @@ def a11(repo, dateien, reg, p):
             typfehler.append(f"{name}: Wert ausserhalb 0..9")
     for name in ("identitaetsquelle", "ableitungsfunktion"):
         s = p.get(name)
-        if not isinstance(s, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", s or ""):
+        if not isinstance(s, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", s or ""):
             typfehler.append(f"{name}: kein Bezeichner")
     eing = p.get("ableitungseingaben")
     if (not isinstance(eing, list) or not eing

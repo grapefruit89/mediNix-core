@@ -3,7 +3,7 @@
 > **Zweck:** Anfrage- und Frontend-Apps. Sie nehmen Wünsche entgegen und stehen im
 > Web, liefern aber selbst keine Medien aus — das tun die Engines in `55-core`.
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-acquisition/531-core-arrs.nix`.
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix`.
 
 **Semantic Anchors:**
 - Role: `Producer` · `Separation of Concerns` (Anfrage getrennt von Wiedergabe)
@@ -17,7 +17,7 @@ Optionspfade (`medinix.seerr.*` usw.) sind unverändert.
 
 **Nicht verantwortlich für:**
 - Medienauslieferung → `55-core` (551–553)
-- Beschaffung/Indexer → `53-acquisition`
+- Beschaffung/Indexer → `53-ingestion`
 
 Ein neuer Dienst hier braucht: eine freie Nummer im Band `56x`, einen Eintrag in
 `lib/framework.nix`, ein Modul `55-core/NNN-<dienst>.nix` mit

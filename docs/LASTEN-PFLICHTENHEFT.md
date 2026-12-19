@@ -37,9 +37,9 @@ NixOS-Infrastruktur für zwei klar getrennte Heimnetz-Rollen:
    Betreibt den kompletten Medien-, Download-, Ingress- und Observability-Stack
    nativ ohne Container, mit maximaler Sicherheit (fail-closed, versiegelte
    Secrets) und geringem Energieverbrauch (HDD-Spindown, Hardware-Transcoding).
-   Siehe [[adr/ADR-53-acquisition.md|ADR-53-acquisition]], [[adr/ADR-54-processing.md|ADR-54-processing]], [[adr/ADR-55-core.md|ADR-55-core]],
+   Siehe [[adr/ADR-53-ingestion.md|ADR-53-ingestion]], [[adr/ADR-54-processing.md|ADR-54-processing]], [[adr/ADR-55-core.md|ADR-55-core]],
    [[adr/ADR-56-exposition.md|ADR-56-exposition]], [[adr/ADR-57-maintenance.md|ADR-57-maintenance]], [[adr/ADR-58-observability.md|ADR-58-observability]],
-   [[adr/ADR-51-ingress.md|ADR-51-ingress]], [[adr/ADR-52-security.md|ADR-52-security]] und [[arch/ARCH-50-architecture-blueprint.md|ARCH-50-architecture-blueprint]].
+   [[adr/ADR-51-access.md|ADR-51-access]], [[adr/ADR-52-security.md|ADR-52-security]] und [[arch/ARCH-50-architecture-blueprint.md|ARCH-50-architecture-blueprint]].
 2. **Autonomer TV-Player (`player`)**
    Ersetzt einen proprietären Streaming-Stick (z. B. Amazon Fire TV) am
    Fernseher durch einen lautlosen, wartungsarmen Kiosk-Client mit
@@ -160,7 +160,7 @@ Anker: [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] (T
 ### 3.2 Netzwerk, Zeit & Verschlüsselung (Fail-Closed)
 
 Anker: [[adr/ADR-52-security.md|ADR-52-security]] (Host-Baseline, Secrets, VPN-Killswitch),
-[[adr/ADR-51-ingress.md|ADR-51-ingress]] (Ingress, TLS, DNS, OIDC),
+[[adr/ADR-51-access.md|ADR-51-access]] (Ingress, TLS, DNS, OIDC),
 [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]] (Grey Cloud & Anchor-DNS),
 [[arch/ARCH-51-closure-matrix.md|ARCH-51-closure-matrix]], [[arch/ARCH-51-invariant-registry.md|ARCH-51-invariant-registry]] und
 [[adr/ADR-0011-uid-routing-vs-netns.md|ADR-0011-uid-routing-vs-netns]].
@@ -186,8 +186,8 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]] und [[adr/ADR-50-foundation.md|
 - Kernel-Egress-Sperre in `nftables`:
   `oifname != "lo" meta l4proto { tcp, udp } th dport 53 reject`.
 
-Siehe [[adr/ADR-51-ingress.md|ADR-51-ingress]], [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]],
-[[arch/ARCH-51-ingress-architecture-model.md|ARCH-51-ingress-architecture-model]] und [[ingress-security-matrix.md|ingress-security-matrix]].
+Siehe [[adr/ADR-51-access.md|ADR-51-access]], [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]],
+[[arch/ARCH-51-access-architecture-model.md|ARCH-51-access-architecture-model]] und [[ingress-security-matrix.md|ingress-security-matrix]].
 
 #### Firewall & LAN-Hotplug
 
@@ -205,11 +205,11 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 
 ### 3.3 Ingress, Identity, VPN & Secrets
 
-- **Ingress (`51-ingress`):** Caddy als einzige WAN-Tür, Backends nur auf
+- **Ingress (`51-access`):** Caddy als einzige WAN-Tür, Backends nur auf
   `127.0.0.1`, ACME via DNS-01, Grey-Cloud-Prinzip, Anchor-DNS (`wan`/`lan`),
   Pocket ID als OIDC-IdP und `oauth2-proxy` für Forward-Auth.
-  Siehe [[adr/ADR-51-ingress.md|ADR-51-ingress]], [[adr/ADR-56-exposition.md|ADR-56-exposition]],
-  [[arch/ARCH-51-ingress-architecture-model.md|ARCH-51-ingress-architecture-model]],
+  Siehe [[adr/ADR-51-access.md|ADR-51-access]], [[adr/ADR-56-exposition.md|ADR-56-exposition]],
+  [[arch/ARCH-51-access-architecture-model.md|ARCH-51-access-architecture-model]],
   [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]] und [[ingress-security-matrix.md|ingress-security-matrix]].
 - **VPN (`52-security`):** WireGuard mit UID-basiertem `nftables`-Routing und
   Killswitch.
@@ -259,7 +259,7 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 | **Secrets** | `agenix`, `sops-nix`, `sops`, Klartext-`passwordFile`/`tokenFile` | Einheitlicher `systemd-creds`-Standard. | [[adr/ADR-52-security.md|ADR-52-security]] |
 | **VPN / Netz** | `netns` / `PrivateNetwork` für VPN, `maroka-chan`, `tailscale` | Kein imperativer Namespace-Ballast, kein Drittanbieter-Mesh. | [[adr/ADR-0011-uid-routing-vs-netns.md|ADR-0011-uid-routing-vs-netns]] · [[adr/ADR-52-security.md|ADR-52-security]] |
 | **Storage** | `hd-idle`, `zfs` im Core, `mergerfs` als Core-Default | `mergerfs` weckt alle HDDs; `zfs` ist Overkill; `smartd` schützt Spindown. | [[adr/ADR-57-maintenance.md|ADR-57-maintenance]] · [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]] |
-| **Ingress / Auth** | `nginx`, `traefik`, `authelia` im Core | Konsolidiert auf Caddy + Pocket ID + `oauth2-proxy`. | [[adr/ADR-51-ingress.md|ADR-51-ingress]] · [[adr/ADR-56-exposition.md|ADR-56-exposition]] |
+| **Ingress / Auth** | `nginx`, `traefik`, `authelia` im Core | Konsolidiert auf Caddy + Pocket ID + `oauth2-proxy`. | [[adr/ADR-51-access.md|ADR-51-access]] · [[adr/ADR-56-exposition.md|ADR-56-exposition]] |
 | **SSH** | `PermitRootLogin = "yes"` / `"prohibit-password"`, Passwort-Login | Striktes Least-Privilege (`medinix` + `sudo`). | [[adr/ADR-52-security.md|ADR-52-security]] · [[anchors/least-privilege.md|least-privilege]] |
 | **Core-Hygiene** | `m7c5.de`, `/home/moritz`, `q958`, `s740`, `path:$PWD`, gerätespezifische Treiber-Quirks in `50..58` | Öffentliches `mediNix-core` bleibt anonym und hardware-unabhängig. | [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] · [[CONVENTIONS.md|CONVENTIONS]] |
 | **Betriebs-Regel** | Remote-/SSH-/Ping-Zugriffe durch KI-Agenten auf den produktiven Q958 (`GEMINI.md §10`) | Harte Sicherheitsgrenze für den Produktiv-Server. | [[AGENT-READINESS.md|AGENT-READINESS]] · [[RUNBOOK.md|RUNBOOK]] |
@@ -340,8 +340,8 @@ Ein Commit gilt erst als abnahmefähig, wenn alle folgenden Gates grün sind
 [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] · [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] ·
 [[adr/ADR-00-nixmeta-v3-header.md|ADR-00-nixmeta-v3-header]] · [[adr/ADR-0010-api-vs-filesystem.md|ADR-0010-api-vs-filesystem]] ·
 [[adr/ADR-0011-uid-routing-vs-netns.md|ADR-0011-uid-routing-vs-netns]] · [[adr/ADR-019-community-flakes-benchmark.md|ADR-019-community-flakes-benchmark]] ·
-[[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]] · [[adr/ADR-50-foundation.md|ADR-50-foundation]] · [[adr/ADR-51-ingress.md|ADR-51-ingress]] ·
-[[adr/ADR-52-security.md|ADR-52-security]] · [[adr/ADR-53-acquisition.md|ADR-53-acquisition]] · [[adr/ADR-54-processing.md|ADR-54-processing]] ·
+[[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]] · [[adr/ADR-50-foundation.md|ADR-50-foundation]] · [[adr/ADR-51-access.md|ADR-51-access]] ·
+[[adr/ADR-52-security.md|ADR-52-security]] · [[adr/ADR-53-ingestion.md|ADR-53-ingestion]] · [[adr/ADR-54-processing.md|ADR-54-processing]] ·
 [[adr/ADR-55-core.md|ADR-55-core]] · [[adr/ADR-56-exposition.md|ADR-56-exposition]] · [[adr/ADR-57-maintenance.md|ADR-57-maintenance]] ·
 [[adr/ADR-58-observability.md|ADR-58-observability]] · [[adr/ADR-59-guardrails.md|ADR-59-guardrails]]
 
@@ -349,7 +349,7 @@ Ein Commit gilt erst als abnahmefähig, wenn alle folgenden Gates grün sind
 
 [[arch/ARCH-0000-framework-appendix.md|ARCH-0000-framework-appendix]] · [[arch/ARCH-50-architecture-blueprint.md|ARCH-50-architecture-blueprint]] ·
 [[arch/ARCH-51-closure-matrix.md|ARCH-51-closure-matrix]] · [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]] ·
-[[arch/ARCH-51-ingress-architecture-model.md|ARCH-51-ingress-architecture-model]] · [[arch/ARCH-51-invariant-registry.md|ARCH-51-invariant-registry]] ·
+[[arch/ARCH-51-access-architecture-model.md|ARCH-51-access-architecture-model]] · [[arch/ARCH-51-invariant-registry.md|ARCH-51-invariant-registry]] ·
 [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]] · [[concepts/autonomer-installer-usb.md|autonomer-installer-usb]] ·
 [[meta/ROADMAP.md|ROADMAP]] · [[meta/antipatterns.md|antipatterns]] · [[meta/KNOWLEDGE-JOURNEY.md|KNOWLEDGE-JOURNEY]] ·
 [[meta/LEGACY-REPO-HARVEST.md|LEGACY-REPO-HARVEST]] · [[meta/nixmap-coverage.md|nixmap-coverage]]

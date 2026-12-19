@@ -20,7 +20,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Nicht verantwortlich für:**
 - Alarm-Policy und Rufbereitschaft des Betreibers
-- Ingress/Auth → `51-ingress`; Backup → `57-maintenance`
+- Ingress/Auth → `51-access`; Backup → `57-maintenance`
 
 **Source of truth:**
 - was überwacht wird → `manifest`: Gatus und die Exporters sind **Manifest-Konsumenten**, kein Dienst erscheint dort von selbst

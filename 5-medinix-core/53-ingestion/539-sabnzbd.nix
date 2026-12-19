@@ -1,7 +1,7 @@
 # ---
 # id: "sabnzbd"
 # kind: module
-# num: 541
+# num: 539
 # title: "SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)"
 # status: active
 # anchors: ["bulkhead", "defense-in-depth", "least-privilege"]
@@ -92,7 +92,7 @@ in
     {
       medinix.manifest.sabnzbd = {
         inherit (cfg) enable;
-        num = 541;
+        num = 539;
         accessGroup = "internal";
         extraGroups = [ "media" ];
 
@@ -136,7 +136,7 @@ in
         {
           assertion = svc.usenet-confinement.enable || cfg.allowUnconfinedEgress;
           message = ''
-            [mediNix/541-sabnzbd] POKA-YOKE: FEHLBEDIENUNGSSCHUTZ AKTIV!
+            [mediNix/539-sabnzbd] POKA-YOKE: FEHLBEDIENUNGSSCHUTZ AKTIV!
             SABnzbd ist aktiviert (medinix.sabnzbd.enable = true), aber 'medinix.usenet-confinement.enable' ist false!
             Usenet-Traffic darf niemals ungeschuetzt ueber das LAN/WAN geleitet werden.
 
@@ -149,22 +149,22 @@ in
         }
         {
           assertion = config.services.sabnzbd.settings.misc.port == meta.port;
-          message = "[mediNix/541-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
+          message = "[mediNix/539-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
         }
         {
           assertion = !(config.systemd.services.sabnzbd.serviceConfig.PrivateNetwork or false);
-          message = "[mediNix/541-sabnzbd] 'PrivateNetwork = true' (netns) ist verboten! SABnzbd nutzt UID-Routing (${toString meta.uid}).";
+          message = "[mediNix/539-sabnzbd] 'PrivateNetwork = true' (netns) ist verboten! SABnzbd nutzt UID-Routing (${toString meta.uid}).";
         }
         {
           assertion =
             (!svc.usenet-confinement.enable)
             || ((config.services.vpnKillSwitch.instances.sabnzbd.uid or null) == meta.uid);
-          message = "[mediNix/541-sabnzbd] UID-Mismatch: SABnzbd muss für den Killswitch zwingend UID ${toString meta.uid} nutzen.";
+          message = "[mediNix/539-sabnzbd] UID-Mismatch: SABnzbd muss für den Killswitch zwingend UID ${toString meta.uid} nutzen.";
         }
         {
           assertion = (!svc.usenet-confinement.enable) || (vpnIf != "");
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: VPN-DEADSWITCH KONFIGURATIONSFEHLER!
+            [mediNix/539-sabnzbd] FEHLER: VPN-DEADSWITCH KONFIGURATIONSFEHLER!
             SABnzbd ist aktiv mit usenet-confinement.enable = true, aber weder 'medinix.vpn.interface' noch 'services.vpnKillSwitch.vpnInterface' ist definiert.
 
             ARCHITEKTUR-GRUND:
@@ -185,7 +185,7 @@ in
             (!svc.usenet-confinement.enable)
             || (lib.elem "lo" ifaces && lib.elem vpnIf ifaces && (lib.length ifaces == 2));
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
+            [mediNix/539-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
             Die cgroup-Schnittstellenbeschränkung für SABnzbd wurde manipuliert oder ist unvollständig:
             ${toString (config.systemd.services.sabnzbd.serviceConfig.RestrictNetworkInterfaces or [ ])}
 
@@ -209,7 +209,7 @@ in
               ]
             ) (config.systemd.services.sabnzbd.serviceConfig.IPAddressAllow or [ ]));
           message = ''
-            [mediNix/541-sabnzbd] FEHLER: IPAddressAllow darf bei aktivem Usenet-Confinement
+            [mediNix/539-sabnzbd] FEHLER: IPAddressAllow darf bei aktivem Usenet-Confinement
             kein Wildcard-Routing enthalten!
             Gefunden: "0.0.0.0/0" in serviceConfig.IPAddressAllow.
 
@@ -225,11 +225,11 @@ in
         }
         {
           assertion = !(svc.usenet-confinement.enable && cfg.allowUnconfinedEgress);
-          message = "[mediNix/541-sabnzbd] Widerspruch: usenet-confinement.enable = true und sabnzbd.allowUnconfinedEgress = true duerfen nicht gleichzeitig aktiv sein.";
+          message = "[mediNix/539-sabnzbd] Widerspruch: usenet-confinement.enable = true und sabnzbd.allowUnconfinedEgress = true duerfen nicht gleichzeitig aktiv sein.";
         }
         {
           assertion = (config.systemd.services.sabnzbd.serviceConfig.TemporaryFileSystem or null) != null;
-          message = "[mediNix/541-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
+          message = "[mediNix/539-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
         }
       ];
 
@@ -287,7 +287,7 @@ in
           if [ -f "/sys/block/$DISK/queue/rotational" ]; then
             ROTATIONAL=$(${pkgs.coreutils}/bin/cat "/sys/block/$DISK/queue/rotational")
             if [ "$ROTATIONAL" -eq "1" ]; then
-              echo "[mediNix/541-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
+              echo "[mediNix/539-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
               echo "Usenet-Downloads und PAR2-Entpackvorgänge auf rotierenden Platten sind verboten (IOPS-Kollaps)." >&2
               exit 1
             fi

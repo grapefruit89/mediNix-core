@@ -78,9 +78,9 @@ Hand gepflegt, sondern über `python3 -B tools/medinix-cli.py meta generate-docs
 | Dekade | Beispiele |
 |---|---|
 | `50-foundation` | Host-Baseline, Dezimal-Engine, Policies, Rollen, Netz-Recovery, Smoke-Tests, Installer |
-| `51-ingress` | Caddy, Pocket-ID, Cloudflare-DNS, ACME, Blocky, CrowdSec, oauth2-proxy, Landingpage |
+| `51-access` | Caddy, Pocket-ID, Cloudflare-DNS, ACME, Blocky, CrowdSec, oauth2-proxy, Landingpage |
 | `52-security` | Credentials, Deploy-Lockdown, WireGuard/Killswitch, Zonen, SSH-Guard, GeoIP |
-| `53-acquisition` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
+| `53-ingestion` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
 | `54-processing` | SABnzbd (Usenet-Confinement) |
 | `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle, Player/Moonlight |
 | `57-maintenance` | Storage-Tiering, SQLite-WAL, Update-Notifier, Backup, Hygiene, Admin-Trigger |
@@ -99,7 +99,7 @@ Die vollständige, generierte Modul- und Abhängigkeitskarte liegt in
 
 1. **Ein Programm = eine Datei.** Jede eigenständige Unit bekommt eine Moduldatei `NNN-<programm>.nix`.
    Sammeldateien sind verboten, außer dem untrennbaren Ausnahmetrio
-   `53-acquisition/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
+   `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
 2. **Keine Splitterdateien.** `*-options.nix`, `*-systemd.nix`, `*-firewall.nix` und Modul-Importe
    untereinander sind unzulässig; geteilte Mechanik lebt als `kind: library`.
 3. **Header-Pflicht.** Neue `.nix`-Dateien tragen einen nixmeta-v3-Header mit `kind`
