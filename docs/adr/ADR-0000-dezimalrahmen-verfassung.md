@@ -18,7 +18,7 @@ sections: [1-two-level-tree-meaningful-isomorphism, 2-the-structural-boundary-sl
 > # ⚠ CONSTITUTION — this document must not be lost
 > **It governs the numbering scheme of every project in this cosmos** — Nix-Grok,
 > mediNix, devNIX and everything to come. The **rules** are enforced at build time
-> by `decimalFrameworkCheck` and `50-core/501-decimal-engine.nix`; this document carries the rationale.
+> by `decimalFrameworkCheck` and `50-foundation/501-decimal-engine.nix`; this document carries the rationale.
 > Text changes are corrections, not loss — every version remains retrievable in the
 > Git history.
 >
@@ -68,7 +68,7 @@ So `532` reads as: `5` (namespace: project mediNix) · `3` (decade: Ingestion / 
 
 ### §1.3 Fraktales Ordnungsprinzip (Universelle Grammatik)
 
-Der Dezimalrahmen fungiert nicht nur als Verfassung für NixOS-Dienstmodule, sondern als universelle, fraktale Grammatik für die gesamte Dateisystem- und Repository-Ordnung. Dieselbe dekadische Systematik ordnet reine Hilfsfunktionen (`50-core/`), Architektur-Dokumente (`docs/adr/`), Skripte und Credentials (`/var/lib/medinix/secrets/`) entlang der funktionalen Pipeline von Foundation (`_0`) bis Guardrails (`_9`). Die strengen Modul- und Runtime-Invarianten (keine Daemons in `_0`/`_9`, $\text{Port} = \text{UID} = \text{num} \times 10$) gelten dabei ausschließlich für ausführbare Dienstmodule und binden Nicht-Modul-Artefakte nicht. Dadurch bleibt das gesamte System über alle Abstraktionsebenen hinweg intuitiv navigierbar und frei von unstrukturierten Sonderordnern. (Quelle: Chat 1 Block 12 D-12-01).
+Der Dezimalrahmen fungiert nicht nur als Verfassung für NixOS-Dienstmodule, sondern als universelle, fraktale Grammatik für die gesamte Dateisystem- und Repository-Ordnung. Dieselbe dekadische Systematik ordnet reine Hilfsfunktionen (`50-foundation/`), Architektur-Dokumente (`docs/adr/`), Skripte und Credentials (`/var/lib/medinix/secrets/`) entlang der funktionalen Pipeline von Foundation (`_0`) bis Guardrails (`_9`). Die strengen Modul- und Runtime-Invarianten (keine Daemons in `_0`/`_9`, $\text{Port} = \text{UID} = \text{num} \times 10$) gelten dabei ausschließlich für ausführbare Dienstmodule und binden Nicht-Modul-Artefakte nicht. Dadurch bleibt das gesamte System über alle Abstraktionsebenen hinweg intuitiv navigierbar und frei von unstrukturierten Sonderordnern. (Quelle: Chat 1 Block 12 D-12-01).
 
 ---
 
@@ -80,7 +80,7 @@ Four boundary slots frame every project and system root identically. Die Slots s
 
 | Slot | Role | Question | Content & Daemon Invariant |
 |---|---|---|---|
-| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `lib/framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
+| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-foundation/*` (Foundation), `50-foundation/501-decimal-engine.nix` (Engine), `lib/framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
 | **`_1`** | **Access** | How do you get in? | Reverse proxy, DNS, ACME, identity provider, mDNS, edge defenses |
 | **`_2`** | **Security** | How is it protected? | Host firewall (`nftables`), VPN killswitch, `systemd-creds` |
 | **`_9`** | **Guardrails** | What must everything comply with? | Compile-time assertions (`config.assertions`), global invariants — **NEVER daemons** |
@@ -142,7 +142,7 @@ Unoccupied slots remain empty reserves; they are never repurposed for unrelated 
 - **Shared Group `H000` (`5000 media`) as Supplementary Group:** Assigned exclusively via `extraGroups = [ "media" ]` to services that require Tier C media access (`needsSharedGroup` / `needsMediaGroup`). Edge ingress (`511`) and identity (`512`) never receive GID `5000`.
 - **SetGID Requirement on Shared Media Storage (`chmod g+s`):** Shared storage directories (Tier C, e.g. `/data/media/*`) **must have the SetGID bit set** (`chmod 2775 /data/media/*`). This ensures that files created by daemons running with their own primary UPG automatically inherit the parent directory's group ownership (`media`), enabling frictionless multi-service read/write access (e.g. Sonarr, Radarr, SABnzbd, Jellyfin) under `UMask 0002` without violating UPG isolation in private state directories.
 
-### Hard Engine Invariants (`50-core/501-decimal-engine.nix`)
+### Hard Engine Invariants (`50-foundation/501-decimal-engine.nix`)
 1. **I1 (Three-Digit Range):** $100 \le \text{num} \le 999$.
 2. **I2 (No Decade Zero-Slot Daemons):** $\text{num} \bmod 10 \neq 0$ (`HD0` is reserved for block IDs).
 3. **I3 (No Foundation Daemons):** $\lfloor\text{num} / 10\rfloor \bmod 10 \neq 0$ (`_0` never spawns daemons).
@@ -238,7 +238,7 @@ Partitioning of top-level system directories across multiple independent applian
 |---|---|
 | One `num` derives Port, UID, UPG-GID, shared GID (§4) | [**SSOT** — Single Source of Truth](../anchors/ssot-principle.md) |
 | Derive instead of repeat (Port/UID/GID/stateDir) | [**DRY** — Don't Repeat Yourself](../anchors/dry.md) |
-| Engine invariants I1–I4 in `50-core/501-decimal-engine.nix` (§4) | [**Design by Contract** (Meyer)](../anchors/design-by-contract.md) |
+| Engine invariants I1–I4 in `50-foundation/501-decimal-engine.nix` (§4) | [**Design by Contract** (Meyer)](../anchors/design-by-contract.md) |
 | A wrong combination must be unrepresentable | [**Poka-Yoke**](../anchors/poka-yoke.md) — vgl. die Lehre von der *tautologischen* Assertion (§4) |
 | Universal 10-slot taxonomy `_0`..`_9` (§3) | [**Separation of Concerns**](../anchors/separation-of-concerns.md) — funktionale Zerlegung; **nicht** MECE (siehe §3) |
 | Slot assigned by functional role, not software product (§3) | **Protocol over Product** (role abstraction) — kein Katalog-Anker |
@@ -282,24 +282,24 @@ erst der Konsumweg entscheidet, welche Pflichtfelder gelten.
 |---|---|---|---|
 | **Modul** | `5X-*/NNN-*.nix` | `51-ingress/511-caddy.nix` | implizit (Pfad) |
 | **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `lib/framework.nix` | `library` |
-| **Engine** | `50-core/501-decimal-engine.nix`, `lib/service-contract.nix` | — | `engine` |
+| **Engine** | `50-foundation/501-decimal-engine.nix`, `lib/service-contract.nix` | — | `engine` |
 | **Package** | `packages/<name>/*.nix` | `packages/arr-provision/default.nix` | `package` |
-| **Test** | `50-core/*-tests.nix` (explizite Liste in `TEST_FILES`) | `50-core/506-smoke-tests.nix` | `test` |
+| **Test** | `50-foundation/*-tests.nix` (explizite Liste in `TEST_FILES`) | `50-foundation/506-smoke-tests.nix` | `test` |
 | **Root-Config** | `flake.nix`, `default.nix` (Repo-Wurzel) | — | `root-config` |
 | **Tooling-Einstieg** | `tools/repl.nix` (einzige Ausnahme) | — | `tooling` |
 
 Ist-Stand 2026-12-11 (72 `.nix`-Dateien):
 
-- **Modul (46):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-core/500`, `502`, `504`–`506`
-- **Library (7):** `lib/framework.nix`, `50-core/503-policies.nix`,
+- **Modul (46):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-foundation/500`, `502`, `504`–`506`
+- **Library (7):** `lib/framework.nix`, `50-foundation/503-policies.nix`,
   `lib/gpu.nix`, `lib/service-factory.nix`,
   `lib/ingress-access.nix`, `lib/creds.nix`,
   `lib/arr-factory.nix`
-- **Engine (2):** `50-core/501-decimal-engine.nix`, `lib/service-contract.nix`
+- **Engine (2):** `50-foundation/501-decimal-engine.nix`, `lib/service-contract.nix`
 - **Package (5):** `packages/arr-provision/default.nix`,
   `packages/droppedneedle/default.nix`, `packages/medinix-cli/default.nix`,
   `packages/medinix-cli/cli.nix`, `packages/readmeabook/default.nix`
-- **Test (1):** `50-core/506-smoke-tests.nix`
+- **Test (1):** `50-foundation/506-smoke-tests.nix`
 - **Root-Config (3):** `flake.nix`, `default.nix`, `5-medinix-core/default.nix`
 - **Tooling-Einstieg (1):** `tools/repl.nix`
 - **Zonen (7, keine Kategorie — siehe §14.2):** 5 × `5-medinix-core/host-examples/`,
@@ -315,14 +315,14 @@ daneben (`cli.nix`) trägt einen eigenen Header und zählt deshalb als eigene Da
 **Tooling-Einstieg** ist der einzige Fall im Repo, in dem eine `.nix`-Datei direkt
 aufgerufen und **nie importiert** wird: `nix repl --file tools/repl.nix`. Sie als
 Library zu führen wäre falsch (Libraries werden importiert), als Root-Config ebenfalls
-(sie liegt in `50-core/`). Sie trägt kein `provides:`/`requires:` — es gibt keinen
+(sie liegt in `50-foundation/`). Sie trägt kein `provides:`/`requires:` — es gibt keinen
 Konsumenten, für den diese Angaben etwas aussagen würden.
 
 Libraries in `5X-*/` werden **nicht** auto-importiert. `default.nix` zieht ausschließlich
 Dateien, die `^[0-9]{3}-.*\.nix$` in Ordnern `^[0-9]{2}-.*` erfüllen (Zeilen 58 und 67);
 alles andere wird explizit eingebunden. `lib/service-contract.nix` ist die einzige
 Engine, die diesem Muster nicht folgt und deshalb hart in `default.nix` Zeile 80 steht.
-`50-core/501-decimal-engine.nix` ist dagegen modulförmig **und** auto-importiert — Engine
+`50-foundation/501-decimal-engine.nix` ist dagegen modulförmig **und** auto-importiert — Engine
 zu sein ist keine Import-Aussage, sondern eine Rollenaussage.
 
 ### 14.2 Zonen für Beispiele und Vorlagen
@@ -364,9 +364,9 @@ Zusätzlich:
    Tooling-Liste (`tools/repl.nix`) → Modul
    (`^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$`) → Library
    (`^[0-9]{2}-[^/]+/[^/]+\.nix$`) → `packages/` → Zonen. Die expliziten
-   Listen stehen **vor** den Mustern: `50-core/501-decimal-engine.nix` erfüllt sowohl
+   Listen stehen **vor** den Mustern: `50-foundation/501-decimal-engine.nix` erfüllt sowohl
    die Engine- als auch die Modul-Form, `tools/repl.nix` sowohl die Tooling- als auch
-   die Library-Form, `50-core/506-smoke-tests.nix` sowohl die Test- als auch die
+   die Library-Form, `50-foundation/506-smoke-tests.nix` sowohl die Test- als auch die
    Library-Form. Kein Treffer ergibt `unklassifiziert` — das ist ein Verstoß.
 2. Zonen-Treffer beenden die Kategorie-Prüfung: kein `kind:`, `status:` muss zur Zone
    passen (§14.2).
@@ -395,27 +395,27 @@ Zusätzlich:
   universellen Grenzen (Port `1110`–`9890`, `> 1023`, `< 32768`) gelten für den
   Gesamtraum.
 
-### 14.7 Pfad-Konkordanz (`lib/` → `50-core/`)
+### 14.7 Pfad-Konkordanz (`lib/` → `50-foundation/`)
 
 | Alt (`lib/`) | Neu |
 |---|---|
-| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `lib/framework.nix` (derive) |
+| `lib/decimal-framework.nix` | `50-foundation/501-decimal-engine.nix` (Engine) + `lib/framework.nix` (derive) |
 | `lib/derive.nix` | `lib/framework.nix` (Abschnitt derive) |
 | `lib/registry.nix` | `lib/framework.nix` (Abschnitt registry) |
 | `lib/service-factory.nix` | `lib/service-factory.nix` |
 | `lib/service-contract.nix` | `lib/service-contract.nix` |
-| `lib/hardening-profiles.nix` | `50-core/503-policies.nix` (Abschnitt profiles) |
-| `lib/memory-policy.nix` | `50-core/503-policies.nix` (Abschnitt memory) |
+| `lib/hardening-profiles.nix` | `50-foundation/503-policies.nix` (Abschnitt profiles) |
+| `lib/memory-policy.nix` | `50-foundation/503-policies.nix` (Abschnitt memory) |
 | `lib/arr-provision/` | `packages/arr-provision/` |
 
 Stand 2026-12-11 (Dekaden-Verdichtung): `registry.nix`, `derive.nix` und `manifest.nix` sind in
 `lib/framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
-`on-demand-http.nix` in `50-core/503-policies.nix`; `smoke-test.nix` heisst
-`50-core/506-smoke-tests.nix`. Die Spalte 'Neu' nennt deshalb die heutige Datei, nicht den
+`on-demand-http.nix` in `50-foundation/503-policies.nix`; `smoke-test.nix` heisst
+`50-foundation/506-smoke-tests.nix`. Die Spalte 'Neu' nennt deshalb die heutige Datei, nicht den
 Zwischenstand von 2026-10.
 
 Die Tabelle ist ein **historischer Beleg** des Umzugs vom 2026-11-04. Die Verfassung
-verwendet ausschließlich `50-core/…`; §1.3, §2 und §4 nennen den Altordner nicht mehr.
+verwendet ausschließlich `50-foundation/…`; §1.3, §2 und §4 nennen den Altordner nicht mehr.
 
 ---
 

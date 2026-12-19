@@ -1,7 +1,7 @@
 # mediNix-core — AGENTS.md
 
 > **Navigation:** `map.md`; `CLAUDE.md`/`GEMINI.md` Symlinks. Budget: 50 Z./500 W./4000 B.
-> 🚫 **Ratsche (1-SSoT):** `50-core/banned-ratchet.json` (append-only, `banned_allowlist` leer) + `50-core/BANNED_TECHNOLOGIES.md`; Nix `592` und `gate banned` lesen beides; `docToken`-Sync.
+> 🚫 **Ratsche (1-SSoT):** `50-foundation/banned-ratchet.json` (append-only, `banned_allowlist` leer) + `50-foundation/BANNED_TECHNOLOGIES.md`; Nix `592` und `gate banned` lesen beides; `docToken`-Sync.
 
 ## 1. Lokal-First & Deploy-Freigabe
 - Standard: `bash tools/verify.sh --fast`/`--eval`; `nix flake check` nur bei Flake-/Paket-/VM-Änderung; kein `--impure`/unreine Quellen.

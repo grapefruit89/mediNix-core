@@ -34,7 +34,7 @@ lib.mkIf cfg.enable {
   systemd.services.mediNix-update-notifier = {
     description = "Check mediNix-core flake for updates (notify only, no auto-update)";
     serviceConfig = lib.mkMerge [
-      (import ../50-core/503-policies.nix { inherit lib; }).client
+      (import ../50-foundation/503-policies.nix { inherit lib; }).client
       {
         Type = "oneshot";
         User = "media";

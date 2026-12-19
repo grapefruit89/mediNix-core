@@ -27,7 +27,7 @@
 ### 2. Datenbank
 
 - Seit Sonarr v4 / Radarr v5 unterstützt Upstream PostgreSQL (nixflix optional); jeder Dienst braucht aber eigene DB und eigenen DB-User, gleicher Server möglich.
-- **Abgleich Repo:** `50-core/BANNED_TECHNOLOGIES.md` verlangt SQLite+WAL, wo der Dienst es nativ unterstützt. PostgreSQL-Variante ist damit **kein** Übernahmekandidat, nur Hintergrundwissen.
+- **Abgleich Repo:** `50-foundation/BANNED_TECHNOLOGIES.md` verlangt SQLite+WAL, wo der Dienst es nativ unterstützt. PostgreSQL-Variante ist damit **kein** Übernahmekandidat, nur Hintergrundwissen.
 
 ### 3. Hardlinks, Atomic Moves, Rechte
 

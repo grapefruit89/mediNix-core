@@ -31,7 +31,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 
 **Nicht verantwortlich für:**
 - Zugangskontrolle → `51-ingress`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
-- Transcoding-/GPU-Hardware → `50-core`
+- Transcoding-/GPU-Hardware → `50-foundation`
 - Beschaffung der Inhalte → `53-acquisition` (dort laufen Sonarr/Radarr/Prowlarr/SABnzbd)
 - Speicherpfade/Tiering → `57-maintenance`
 

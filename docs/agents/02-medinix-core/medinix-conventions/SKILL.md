@@ -17,7 +17,7 @@ This is the project's SSoT for decisions and is reviewable months later.
   First 1–2 digits = decimal-framework domain, remaining digits = sequence counter.
   Mapping (confirmed this session):
   - 20 = network (`ADR-21` SSH port policy)
-  - 50 = 50-core / architecture (`ADR-5001` secret-management)
+  - 50 = 50-foundation / architecture (`ADR-5001` secret-management)
   - 51 = ingress (`ADR-51xx`)
   - 52 = security (`ADR-52xx`)
   - 53 = acquisition (`ADR-53xx`)
@@ -28,12 +28,12 @@ This is the project's SSoT for decisions and is reviewable months later.
   NOTE: `ADR-50` predates the strict split and uses 50xx for a guardrail — keep it,
   never renumber an existing ADR after the fact.
 - Keep a `docs/INDEX.md` listing all ADRs (ID / Title / Status columns).
-- Reference impl: `ADR-21-ssh-port-policy.md`, `ADR-50-core.md`,
+- Reference impl: `ADR-21-ssh-port-policy.md`, `ADR-50-foundation.md`,
   `ADR-5000-secret-management.md`, `ADR-5260-sabnzbd-vpn-confinement.md`,
   `ADR-5700-sqlite-wal-tuning.md`, `ADR-5520-audiobookshelf-port-framework.md`.
 
 ## Decimal framework = SSoT in registry + factory (NO redundant modules)
-Ports/UIDs/services are defined ONCE in `50-core/registry.nix` and instantiated by a
+Ports/UIDs/services are defined ONCE in `50-foundation/registry.nix` and instantiated by a
 factory (e.g. `53-acquisition/default.nix` `mkArrService`).
 - **Do NOT create per-service modules that duplicate what the factory already
   generates** (e.g. 532-sonarr/533-radarr/... as standalone files when the
@@ -76,7 +76,7 @@ ingress decade → `512` → 5120. Never assign 511 to anything but Caddy.
 Each service gets its OWN ADR (ADR-51x0, ADR-5xx0) — fully populated, not just a map row.
 
 ## ADR filename prefixes follow the framework
-- SCHICHT-BASIS ADRs use Ordner00: `ADR-5000` (50-core), `ADR-5700` (57-maintenance).
+- SCHICHT-BASIS ADRs use Ordner00: `ADR-5000` (50-foundation), `ADR-5700` (57-maintenance).
 - SERVICE ADRs use the service PORT (= Dienstnummer × 10). NO LAUFNUMMERN.
   SABnzbd → `ADR-5260`, Audiobookshelf → `ADR-5520`, Pocket ID → `ADR-5120`.
   A previous version used `ADR-5501`/`ADR-5001` (running numbers) — those are
@@ -91,7 +91,7 @@ See `docs/ADR-21-ssh-port-policy.md` and the build assertion in
 
 ## Assertion messages must be human+LLM readable
 Every `assertions` entry needs tag/what/why/fix. See the dedicated
-`medinix-assertion-quality` skill and `docs/ADR-50-core.md`.
+`medinix-assertion-quality` skill and `docs/ADR-50-foundation.md`.
 
 ## Every .nix file needs a NIXMETA v3.0 header
 See `nix-metadata-header` skill. 39/39 files already carry it.

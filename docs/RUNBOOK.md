@@ -5,7 +5,7 @@
 > Eine KI liest **nur diese Datei** und kann jeden Fall in 1–2 Befehlen abarbeiten —
 > ohne zu suchen, wer/was/wohin gehört.
 >
-> **Quelle der Wahrheit:** IDs/Ports/UIDs/stateDirs kommen aus `50-core/registry.nix`;
+> **Quelle der Wahrheit:** IDs/Ports/UIDs/stateDirs kommen aus `50-foundation/registry.nix`;
 > die Playbooks aus **`packages/medinix-cli/runbook.json`** (das CLI liest dieselbe Datei).
 > §5 wird daraus **generiert** (`tools/gen_runbook.py`), nicht von Hand gepflegt.
 
@@ -91,7 +91,7 @@ Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`)
 
 | Bereich | Inhalt | Knopf |
 |---|---|---|
-| 50-core | Baseline/Journald, Engine, Host-Integration | `medinix triage 50` |
+| 50-foundation | Baseline/Journald, Engine, Host-Integration | `medinix triage 50` |
 | 51-ingress | Caddy · Pocket-ID · DDNS · ACME · mDNS · CrowdSec | `medinix triage 51` |
 | 52-security | Core-Security · Creds · WireGuard · Killswitch | `medinix triage 52` |
 | 53-acquisition | Sonarr · Radarr · Readarr · Lidarr · Prowlarr | `medinix triage 53` |
@@ -106,7 +106,7 @@ Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`)
 
 ## 7. Log-Mengen & Grenzen (kein GB-Flood)
 
-Quelle: `50-core/500-host-baseline.nix` → `systemd/journald.conf.d/10-mediNix.conf`:
+Quelle: `50-foundation/500-host-baseline.nix` → `systemd/journald.conf.d/10-mediNix.conf`:
 
 ```
 [Journal]

@@ -7,7 +7,7 @@
 | 1 | flake.nix | 3 | 0 | 3 | 3 kritische Dependency-CVEs (Caddy CVE-2026-0354, CrowdSec NIXPKGS-2026-2196, Seerr CVE-2026-73291) |
 | 2 | 51-ingress | 14 | 14 | 28 | 14 offene Todos + 14 Anti-Patterns (Caddy, CrowdSec, DNS, DDNS) |
 | 3 | 52-security | 3 | 7 | 10 | 3 offene Todos + 7 Anti-Patterns (Secret-Management, PQC, Firewall) |
-| 4 | 50-core | 0 | 7 | 7 | 7 Anti-Patterns (Arch, Kernel-Hardening, Power-Mgmt, Banned Technologies) |
+| 4 | 50-foundation | 0 | 7 | 7 | 7 Anti-Patterns (Arch, Kernel-Hardening, Power-Mgmt, Banned Technologies) |
 | 5 | docs | 5 | 1 | 6 | 5 offene Todos (ADRs) + 1 Anti-Pattern |
 | 6 | lib | 2 | 2 | 4 | 2 offene Todos + 2 Anti-Patterns (Ingress-Access, Registry-Bereinigung) |
 | 7 | 57-maintenance | 1 | 0 | 1 | 1 offenes Todo (Backup-Methode Restic) |
@@ -80,7 +80,7 @@
 - A-19: Imperative `iptables -A INPUT ...` Befehle zur schnellen Portöffnung nutzen
 - A-20: Permanentes REJECT statt DROP für unberechtigte Verbindungen
 
-## 50-core
+## 50-foundation
 
 **Dateien:** 500-host-baseline.nix, 501-decimal-engine.nix, 502-host-settings.nix, 503-host-integration.nix
 

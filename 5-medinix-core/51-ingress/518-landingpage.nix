@@ -12,7 +12,7 @@
 # Renderer only. No program names. A vhost with accessGroup stream|public
 # becomes a tile (resolved via lib/ingress-access.nix, same as 511/513).
 # Per-vhost overrides it declares and reads: landing (hide), iconId, iconSvg.
-# Sprite file: 50-core/icons.svg served as /icons.svg.
+# Sprite file: 50-foundation/icons.svg served as /icons.svg.
 {
   config,
   lib,
@@ -137,11 +137,11 @@ let
   wanIndexHtml = mkIndexHtml wanTilesHtml;
   lanIndexHtml = mkIndexHtml lanTilesHtml;
 
-  # Repo copy lives at 50-core/icons.svg (logorepo dist/icons.svg).
+  # Repo copy lives at 50-foundation/icons.svg (logorepo dist/icons.svg).
   # Fetch pin until that file is in the tree; 518 still only copies it.
   iconsSvg =
-    if builtins.pathExists ../50-core/icons.svg then
-      ../50-core/icons.svg
+    if builtins.pathExists ../50-foundation/icons.svg then
+      ../50-foundation/icons.svg
     else
       pkgs.fetchurl {
         url = "https://cdn.jsdelivr.net/gh/grapefruit89/logorepo@7172697e434ff45ba9d2b2374e32919486cb545e/dist/icons.svg";

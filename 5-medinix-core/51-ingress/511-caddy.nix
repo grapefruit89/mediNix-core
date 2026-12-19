@@ -412,7 +412,7 @@ let
     execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
     stateDir = "/var/lib/caddy-media";
     profile = "network";
-    # CPU/IO/Memory stehen in 50-core/503-policies.nix (SSoT). Hier nur, was NICHT
+    # CPU/IO/Memory stehen in 50-foundation/503-policies.nix (SSoT). Hier nur, was NICHT
     # zur Memory-/Ressourcen-Policy gehoert.
     extraConfig = {
       Type = lib.mkDefault "notify";

@@ -23,7 +23,7 @@ let
   cfg = config.medinix;
   bkp = cfg.maintenance.backup;
   sshCfg = cfg.security.backupSsh;
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   registry = import ../lib/framework.nix { inherit lib; };
 
   optEnable =

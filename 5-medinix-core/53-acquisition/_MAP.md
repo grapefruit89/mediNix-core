@@ -14,7 +14,7 @@
 | [534-readarr.nix](534-readarr.nix) | readarr | mod | 35 | Readarr — Book Management (53-acquisition, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 35 | Lidarr — Music Download Manager (53-acquisition, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 277 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
-| [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 270 | Arr API provisioning oneshot | provisioning | [policies](../50-core/503-policies.nix), [framework](../lib/framework.nix) | — |
+| [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 270 | Arr API provisioning oneshot | provisioning | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 
 ## Metadaten-Header
 
@@ -29,7 +29,7 @@
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-53-acquisition.md](../../docs/adr/ADR-53-acquisition.md)
-- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md)
+- **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** [packages/arr-provision](../../packages/arr-provision/default.nix) · [packages/readmeabook](../../packages/readmeabook/default.nix)
 

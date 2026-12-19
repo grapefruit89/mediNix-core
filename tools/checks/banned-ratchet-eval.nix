@@ -14,7 +14,7 @@
 # Gleiche Felder/Scopes/rawString-Semantik wie tools/checks/banned_ratchet.py;
 # POSIX-ERE wird direkt von builtins.match ausgewertet.
 let
-  policyPath = ../../5-medinix-core/50-core/banned-ratchet.json;
+  policyPath = ../../5-medinix-core/50-foundation/banned-ratchet.json;
   policy = builtins.fromJSON (builtins.readFile policyPath);
   entries = policy.entries;
 

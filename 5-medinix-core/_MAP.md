@@ -17,20 +17,20 @@ Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 - [Regeln & Invarianten](#regeln--invarianten)
 - [Datenqualität](#datenqualität)
 
-Dekadenkarten: [50-core](50-core/_MAP.md) · [51-ingress](51-ingress/_MAP.md) · [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
+Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-ingress](51-ingress/_MAP.md) · [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
 
 ## Dekaden
 
 | Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |
 |---|---:|---:|---:|---|---|---|
-| [50-core](50-core/_MAP.md) | 10 | 0 | 3 | — | [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
+| [50-foundation](50-foundation/_MAP.md) | 10 | 0 | 3 | — | [52-security](52-security/_MAP.md) · [53-acquisition](53-acquisition/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
 | [51-ingress](51-ingress/_MAP.md) | 9 | 0 | 4 | — | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
-| [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-core](50-core/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
-| [53-acquisition](53-acquisition/_MAP.md) | 5 | 0 | 3 | [50-core](50-core/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
-| [54-processing](54-processing/_MAP.md) | 1 | 0 | 3 | [50-core](50-core/_MAP.md) | — | Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers. |
-| [55-core](55-core/_MAP.md) | 8 | 0 | 3 | [50-core](50-core/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
-| [57-maintenance](57-maintenance/_MAP.md) | 6 | 0 | 4 | [50-core](50-core/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
-| [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | [50-core](50-core/_MAP.md) | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
+| [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
+| [53-acquisition](53-acquisition/_MAP.md) | 5 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
+| [54-processing](54-processing/_MAP.md) | 1 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers. |
+| [55-core](55-core/_MAP.md) | 8 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
+| [57-maintenance](57-maintenance/_MAP.md) | 6 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
+| [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | [50-foundation](50-foundation/_MAP.md) | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
 | [59-guardrails](59-guardrails/_MAP.md) | 2 | 0 | 2 | — | — | Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann. |
 
 ## Wurzel & Beispiele
@@ -72,7 +72,7 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 
 | Fragestellung | Zuerst öffnen |
 |---|---|
-| Neues Modul, Dezimalrahmen, Host-Baseline | [50-core/_MAP.md](50-core/_MAP.md) · [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md) |
+| Neues Modul, Dezimalrahmen, Host-Baseline | [50-foundation/_MAP.md](50-foundation/_MAP.md) · [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md) |
 | Ingress, Reverse Proxy, DNS, Zertifikate | [51-ingress/_MAP.md](51-ingress/_MAP.md) · [52-security/_MAP.md](52-security/_MAP.md) |
 | Medienbeschaffung, Download, Wiedergabe | [53-acquisition/_MAP.md](53-acquisition/_MAP.md) · [54-processing/_MAP.md](54-processing/_MAP.md) · [55-core/_MAP.md](55-core/_MAP.md) |
 | Wartung, Monitoring, Querschnitts-Guardrails | [57-maintenance/_MAP.md](57-maintenance/_MAP.md) · [58-observability/_MAP.md](58-observability/_MAP.md) · [59-guardrails/_MAP.md](59-guardrails/_MAP.md) |
@@ -83,8 +83,8 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - [AGENTS.md](../AGENTS.md)
 - [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md)
 - [docs/gesetz/05-profil.md](../docs/gesetz/05-profil.md)
-- [50-core/BANNED_TECHNOLOGIES.md](50-core/BANNED_TECHNOLOGIES.md)
-- [50-core/banned-ratchet.json](50-core/banned-ratchet.json)
+- [50-foundation/BANNED_TECHNOLOGIES.md](50-foundation/BANNED_TECHNOLOGIES.md)
+- [50-foundation/banned-ratchet.json](50-foundation/banned-ratchet.json)
 
 ## Datenqualität
 

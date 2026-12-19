@@ -103,7 +103,7 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:12"
       },
-      "why": "**Identitäten einmal ableiten (ADR-040 Endform).** Exportarr-/Fabrik-Konten heute in `58-observability/585-exporters.nix` (liest `manifest`, schreibt `users.users`+`factoryUnits`) in die Engine verlagern (`50-core/derive.nix` + Manifest-Absicht) — dann baut `585` nur noch `systemd.services` und alle Kanten sind gerichtet.",
+      "why": "**Identitäten einmal ableiten (ADR-040 Endform).** Exportarr-/Fabrik-Konten heute in `58-observability/585-exporters.nix` (liest `manifest`, schreibt `users.users`+`factoryUnits`) in die Engine verlagern (`50-foundation/derive.nix` + Manifest-Absicht) — dann baut `585` nur noch `systemd.services` und alle Kanten sind gerichtet.",
       "steps_open": [],
       "steps_done": [],
       "notes": " · Aufwand: GROSS · Charakter: Struktur",
@@ -228,7 +228,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-11",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-11"
       },
@@ -272,7 +272,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-13",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-13"
       },
@@ -320,7 +320,7 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-backlog/21-ssot-struktur.md:10"
       },
-      "why": "**`caddyClass` vs. `accessGroup` — letzter echter SSOT-Verstoß.** `50-core/registry.nix` hat `caddyClass` (`public`/`stream`/`internal`/`idp`/`none`), `50-core/service-contract.nix` hat `accessGroup` mit denselben Werten. Beide beschreiben dieselbe Zugriffsklasse, historisch getrennt gewachsen. Konsolidieren: entweder `caddyClass` streichen (Registry liest aus Manifest) oder `accessGroup` streichen (Manifest liest aus Registry).",
+      "why": "**`caddyClass` vs. `accessGroup` — letzter echter SSOT-Verstoß.** `50-foundation/registry.nix` hat `caddyClass` (`public`/`stream`/`internal`/`idp`/`none`), `50-foundation/service-contract.nix` hat `accessGroup` mit denselben Werten. Beide beschreiben dieselbe Zugriffsklasse, historisch getrennt gewachsen. Konsolidieren: entweder `caddyClass` streichen (Registry liest aus Manifest) oder `accessGroup` streichen (Manifest liest aus Registry).",
       "steps_open": [],
       "steps_done": [],
       "notes": " · Aufwand: MITTEL (~30 min) · Charakter: **Struktur / SSOT**",
@@ -540,7 +540,7 @@
     },
     {
       "id": "Q-28-02",
-      "title": "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-core/) deklariert { lib, pkgs ? null }, n…",
+      "title": "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-foundation/) deklariert { lib, pkgs ? null }, n…",
       "kind": "decision",
       "status": "open",
       "priority": "medium",
@@ -550,13 +550,13 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-02",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-02"
       },
       "why": "Verdacht aus dem Review; nicht gemessen.",
       "steps_open": [
-        "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-core/) deklariert { lib, pkgs ? null }, nutzt in mkWanIpProvider aber pkgs ? pkgs - ist der aeussere Default toter Parameter?"
+        "Das nie gebaute Modul (geplant als lib/wan-ip-provider.nix, heute 50-foundation/) deklariert { lib, pkgs ? null }, nutzt in mkWanIpProvider aber pkgs ? pkgs - ist der aeussere Default toter Parameter?"
       ],
       "steps_done": [],
       "notes": "Offene Frage aus Chat-Block 28-verify-open-points.",
@@ -577,7 +577,7 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-03",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-03"
       },
@@ -604,7 +604,7 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-04",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-04"
       },
@@ -631,7 +631,7 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-05",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-05"
       },
@@ -658,7 +658,7 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-07",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-07"
       },
@@ -685,11 +685,11 @@
         "ref": "docs/archive/todo/tasks.json#Q-28-08",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#Q-28-08"
       },
-      "why": "Remote ist github.com/grapefruit89/mediNix-core (oeffentlich). Keine Secrets (P0-Scan = 0), aber Infra-Metadaten in 19 committeten Dateien. Befund: der Host-Anschluss existiert bereits (50-core/502-host-settings.nix: host.domain/adminEmail/hostname/fqdn/ramGb, Alias medinix.domain; 503-host-integration.nix: hostIntegration.* = managed|external|off; default.nix: host.credentials). Im .nix-Code steht KEIN Infra-Datum (grep = 0 Treffer) - die Treffer sind Roh-Chat-Exporte und destillierte Todo-JSONs. Damit ist es reine Repo-Hygiene, kein Flake-Problem.",
+      "why": "Remote ist github.com/grapefruit89/mediNix-core (oeffentlich). Keine Secrets (P0-Scan = 0), aber Infra-Metadaten in 19 committeten Dateien. Befund: der Host-Anschluss existiert bereits (50-foundation/502-host-settings.nix: host.domain/adminEmail/hostname/fqdn/ramGb, Alias medinix.domain; 503-host-integration.nix: hostIntegration.* = managed|external|off; default.nix: host.credentials). Im .nix-Code steht KEIN Infra-Datum (grep = 0 Treffer) - die Treffer sind Roh-Chat-Exporte und destillierte Todo-JSONs. Damit ist es reine Repo-Hygiene, kein Flake-Problem.",
       "steps_open": [
         "19 committete Dateien (Roh-Chat-Exporte in todo/done/**, Destillate in todo/*.json) enthalten Infra-Metadaten (echte WAN-Domain, LAN-Subnetz, oeffentliche IPv4, Admin-E-Mail). Vor dem Push entscheiden: Exporte entfernen + Destillate sanitisieren ODER Repo privat halten?"
       ],
@@ -930,7 +930,7 @@
     },
     {
       "id": "R72",
-      "title": "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`",
+      "title": "`50-foundation/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-foundation/network-cidrs.nix`, `rebuild-guard.nix`",
       "kind": "feature",
       "status": "open",
       "priority": "medium",
@@ -940,13 +940,13 @@
         "ref": "docs/archive/todo/tasks.json#R72",
         "date": "2026-11-05",
         "evidence": [
-          "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
+          "`50-foundation/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-foundation/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
         ],
         "original_ref": "docs/audit/2026-11-26/2026-Q4-roadmap-alt.md:72"
       },
-      "why": "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8.",
+      "why": "`50-foundation/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-foundation/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8.",
       "steps_open": [
-        "`50-core/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-core/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
+        "`50-foundation/gpu.nix` (Vendor-Abstraktion intel/amd/nvidia), `50-foundation/network-cidrs.nix`, `rebuild-guard.nix`. Quellen: UPGRADE-MATRIX A6/A7/A8."
       ],
       "steps_done": [],
       "notes": "Nur in ROADMAP.md gefuehrt, kein Backlog-Eintrag.",
@@ -1227,7 +1227,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-07",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-07"
       },
@@ -1254,7 +1254,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-08",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-08"
       },
@@ -1281,7 +1281,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-12",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-12"
       },
@@ -1446,9 +1446,9 @@
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/29-meta-dezimalrahmen-nacharbeit.json#N-29-04"
       },
-      "why": "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-core-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI.",
+      "why": "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-foundation-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI.",
       "steps_open": [
-        "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-core-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI."
+        "/home/moritz/repos/mediNix-core/docs/agents/shared/scripts/scan_inconsistencies.py kennt ADR-0000 §14 nicht und meldet seit dem Entfernen des /lib/-Skips acht 50-foundation-Bibliotheken als 'NO NUMBER in filename' (derive, hardening-profiles, manifest, memory-policy, registry, repl, service-contract, service-factory). Eine §14-bewusste Allowlist ergaenzen (kind: library/package/test und die beiden Zonen) oder das Skript als ausgemustert markieren. Kein Gate - weder in der Leiter noch in CI."
       ],
       "steps_done": [],
       "notes": "Legacy-Extrakt aus Chat-Block 29-meta-dezimalrahmen-nacharbeit. Status ungeprueft (vor 2026-11-04). | Unveraendert offen: scan_inconsistencies.py kennt §14 nicht.",
@@ -1469,7 +1469,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-03",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-03"
       },
@@ -1512,7 +1512,7 @@
         "ref": "docs/archive/todo/tasks.json#T-28-10",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-10"
       },
@@ -1529,7 +1529,7 @@
     },
     {
       "id": "T-28-15",
-      "title": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) uebe…",
+      "title": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-foundation/wan-ip-provider.nix) uebe…",
       "kind": "feature",
       "status": "open",
       "priority": "low",
@@ -1539,13 +1539,13 @@
         "ref": "docs/archive/todo/tasks.json#T-28-15",
         "date": "2026-11-05",
         "evidence": [
-          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-core/), nftables-S"
+          "Drei Befunde aus dem Review 2026-10-26: harter Eval-Fehler in 586-vpn-selftest sowie zwei zu verifizierende Details (toter Parameter in lib/wan-ip-provider.nix (nie gebaut, heute 50-foundation/), nftables-S"
         ],
         "original_ref": "docs/audit/2026-11-05/todo-blocks/28-verify-open-points.json#T-28-15"
       },
-      "why": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten.",
+      "why": "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-foundation/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten.",
       "steps_open": [
-        "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-core/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten."
+        "Magic Number pruefen: 1.1.1.1 als DoH-Upstream (515-blocky) und Route-Probe (50-foundation/wan-ip-provider.nix) ueber eine Option konfigurierbar machen (kein Leak, aber generischer Flake) - Default beibehalten."
       ],
       "steps_done": [],
       "notes": "Legacy-Extrakt aus Chat-Block 28-verify-open-points. Status ungeprueft (vor 2026-11-04). | Geprueft 2026-11-05: 1.1.1.1 steht weiterhin hartkodiert in 515-blocky.nix; der Route-Probe-Teil entfaellt (Modul existiert nicht).",
@@ -1583,7 +1583,7 @@
         "ref": "5-medinix-core/lib/framework.nix:67",
         "date": "2026-11-13",
         "evidence": [
-          "`grep -rn mkManifestEntry --include=*.nix` liefert nur Treffer innerhalb von 50-core/manifest.nix (Kommentar :16, Definition :67, Assertions :91/:95/:98, Export :173)",
+          "`grep -rn mkManifestEntry --include=*.nix` liefert nur Treffer innerhalb von 50-foundation/manifest.nix (Kommentar :16, Definition :67, Assertions :91/:95/:98, Export :173)",
           "Praxis in allen Modulen: flaches Attrset `medinix.manifest.<name> = { ... }` (z. B. 58-observability/582-gatus.nix:91)",
           "Der Helper traegt die Pruefungen, die im flachen Attrset nur teilweise greifen (num 500-599, Slot 0, accessGroup-Enum)"
         ]
@@ -1806,7 +1806,7 @@
         "date": "2026-12-11",
         "evidence": [
           "5-medinix-core/default.nix:163-167 deklariert medinix.recommended.nftables als internal mit Default {}",
-          "5-medinix-core/50-core/502-host.nix:86-88 giesst es in networking.nftables.tables, wenn nftables == managed",
+          "5-medinix-core/50-foundation/502-host.nix:86-88 giesst es in networking.nftables.tables, wenn nftables == managed",
           "rg -n 'recommended\\.nftables' --glob '*.nix' . -> 2 Treffer (Deklaration + Leser), 0 Setzer",
           "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md Abschnitt 1.4 (V2)"
         ],

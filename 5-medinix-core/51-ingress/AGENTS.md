@@ -33,7 +33,7 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
 - Modulbeziehungen → NIXMETA-Header
 - Caddy-Implementierung → `511-caddy.nix`
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain`
-  (`50-core/502-host.nix:24`) — eine Quelle, drei Schreibweisen
+  (`50-foundation/502-host.nix:24`) — eine Quelle, drei Schreibweisen
 
 **Arbeitsregel:**
 - Änderungen an Ingress zuerst gegen den bestehenden Contract prüfen.

@@ -52,7 +52,7 @@
       "statement": "Invariante I5: Ereignisse werden strukturiert erzeugt (SYSLOG_IDENTIFIER, PRIORITY, UNIT, UID), nicht als Freitext, den der Auswerter parst.",
       "status": "decided",
       "rationale": "Freitext-Parsing im Auswerter bricht bei der ersten Umformulierung einer Meldung. Wer ein Feld braucht, setzt es an der Quelle.",
-      "evidence": "journald liefert diese Felder standardmäßig; mediNix setzt SyslogIdentifier bereits zentral (50-core/service-factory.nix:117,165)."
+      "evidence": "journald liefert diese Felder standardmäßig; mediNix setzt SyslogIdentifier bereits zentral (50-foundation/service-factory.nix:117,165)."
     },
     {
       "id": "D-44-07",

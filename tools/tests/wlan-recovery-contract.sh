@@ -391,7 +391,7 @@ else
   ok "generierte Netzwerkartefakte sind host-/hardwareunabhaengig"
 fi
 if grep -Eq 'wlan0|eno1|rtl8xxxu|0bda:8179|a8:42:a1|1-8\.4|s740|q958|KERNEL=="wl' \
-  "$REPO_ROOT/5-medinix-core/50-core/500-host-baseline.nix"; then
+  "$REPO_ROOT/5-medinix-core/50-foundation/500-host-baseline.nix"; then
   bad "generischer Netzwerk-Core enthaelt feste Host-/Hardware-Kennungen"
 else
   ok "generischer Netzwerk-Core enthaelt keine festen Host-/Hardware-Kennungen"

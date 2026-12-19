@@ -275,7 +275,7 @@
       "id": "A-27",
       "title": "Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum",
       "reason": "Führt zu Evaluationsfehlern, da pure Functions, Datensätze und Tests keine NixOS-Modul-Signatur haben.",
-      "source_block": "13-lib-vs-50-core",
+      "source_block": "13-lib-vs-50-foundation",
       "source_messages": [
         116,
         117
@@ -285,7 +285,7 @@
       "id": "A-28",
       "title": "Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte",
       "reason": "Erzeugt signifikanten Overhead bei der Flake-Evaluation und birgt das Risiko zirkulärer Modul-Abhängigkeiten.",
-      "source_block": "13-lib-vs-50-core",
+      "source_block": "13-lib-vs-50-foundation",
       "source_messages": [
         115
       ]

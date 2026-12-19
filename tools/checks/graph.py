@@ -283,8 +283,8 @@ def run_docs(argv=None):
             with open(file_path, "r", encoding="utf-8") as f:
                 code = f.read()
 
-            imports = re.findall(r'import\s+[^a-zA-Z0-9]*(?:lib|50-core)/([a-zA-Z0-9_-]+)\.nix', code)
-            reqs = list(set([f"50-core/{imp}" for imp in imports]))
+            imports = re.findall(r'import\s+[^a-zA-Z0-9]*(?:lib|50-foundation)/([a-zA-Z0-9_-]+)\.nix', code)
+            reqs = list(set([f"50-foundation/{imp}" for imp in imports]))
 
             match = re.search(r'^(?:#\\s*)?---\\s*\n(.*?)\n(?:#\\s*)?---\\s*\n', code, re.MULTILINE | re.DOTALL)
             if not match: continue
@@ -354,7 +354,7 @@ def run_docs(argv=None):
         errors = 0
 
         for folder_name, modules in folders.items():
-            # Ordnername = letzte Pfadkomponente (seit dem Umzug `5-medinix-core/50-core`).
+            # Ordnername = letzte Pfadkomponente (seit dem Umzug `5-medinix-core/50-foundation`).
             if not re.match(r'^[0-9]{2}-', Path(str(folder_name)).name):
                 continue
 
@@ -401,15 +401,15 @@ def run_docs(argv=None):
             def _source_link(req: str, _folder: str = folder_name) -> str:
                 """Best effort: verlinkt eine Requires-Angabe auf ihre Quelldatei."""
                 candidates = []
-                if req.startswith("50-core/"):
+                if req.startswith("50-foundation/"):
                     # Existenzpfad mit Dekaden-Praefix, Link relativ zum Modulordner.
                     path = f"{DECADES_DIR}/{req}.nix"
                     candidates.append((path, f"../{req}.nix"))
                 # `lib/` gibt es seit dem 2026-11-04 abgeschlossenen Umzug nicht mehr
-                # (ADR-0000 §14.7: lib/decimal-framework.nix -> 50-core/501-decimal-engine.nix
-                # + 50-core/derive.nix, alle anderen lib/* -> 50-core/*). Der frueher hier
+                # (ADR-0000 §14.7: lib/decimal-framework.nix -> 50-foundation/501-decimal-engine.nix
+                # + 50-foundation/derive.nix, alle anderen lib/* -> 50-foundation/*). Der frueher hier
                 # stehende lib/-Zweig war damit unerreichbar und deckungsgleich mit dem
-                # 50-core/-Zweig darueber. Alte `requires: ["lib/..."]` stehen nur noch in
+                # 50-foundation/-Zweig darueber. Alte `requires: ["lib/..."]` stehen nur noch in
                 # docs/audit/** und werden von nixmeta nicht mehr gegated.
                 if re.match(r"^[0-9]{2}-[a-z]+/", req):
                     candidates.append((f"{DECADES_DIR}/{req}.nix", f"../{req}.nix"))
@@ -629,7 +629,7 @@ def run_manifest(argv=None):
     ROOT = _THIS_FILE.parents[2]
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
-    REGISTRY = DECADES / "50-core/registry.json"
+    REGISTRY = DECADES / "50-foundation/registry.json"
     MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
     ARR_FACTORY = DECADES / "lib/arr-factory.nix"

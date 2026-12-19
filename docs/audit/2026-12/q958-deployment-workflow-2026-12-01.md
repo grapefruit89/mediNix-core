@@ -379,7 +379,7 @@ eine `flake.nix` enthält.
 `AGENTS.md` (`9` Bytes Ziel) — bleibt intakt, solange beide Dateien im selben Verzeichnis landen.
 
 **[IST]** Nur-mtime-Unterschiede: Der Quick-Check ist **Größe + mtime** (kein `-c`). Der Trockenlauf
-zeigt zahlreiche `>f..t......`-Zeilen (z. B. `50-core/AGENTS.md`, `51-ingress/AGENTS.md`) — Dateien,
+zeigt zahlreiche `>f..t......`-Zeilen (z. B. `50-foundation/AGENTS.md`, `51-ingress/AGENTS.md`) — Dateien,
 deren Inhalt identisch ist, die aber **erneut übertragen** werden, weil die mtime abweicht. Das ist
 verschwenderisch, aber harmlos.
 
@@ -528,7 +528,7 @@ solange sie nicht weggeräumt wurde.
 zeigt 8 modifizierte Dateien und `?? docs/audits/`:
 
 ```
- M 50-core/500-host-baseline.nix
+ M 50-foundation/500-host-baseline.nix
  M 52-security/520-core-security.nix
  M 52-security/AGENTS.md
  M 55-playback/AGENTS.md
@@ -541,14 +541,14 @@ zeigt 8 modifizierte Dateien und `?? docs/audits/`:
 
 **[RISIKO]** `rsync` kopiert das **Arbeitsverzeichnis**, nicht Git-Objekte (`--exclude .git`, `:21`).
 Der Trockenlauf bestätigt genau diese Dateien als Transfer
-(`>f.st...... 50-core/500-host-baseline.nix`, `>f.st...... 52-security/520-core-security.nix`, …).
+(`>f.st...... 50-foundation/500-host-baseline.nix`, `>f.st...... 52-security/520-core-security.nix`, …).
 Ein unfertiger, nicht kompilierbarer oder widersprüchlicher Stand geht ohne Warnung nach q958.
 **Es gibt keine Bedingung „nur committete Stände".**
 
 **R2 — Keine Revisionskennung im System. [IST]** Weder `system.nixos.label` noch
 `system.configurationRevision` noch `self.rev`/`self.shortRev` kommen im gesamten Host-Config-Baum
 vor (`rg -n "nixos\.label|configurationRevision|shortRev" …` → **keine Treffer**).
-`/home/moritz/repos/mediNix-core/50-core/500-host-baseline.nix:21` bindet zwar
+`/home/moritz/repos/mediNix-core/50-foundation/500-host-baseline.nix:21` bindet zwar
 `self = args.self or null`, verwendet es aber nicht für Label oder Revision.
 `flake.nix:36–41` setzt nur `nixosModules.default`, ohne Revision durchzureichen.
 

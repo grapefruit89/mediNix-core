@@ -25,8 +25,8 @@ let
   meta = config.medinix.manifest.seerr;
 
   inherit (meta) port stateDir ip;
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
   seerrPkg =
     if cfg.package != null then cfg.package else pkgs.seerr or (pkgs.jellyseerr or pkgs.overseerr);
 in

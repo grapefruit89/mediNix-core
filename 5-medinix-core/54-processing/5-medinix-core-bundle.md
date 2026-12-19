@@ -14,11 +14,11 @@ path	lang	role	status	bytes	lines	tokens	src	bundle	inc	id	title	provides	requir
 AGENTS.md	markdown	doc		2532	60	633	1-60	31-90	1		LLM Wiki: `54-processing`					
 README.md	markdown	doc		4115	54	1029	1-54	95-148	1	54-processing	Processing & Storage Maintenance Domain					
 _MAP.md	markdown	map		1667	31	417	1-31	153-183	1		_MAP.md — 54-processing					
-541-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-core/503-policies.nix,../lib/creds.nix
+541-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-foundation/503-policies.nix,../lib/creds.nix
 
 ## GRAPH
 from	relation	raw	resolution	target	lines	candidates
-541-sabnzbd.nix	imports	../50-core/503-policies.nix	not_scanned		34,35	
+541-sabnzbd.nix	imports	../50-foundation/503-policies.nix	not_scanned		34,35	
 541-sabnzbd.nix	imports	../lib/creds.nix	not_scanned		33	
 
 ## EXCLUSIONS
@@ -130,13 +130,13 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 
 Die Module in diesem Ordner greifen auf folgende zentrale System-Bibliotheken zurück:
 
-- `50-core/503-policies` (Python- und Skript-Hardening)
-- `50-core/registry` (SSoT für Port 5410, UID 5410, StateDir)
+- `50-foundation/503-policies` (Python- und Skript-Hardening)
+- `50-foundation/registry` (SSoT für Port 5410, UID 5410, StateDir)
 
 ```mermaid
 graph TD
-  541_sabnzbd["541-sabnzbd"] --> policies["50-core/503-policies"]
-  541_sabnzbd["541-sabnzbd"] --> registry["50-core/registry"]
+  541_sabnzbd["541-sabnzbd"] --> policies["50-foundation/503-policies"]
+  541_sabnzbd["541-sabnzbd"] --> registry["50-foundation/registry"]
 ```
 
 ## 🛡️ Key Architecture Decisions
@@ -162,7 +162,7 @@ graph TD
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
+| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
@@ -173,7 +173,7 @@ graph TD
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-54-processing.md](../../docs/adr/ADR-54-processing.md)
-- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md) · [52-security](../52-security/_MAP.md)
+- **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md) · [52-security](../52-security/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** —
 
@@ -218,8 +218,8 @@ let
     ip
     ;
   creds = import ../lib/creds.nix { inherit lib; };
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
   tempDir = "/run/sabnzbd-tmp";
 
   vpnIf =

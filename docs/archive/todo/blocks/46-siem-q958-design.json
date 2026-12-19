@@ -24,7 +24,7 @@
       "statement": "Datenbasis sind drei Quellen, die schon existieren: Linux-Audit (Kernel), nftables-log (Kernel), journald (systemd). Kein zweiter Speicher.",
       "status": "decided",
       "rationale": "Alle drei liefern strukturierte Felder in dasselbe Journal; damit ist der Speicher schon da und die Auswertung kann mit journalctl beginnen. Ein zusätzlicher Store (VictoriaLogs, Elastic, Loki) würde dieselben 500 MB ein zweites Mal halten — doppelte Retention, doppelte Ausfallfläche, kein neuer Erkenntnisgewinn bei dieser Menge.",
-      "evidence": "journald persistent: 50-core/500-host-baseline.nix:130 (500M, 2 Wochen). security.audit.rules existiert als NixOS-Option (Liste von Zeilen, geprüft 2026-12-01). nftables-Logging fehlt heute (0 Treffer in 52-security)."
+      "evidence": "journald persistent: 50-foundation/500-host-baseline.nix:130 (500M, 2 Wochen). security.audit.rules existiert als NixOS-Option (Liste von Zeilen, geprüft 2026-12-01). nftables-Logging fehlt heute (0 Treffer in 52-security)."
     },
     {
       "id": "D-46-02",

@@ -16,7 +16,7 @@
       "statement": "ZFS wird nicht verwendet; die Ablehnung wird in der Verbotsliste festgehalten.",
       "status": "proposed",
       "rationale": "ZFS bringt einen eigenen Speicher-Stack mit (ARC, eigene Caches, eigene Tools) und überschneidet sich mit dem, was hier bereits entschieden ist: einfache Dateisysteme, MergerFS-artige Bündelung, kontrollierte Datenbewegung. Zwei Speicher-Philosophien in einem Host sind ein Wartungsproblem, kein Feature (Quelle: msg 327, 328).",
-      "evidence": "Repo 2026-12-01: zfs 0 Treffer in *.nix, 0 Treffer in 50-core/BANNED_TECHNOLOGIES.md. Die Ablehnung existiert also nur in diesem Chat."
+      "evidence": "Repo 2026-12-01: zfs 0 Treffer in *.nix, 0 Treffer in 50-foundation/BANNED_TECHNOLOGIES.md. Die Ablehnung existiert also nur in diesem Chat."
     }
   ],
   "rejected": [
@@ -32,7 +32,7 @@
   "next_steps": [
     {
       "id": "N-40-01",
-      "action": "ZFS in 50-core/BANNED_TECHNOLOGIES.md aufnehmen (eine Zeile, mit Begründung 'zweiter Speicher-Stack').",
+      "action": "ZFS in 50-foundation/BANNED_TECHNOLOGIES.md aufnehmen (eine Zeile, mit Begründung 'zweiter Speicher-Stack').",
       "priority": "low",
       "depends_on": []
     }

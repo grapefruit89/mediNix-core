@@ -28,7 +28,7 @@ let
   mv = cfg.mover;
   dh = cfg.diskHealth;
 
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
 
   tiers = lib.optionals (st.backends ? hot && st.backends ? cold) [
     st.backends.hot

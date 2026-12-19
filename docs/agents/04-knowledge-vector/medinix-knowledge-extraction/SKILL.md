@@ -15,7 +15,7 @@ Extract actionable NixOS/mediNix gold-standards from a vector index (Claude `chu
 1. NEVER write ADRs from keyword-only matches — require **hard NixOS syntax signal** (`services.`, `mkIf`, `systemd.`, `.nix`, `nftables`, `caddy.`, `jellyfin`, `sabnzbd`, `sops`, `seccomp`, etc.).
 2. ALWAYS exclude off-topic first (Next.js, Traefik-docker-smalltalk, CSS, Userscripts, Bookmarks, PowerShell, Miet/Jobcenter, Fitness, DIN-Brief).
 3. NEVER write to `/opt/data/knowledge/` (read-only). Write ADRs to `/opt/data/50-mediNix/docs/ADR-XXXX-*.md`.
-4. Group by mediNix layer (510-ingress, 520-security, 530-acquisition, 540-transfer, 550-playback, 570-maintenance, 50-core).
+4. Group by mediNix layer (510-ingress, 520-security, 530-acquisition, 540-transfer, 550-playback, 570-maintenance, 50-foundation).
 
 ## Extraction workflow
 1. Load `chunks.json` from the index dir on Tower (`/mnt/user/data/hermes_knowledge/nixos_vectors/`).
@@ -46,7 +46,7 @@ def is_gold(t):
     if not any(re.search(s, t, re.I) for s in HARD): return None
     for layer, kws in LAYERS.items():
         if any(k in tl for k in kws): return layer
-    return "50-core"
+    return "50-foundation"
 ```
 
 ## Pitfalls

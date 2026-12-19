@@ -1,5 +1,5 @@
 ---
-sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-ganzes-repo, 52-security, 50-core-hilfsbibliotheken, 53-acquisition-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
+sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-acquisition-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
 ---
 # TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
 
@@ -20,7 +20,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 |---|---|
 | Eine `num` leitet Port, UID, UPG-GID, shared GID ab (§4) | [SSOT](anchors/ssot-principle.md) |
 | Ableiten statt wiederholen (Port/UID/GID/stateDir) | [DRY](anchors/dry.md) |
-| Engine-Invarianten I1–I4 (`50-core/501-decimal-engine.nix`, §4) | [Design by Contract](anchors/design-by-contract.md) |
+| Engine-Invarianten I1–I4 (`50-foundation/501-decimal-engine.nix`, §4) | [Design by Contract](anchors/design-by-contract.md) |
 | Falsche Kombination soll unmöglich sein | [Poka-Yoke](anchors/poka-yoke.md) |
 | 10-Slot-Taxonomie `_0`..`_9` (§3) | [MECE](anchors/mece.md) |
 | UPG vs. Zusatzgruppe `media` (§4) | [Principle of Least Privilege](anchors/least-privilege.md) |
@@ -48,9 +48,9 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 
 | Unser Konstrukt | Etablierter Anker |
 |---|---|
-| `50-core/registry.nix` = einzige Quelle für Port/UID/caddyClass | [SSOT](anchors/ssot-principle.md) |
+| `50-foundation/registry.nix` = einzige Quelle für Port/UID/caddyClass | [SSOT](anchors/ssot-principle.md) |
 | `lib/service-factory.nix` erzeugt Units aus einem Deskriptor | [GoF-Factory Method](anchors/gof-factory-method-pattern.md) |
-| Härtung **nur** aus `50-core/hardening-profiles.nix` | [SSOT](anchors/ssot-principle.md) + [DRY](anchors/dry.md) |
+| Härtung **nur** aus `50-foundation/hardening-profiles.nix` | [SSOT](anchors/ssot-principle.md) + [DRY](anchors/dry.md) |
 | Assertions brechen den Build ab (fail-closed) | [Design by Contract](anchors/design-by-contract.md) + [Poka-Yoke](anchors/poka-yoke.md) + [Andon](anchors/andon.md) |
 | „messen → verstehen → Diff → Go" | [Genchi Genbutsu](anchors/genchi-genbutsu.md) + [PDCA](anchors/pdca.md) |
 | Nach 2 Fehlversuchen am selben Punkt **STOPP** | [Andon](anchors/andon.md) |
@@ -74,7 +74,7 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-ingress-start, querschnitt-
 | WireGuard-Interface flake-verwaltet | [Defense in Depth](anchors/defense-in-depth.md) | `525-vpn-interface.nix` |
 | VPN-Killswitch (`meta skuid` + Route-Hook, fail-closed) | [Poka-Yoke](anchors/poka-yoke.md) + [Defense in Depth](anchors/defense-in-depth.md) | `526-vpn-killswitch.nix` |
 
-## 50-core/ (Hilfsbibliotheken)
+## 50-foundation/ (Hilfsbibliotheken)
 
 | Modul / Konstrukt | Etablierter Anker |
 |---|---|

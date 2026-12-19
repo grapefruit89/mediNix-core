@@ -85,8 +85,8 @@
     {
       "date": "2026-10-15",
       "component": "medinix-meta.py generate-docs <-> nixmeta-Header",
-      "failure": "Nach dem Ergaenzen/Aendern von nixmeta-Headern schlaegt 'python3 50-core/medinix-meta.py check-docs' fehl ('Stale AGENTS.md in 52-security'). Der Generator baut die Ordner-AGENTS.md AUS den Headern - ein Header-Fix an einem Modul macht die generierte Datei stale. Faellt nur auf, weil man check-docs laufen laesst.",
-      "solution": "Nach JEDER Header-Aenderung 'python3 50-core/medinix-meta.py generate-docs' ausfuehren und die geaenderten AGENTS.md mitcommitten. Beleg: 526-vpn-killswitch.nix bekam einen Header -> 52-security/AGENTS.md wurde neu erzeugt."
+      "failure": "Nach dem Ergaenzen/Aendern von nixmeta-Headern schlaegt 'python3 50-foundation/medinix-meta.py check-docs' fehl ('Stale AGENTS.md in 52-security'). Der Generator baut die Ordner-AGENTS.md AUS den Headern - ein Header-Fix an einem Modul macht die generierte Datei stale. Faellt nur auf, weil man check-docs laufen laesst.",
+      "solution": "Nach JEDER Header-Aenderung 'python3 50-foundation/medinix-meta.py generate-docs' ausfuehren und die geaenderten AGENTS.md mitcommitten. Beleg: 526-vpn-killswitch.nix bekam einen Header -> 52-security/AGENTS.md wurde neu erzeugt."
     },
     {
       "date": "2026-10-15",
@@ -102,7 +102,7 @@
     },
     {
       "date": "2026-10-17",
-      "component": "51-ingress/514-acme.nix + 50-core/502-host-settings.nix",
+      "component": "51-ingress/514-acme.nix + 50-foundation/502-host-settings.nix",
       "failure": "Klartext-Env-Datei als ACME-Credential (medinix.secrets.cloudflareEnvFile, nullOr path) hatte Vorrang vor dem sealed Token: ein Secret im Nix-Store (ADR-0003 Abschnitt 4 verbietet das) und ein stiller Bypass der Trennungssicherung ACME-Token != DDNS-Token.",
       "solution": "Option und Fallback entfernt - sealed-only ueber ingress.tls.acmeCredential (ADR-514). Review 2026-10-17, Finding 9."
     }
@@ -146,7 +146,7 @@
       "details": [
         "Domain 56 canonicalization: moved Seerr from 55-playback to 56-exposition/561-seerr.nix (Port/UID 5610)",
         "Demarcated agent skills: moved 56-agents to docs/agents/ preserving documentation integrity without polluting systemd domains",
-        "Purged binary/build artifacts: removed 50-core/second-brain.sqlite, 50-core/mcp_server.log, result symlink, redundant Micro Snowflake SVGs and __pycache__; hardened .gitignore (*.sqlite, *.log, result*)",
+        "Purged binary/build artifacts: removed 50-foundation/second-brain.sqlite, 50-foundation/mcp_server.log, result symlink, redundant Micro Snowflake SVGs and __pycache__; hardened .gitignore (*.sqlite, *.log, result*)",
         "Secured Unraid settings export: backed up externally to /home/moritz/Backups/mediNix-unraid-settings-export-2026-10-14/ and eliminated from repo",
         "Document archive consolidation: quarantined orphaned pattern/guide dumps (Awesome HA, PMS wiki, empty stubs) to docs/archive/ and refreshed docs/INDEX.md"
       ],
@@ -169,7 +169,7 @@
       "details": [
         "ADR-0000: Formalized universal 10-slot functional taxonomy (_0 to _9), eliminating 'free middle' drift and establishing uniform semantics across mediNix and devNIX",
         "lib/decimal-framework.nix: Consolidated SSOT derivation, hard invariants I1-I4, UPG users/groups injection, and systemd hardening defaults into All-in-One file",
-        "50-core/501-decimal-engine.nix: Lightweight module importer delegating to lib/decimal-framework.nix",
+        "50-foundation/501-decimal-engine.nix: Lightweight module importer delegating to lib/decimal-framework.nix",
         "Gatus migration: Moved Gatus from 580 to canonical slot 582 (582-gatus.nix, Port/UID 5820) to satisfy Invariant I2 (no daemons on HD0 block slots)"
       ],
       "verified": true
@@ -201,7 +201,7 @@
       "date": "2026-10-14",
       "action": "refactor(decades): ADR-0000 repository folder and file numbering conformance",
       "details": [
-        "Slot 500 disambiguation: Renamed 50-core/500-host-integration.nix to 50-core/503-host-integration.nix, keeping 500-host-baseline.nix as the canonical foundation block ID",
+        "Slot 500 disambiguation: Renamed 50-foundation/500-host-integration.nix to 50-foundation/503-host-integration.nix, keeping 500-host-baseline.nix as the canonical foundation block ID",
         "Example relocation: Moved decade 51 service template to docs/examples/5xx-service.example.nix and updated references",
         "Folder canonicalization: Renamed decade 56 folder to 56-exposition/ per ADR-0000 Section 3 taxonomy and updated all repository references",
         "Slot 576 collision resolution: Renamed maintainerr placeholder to 57-maintenance/573-maintainerr.placeholder.md, freeing slot 576 exclusively for backup",
@@ -263,7 +263,7 @@
     "2026-10-16: Projekt-Skills verankert: scripts/link-skills.sh (Symlinks docs/agents -> ~/.config/opencode/skills, idempotent, Ausschlussliste scripts/skills-exclude.txt) + scripts/check_skills.py in order-lint; 20 sichtbar, 9 fremde Workflows ausgeschlossen; Context7-Pflicht in medinix-build-gate durch die Live-Quelle-Rangfolge ersetzt.",
     "2026-10-16: ADR-Formregel + scripts/check_adrs.py (order-lint); 6 Altdateien auf ihre Inhalts-ID umbenannt, 25 ADRs im llm-index registriert; ADR-0002-nixos-grundfunktionen (bindend) + scripts/check_banned_technologies.py.",
     "2026-10-16: nixmeta-Ratsche 2: folder/status/complexity/links.adr + mindestens eine Upstream-Angabe sind fuer Dienst-Module Pflicht; 18 Header mechanisch nachgezogen, Rest in scripts/nixmeta-baseline.txt (42 Dateien, darf nur schrumpfen).",
-    "2026-10-17: F9 (Review 51-ingress): `medinix.secrets.cloudflareEnvFile` entfernt. Die Klartext-Env-Datei (nullOr path = Nix-Store-Pfad) hatte VORRANG vor dem sealed ACME-Credential und widersprach ADR-0003 Abschnitt 4 (no secrets in the Nix store); damit war auch die Trennungssicherung ACME != DDNS-Token blind. Jetzt sealed-only: credPath = ingress.tls.acmeCredential (ADR-514). 4 Dateien: 51-ingress/514-acme.nix, 50-core/502-host-settings.nix (Assertion + Message), default.nix (Option), tests/medinix-smoke.nix (Zeile war wirkungslos - acmeHost dort nicht gesetzt).",
+    "2026-10-17: F9 (Review 51-ingress): `medinix.secrets.cloudflareEnvFile` entfernt. Die Klartext-Env-Datei (nullOr path = Nix-Store-Pfad) hatte VORRANG vor dem sealed ACME-Credential und widersprach ADR-0003 Abschnitt 4 (no secrets in the Nix store); damit war auch die Trennungssicherung ACME != DDNS-Token blind. Jetzt sealed-only: credPath = ingress.tls.acmeCredential (ADR-514). 4 Dateien: 51-ingress/514-acme.nix, 50-foundation/502-host-settings.nix (Assertion + Message), default.nix (Option), tests/medinix-smoke.nix (Zeile war wirkungslos - acmeHost dort nicht gesetzt).",
     "2026-10-17: F10 (Review 51-ingress): neue Option `medinix.ingress.landing.wanPublic` (bool, default false). Die WAN-Apex-Landing https://{domain} haengt in 511 jetzt daran (TLS-Redirect + Site + Nicht-TLS-Fall); die LAN-Landing dashboard.lan (lanAbort) bleibt unveraendert. README-Zusage auf den Opt-in umgestellt.",
     "2026-10-17: F8 (Review 51-ingress): medinix.discovery.mdns.openFirewall war Dead-Config (0 Leser, Default true) - jetzt von 515 gelesen, Default = hostIntegration.firewall == managed; neue Option medinix.discovery.mdns.allowInterfaces (Default null wie nixpkgs). avahi enable/openFirewall mit mkDefault, damit der Host eingreifen kann.",
     "2026-10-17: F15 (Review 51-ingress): prune_label in 513 loescht nur noch Records mit comment=managed-by=mediNix-core/513; fremde A/AAAA/CNAME werden gemeldet statt geloescht. update_record (Konflikt-Typen am eigenen Namen) bewusst unveraendert.",
@@ -334,8 +334,8 @@
         "Beispiele: Logs=journald (nicht VictoriaLogs/VictoriaMetrics) | Ban=nftables+CrowdSec | Ressourcen-Metriken=cgroup v2 | KEIN Aequivalent: App-Metriken (exportarr), S.M.A.R.T. (smartd)"
       ],
       "haertung": [
-        "50-core/hardening-profiles.nix ist die EINZIGE Hardening-Quelle",
-        "50-core/memory-policy.nix fuer Memory/OOM",
+        "50-foundation/hardening-profiles.nix ist die EINZIGE Hardening-Quelle",
+        "50-foundation/memory-policy.nix fuer Memory/OOM",
         "SystemCallErrorNumber = EPERM",
         "SystemCallArchitectures = native",
         "ProtectSystem = strict, NoNewPrivileges, PrivateTmp"
@@ -502,7 +502,7 @@
       },
       {
         "id": "AB-009",
-        "topic": "Inline-Hardening statt 50-core/hardening-profiles.nix",
+        "topic": "Inline-Hardening statt 50-foundation/hardening-profiles.nix",
         "was": "serviceConfig-Felder direkt im Dienstmodul hart setzen",
         "warum": "zweiter Ort fuer Härtungspolitik -> driftet",
         "evidence": "UPGRADE-MATRIX N6",
@@ -736,7 +736,7 @@
         "topic": "Artefakte im Baum liegen lassen",
         "was": "*.log, __pycache__/, *.pyc, .directory im Repo-Baum dulden, weil sie in .gitignore stehen.",
         "warum": "gitignored heisst nicht aufgeraeumt: sie taeuschen Ordnung, verfaelschen Dateizaehlungen und wandern in Backups.",
-        "evidence": "2026-10-15: 50-core/mcp_server.log von der Platte entfernt (gitignoriert, kein Repo-Change).",
+        "evidence": "2026-10-15: 50-foundation/mcp_server.log von der Platte entfernt (gitignoriert, kein Repo-Change).",
         "status": "aktiv",
         "revive_if": "Nie - Artefakte entfernen, Muster bleibt in .gitignore.",
         "source": "CONVENTIONS §5",
@@ -745,7 +745,7 @@
       {
         "id": "AB-031",
         "topic": "Handgepflegte Tabelle statt Ableitung",
-        "was": "Listen/Tabellen von Hand pflegen, die aus einer Quelle ableitbar sind (Service-Map aus 50-core/registry.nix, TODO aus Korridor/Roadmap/Ledger, Ordner-AGENTS.md aus den nixmeta-Headern).",
+        "was": "Listen/Tabellen von Hand pflegen, die aus einer Quelle ableitbar sind (Service-Map aus 50-foundation/registry.nix, TODO aus Korridor/Roadmap/Ledger, Ordner-AGENTS.md aus den nixmeta-Headern).",
         "warum": "Handkopien driften: die Service Map zeigte noch die flat GID 5000 (ADR-0000 §5 verwirft das) und 15 von 16 Diensten.",
         "evidence": "L-040 (TODO), L-042 (Service Map); Muster docs/generate_index.py mit Marker-Zone, medinix-meta.py generate-docs.",
         "status": "aktiv",
@@ -926,7 +926,7 @@
         "evidence": "ADR-0003 §1; `medinix.recommended.*` + `hostIntegration` (managed|external|off) + ADMIN-HANDOFF.md; 591/500 pruefen Teile davon.",
         "status": "aktiv",
         "revive_if": "Nur mit ADR-Aenderung (ADR-0003) - die fuenf Prinzipien sind bindend.",
-        "source": "50-core/MANIFEST.md -> ADR-0003 (2026-10-16)",
+        "source": "50-foundation/MANIFEST.md -> ADR-0003 (2026-10-16)",
         "date": "2026-10-16"
       },
       {
@@ -937,7 +937,7 @@
         "evidence": "ADR-0003 §2. Nicht maschinell geprueft (Urteilsvermoegen noetig) - Review-Regel.",
         "status": "aktiv",
         "revive_if": "Nur mit ADR-Aenderung (ADR-0003) - die fuenf Prinzipien sind bindend.",
-        "source": "50-core/MANIFEST.md -> ADR-0003 (2026-10-16)",
+        "source": "50-foundation/MANIFEST.md -> ADR-0003 (2026-10-16)",
         "date": "2026-10-16"
       },
       {
@@ -948,7 +948,7 @@
         "evidence": "ADR-0003 §3; Assertions-Kultur mit `[AI/Admin Context]`; Ratschen `check_adrs`/`check_corridor` decken Teile ab.",
         "status": "aktiv",
         "revive_if": "Nur mit ADR-Aenderung (ADR-0003) - die fuenf Prinzipien sind bindend.",
-        "source": "50-core/MANIFEST.md -> ADR-0003 (2026-10-16)",
+        "source": "50-foundation/MANIFEST.md -> ADR-0003 (2026-10-16)",
         "date": "2026-10-16"
       },
       {
@@ -959,18 +959,18 @@
         "evidence": "ADR-0003 §4; MASCHINELL: `check_banned_technologies.py` (Container-Engine + unreine Quellen).",
         "status": "aktiv",
         "revive_if": "Nur mit ADR-Aenderung (ADR-0003) - die fuenf Prinzipien sind bindend.",
-        "source": "50-core/MANIFEST.md -> ADR-0003 (2026-10-16)",
+        "source": "50-foundation/MANIFEST.md -> ADR-0003 (2026-10-16)",
         "date": "2026-10-16"
       },
       {
         "id": "AB-051",
         "topic": "Manifest §5 - Dendritic Modularity & SSoT (Drop & Forget)",
         "was": "Ports/UIDs/GIDs hartkodieren oder Host-Zustand ausserhalb des Moduls liegen lassen; eine geloeschte Datei muss Rueckstaende hinterlassen.",
-        "warum": "Nur die Registry (`50-core/registry.nix`) ist Wahrheit (Port = UID = Nummer x 10); Reste nach dem Entfernen eines Moduls sind Leaks.",
+        "warum": "Nur die Registry (`50-foundation/registry.nix`) ist Wahrheit (Port = UID = Nummer x 10); Reste nach dem Entfernen eines Moduls sind Leaks.",
         "evidence": "ADR-0003 §5; 591 `dfracViolations` + `check_corridor.py` (hartkodierte uid), `medinix.knownStateDirs`.",
         "status": "aktiv",
         "revive_if": "Nur mit ADR-Aenderung (ADR-0003) - die fuenf Prinzipien sind bindend.",
-        "source": "50-core/MANIFEST.md -> ADR-0003 (2026-10-16)",
+        "source": "50-foundation/MANIFEST.md -> ADR-0003 (2026-10-16)",
         "date": "2026-10-16"
       },
       {

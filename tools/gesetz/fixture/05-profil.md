@@ -449,7 +449,7 @@ Bis zur Freigabe gilt Art. 11 Abs. 3: Der Vollzug meldet **GELB**, nicht GRÜN.
 8. Trägeranker aus §4.7 (Dekade des Dienstes, nicht pauschal `_5`).
 9. Medien-Dekaden aus §4.6 (`3,4,5,7`).
 
-**Was mit der Freigabe nicht entschieden wird:** ob `50-core` und `55-playback` umbenannt
+**Was mit der Freigabe nicht entschieden wird:** ob `50-foundation` und `55-playback` umbenannt
 werden; ob die drei zweiten Ableitungsorte sofort oder in einer Migration entfallen.
 Beides ist eine eigene Entscheidung nach §6 des Gesetzes.
 

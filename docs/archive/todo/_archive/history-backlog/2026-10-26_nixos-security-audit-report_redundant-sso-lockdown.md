@@ -11,7 +11,7 @@ Diskussion der Sicherheitsarchitektur von `mynixos-v5`: Kernel Lockdown als info
 ## Bewertung & Grund für Backlog
 Alle diskutierten Punkte sind in `mediNix-core` bereits verbindlich geregelt:
 - Pocket ID + Caddy forward_auth via oauth2-proxy (`ADR-512`, `ADR-517`)
-- Pangolin / Zoraxy / Nginx als Banned Technologies (`50-core/BANNED_TECHNOLOGIES.md`)
+- Pangolin / Zoraxy / Nginx als Banned Technologies (`50-foundation/BANNED_TECHNOLOGIES.md`)
 - Kernel Lockdown Handhabung (`ADR-5200`, Block 09)
 - Restic/S3-Backup-Klassifizierung (`ADR-576`)
 Kein neuer Handlungsbedarf.

@@ -11,16 +11,16 @@
 #
 # lib/service-factory.nix — Systemd-native Service Factory
 # Generates a systemd service from a descriptor attrset. No docker, no netns.
-# Hardening comes from 50-core/503-policies.nix. The profile defaults to
+# Hardening comes from 50-foundation/503-policies.nix. The profile defaults to
 # `registry.services.<name>.hardeningProfile` (SSoT); the caller may override it
 # with an explicit `profile =` argument (541 needs that for the conditional
 # python/python-confined split).
 { lib, config, ... }:
 
 let
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   registry = (import ./framework.nix { inherit lib; }).services;
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition
   # ohne lib.mkForce gewinnt (BANNED §2, additive Config). Bereits gewrappte
@@ -174,7 +174,7 @@ else
         socketBindConfig
         # 1) Zentrales Hardening-Profil (ADR-50) — nie per-Modul dupliziert
         (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
-        # 1b) Zentrale Memory- & OOM-Policy (50-core/503-policies.nix)
+        # 1b) Zentrale Memory- & OOM-Policy (50-foundation/503-policies.nix)
         (memoryPolicy.${name} or memoryPolicy.default)
         # 2) Service-spezifische Basis (User/Exec/State)
         {

@@ -39,12 +39,12 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 |---|---|---|
 | **1. Introduction & Goals** | `docs/INDEX.md`, `docs/adr/ADR-0000-dezimalrahmen-verfassung.md`, `docs/arch/ARCH-50-architecture-blueprint.md` | Requirements, quality goals, stakeholder overview |
 | **2. Constraints** | `AGENTS.md`, `docs/NO-CONTAINERS.md` | Non-negotiable technical, organizational, and operational constraints |
-| **3. Context & Scope** | `docs/arch/ARCH-50-architecture-blueprint.md`, `50-core/registry.nix` | Business and technical context, external interfaces, boundaries |
+| **3. Context & Scope** | `docs/arch/ARCH-50-architecture-blueprint.md`, `50-foundation/registry.nix` | Business and technical context, external interfaces, boundaries |
 | **4. Solution Strategy** | `docs/INDEX.md`, `docs/adr/ADR-0000-dezimalrahmen-verfassung.md`, `docs/adr/ADR-0010-api-vs-filesystem.md` | Key technical decisions, decomposition strategy |
 | **5. Building Block View** | `docs/arch/ARCH-51-ingress-architecture-model.md`, domains `50`–`59` | Hierarchical component decomposition (Level 1: 50-media, Level 2: 51x-59x) |
 | **6. Runtime View** | `lib/service-factory.nix`, `packages/arr-provision/arr_provision/events.py` | Boot sequence, systemd dependency graphs, lifecycle interactions |
-| **7. Deployment View** | Service map in `docs/INDEX.md`, `50-core/registry.nix` | Infrastructure mapping, physical ports, file paths |
-| **8. Crosscutting Concepts** | `docs/adr/ADR-50-core.md`, `docs/adr/ADR-57-maintenance.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
+| **7. Deployment View** | Service map in `docs/INDEX.md`, `50-foundation/registry.nix` | Infrastructure mapping, physical ports, file paths |
+| **8. Crosscutting Concepts** | `docs/adr/ADR-50-foundation.md`, `docs/adr/ADR-57-maintenance.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
 | **9. Architecture Decisions** | `docs/adr/` (ADR-0000 … ADR-577) | Log of architectural decision records (MADR format) |
 | **10. Quality Requirements** | `tools/verify.sh`, `docs/CONVENTIONS.md` | Quality tree, scenarios, concrete verification metrics |
 | **11. Risks & Technical Debt** | `docs/arch/ARCH-57-impermanence-storage.md`, `ROADMAP.md` | Known technical debt, mitigations, migration roadmaps |
@@ -53,7 +53,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 ### C4 Diagram Abstractions (`C4-PlantUML`)
 - **Context:** Host (`mediahost`) · WAN / Cloudflare · Client — plus the `_1`/`_2` ingress and boundary controls.
 - **Container:** NixOS host · systemd service daemons · Caddy ingress · `systemd-creds`.
-- **Component:** `lib/service-factory.nix`, `50-core/registry.nix`, `51-ingress`, `59-guardrails`.
+- **Component:** `lib/service-factory.nix`, `50-foundation/registry.nix`, `51-ingress`, `59-guardrails`.
 - **Code:** Used surgically only where complex logic warrants it (e.g. assertion chains in `591-cross-domain.nix`).
 
 ---
@@ -112,7 +112,7 @@ Architecture rules in mediNix are not passive guidelines; they operate as execut
 enforced through **Design by Contract**:
 - **Preconditions:** Option schemas in `default.nix` validating caller input types and constraints.
 - **Invariants:** `config.assertions` in `591-cross-domain.nix` evaluated at Nix instantiation time (e.g., UPG isolation, unprivileged port theorem, secret boundaries).
-- **Postconditions:** Verification checks in `flake.nix` (`decimalFrameworkCheck`, `nixosConfigurations.check`) and integration tests in `50-core/smoke-test.nix`.
+- **Postconditions:** Verification checks in `flake.nix` (`decimalFrameworkCheck`, `nixosConfigurations.check`) and integration tests in `50-foundation/smoke-test.nix`.
 
 ### Property-Based Testing Specification
 
@@ -151,7 +151,7 @@ The mediNix documentation tree separates documentation by user intent according 
 |---|---|---|
 | **Tutorial** | "How do I get started?" | `docs/learn/` |
 | **How-to Guide** | "How do I solve a specific operational task?" | `docs/guides/` |
-| **Reference** | "What are the exact facts and schemas?" | `docs/adr/`, `50-core/registry.nix`, `docs/repository.yaml`, `docs/meta/LEGACY-REPO-HARVEST.md` |
+| **Reference** | "What are the exact facts and schemas?" | `docs/adr/`, `50-foundation/registry.nix`, `docs/repository.yaml`, `docs/meta/LEGACY-REPO-HARVEST.md` |
 | **Explanation** | "Why is the system designed this way?" | `docs/concepts/`, `docs/arch/` |
 
 **Demarkation Rule:** **arc42** structures the formal system architecture, while **Diátaxis** organizes user- and developer-facing documentation folders.
@@ -161,7 +161,7 @@ The mediNix documentation tree separates documentation by user intent according 
 ## A6. Architectural Open Decisions & Roadmap
 
 1. **Diagram Pipeline:** Evaluate rendering C4-PlantUML diagrams via GitHub Actions workflow or embedding SVG artifacts directly.
-2. **Property Test Implementation:** Benchmark evaluating property checks in pure Nix evaluation (`50-core/registry.nix`) versus an automated test script (`tests/verify_properties.py`).
+2. **Property Test Implementation:** Benchmark evaluating property checks in pure Nix evaluation (`50-foundation/registry.nix`) versus an automated test script (`tests/verify_properties.py`).
 
 ---
 

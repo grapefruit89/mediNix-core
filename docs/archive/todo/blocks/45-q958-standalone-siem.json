@@ -24,7 +24,7 @@
       "statement": "Speicher bleibt systemd-journald. Keine zweite Log-Datenbank auf q958 (kein VictoriaLogs, kein Loki, kein Graylog).",
       "status": "decided",
       "rationale": "journald ist persistent konfiguriert (500 MB, 2 Wochen) und bereits die Quelle. Eine zweite Datenbank bedeutet: doppelter Schreibpfad, doppelte Retention, doppelte Ausfallfläche — für 500 MB Logs ohne erkennbaren Gewinn. Erst wenn Abfragen über journalctl hinaus gebraucht werden (Korrelation über Wochen, Dashboards), ist ein Store gerechtfertigt.",
-      "evidence": "Repo 2026-12-01: 50-core/500-host-baseline.nix:130 (Storage=persistent, SystemMaxUse=500M, MaxRetentionSec=2week). victoria-logs ist unter diesem Namen nicht in nixpkgs zu finden (Abfrage 2026-12-01); vector/loki/victoria je 0 Treffer im Repo."
+      "evidence": "Repo 2026-12-01: 50-foundation/500-host-baseline.nix:130 (Storage=persistent, SystemMaxUse=500M, MaxRetentionSec=2week). victoria-logs ist unter diesem Namen nicht in nixpkgs zu finden (Abfrage 2026-12-01); vector/loki/victoria je 0 Treffer im Repo."
     },
     {
       "id": "D-45-03",

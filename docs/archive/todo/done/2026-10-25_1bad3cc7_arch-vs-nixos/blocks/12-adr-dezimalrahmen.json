@@ -3,7 +3,7 @@
   "title": "ADR-0000 Dezimalrahmen: Universelles Dateisystem- & Ordnungsprinzip",
   "topics": [
     "adr-dezimalrahmen",
-    "lib-vs-50-core"
+    "lib-vs-50-foundation"
   ],
   "message_ids": [
     112,
@@ -69,7 +69,7 @@
       },
       "code_refs": [
         {
-          "file": "/home/moritz/repos/mediNix-core/50-core/501-decimal-engine.nix",
+          "file": "/home/moritz/repos/mediNix-core/50-foundation/501-decimal-engine.nix",
           "status": "exists",
           "current_state": "Enthält mathematische Validierungs- und Ableitungsfunktionen.",
           "proposed_change": "Keine Änderung."

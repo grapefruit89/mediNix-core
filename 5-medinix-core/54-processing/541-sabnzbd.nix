@@ -32,8 +32,8 @@ let
     ip
     ;
   creds = import ../lib/creds.nix { inherit lib; };
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
   tempDir = "/run/sabnzbd-tmp";
 
   vpnIf =

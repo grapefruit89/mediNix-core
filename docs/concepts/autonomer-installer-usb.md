@@ -70,7 +70,7 @@ Quelle der Befunde: Lesezugriffe auf `/run/media/moritz/Q958RESCUE/`, `lsblk`, s
 
 ## 2. Machbarkeit & 3 Architektur-Varianten
 
-Leitplanken aus dem Repo: `5-medinix-core/50-core/BANNED_TECHNOLOGIES.md` verbietet Docker/Podman/LXC, `sops-nix`/`agenix`, `iptables` (Whitelist: native `systemd`/`nftables`/`nixpkgs`, Secrets via `systemd-creds`/`LoadCredentialEncrypted`). Für den Installer heißt das: **keine Container-, keine sops/agenix-basierten Installer-Hacks**, sondern NixOS-Bordmittel (`installation-cd-minimal`/`isoImage`) + `disko` + `nixos-install` bzw. `nixos-anywhere`.
+Leitplanken aus dem Repo: `5-medinix-core/50-foundation/BANNED_TECHNOLOGIES.md` verbietet Docker/Podman/LXC, `sops-nix`/`agenix`, `iptables` (Whitelist: native `systemd`/`nftables`/`nixpkgs`, Secrets via `systemd-creds`/`LoadCredentialEncrypted`). Für den Installer heißt das: **keine Container-, keine sops/agenix-basierten Installer-Hacks**, sondern NixOS-Bordmittel (`installation-cd-minimal`/`isoImage`) + `disko` + `nixos-install` bzw. `nixos-anywhere`.
 
 ### Variante A — Custom NixOS-Installer-ISO als Flake-Output
 

@@ -102,21 +102,21 @@
     },
     {
       "id": "D-13-01",
-      "title": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-core/`) architektonisch beibehalten.",
-      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-core/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.",
-      "source_block": "13-lib-vs-50-core"
+      "title": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-foundation/`) architektonisch beibehalten.",
+      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-foundation/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.",
+      "source_block": "13-lib-vs-50-foundation"
     },
     {
       "id": "D-13-02",
       "title": "Auto-Import in `default.nix` bleibt auf standardisierte Dienstmodule (`XX-domain/NNN-*.nix`) beschränkt.",
       "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. default.nix durchsucht via builtins.readDir automatisch alle Domänenordner nach Moduldateien. Ein blindes Einhängen von Bibliotheken ohne Modul-Signatur ({ config, lib, pkgs, ... }) würde zu Parsing-Fehlern führen.",
-      "source_block": "13-lib-vs-50-core"
+      "source_block": "13-lib-vs-50-foundation"
     },
     {
       "id": "D-13-03",
-      "title": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-core`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
+      "title": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-foundation`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
       "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. ADR-040 sichert die Entkopplung der Domänen. Foundation und Libs bilden die gemeinsame Basis aller Leafs.",
-      "source_block": "13-lib-vs-50-core"
+      "source_block": "13-lib-vs-50-foundation"
     },
     {
       "id": "D-14-04",

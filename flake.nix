@@ -446,7 +446,7 @@
             cloudflareTokenCredential = "/var/lib/credstore.encrypted/cf-ddns.cred";
           };
           # First-Run-Acks: dieser Check prueft das Eigentum an users.users.<dienst>,
-          # nicht die Inbetriebnahme (Muster wie 5-medinix-core/50-core/506-smoke-tests.nix).
+          # nicht die Inbetriebnahme (Muster wie 5-medinix-core/50-foundation/506-smoke-tests.nix).
           medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
           medinix.navidrome.setupCompleted = true;
           medinix.audiobookshelf.setupCompleted = true;
@@ -547,7 +547,7 @@
         checks.nixos-check = nixosConfigurations.check.config.system.build.toplevel;
         checks."hosts/check" = nixosConfigurations.check.config.system.build.toplevel;
         checks.smoke-test =
-          (import ./5-medinix-core/50-core/506-smoke-tests.nix {
+          (import ./5-medinix-core/50-foundation/506-smoke-tests.nix {
             inherit pkgs;
             inputs = { inherit self; };
           }).vmTest;
@@ -1822,7 +1822,7 @@
             inherit system;
             modules = [
               self.nixosModules.default
-              (import ./5-medinix-core/50-core/506-smoke-tests.nix {
+              (import ./5-medinix-core/50-foundation/506-smoke-tests.nix {
                 inherit pkgs;
                 inputs = { inherit self; };
               }).module

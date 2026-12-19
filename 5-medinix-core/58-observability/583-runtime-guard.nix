@@ -17,7 +17,7 @@
 
 let
   cfg = config.medinix;
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   # ntfy lauscht nur auf dem Unix-Socket (S-71); einen HTTP-Port gibt es nicht.
   ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
   ntfyUrl = "${ntfy.uds_url}/mediNix-runtime";

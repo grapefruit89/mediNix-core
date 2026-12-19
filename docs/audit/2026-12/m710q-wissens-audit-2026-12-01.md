@@ -40,10 +40,10 @@
 `docs/meta/SCRATCHBOARD.md`, `docs/meta/decisions.json`, `docs/ingress-security-matrix.md`,
 `docs/adr/ADR-51/517/520`, `52-security/520-core-security.nix`, `52-security/526-zonen.nix`,
 `51-ingress/511-caddy.nix` (gezielt), `51-ingress/514-acme.nix`, `51-ingress/516-crowdsec.nix`,
-`51-ingress/519-ingress-guardrails.nix`, `50-core/500-host-baseline.nix`,
-`50-core/memory-policy.nix` (teilweise), `55-playback/552-audiobookshelf.nix`,
-`55-playback/553-navidrome.nix` (gezielt), `50-core/BANNED_TECHNOLOGIES.md` (§Caddy-Plugins),
-`50-core/registry.nix` (`mkUdsService`), `docs/agents/02-medinix-core/.../caddy-plugins.md`.
+`51-ingress/519-ingress-guardrails.nix`, `50-foundation/500-host-baseline.nix`,
+`50-foundation/memory-policy.nix` (teilweise), `55-playback/552-audiobookshelf.nix`,
+`55-playback/553-navidrome.nix` (gezielt), `50-foundation/BANNED_TECHNOLOGIES.md` (§Caddy-Plugins),
+`50-foundation/registry.nix` (`mkUdsService`), `docs/agents/02-medinix-core/.../caddy-plugins.md`.
 
 ### 1.3 Nicht untersucht — und warum
 
@@ -71,7 +71,7 @@ Diese Punkte waren zum Prüfzeitpunkt bereits korrekt und vollständig dokumenti
 
 | # | Wissen | Beleg im Ziel | Beleg in der Quelle |
 |---|---|---|---|
-| 1 | **`rp_filter = 2` ist LOOSE, nicht strict** — korrekt für Docker-Bridges/VPN mit asymmetrischem Routing | `docs/meta/SCRATCHBOARD.md` `S-105`; `docs/ingress-security-matrix.md:36` (R13); `52-security/520-core-security.nix:152-153`; `50-core/502-host.nix:95-96` | `.../m710q/netzwerk/2026-11-30-…md:103-107` |
+| 1 | **`rp_filter = 2` ist LOOSE, nicht strict** — korrekt für Docker-Bridges/VPN mit asymmetrischem Routing | `docs/meta/SCRATCHBOARD.md` `S-105`; `docs/ingress-security-matrix.md:36` (R13); `52-security/520-core-security.nix:152-153`; `50-foundation/502-host.nix:95-96` | `.../m710q/netzwerk/2026-11-30-…md:103-107` |
 | 2 | **Vertrauen durch Pfad, nicht durch Adresse** (Interface-gebundene Zonen, Default-Deny) | `S-108`; `52-security/526-zonen.nix:24-38,253-317` | `.../m710q/system/scratchboard-unraid.md` U-6; `.../netzwerk/2026-11-30-…md` §2 |
 | 3 | **Sonderadress-Set inkl. CGNAT `100.64/10` und Link-Local `169.254/16`, Bogons bleiben gedroppt** | `S-104`; `526-zonen.nix:179-206` (`vpnForbiddenSources`, bewusst ohne `10/8`/`172.16/12`/`100.64/10`/`198.18/15`) | `.../netzwerk/2026-11-30-…md:26-45` |
 | 4 | **Caddy 2.11.9 auf beiden Seiten, `roll_compression zstd` aktiv, `url_pattern` + Idle-Timeouts offen** | `S-107`, `S-109` | `.../m710q/system/scratchboard-unraid.md` §2; `.../netzwerk/2026-11-30-…md` §5 |

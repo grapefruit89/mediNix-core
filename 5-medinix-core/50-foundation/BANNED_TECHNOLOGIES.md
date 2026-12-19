@@ -2,7 +2,7 @@
 id: "50-banned-technologies"
 title: "Banned Technologies & Paradigms (Strict Denylist)"
 domain: 50
-folder: 50-core
+folder: 50-foundation
 status: active
 complexity: 1
 last_reviewed: 2026-12-17
@@ -15,7 +15,7 @@ sections: [core-philosophy-the-native-whitelist, 1-banned-technologies-legacy-bl
 This file serves as absolute law for all AI agents and human contributors. The technologies and paradigms listed below are **strictly forbidden** in the `mediNix-core` repository. There are no exceptions.
 
 > **Verworfen bleibt verworfen — append-only, `banned_allowlist` bleibt leer.**
-> Maschinenlesbare SSoT: `5-medinix-core/50-core/banned-ratchet.json`.
+> Maschinenlesbare SSoT: `5-medinix-core/50-foundation/banned-ratchet.json`.
 
 ## Core Philosophy: The Native Whitelist
 
@@ -142,10 +142,10 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 
 | Banned Paradigm | Replacement / Nix-Way Alternative | Rationale |
 | :--- | :--- | :--- |
-| **`lib.mkForce`** | Additive Config & Tri-State Boundary | Forcing overrides breaks composability. If a host needs a different setting, we use the `managed &#124; external &#124; off` Tri-State Boundary and let the host decide. `lib.mkForce` ist verboten — mit zwei Ausnahmen: (1) in Prüfkonfigurationen (50-core/*-test.nix, flake.nix-Checks), um bewusst einen fehlerhaften Zustand für einen Negativtest zu erzeugen; (2) als benannte, eng begrenzte Core-Ausnahme ausschließlich in `5-medinix-core/50-core/503-policies.nix` für die `socket-proxyd`-Unit-Factory (`mkProxy`), die Unit-/Security-Policy zentral und host-agnostisch setzt. Außerhalb dieser Pfade bleibt `lib.mkForce` tabu. |
+| **`lib.mkForce`** | Additive Config & Tri-State Boundary | Forcing overrides breaks composability. If a host needs a different setting, we use the `managed &#124; external &#124; off` Tri-State Boundary and let the host decide. `lib.mkForce` ist verboten — mit zwei Ausnahmen: (1) in Prüfkonfigurationen (50-foundation/*-test.nix, flake.nix-Checks), um bewusst einen fehlerhaften Zustand für einen Negativtest zu erzeugen; (2) als benannte, eng begrenzte Core-Ausnahme ausschließlich in `5-medinix-core/50-foundation/503-policies.nix` für die `socket-proxyd`-Unit-Factory (`mkProxy`), die Unit-/Security-Policy zentral und host-agnostisch setzt. Außerhalb dieser Pfade bleibt `lib.mkForce` tabu. |
 | **Fail-Open Defaults** | Fail-Closed Assertions | e.g., silently falling back to unencrypted DNS if the VPN DNS fails, or starting a service with an empty password. If a critical secret or config is missing, the system MUST crash or refuse to build. |
 | **Silent State (Drop & Forget bypass)** | `medinix.knownStateDirs` | Leaving data on the host when a module is removed is a leak. All modules must register their state directories so the Orphan Cleanup script can detect drift. |
-| **Hardcoded UIDs / GIDs** | UPG (ADR-0000 §4) / `50-core/registry.nix` | Never hardcode User/Group IDs in modules unless defined centrally in our Service Registry Decimal Framework (Port = UID = Service-Nummer × 10). DynamicUser = true ist nur für zustandslose Oneshot-Units geeignet. Dienste mit persistenter /var/lib/<name>-Ablage nutzen UPG (ADR-0000 §4). |
+| **Hardcoded UIDs / GIDs** | UPG (ADR-0000 §4) / `50-foundation/registry.nix` | Never hardcode User/Group IDs in modules unless defined centrally in our Service Registry Decimal Framework (Port = UID = Service-Nummer × 10). DynamicUser = true ist nur für zustandslose Oneshot-Units geeignet. Dienste mit persistenter /var/lib/<name>-Ablage nutzen UPG (ADR-0000 §4). |
 | **Secrets in `argv` / Command-Line Arguments** | `LoadCredentialEncrypted=`, `EnvironmentFile=`, curl `--variable` | Verboten: Secrets als Shell-Parameter oder Header (`-H "Authorization: Bearer $TOKEN"`) übergeben. In Linux ist `argv` über `/proc/<pid>/cmdline` für jeden lokalen Benutzer und unprivilegierten Prozess lesbar. Secrets im CLI-Aufruf hebeln jede Prozess-Sandbox aus. Zudem ist Sicherheit als unverbindliche „Opt-in-Bibliothek" wirkungslos; Secret-Maskierung muss zwingend nativ an der Aufrufstelle erfolgen (z. B. curleigenes `--variable token@<datei> --expand-header`). |
 | **Escape-Hatches / Bastelmodus in Security Assertions** | Reine Fail-Closed Assertions (`poka-yoke`) | Verboten: Sicherheits-Gates mit Schaltern zur Abschwächung oder `wall`/`warn`-Meldungen. Ein Sicherheitsgate mit Aus-Schalter ist kein Gate. Fehlkonfigurationen müssen den Build sofort hart abbrechen (ADR-50); ungültige Zustände dürfen nicht zur Laufzeit geduldet werden. |
 | **Busy-Polling mit `sleep 1` in Systemd-Diensten** | Event-basierte Readiness (`events.py`, `systemd.path`, `Type=notify`) | Verboten: Starre `sleep 1`-Schleifen zum Warten auf Netzwerk-Dienste. Verdeckt Unit-Crashes, ignoriert HTTP-Fehlercodes (401 vs ECONNREFUSED), frisst Timeouts und erzeugt unnötige CPU-Last. Dienste müssen auf Kernel-/Journal-Events reagieren (`epoll` + `journalctl --follow`). |

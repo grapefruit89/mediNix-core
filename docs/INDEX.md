@@ -26,7 +26,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Frage | Ort | Gepflegt von |
 |---|---|---|
 | Darf ich das überhaupt? Was ist verboten? | [`../AGENTS.md`](../AGENTS.md), [`CONVENTIONS.md`](CONVENTIONS.md), [`LASTEN-PFLICHTENHEFT.md`](LASTEN-PFLICHTENHEFT.md) | Mensch |
-| **Verworfen bleibt verworfen (1-SSoT-Ratsche)** | [`../5-medinix-core/50-core/banned-ratchet.json`](../5-medinix-core/50-core/banned-ratchet.json) + [`../5-medinix-core/50-core/BANNED_TECHNOLOGIES.md`](../5-medinix-core/50-core/BANNED_TECHNOLOGIES.md) (erzwungen durch `592` & `verify.sh`) | Mensch (append-only) |
+| **Verworfen bleibt verworfen (1-SSoT-Ratsche)** | [`../5-medinix-core/50-foundation/banned-ratchet.json`](../5-medinix-core/50-foundation/banned-ratchet.json) + [`../5-medinix-core/50-foundation/BANNED_TECHNOLOGIES.md`](../5-medinix-core/50-foundation/BANNED_TECHNOLOGIES.md) (erzwungen durch `592` & `verify.sh`) | Mensch (append-only) |
 | Warum ist etwas so entschieden? | [`adr/`](adr/) — `ADR-<id>-<slug>.md` | Mensch, unveränderlich |
 
 ### Referenz (nachschlagen, generiert oder extern)
@@ -111,7 +111,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-57 — Maintenance: Storage, SQLite, Backup, Aufräumen](adr/ADR-57-maintenance.md)
 - [ADR-58 — Observability: ntfy, Gatus, Watchdogs](adr/ADR-58-observability.md)
 - [ADR-59 — Guardrails: Eval-Zeit-Assertions](adr/ADR-59-guardrails.md)
-- [ADR-50 — Core: Assertion-Qualität und systemd-Hardening-Baseline](adr/ADR-50-core.md)
+- [ADR-50 — Core: Assertion-Qualität und systemd-Hardening-Baseline](adr/ADR-50-foundation.md)
 - [Architecture decisions](adr/README.md)
 
 ### Architecture Blueprints

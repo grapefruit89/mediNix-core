@@ -16,7 +16,7 @@
       "statement": "Der bestehende Filter bleibt bei SystemCallFilter = [ \"@system-service\" ]; die im Chat empfohlene Erweiterung um ~@mount, ~@swap und ~@cpu-emulation wird nicht übernommen.",
       "status": "decided",
       "rationale": "Eine Negation auf einen Allowlist-Eintrag wirkt nur, wenn der Aufruf in der Allowlist steht. @system-service (62 Aufrufe) und @mount (13), @swap (3), @cpu-emulation teilen sich null Aufrufe — die Erweiterung fügt also nichts hinzu und suggeriert nur Härtung. Konfiguration, die nichts tut, ist schlechter als keine: sie kostet Review-Zeit und verdeckt echte Lücken.",
-      "evidence": "Median 2026-12-01 lokal: comm -12 über 'systemd-analyze syscall-filter @system-service' und @mount/@swap/@cpu-emulation -> keine gemeinsamen Aufrufe (0 von 62). Repo: 50-core/hardening-profiles.nix:71 SystemCallFilter = [ \"@system-service\" ]."
+      "evidence": "Median 2026-12-01 lokal: comm -12 über 'systemd-analyze syscall-filter @system-service' und @mount/@swap/@cpu-emulation -> keine gemeinsamen Aufrufe (0 von 62). Repo: 50-foundation/hardening-profiles.nix:71 SystemCallFilter = [ \"@system-service\" ]."
     }
   ],
   "rejected": [

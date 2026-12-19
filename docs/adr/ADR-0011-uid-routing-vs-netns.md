@@ -55,7 +55,7 @@ Die Evaluierung von `netns` zeigte gravierende architektonische Nachteile für m
 
 Wir etablieren natives, bare-metal **Policy Routing** mit einer 3-stufigen Defense-in-Depth-Architektur:
 
-### Ebene 1: Host & Globale Invarianten (`50-core/500-host-baseline.nix`)
+### Ebene 1: Host & Globale Invarianten (`50-foundation/500-host-baseline.nix`)
 * **Verbot von `netns`:** WireGuard-Namespaces (`networking.wireguard.useNetworkNamespace`) sind global verboten.
 * **Exklusivitäts-Ratsche:** Ausschließlich `sabnzbd` (UID 5410) darf in `services.vpnKillSwitch.instances` registriert sein (kein Torrenting, kein Prowlarr-VPN-Routing).
 

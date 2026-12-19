@@ -1,14 +1,14 @@
 datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
-50-core/500-host-baseline.nix	500	0	grundlage		0		
-50-core/501-decimal-engine.nix	501	0	grundlage		0		
-50-core/502-host.nix	502	0	grundlage		0		
-50-core/503-policies.nix	503	0	grundlage		0		
-50-core/504-roles.nix	504	0	grundlage		0		
-50-core/505-network-recovery.nix	505	0	grundlage		0		
-50-core/506-smoke-tests.nix	506	0	grundlage		0		
-50-core/507-observability-baseline.nix	507	0	grundlage		0		
-50-core/508-cluster-contract.nix	508	0	grundlage		0		
-50-core/509-installer.nix	509	0	grundlage		0		
+50-foundation/500-host-baseline.nix	500	0	grundlage		0		
+50-foundation/501-decimal-engine.nix	501	0	grundlage		0		
+50-foundation/502-host.nix	502	0	grundlage		0		
+50-foundation/503-policies.nix	503	0	grundlage		0		
+50-foundation/504-roles.nix	504	0	grundlage		0		
+50-foundation/505-network-recovery.nix	505	0	grundlage		0		
+50-foundation/506-smoke-tests.nix	506	0	grundlage		0		
+50-foundation/507-observability-baseline.nix	507	0	grundlage		0		
+50-foundation/508-cluster-contract.nix	508	0	grundlage		0		
+50-foundation/509-installer.nix	509	0	grundlage		0		
 51-ingress/511-caddy.nix	511	1	modul	nixpkgs	0		
 51-ingress/512-pocket-id.nix	512	1	modul	nixpkgs	0		
 51-ingress/513-cloudflare-dns.nix	513	1	modul		0		

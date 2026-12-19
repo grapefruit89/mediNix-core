@@ -24,7 +24,7 @@ Eine Kopie veraltet still. Ein Symlink zeigt immer auf die Quelle, und `batch-me
 bricht ab, wenn ein Link ins Leere oder aus dem Repo heraus zeigt (kein Zugriff auf
 `$HOME`, `/etc`, …).
 
-**Relative Ziele** (`../../50-core/registry.nix`), nicht absolute — sonst funktioniert der
+**Relative Ziele** (`../../50-foundation/registry.nix`), nicht absolute — sonst funktioniert der
 Ordner nur auf diesem Rechner.
 
 ## Scheibe schneiden

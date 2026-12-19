@@ -34,7 +34,7 @@ Shared reference files (read directly, do not duplicate) live in
 - NEVER write to `/opt/data/knowledge/` (external docs, read-only).
 - NEVER write to `/opt/data/github_repos/` unasked.
 - Own files: `/opt/data/docs/{ADR,OPS,nix}/`, `/opt/data/50-mediNix/`
-  (boilerplate SSoT in `50-core/`).
+  (boilerplate SSoT in `50-foundation/`).
 - mediahost configs land via scp under `/home/mediahost/mediNix/` ON THE SERVER.
 
 ## Dezimalrahmen (Verfassung ADR-0000 — einzige Wahrheit)
@@ -87,7 +87,7 @@ Ein portables Modul läuft auf dem ZIEL-HOST (mediahost), NICHT im Hermes-Contai
 ### AI-Audit Cross-Validation (HART — Phantom-Bugs)
 Audit-Tools (DeepSeek/Grok/Antigravity) liefern Phantom-Bugs. VOR jeder
 Audit-Übernahme: grep die zitierte Zeile, öffne die PRIMÄRQUELLE
-(`default.nix`, `50-core/registry.nix`, `50-core/hardening-profiles.nix`), bestätige
+(`default.nix`, `50-foundation/registry.nix`, `50-foundation/hardening-profiles.nix`), bestätige
 dass die Option/der Attribut-Name wörtlich existiert. Existiert er nicht →
 Phantom, ignorieren. Beispiele aus 2026-08-12:
 - ECHT (P0): `512-pocket-id.nix` nutzt `.pocketId` — registry heißt

@@ -14,7 +14,7 @@
     "10-power-management",
     "11-51-tree-struktur",
     "12-adr-dezimalrahmen",
-    "13-lib-vs-50-core",
+    "13-lib-vs-50-foundation",
     "14-config-review-51-ingress"
   ],
   "summary": {
@@ -194,7 +194,7 @@
       "id": "N-13-01",
       "action": "Import-Konventionen in docs/adr/ADR-040-gerichtete-abhaengigkeiten.md weiter präzisieren",
       "priority": "low",
-      "block_id": "13-lib-vs-50-core",
+      "block_id": "13-lib-vs-50-foundation",
       "depends_on": []
     },
     {

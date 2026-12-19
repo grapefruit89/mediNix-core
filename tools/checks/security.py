@@ -88,7 +88,7 @@ def run_banned(argv=None):
             print(f"FEHLER: {err}")
         print(
             f"\n{len(exc.errors)} Policy-/Ratsche-Fehler in "
-            "5-medinix-core/50-core/banned-ratchet.json (bzw. Lock/Doc/Allowlist)."
+            "5-medinix-core/50-foundation/banned-ratchet.json (bzw. Lock/Doc/Allowlist)."
         )
         return 1
 
@@ -242,7 +242,7 @@ def run_polling(argv=None):
     TARGET_DIRS = tuple(
         f"{DECADES_DIR}/{d}"
         for d in (
-            "50-core",
+            "50-foundation",
             "51-ingress",
             "52-security",
             "53-acquisition",
@@ -742,7 +742,7 @@ def run_idioms(argv=None):
     # BANNED §2: benannte, eng begrenzte mkForce-Ausnahme nur fuer die
     # socket-proxyd-Unit-Factory in 503-policies.nix (host-agnostische Core-Mechanik).
     IDIOM_ALLOW = {
-        ("kein-mkforce", "5-medinix-core/50-core/503-policies.nix"),
+        ("kein-mkforce", "5-medinix-core/50-foundation/503-policies.nix"),
     }
 
 
@@ -919,7 +919,7 @@ def run_corridor(argv=None):
 
 
 def run_hygiene(argv=None):
-    """Host-Hygiene-SSoT (5-medinix-core/50-core/host-hygiene-rules.json).
+    """Host-Hygiene-SSoT (5-medinix-core/50-foundation/host-hygiene-rules.json).
 
     Gemeinsame Quelle fuer Python und Nix (host-hygiene-eval.nix). Kein
     Kommentar-Stripping: Leaks in Kommentaren greifen genauso hart wie im Code.
@@ -933,7 +933,7 @@ def run_hygiene(argv=None):
     import banned_ratchet as br
 
     ROOT = _THIS_FILE.parents[2]
-    POLICY_REL = "5-medinix-core/50-core/host-hygiene-rules.json"
+    POLICY_REL = "5-medinix-core/50-foundation/host-hygiene-rules.json"
     p = ROOT / POLICY_REL
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))

@@ -82,7 +82,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 
 | Slot | Kanonische Rolle | Universal Function | Echter Semantic Anchor (Katalog) | Makro (Ordner) | Mikro (Datei-Sektion) |
 |:---:|---|---|---|---|---|
-| **`.0`** | **Foundation** | Typen, Options-Vertrag, Registry, Baseline | `SSOT` · `Clean Architecture` | `50-core/` | **Vertrag:** nixmeta, Signatur, `let … in`, `options.*` |
+| **`.0`** | **Foundation** | Typen, Options-Vertrag, Registry, Baseline | `SSOT` · `Clean Architecture` | `50-foundation/` | **Vertrag:** nixmeta, Signatur, `let … in`, `options.*` |
 | **`.1`** | **Access** | Erreichbarkeit: DNS, TLS/ACME, Reverse-Proxy, Auth | `GoF-Proxy` · `GoF-Facade` | `51-ingress/` | **Tür:** VHost, Port-Bindung, Caddy-Integration |
 | **`.2`** | **Security** | Durchsetzung: Firewall, VPN, Credentials, Sandbox | `Defense in Depth` · `Least Privilege` · `STRIDE` | `52-security/` | **Tresor:** Hardening-Profil, `LoadCredentialEncrypted` |
 | **`.3`** | **Ingestion** | Zulauf: Quellen, Scanner, Indexer, Seed-Daten | `Hexagonal Architecture (Adapters)` · `EIP` | `53-acquisition/` | **Zulauf:** Seed-Dateien, Config-Templates, Defaults |
@@ -95,7 +95,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 
 > [!NOTE] 💡 DEEPSEEK-INTERPRETATION (Kanonische Umbenennung)
 > **Idee:** Um 100 % sprachliche Reinheit zu erreichen, sollten wir die 5 ungenauen Ordner umbenennen:
-> `50-core` $\rightarrow$ `50-foundation`, `51-ingress` $\rightarrow$ `51-access`, `53-acquisition` $\rightarrow$ `53-ingestion`, `55-core` $\rightarrow$ `55-application`, `57-maintenance` $\rightarrow$ `57-lifecycle`.
+> `50-foundation` $\rightarrow$ `50-foundation`, `51-ingress` $\rightarrow$ `51-access`, `53-acquisition` $\rightarrow$ `53-ingestion`, `55-core` $\rightarrow$ `55-application`, `57-maintenance` $\rightarrow$ `57-lifecycle`.
 
 > [!CAUTION] 🚨 RED-TEAM FALSIFIKATION (Gatekeeper-Veto R7)
 > **STOPP! KAMIKAZE-ANGRIFF!**
@@ -110,7 +110,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 > [!TIP] 🛡️ SYNTHESE & SCHLICHTUNG (Die Rettung: Rollenname ≠ Ordnername)
 > Wir wenden die bewährte v1-Verfassungsregel an: **„Rollenname ≠ Ordnername“**.
 > In der Architektur und im Kopf heißen die Rollen `Access`, `Foundation` und `Lifecycle`. 
-> Auf der Linux-Festplatte bleiben die Ordner unverändert `50-core/`, `51-ingress/`, `57-maintenance/`. 
+> Auf der Linux-Festplatte bleiben die Ordner unverändert `50-foundation/`, `51-ingress/`, `57-maintenance/`. 
 > Null kaputte Pfade, null Risiko, 100 % mentale Klarheit!
 
 ---

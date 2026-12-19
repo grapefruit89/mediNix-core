@@ -44,7 +44,7 @@ NixOS-Infrastruktur für zwei klar getrennte Heimnetz-Rollen:
    Ersetzt einen proprietären Streaming-Stick (z. B. Amazon Fire TV) am
    Fernseher durch einen lautlosen, wartungsarmen Kiosk-Client mit
    Hardware-Dekodierung, Fernbedienungs-Steuerung und echtem S3-Deep-Sleep.
-   Siehe [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-core.md|ADR-50-core]] und [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]].
+   Siehe [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]].
 
 ### 1.2 Das „Schalterbrett“-Prinzip
 
@@ -144,7 +144,7 @@ Anker: [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] (T
 ### 3.1 Architektur- & Ordnungsrahmen
 
 - **Dezimalrahmen (`ADR-0000`):** Strikte Domänen-Struktur in
-  `5-medinix-core/` (`50-core` bis `59-guardrails`), maschinenlesbare
+  `5-medinix-core/` (`50-foundation` bis `59-guardrails`), maschinenlesbare
   `nixmeta`-Header, eindeutige Port-/UID-/GID-Ableitung.
   Siehe [[adr/ADR-0000-dezimalrahmen-verfassung.md|ADR-0000-dezimalrahmen-verfassung]],
   [[adr/ADR-00-nixmeta-v3-header.md|ADR-00-nixmeta-v3-header]],
@@ -155,7 +155,7 @@ Anker: [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] (T
   (`LIBVA_DRIVER_NAME`) und Compute-Runtimes deterministisch zur Build-Zeit
   zuweist.
   Siehe [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]],
-  [[adr/ADR-50-core.md|ADR-50-core]] und [[HOST-PROFILES.md|HOST-PROFILES]].
+  [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[HOST-PROFILES.md|HOST-PROFILES]].
 
 ### 3.2 Netzwerk, Zeit & Verschlüsselung (Fail-Closed)
 
@@ -173,7 +173,7 @@ Anker: [[adr/ADR-52-security.md|ADR-52-security]] (Host-Baseline, Secrets, VPN-K
   `time.cloudflare.com`).
 - `UseNTP = false` in `[DHCPv4]` und `[DHCPv6]`.
 
-Siehe [[adr/ADR-52-security.md|ADR-52-security]] und [[adr/ADR-50-core.md|ADR-50-core]].
+Siehe [[adr/ADR-52-security.md|ADR-52-security]] und [[adr/ADR-50-foundation.md|ADR-50-foundation]].
 
 #### DNS (DoT-Only)
 
@@ -201,7 +201,7 @@ Siehe [[adr/ADR-51-ingress.md|ADR-51-ingress]], [[arch/ARCH-51-dns-and-ingress-s
   DHCPv4/v6-Freigabe vor Subnetz-Filtern in `526-zonen.nix`.
 
 Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-option-semantik-2026-12-01.md|f2-firewall-option-semantik-2026-12-01]],
-[[adr/ADR-50-core.md|ADR-50-core]] und [[anchors/defensive-programming.md|defensive-programming]].
+[[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[anchors/defensive-programming.md|defensive-programming]].
 
 ### 3.3 Ingress, Identity, VPN & Secrets
 
@@ -218,7 +218,7 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 - **Secrets (`521-creds.nix`):** Ausschließlich `systemd-creds`
   (`LoadCredentialEncrypted`), keine Klartext-Dateien auf persistentem Storage,
   dynamisches Bedarfs-Manifest `medinix.secrets.required`.
-  Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[adr/ADR-50-core.md|ADR-50-core]] und [[anchors/design-by-contract.md|design-by-contract]].
+  Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[anchors/design-by-contract.md|design-by-contract]].
 - **SSH:** `PermitRootLogin = "no"`, `PasswordAuthentication = false`,
   `KbdInteractiveAuthentication = false`; für headless LUKS-Unlock auf dem
   Server `initrd-ssh` auf Port `2222` mit separatem Host-Key.
@@ -230,7 +230,7 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
   selbsttragender Default-User `medinix`, nicht-destruktives Config-Seeding
   (erhält Login-Tokens), deklarativer Store-Symlink (`L+` mit vollem
   Nix-String-Context) für `inputMapFile`, kein pauschales Sleep-Masking.
-  Siehe [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-core.md|ADR-50-core]] und [[HOST-PROFILES.md|HOST-PROFILES]].
+  Siehe [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[HOST-PROFILES.md|HOST-PROFILES]].
 - **Storage:** `ext4`, `smartd -n standby,q` zum Spindown-Erhalt,
   Atomic-Move zwischen NVMe-Cache und HDD-Archiv.
   Siehe [[adr/ADR-57-maintenance.md|ADR-57-maintenance]], [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]],
@@ -244,7 +244,7 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 > **Was mediNix NIEMALS enthalten darf.**
 > Jeder Eintrag in dieser Tabelle muss **mechanisch** durch NixOS-Eval-Assertions,
 > statische Guardrails (`592-architecture-guardrails.nix`),
-> `5-medinix-core/50-core/banned-ratchet.json` (SSoT), `BANNED_TECHNOLOGIES.md` und Negativ-Eval-Checks erzwungen werden — nicht nur
+> `5-medinix-core/50-foundation/banned-ratchet.json` (SSoT), `BANNED_TECHNOLOGIES.md` und Negativ-Eval-Checks erzwungen werden — nicht nur
 > durch Dokumentation.
 > Siehe [[adr/ADR-59-guardrails.md|ADR-59-guardrails]], [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]],
 > [[meta/antipatterns.md|antipatterns]] und [[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]].
@@ -253,9 +253,9 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 | --- | --- | --- | --- |
 | **Zeit** | `systemd-timesyncd`, `ntpd`, `openntpd`, `FallbackNTP`, `pool.ntp.org`, `UseNTP = true`, `chrony` ohne NTS | Veraltet und unauthentifiziert (MITM-anfällig). | [[adr/ADR-52-security.md|ADR-52-security]] |
 | **DNS** | Klartext-DNS (Port 53 nach außen), `DNSOverTLS = "opportunistic"` / `"no"`, nicht-leeres `FallbackDNS`, `UseDNS = true` | Verhindert stilles Downgrade auf unverschlüsseltes DNS. | [[arch/ARCH-51-dns-and-ingress-strategy.md|ARCH-51-dns-and-ingress-strategy]] · [[ingress-security-matrix.md|ingress-security-matrix]] |
-| **Firewall** | Legacy-`iptables`, rohe `iptables`-Skripte | Ersetzt durch deklaratives `nftables`. | [[adr/ADR-52-security.md|ADR-52-security]] · [[adr/ADR-50-core.md|ADR-50-core]] |
+| **Firewall** | Legacy-`iptables`, rohe `iptables`-Skripte | Ersetzt durch deklaratives `nftables`. | [[adr/ADR-52-security.md|ADR-52-security]] · [[adr/ADR-50-foundation.md|ADR-50-foundation]] |
 | **Scheduler** | `cron`, `anacron`, `fcron`, `crontab` | Ersetzt durch `systemd.timers`. | [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] |
-| **Container** | `docker`, `podman`, `oci-containers`, `docker-compose` | Zero-Container-Prinzip; native NixOS-Module. | [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] · [[adr/ADR-50-core.md|ADR-50-core]] |
+| **Container** | `docker`, `podman`, `oci-containers`, `docker-compose` | Zero-Container-Prinzip; native NixOS-Module. | [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] · [[adr/ADR-50-foundation.md|ADR-50-foundation]] |
 | **Secrets** | `agenix`, `sops-nix`, `sops`, Klartext-`passwordFile`/`tokenFile` | Einheitlicher `systemd-creds`-Standard. | [[adr/ADR-52-security.md|ADR-52-security]] |
 | **VPN / Netz** | `netns` / `PrivateNetwork` für VPN, `maroka-chan`, `tailscale` | Kein imperativer Namespace-Ballast, kein Drittanbieter-Mesh. | [[adr/ADR-0011-uid-routing-vs-netns.md|ADR-0011-uid-routing-vs-netns]] · [[adr/ADR-52-security.md|ADR-52-security]] |
 | **Storage** | `hd-idle`, `zfs` im Core, `mergerfs` als Core-Default | `mergerfs` weckt alle HDDs; `zfs` ist Overkill; `smartd` schützt Spindown. | [[adr/ADR-57-maintenance.md|ADR-57-maintenance]] · [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]] |
@@ -340,7 +340,7 @@ Ein Commit gilt erst als abnahmefähig, wenn alle folgenden Gates grün sind
 [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] · [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] ·
 [[adr/ADR-00-nixmeta-v3-header.md|ADR-00-nixmeta-v3-header]] · [[adr/ADR-0010-api-vs-filesystem.md|ADR-0010-api-vs-filesystem]] ·
 [[adr/ADR-0011-uid-routing-vs-netns.md|ADR-0011-uid-routing-vs-netns]] · [[adr/ADR-019-community-flakes-benchmark.md|ADR-019-community-flakes-benchmark]] ·
-[[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]] · [[adr/ADR-50-core.md|ADR-50-core]] · [[adr/ADR-51-ingress.md|ADR-51-ingress]] ·
+[[adr/ADR-040-gerichtete-abhaengigkeiten.md|ADR-040-gerichtete-abhaengigkeiten]] · [[adr/ADR-50-foundation.md|ADR-50-foundation]] · [[adr/ADR-51-ingress.md|ADR-51-ingress]] ·
 [[adr/ADR-52-security.md|ADR-52-security]] · [[adr/ADR-53-acquisition.md|ADR-53-acquisition]] · [[adr/ADR-54-processing.md|ADR-54-processing]] ·
 [[adr/ADR-55-core.md|ADR-55-core]] · [[adr/ADR-56-exposition.md|ADR-56-exposition]] · [[adr/ADR-57-maintenance.md|ADR-57-maintenance]] ·
 [[adr/ADR-58-observability.md|ADR-58-observability]] · [[adr/ADR-59-guardrails.md|ADR-59-guardrails]]

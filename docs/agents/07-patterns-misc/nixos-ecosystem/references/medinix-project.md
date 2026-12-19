@@ -13,10 +13,10 @@ Alle Dateien und Ordner, die bei einer Referenz-Migration (z. B. Ordner-Umbenenn
 | Pfad-Muster | Enthält | Bei Migration |
 |---|---|---|
 | `5*-*/*.nix` | Modul-Code (Dienste, Ingress, Security, Storage etc.) | Importe, Pfad-Referenzen, YAML-Header (`folder:`, `domain:`, `id:`) anpassen |
-| `50-core/*.nix` | Zentrale Libraries (`derive`, `registry`, `service-contract`, `hardening-profiles` etc.) | Pfad-Referenzen, Typverträge, Registry-Einträge anpassen |
+| `50-foundation/*.nix` | Zentrale Libraries (`derive`, `registry`, `service-contract`, `hardening-profiles` etc.) | Pfad-Referenzen, Typverträge, Registry-Einträge anpassen |
 | `flake.nix`, `default.nix` | Root-Flake & Modul-Aggregation | Paket-Optionen, dynamische Modul-Imports, Checks prüfen |
 | `mkdocs.yml` | Dokumentations-Navigation | Navigationslinks bei Doku- oder Modulverschiebungen anpassen |
-| `README.md`, `AGENTS.md` (alle Ebenen) | Repo-Root, Domain-Ordner (`5*-*/`), `50-core/` | Tabellen, Mermaids, Folder-Beschreibungen, Tooling-Referenzen anpassen |
+| `README.md`, `AGENTS.md` (alle Ebenen) | Repo-Root, Domain-Ordner (`5*-*/`), `50-foundation/` | Tabellen, Mermaids, Folder-Beschreibungen, Tooling-Referenzen anpassen |
 | `docs/INDEX.md`, `docs/RUNBOOK.md` | Service-Katalog, Triage-Playbooks | Dienstnamen, Pfade, Triage-Commands anpassen |
 | `docs/guides/*.md`, `docs/concepts/*.md` | Architektur-Leitfäden, Speicherkonzepte, VPN | Dateipfade, Modulreferenzen anpassen |
 | `docs/adr/*.md` | Architektur-Entscheidungen (**Zielzustand, keine Historie!**) | Modulnummern, Dateinamen, Quellenpfade (`Source:`) zwingend mitziehen |
@@ -101,18 +101,18 @@ eine Referenz, keine Abhängigkeit; die projekt-spezifischen Upstream-Quellen st
 - `upstream_github:`, `upstream_docs:`, `nixpkgs_attr:` — Upstream-Quellen
 
 ### Was NICHT im Modul-Code steht
-- `num` — steht primär in `50-core/registry.nix` bzw. `50-core/derive.nix`, nicht im Modul-Header (außer als interne Konstante, falls kein Registry-Daemon).
+- `num` — steht primär in `50-foundation/registry.nix` bzw. `50-foundation/derive.nix`, nicht im Modul-Header (außer als interne Konstante, falls kein Registry-Daemon).
 - `port`, `uid`, `stateDir` — strikt abgeleitet (`port = num * 10`, `uid = num * 10`, `stateDir = /var/lib/<name>`), niemals manuell im Modul hartkodiert.
 
 ---
 
 ## 6. Dekaden-Taxonomie
 
-Definiert in `50-core/derive.nix` (`decadeNames`):
+Definiert in `50-foundation/derive.nix` (`decadeNames`):
 
 | Dekade | Ordner | Framework-Name | Rolle & Inhalt |
 |:---:|---|---|---|
-| `0` | `50-core` | `foundation` | Host-Baseline, Dezimal-Engine, Typverträge, Hardening-Profile |
+| `0` | `50-foundation` | `foundation` | Host-Baseline, Dezimal-Engine, Typverträge, Hardening-Profile |
 | `1` | `51-ingress` | `access` | Caddy Reverse Proxy, Pocket-ID, DDNS, ACME, Landingpage |
 | `2` | `52-security` | `security` | nftables Firewall, systemd-creds (sealed), VPN-Killswitch |
 | `3` | `53-acquisition` | `ingestion` | *arr-Stack (Sonarr, Radarr, Lidarr, Prowlarr), Recyclarr (537), Provisioning (538) |
@@ -149,7 +149,7 @@ Bei Start jeder Arbeit an mediNix-core:
 
 - **Keine Ad-hoc-Container / Docker-Bypässe:** Dienste laufen nativ unter NixOS oder in deklarierten Containern — niemals `docker run` manuell auf dem Host.
 - **Keine Store-Mutationen:** Niemals versuchen, Dateien in `/nix/store` manuell zu bearbeiten oder mit `chmod +w` aufzubrechen.
-- **Keine Hardcoded-Ports/UIDs außerhalb von Registry/Derive:** Alle IDs und Ports müssen durch `50-core/registry.nix` und die Dezimal-Engine (`num * 10`) abgeleitet werden.
+- **Keine Hardcoded-Ports/UIDs außerhalb von Registry/Derive:** Alle IDs und Ports müssen durch `50-foundation/registry.nix` und die Dezimal-Engine (`num * 10`) abgeleitet werden.
 - **Keine Vermischung von Code und Daten:** Appdata gehört nach `/var/lib/<name>`, Medien nach `/mnt/media`, Konfiguration in den Nix-Store.
 
 ---

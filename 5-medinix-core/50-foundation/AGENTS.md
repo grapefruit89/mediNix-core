@@ -1,4 +1,4 @@
-# LLM Wiki: `50-core`
+# LLM Wiki: `50-foundation`
 
 > **Zweck:** Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000),
 > auf dem alle anderen Domänen aufbauen.
@@ -27,7 +27,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain` (`502-host.nix:24`)
 - LAN-Erkennung/Namensauflösung: `medinix.network.lanDiscovery` (`500-host-baseline.nix`) aktiviert natives systemd-resolved-mDNS (`.local`) ohne Avahi; Hostnamen und Host-spezifische Werte liegen ausschließlich in `mediNix-hosts`.
 - Lokaler Dienst-DNS: `medinix.network.localDns` ist die eng begrenzte Ausnahme (genau eine IPv4, explizite `~`-Domains); mDNS und globales DoT bleiben unberührt. Blocky-Zusatzrecords kommen über `medinix.blocky.localRecords`.
-- Erlaubt/verboten → `50-core/BANNED_TECHNOLOGIES.md`
+- Erlaubt/verboten → `50-foundation/BANNED_TECHNOLOGIES.md`
 - Was der Host selbst besitzt → `hostIntegration` in `5-medinix-core/default.nix`
 
 **Arbeitsregel:**
@@ -40,7 +40,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
   wahr und damit wirkungslos (war der tote Guard in `519`). Richtig:
   `networking.firewall.backend == "iptables"` bzw. `networking.nftables.enable`.
 - **`systemd_hardened:` im NIXMETA-Header prüft kein Skript** — es ist eine Behauptung.
-  Wer `true` schreibt, muss die Härtung im Modul zeigen (`50-core/503-policies.nix`).
+  Wer `true` schreibt, muss die Härtung im Modul zeigen (`50-foundation/503-policies.nix`).
 - **Zwei Ratschen, beide nur schrumpfend:** `nixmeta_check.py` +
   `tools/gate-policy.json` und `tools/checks/governance.py` +
   `tools/gate-policy.json` (AB-053). Neue Abweichungen sind rot.

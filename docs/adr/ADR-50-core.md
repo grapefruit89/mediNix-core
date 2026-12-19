@@ -13,7 +13,7 @@ supersedes: [ADR-5043, ADR-5050]
 # ADR-50: Core — Assertion-Qualität und systemd-Hardening-Baseline
 
 > **Dekaden-ADR.** Diese Datei buendelt die Entscheidungen der Dekade 50
-> (`5-medinix-core/50-core/`): wie Assertions geschrieben werden und welche
+> (`5-medinix-core/50-foundation/`): wie Assertions geschrieben werden und welche
 > Haertungs-Baseline fuer jede Unit gilt. Die frueheren Einzel-ADRs sind als
 > Abschnitte erhalten; ihre IDs bleiben ueber Anker (`#adr-5043`, `#adr-5050`)
 > auffindbar. Inhaltlich unveraendert — nur eine Gliederungsebene tiefer.
@@ -114,7 +114,7 @@ bleibt als Zeitdokument stehen und traegt einen Status-Hinweis.
 ### Status: active
 ### Date: 2026-08-11
 ### Source: Grok raw pivots (systemd_opt patterns) + ADR-5200
-### Reviewed: 2026-11-04 — neu gefasst gegen den Ist-Code (`50-core/hardening-profiles.nix`)
+### Reviewed: 2026-11-04 — neu gefasst gegen den Ist-Code (`50-foundation/hardening-profiles.nix`)
 
 ### Context
 Multiple pivots confirm the same systemd hardening options recur across all mediNix
@@ -122,7 +122,7 @@ services. These must be a baseline, not per-service ad-hoc.
 
 ### Decision — profilbasierte Baseline, nicht eine Liste für alle
 
-Die Baseline ist ein **Profil**, kein Satz loser Optionen. `50-core/hardening-profiles.nix`
+Die Baseline ist ein **Profil**, kein Satz loser Optionen. `50-foundation/hardening-profiles.nix`
 ist die einzige Quelle:
 
 - **`base`** — die gemeinsame Härtung: `NoNewPrivileges`, `ProtectSystem = "strict"`,
@@ -147,7 +147,7 @@ Es gibt **keinen** Zwang zur Factory. Beides ist konform:
 
 - **Factory** — `lib/service-factory.nix` (ADR-5000 `mkService`), die Regel für neue
   Standard-Dienste.
-- **Direkte Komposition** — 14 Module importieren `50-core/hardening-profiles.nix` selbst
+- **Direkte Komposition** — 14 Module importieren `50-foundation/hardening-profiles.nix` selbst
   (u. a. `541-sabnzbd`, `543-mover`, `551-jellyfin`, `552-audiobookshelf`, `553-navidrome`,
   `564-seerr`, `571-sqlite-wal`, `576-backup`, `583-runtime-guard`, `584-post-boot-watchdog`,
   `585-exporters`, `588-update-notifier`). Beispiel `541`:
@@ -175,4 +175,4 @@ allgemeine Härtung. 541 nutzt dafür das Profil `profiles.python-confined` (ohn
 
 ### Gold-Standard (from Grok)
 > "ProtectSystem, PrivateTmp, NoNewPrivileges" appear in all 5 pivots → baseline.
-> → Umgesetzt als `base`-Profil in `50-core/hardening-profiles.nix`.
+> → Umgesetzt als `base`-Profil in `50-foundation/hardening-profiles.nix`.

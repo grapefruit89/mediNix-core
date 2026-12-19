@@ -29,8 +29,8 @@ let
   inherit (reg) sharedGid;
   creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/audiobookshelf";
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
 
   package = if cfg.package != null then cfg.package else pkgs.audiobookshelf;
 
@@ -155,7 +155,7 @@ in
         }
       ];
 
-      # users.users.audiobookshelf besitzt die Engine (50-core/501-decimal-engine.nix, UPG).
+      # users.users.audiobookshelf besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
       users.groups.media.gid = sharedGid;
 
       systemd.tmpfiles.rules = [

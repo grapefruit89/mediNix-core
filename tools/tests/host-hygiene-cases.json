@@ -13,7 +13,7 @@
     },
     {
       "name": "hardware-leak",
-      "path": "5-medinix-core/50-core/502-host.nix",
+      "path": "5-medinix-core/50-foundation/502-host.nix",
       "text": "{\n  disk = \"/dev/disk/by-uuid/12345678-1234-1234-1234-123456789abc\";\n  ata = \"/dev/disk/by-id/ata-WDC_WD40EFRX-68N32N0\";\n  key = \"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyMaterial\";\n  nic = \"eno1\";\n  usb = ''ATTRS{idVendor}==\"2017\", ATTRS{idProduct}==\"1688\"'';\n}\n",
       "expect": [
         "disk-uuid-literal",

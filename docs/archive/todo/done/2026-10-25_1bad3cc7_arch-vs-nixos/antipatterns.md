@@ -31,8 +31,8 @@
 | `A-24` | i915.enable_psr und i915.enable_fbc manuell forcieren | Wird ab Intel Gen 8 automatisch vom Kernel geregelt; manuelles Erzwingen führt zu Instabilitäten. | `10-power-management` |
 | `A-25` | Neuen Dezimalslot wie 513b oder Sub-Nummern für WAN-Provider einführen | Verletzt die strikte 3-stellige Ganzzahl-Konvention des Dezimalrahmens (ADR-0000). | `11-51-tree-struktur` |
 | `A-26` | Credentials unverschlüsselt oder uneinheitlich über beliebige Unterordner verstreuen | Erhöht das Leak-Risiko drastisch und bricht die Nachvollziehbarkeit im Härtungsaudit. | `12-adr-dezimalrahmen` |
-| `A-27` | Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum | Führt zu Evaluationsfehlern, da pure Functions, Datensätze und Tests keine NixOS-Modul-Signatur haben. | `13-lib-vs-50-core` |
-| `A-28` | Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte | Erzeugt signifikanten Overhead bei der Flake-Evaluation und birgt das Risiko zirkulärer Modul-Abhängigkeiten. | `13-lib-vs-50-core` |
+| `A-27` | Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum | Führt zu Evaluationsfehlern, da pure Functions, Datensätze und Tests keine NixOS-Modul-Signatur haben. | `13-lib-vs-50-foundation` |
+| `A-28` | Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte | Erzeugt signifikanten Overhead bei der Flake-Evaluation und birgt das Risiko zirkulärer Modul-Abhängigkeiten. | `13-lib-vs-50-foundation` |
 | `A-29` | Monolithischen Chat-Dump in einem einzigen Schritt ohne Zwischenblöcke verarbeiten | Führt zu Token-Überlauf, Halluzinationen und Verlust kritischer Architektur-Details. | `14-config-review-51-ingress` |
 | `A-30` | Interne TLS-Zertifikate über eigene CA anstatt ACME DNS-01 verteilen | Erfordert manuelle Installation von Root-Zertifikaten auf allen Mobilgeräten und Smart-TVs; Nutzer lehnte dies explizit ab. | `14-config-review-51-ingress` |
 
@@ -169,12 +169,12 @@
 - **Quell-Nachrichten:** `[120, 121]`
 
 ### `A-27`: Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum
-- **Quelle:** `13-lib-vs-50-core`
+- **Quelle:** `13-lib-vs-50-foundation`
 - **Begründung:** Führt zu Evaluationsfehlern, da pure Functions, Datensätze und Tests keine NixOS-Modul-Signatur haben.
 - **Quell-Nachrichten:** `[116, 117]`
 
 ### `A-28`: Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte
-- **Quelle:** `13-lib-vs-50-core`
+- **Quelle:** `13-lib-vs-50-foundation`
 - **Begründung:** Erzeugt signifikanten Overhead bei der Flake-Evaluation und birgt das Risiko zirkulärer Modul-Abhängigkeiten.
 - **Quell-Nachrichten:** `[115]`
 

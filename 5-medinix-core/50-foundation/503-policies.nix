@@ -7,13 +7,13 @@
 # anchors: ["ssot-principle", "least-privilege", "defense-in-depth", "bulkhead"]
 # upstream: "intern"
 # ---
-# 50-core/503-policies.nix — die drei Policy-Bausteine in EINER Datei.
+# 50-foundation/503-policies.nix — die drei Policy-Bausteine in EINER Datei.
 #
 # Zusammengelegt am 2026-12-11 (Dekaden-Verdichtung): `hardening-profiles.nix`
 # (7 KiB), `memory-policy.nix` (4 KiB) und `on-demand-http.nix` (6 KiB) wurden
 # immer zusammen importiert. Inhalt unveraendert, eine Import-Adresse:
 #
-#   profiles = import ../50-core/503-policies.nix { inherit lib config; };
+#   profiles = import ../50-foundation/503-policies.nix { inherit lib config; };
 #   profiles.base            # systemd-Haertungsprofil
 #   profiles.jellyfin        # OOMScoreAdjust/MemoryHigh
 #   profiles.onDemandHttp { inherit pkgs; }   # socket-proxyd-Baustein
@@ -33,7 +33,7 @@ let
     # ausgeschlossen. Einziger erlaubter Log-Export ist natives
     # `systemd-journal-upload` Richtung lokalem VictoriaLogs (`/insert/journald`,
     # HTTP/1.1 im LAN; gesteuert ueber `medinix.observability.journalUpload`).
-    # Die lokale Aufbewahrung regelt `50-core/500-host-baseline.nix`
+    # Die lokale Aufbewahrung regelt `50-foundation/500-host-baseline.nix`
     # (`SystemMaxUse`, `SystemKeepFree`, `MaxRetentionSec`, `RateLimitBurst`).
     networkPolicy.loopback = {
       IPAddressDeny = [ "any" ];
@@ -90,7 +90,7 @@ let
       ProtectClock = true;
       ProtectHostname = true;
       RemoveIPC = true;
-      # mkDefault: 50-core/503-policies.nix is the SSoT for OOMScoreAdjust.
+      # mkDefault: 50-foundation/503-policies.nix is the SSoT for OOMScoreAdjust.
       OOMScoreAdjust = lib.mkDefault 500;
       RestrictAddressFamilies = [
         "AF_UNIX"
@@ -195,7 +195,7 @@ let
         PrivateUsers = lib.mkDefault false;
         AmbientCapabilities = [ "CAP_NET_BIND_SERVICE" ];
         CapabilityBoundingSet = [ "CAP_NET_BIND_SERVICE" ];
-        # mkDefault: 50-core/503-policies.nix is the SSoT for OOMScoreAdjust.
+        # mkDefault: 50-foundation/503-policies.nix is the SSoT for OOMScoreAdjust.
         OOMScoreAdjust = lib.mkDefault (-500);
         # S-03: Dateisystem-Sandboxing für Ingress & Security (kein FUSE/MergerFS)
         RestrictFileSystems = [

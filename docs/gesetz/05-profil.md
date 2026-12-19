@@ -80,7 +80,7 @@ zweites Vokabular und damit ein zweiter Ableitungsort (Art. 2 Abs. 2).
 
 | D | Rolle (Anker) | Ordner |
 |:---:|---|---|
-| 0 | `foundation` | `50-core` |
+| 0 | `foundation` | `50-foundation` |
 | 1 | `ingress` | `51-ingress` |
 | 2 | `security` | `52-security` |
 | 3 | `ingestion` | `53-acquisition` |
@@ -122,7 +122,7 @@ angehängten Null. Die Ableitung macht Adresse **und** Port aus derselben Nummer
 vorhersagbar und trennt zwei Projekte auf demselben Host.
 
 **IST — getrennt vom SOLL, gemessen 2026-12-02.** Die **Adresse** wird abgeleitet
-(`5-medinix-core/50-core/501-decimal-engine.nix:18`: `127.0.0.${projektziffer}`) und an
+(`5-medinix-core/50-foundation/501-decimal-engine.nix:18`: `127.0.0.${projektziffer}`) und an
 genau einer Stelle benutzt (`5-medinix-core/56-exposition/561-schau.nix:21`,
 `bind = …loopback`). Ein Feld für den **Endpunkt** gibt es nicht; der Port steht daneben
 als eigenes Feld (`port = num * 10`). `127.0.0.1` steht an **drei** Stellen in
@@ -169,7 +169,7 @@ sharedGidNurAls:    "SupplementaryGroups"   # nie Primärgruppe
 
 ### 4.5 Weitere Ableitungsorte
 
-Es gibt keinen. Die Formel steht in `5-medinix-core/50-core/501-decimal-engine.nix` (Art. 2 Abs. 1).
+Es gibt keinen. Die Formel steht in `5-medinix-core/50-foundation/501-decimal-engine.nix` (Art. 2 Abs. 1).
 Ein zweiter Ort ist ein Verstoß — auch ein Options-Default, der die Rechnung wiederholt,
 auch ein Ressourcen-Literal. A2 meldet ihn mit Datei und Zeile.
 
@@ -454,7 +454,7 @@ Bis zur Freigabe gilt Art. 11 Abs. 3: Der Vollzug meldet **GELB**, nicht GRÜN.
 8. Trägeranker aus §4.7 (Dekade des Dienstes, nicht pauschal `_5`).
 9. Medien-Dekaden aus §4.6 (`3,4,5,7`).
 
-**Was mit der Freigabe nicht entschieden wird:** ob `50-core` und `55-playback` umbenannt
+**Was mit der Freigabe nicht entschieden wird:** ob `50-foundation` und `55-playback` umbenannt
 werden; ob die drei zweiten Ableitungsorte sofort oder in einer Migration entfallen.
 Beides ist eine eigene Entscheidung nach §6 des Gesetzes.
 
@@ -473,7 +473,7 @@ Abs. 6.
 | `B-3` | Sektionsinhalt und Modulform nach A8-Migration | Sektionen in Bestandsmodulen tragen zulässigen Inhalt nach §8 und Modulform (A9) | Bestandsmodule sind vor der A8-Migration noch nicht in Sektionen gegliedert (A9-Befund erheben) | A9 meldet unzulässigen Sektionsinhalt oder fehlende Modulform in einer Bestandsdatei | **offen — setzt der Nutzer** (Regel 3) | ROT (Regel 3) |
 
 **B-1 war zu Unrecht als erledigt geführt.** Die Vorfassung begründete das mit einem
-`derive.nix` (existiert nicht; die Datei heißt `5-medinix-core/50-core/501-decimal-engine.nix`)
+`derive.nix` (existiert nicht; die Datei heißt `5-medinix-core/50-foundation/501-decimal-engine.nix`)
 und mit einem Literal `127.0.0.5` (steht im Bestand nirgends). Richtig ist: die **Adresse**
 wird abgeleitet, der **Endpunkt** nicht. **B-2 ist erledigt** — alle sechs Identitätsträger
 tragen einen Anker.

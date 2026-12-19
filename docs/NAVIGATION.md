@@ -27,9 +27,9 @@ weil mkdocs sie sonst nicht auflöst.
 2. `/home/moritz/repos/mediNix-core/5-medinix-core/lib/framework.nix` — die **eine** Formel (`port = uid = gid = num × 10`)
 3. `/home/moritz/repos/mediNix-core/5-medinix-core/lib/framework.nix` — der SSoT-Eintrag (genau eine Zeile)
 4. `/home/moritz/repos/mediNix-core/5-medinix-core/lib/service-contract.nix` — Manifest-Schema und die Assertions
-5. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
+5. `/home/moritz/repos/mediNix-core/5-medinix-core/50-foundation/501-decimal-engine.nix` — wer Konten besitzt, `daemonServices`
 6. `/home/moritz/repos/mediNix-core/5-medinix-core/lib/service-factory.nix` — Unit-Gerüst, `ownsAccount`
-7. `/home/moritz/repos/mediNix-core/5-medinix-core/50-core/503-policies.nix` — erlaubte Profilnamen
+7. `/home/moritz/repos/mediNix-core/5-medinix-core/50-foundation/503-policies.nix` — erlaubte Profilnamen
 8. `/home/moritz/repos/mediNix-core/5-medinix-core/58-observability/581-ntfy.nix` — **das vollständige Muster**: Factory + Manifest + Registry in einer Datei
 9. `/home/moritz/repos/mediNix-core/docs/adr/ADR-00-nixmeta-v3-header.md` — Pflichtfelder des Headers
 10. `/home/moritz/repos/mediNix-core/default.nix` — der Auto-Import: **keine** Importliste pflegen
@@ -52,10 +52,10 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 | `monitoring.enable` ist per Default `true`, `monitoring.type` per Default `"http"`. Ein Manifest-Eintrag ohne `healthPath` bricht deshalb den Build. | `lib/service-contract.nix:140` (enable), `:152` (type), `:163-169` (healthPath) |
 | Die neue Datei wird automatisch geladen — aber nur, wenn sie `XX-domain/NNN-*.nix` heißt. | `default.nix:26-27` — „Auto-imports every XX-domain/NNN-*.nix module … No hardcoded import list" |
 | Eine Modulseite (Vorlage: `docs/MODULE-PAGES.md`) ist **nicht** Pflicht — kein Check verlangt sie. | kein Treffer für Modulseiten in `tools/` und `.github/` |
-| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-core/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
+| `networkPolicy` muss bewusst gewählt werden (`loopback`, `internet`, `proxy`, `confined`). `confined` isoliert zwingend im VPN (UID 5410). | `50-foundation/503-policies.nix` & `52-security/526-vpn-killswitch.nix` |
 
 **Nicht ableitbar, also Entscheidung:** welches Hardening-Profil (`base`, `network`, …) zu
-welchem Diensttyp passt. `50-core/503-policies.nix` liefert die Sets, aber keine
+welchem Diensttyp passt. `50-foundation/503-policies.nix` liefert die Sets, aber keine
 Zuordnungsregel — die vorhandenen `registry.nix`-Aufrufe sind der einzige Anhaltspunkt.
 
 **Abnahme:** `bash /home/moritz/repos/mediNix-core/tools/verify.sh` grün — darunter

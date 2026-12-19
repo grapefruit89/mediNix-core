@@ -10,7 +10,7 @@ Historische Alignment-Session, in der die Grundgesetze des heutigen mediNix-core
 1. **1:1:1 Isomorphismus:** Jedes Modul erhält ein zugeordnetes ADR und Doku (heute: Docs-Trias, Block 25).
 2. **Operational Dependency Order (ODO):** Dezimalpräfixe 00..90 spiegeln die Boot- und Abhängigkeitsreihenfolge wider (heute: ADR-0000).
 3. **NIXMETA YAML-Header:** Maschinenlesbarer Header `# ---` statt ausführbarer Nix-Attrsets (heute: ADR-00).
-4. **Technologie-Verbote:** Ausschluss von Docker, Nginx, Uptime Kuma, MariaDB (heute: `50-core/BANNED_TECHNOLOGIES.md`).
+4. **Technologie-Verbote:** Ausschluss von Docker, Nginx, Uptime Kuma, MariaDB (heute: `50-foundation/BANNED_TECHNOLOGIES.md`).
 5. **Agenten-Steuerung:** Single-Step-Modus zur Vermeidung von Endlos-Kompression und Loop-Drift (heute: Agent Error Taxonomy, Block 16).
 
 ## Bewertung & Grund für Backlog

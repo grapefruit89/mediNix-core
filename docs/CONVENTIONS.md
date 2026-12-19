@@ -69,7 +69,7 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 | Pfad | Zweck | Pflicht |
 |---|---|---|
 | `5-medinix-core/5X-domain/NNN-dienst.nix` + generierte `AGENTS.md`/`README.md` | Module nach ADR-0000 | ja |
-| `5-medinix-core/50-core/` (Engine, Factory, Contract, Profiles, Registry, memory-policy, creds, repl.nix, **smoke-test.nix**, **vm-smoke-test.nix**) | geteilte Logik, Foundation & REPL. **Tests liegen hier**, neben dem Vertrag, den sie prüfen (Dezimalrahmen) — es gibt keinen eigenen `tests/`-Ordner mehr. | ja |
+| `5-medinix-core/50-foundation/` (Engine, Factory, Contract, Profiles, Registry, memory-policy, creds, repl.nix, **smoke-test.nix**, **vm-smoke-test.nix**) | geteilte Logik, Foundation & REPL. **Tests liegen hier**, neben dem Vertrag, den sie prüfen (Dezimalrahmen) — es gibt keinen eigenen `tests/`-Ordner mehr. | ja |
 | `Batches/B<NN> - <Thema>/` | Review-Scheiben: `prompt.md` + Symlinks je Batch (Methode: `Batches/README.md`); `merged.md` ist Build-Output und ignoriert | ja |
 | `packages/<name>/` | Nix-Derivationen und mitgelieferte Python-Pakete (Paket-Layout mit `default.nix`); ein Ordner mit `default.nix` ist von der 4-Dateien-Regel ausgenommen | ja |
 | `docs/adr/` `arch/` `modules/` `examples/` | Wissensbasis (ADRs, Architektur, Moduldoku, Beispiele) | ja |
@@ -141,7 +141,7 @@ Info, nicht mehr tippen.
 Struktur · Inline-Skript · derselbe Fix erneut · „nur noch eine Kleinigkeit" ·
 Erklärung länger als die Aktion · Grund suchen, es *doch* so zu machen.
 
-**SSoT-Pflicht:** Wer Aufgaben, ADRs oder Dienste ändert, pflegt ausschließlich die SSoT-Quellen (`todo/tasks.json`, `50-core/registry.nix`). Das Repo verzichtet auf abgeleitete Markdown-Generatoren. Ordner-`AGENTS.md` werden via `tools/medinix-cli.py meta check-docs` validiert.
+**SSoT-Pflicht:** Wer Aufgaben, ADRs oder Dienste ändert, pflegt ausschließlich die SSoT-Quellen (`todo/tasks.json`, `50-foundation/registry.nix`). Das Repo verzichtet auf abgeleitete Markdown-Generatoren. Ordner-`AGENTS.md` werden via `tools/medinix-cli.py meta check-docs` validiert.
 
 **CI-Beweis statt CI-Behauptung:** „grün" nur, wenn **alle** Workflows des
 Head-SHA gezählt wurden — nie aus einem einzelnen Lauf verallgemeinern:
@@ -236,7 +236,7 @@ Dazu `flake-check.yml` (`nix flake check`) und `docs-index.yml` (INDEX aktuell).
 Um Halluzinationen und veraltete Workarounds bei KI-Recherchen (Meister/Rechercheur-Muster) deterministisch auszuschließen, gilt für alle Analysen und Coding-Aufgaben eine verbindliche Quellen-Hierarchie:
 
 1. **Ebene 1 — Lokale Verfassung (Höchste Priorität):**
-   - `ADR-0000` (Dezimalrahmen-Verfassung), `ADR-0010` (Port-Deklaration), `50-core/BANNED_TECHNOLOGIES.md`, `50-core/hardening-profiles.nix`, `SCRATCHBOARD.md`.
+   - `ADR-0000` (Dezimalrahmen-Verfassung), `ADR-0010` (Port-Deklaration), `50-foundation/BANNED_TECHNOLOGIES.md`, `50-foundation/hardening-profiles.nix`, `SCRATCHBOARD.md`.
    - Jeder externe Vorschlag, der diesen Regeln widerspricht (z. B. SQLite-Schreibzugriffe, Docker-Container, `time.sleep`-Polling, imperativer State außerhalb von `/var/lib`), ist a priori ungültig und sofort abzuweisen.
 
 2. **Ebene 2 — Offizieller Upstream (Verbindliche Referenzen):**

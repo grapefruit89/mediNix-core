@@ -156,7 +156,7 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 - `dig @<host> <service>.<domain>` und `dig @<host> example.org` (Mapping vs. Forward).
 - `ss -lunp | grep :5353` → kein Avahi-Listener.
 - `curl -s http://127.0.0.1:5150/api/blocking/status` (Blocky-HTTP-API erreichbar).
-- Registry: `grep -n "blocky =" /home/moritz/repos/mediNix-core/50-core/registry.nix`.
+- Registry: `grep -n "blocky =" /home/moritz/repos/mediNix-core/50-foundation/registry.nix`.
 
 ### Related
 - ADR-511 (Caddy Ingress), ADR-513 (Cloudflare DNS), ADR-514 (ACME)
@@ -243,7 +243,7 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 
 | Kriterium | oauth2-proxy 7.15.5 (MIT) | tinyauth 5.2.0 | caddy-security (Plugin) |
 |---|---|---|---|
-| Status | **gewaehlt** | **geblacklistet** (`50-core/BANNED_TECHNOLOGIES.md`: **kein Passkey-Support**) | verworfen |
+| Status | **gewaehlt** | **geblacklistet** (`50-foundation/BANNED_TECHNOLOGIES.md`: **kein Passkey-Support**) | verworfen |
 | Extra-Daemon | 1 (nixpkgs-Modul `services.oauth2-proxy`) | 1 | 0 |
 | Caddy-Umbau | **keiner** — `511` spricht `forward_auth` schon | keiner | **eigener Caddy-Build** (`pkgs.caddy.withPlugins` — in nixpkgs vorhanden, aber FOD + Hash-Pflege + Rebuild je Update) |
 | Passkeys | ja (OIDC gegen Pocket ID) | **nein** | ja |

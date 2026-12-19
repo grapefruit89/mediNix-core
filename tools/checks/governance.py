@@ -594,7 +594,7 @@ def run_nixmap(argv=None):
     SCAN_DIRS = [
         f"{DECADES_DIR}/{d}"
         for d in (
-            "50-core",
+            "50-foundation",
             "51-ingress",
             "52-security",
             "53-acquisition",
@@ -607,18 +607,18 @@ def run_nixmap(argv=None):
         )
     ]
 
-    # Ausnahmen / Allowlist für legitime Konstrukte (z. B. pure Bibliotheksfunktionen in 50-core/)
+    # Ausnahmen / Allowlist für legitime Konstrukte (z. B. pure Bibliotheksfunktionen in 50-foundation/)
     ALLOWLIST_WITH = set()
 
     ALLOWLIST_ASSERT = {
         "lib/framework.nix",      # Pure Helper Library Assertions
-        "50-core/501-decimal-engine.nix",  # Pure Engine Assertions
+        "50-foundation/501-decimal-engine.nix",  # Pure Engine Assertions
     }
 
 
     def audit_file(filepath: Path) -> list[tuple[str, str, int, str]]:
         rel_path = filepath.relative_to(ROOT).as_posix()
-        # Allowlist-Schluessel bleiben modul-relativ (`50-core/...`).
+        # Allowlist-Schluessel bleiben modul-relativ (`50-foundation/...`).
         if rel_path.startswith(DECADES_DIR + "/"):
             rel_path = rel_path[len(DECADES_DIR) + 1 :]
         findings = []
@@ -699,7 +699,7 @@ def run_anchors(argv=None):
          Missverstaendnisse, Kritik, Status, Quelle, Durchsetzung),
       2. die Quelle ist identifizierbar (Jahr, Version, ADR-Bezug oder "o. J."),
       3. die Durchsetzungs-Angabe zeigt auf etwas EXISTIERENDES: eine Datei unter
-         tools/|5-medinix-core/50-core/|docs/, eine Korridor-Regel AB-xxx (oder ausdruecklich "manuell"),
+         tools/|5-medinix-core/50-foundation/|docs/, eine Korridor-Regel AB-xxx (oder ausdruecklich "manuell"),
       4. die drei Gruppen (A/B/C) und mindestens 25 Anker sind vorhanden.
 
     Exit 1 = Katalog verfallen.
@@ -726,7 +726,7 @@ def run_anchors(argv=None):
     AB_ID = re.compile(r"AB-\d{3}")
     # Quelle muss identifizierbar sein: Jahr, Version (z. B. 26.11) oder ADR-Bezug.
     SOURCE_ID = re.compile(r"\b(?:19|20)\d{2}\b|\b\d+\.\d+\b|ADR-\d{3,4}|o\.\s?J\.")
-    # Durchsetzung darf auf existierende Dateien (tools/|5-medinix-core/50-core/|docs/) zeigen.
+    # Durchsetzung darf auf existierende Dateien (tools/|5-medinix-core/50-foundation/|docs/) zeigen.
     FILE_REF = re.compile(r"(?:tools|scripts|lib|docs)/[A-Za-z0-9_./-]+\.(?:py|sh|nix|md)")
     MIN_ANCHORS = 25
 
@@ -776,7 +776,7 @@ def run_anchors(argv=None):
             refs = AB_ID.findall(value) + FILE_REF.findall(value)
             if not refs:
                 errors.append(
-                    f"Anker '{label}': Durchsetzung nennt weder eine Datei (tools/|5-medinix-core/50-core/|docs/) "
+                    f"Anker '{label}': Durchsetzung nennt weder eine Datei (tools/|5-medinix-core/50-foundation/|docs/) "
                     f"noch eine AB-Regel noch 'manuell' -> '{value[:60]}'"
                 )
             for ab in AB_ID.findall(value):

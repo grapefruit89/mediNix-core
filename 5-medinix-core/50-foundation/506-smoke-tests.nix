@@ -7,14 +7,14 @@
 # anchors: ["testing-pyramid", "design-by-contract", "site-reliability-engineering"]
 # upstream: "intern"
 # ---
-# 50-core/506-smoke-tests.nix — beide Smoke-Tests in EINER Datei.
+# 50-foundation/506-smoke-tests.nix — beide Smoke-Tests in EINER Datei.
 #
 # Zusammengelegt am 2026-12-11: `smoke-test.nix` (1,9 KiB, NixOS-Modul fuer
 # `checks.mediNix-smoke`) und `vm-smoke-test.nix` (3,2 KiB, QEMU-Test fuer
 # `checks.smoke-test`) pruefen denselben Vertrag (Port == UID == num*10).
 #
 # Benutzung in flake.nix:
-#   let st = import ./5-medinix-core/50-core/506-smoke-tests.nix {
+#   let st = import ./5-medinix-core/50-foundation/506-smoke-tests.nix {
 #         inherit pkgs; inputs = { inherit self; }; };
 #   in  st.module   # in die modules-Liste
 #       st.vmTest   # als Check-Derivation
@@ -24,7 +24,7 @@
 }:
 {
   # NixOS-Modul: prueft die Registry-Werte im evaluierten System.
-  module = # 50-core/506-smoke-tests.nix
+  module = # 50-foundation/506-smoke-tests.nix
     # Smoke-Test für mediNix-core — läuft in `nix flake check` via flake.nix checks.mediNix-smoke
     # Minimaler Test: Navidrome-Port/-UID in der Registry == Dezimalrahmen (5530).
     {

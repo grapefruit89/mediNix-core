@@ -10,11 +10,11 @@
 # links:
 #   adr: "ADR-0000"
 # ---
-# 1-SSoT-Auswertung von 5-medinix-core/50-core/host-hygiene-rules.json fuer 592.
+# 1-SSoT-Auswertung von 5-medinix-core/50-foundation/host-hygiene-rules.json fuer 592.
 # POSIX-ERE-Muster werden direkt per builtins.match ausgewertet; kein
 # Kommentar-Stripping, damit Leaks in Kommentaren genauso hart greifen.
 let
-  policyPath = ../../5-medinix-core/50-core/host-hygiene-rules.json;
+  policyPath = ../../5-medinix-core/50-foundation/host-hygiene-rules.json;
   policy = builtins.fromJSON (builtins.readFile policyPath);
   rules = policy.rules;
   allowlist = policy.allowlist;

@@ -1,4 +1,4 @@
-# 50-core — Fundament
+# 50-foundation — Fundament
 
 Engine, Host-Grundlagen und Rollen-Preset (`medinix.role`). Diese Domäne ist
 kein Dienst; sie liefert den Dezimalrahmen (Port = UID = GID = Nummer × 10) und

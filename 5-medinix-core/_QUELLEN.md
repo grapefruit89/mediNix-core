@@ -38,16 +38,16 @@
 
 | ID | Datei | Titel |
 |---|---|---|
-| host-baseline | [500-host-baseline.nix](50-core/500-host-baseline.nix) | Host Hygiene, Network & Systemd Journald Baseline |
-| decimal-engine | [501-decimal-engine.nix](50-core/501-decimal-engine.nix) | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) |
-| host | [502-host.nix](50-core/502-host.nix) | Host Settings, Domain Baseline & Chameleon Host Integration |
-| policies | [503-policies.nix](50-core/503-policies.nix) | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) |
-| roles | [504-roles.nix](50-core/504-roles.nix) | Rollen-Preset: medinix.role (none\|minimal\|server\|player) |
-| network-recovery | [505-network-recovery.nix](50-core/505-network-recovery.nix) | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume |
-| smoke-tests | [506-smoke-tests.nix](50-core/506-smoke-tests.nix) | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start |
-| observability-baseline | [507-observability-baseline.nix](50-core/507-observability-baseline.nix) | Generic observability baseline: journal upload and node exporter |
-| cluster-contract | [508-cluster-contract.nix](50-core/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
-| installer | [509-installer.nix](50-core/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
+| host-baseline | [500-host-baseline.nix](50-foundation/500-host-baseline.nix) | Host Hygiene, Network & Systemd Journald Baseline |
+| decimal-engine | [501-decimal-engine.nix](50-foundation/501-decimal-engine.nix) | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) |
+| host | [502-host.nix](50-foundation/502-host.nix) | Host Settings, Domain Baseline & Chameleon Host Integration |
+| policies | [503-policies.nix](50-foundation/503-policies.nix) | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) |
+| roles | [504-roles.nix](50-foundation/504-roles.nix) | Rollen-Preset: medinix.role (none\|minimal\|server\|player) |
+| network-recovery | [505-network-recovery.nix](50-foundation/505-network-recovery.nix) | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume |
+| smoke-tests | [506-smoke-tests.nix](50-foundation/506-smoke-tests.nix) | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start |
+| observability-baseline | [507-observability-baseline.nix](50-foundation/507-observability-baseline.nix) | Generic observability baseline: journal upload and node exporter |
+| cluster-contract | [508-cluster-contract.nix](50-foundation/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
+| installer | [509-installer.nix](50-foundation/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
 | cloudflare-dns | [513-cloudflare-dns.nix](51-ingress/513-cloudflare-dns.nix) | Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511) |
 | acme | [514-acme.nix](51-ingress/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
 | landingpage | [518-landingpage.nix](51-ingress/518-landingpage.nix) | Family icon page — HTML organ of 511 |

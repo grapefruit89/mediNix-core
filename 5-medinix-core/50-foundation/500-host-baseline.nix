@@ -826,7 +826,7 @@ in
 
     (lib.mkIf cfg.enable {
       # ── systemd-oomd: die Bruecke von Direktive zu Wirkung ───────────────
-      # 50-core/503-policies.nix setzt pro Dienst
+      # 50-foundation/503-policies.nix setzt pro Dienst
       #   ManagedOOMMemoryPressure = "kill"
       #   ManagedOOMMemoryPressureLimit = "80%"
       # Diese Direktiven werden ausschliesslich vom Userspace-Daemon

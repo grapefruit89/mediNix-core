@@ -20,7 +20,7 @@
 }:
 
 let
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
 
   # Aktive Dienste mit Exportarr-Metriken filtern
   exportarrServices = lib.filterAttrs (

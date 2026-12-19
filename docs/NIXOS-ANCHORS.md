@@ -144,7 +144,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Fuer Secrets/Benutzer ist mutableUsers bequem - deshalb muss die Doku die Alternative nennen (L-047).
 - **Status:** Anti-Anker; im Repo Engine-Default `mutableUsers = false`, Host-Ausweg dokumentiert.
 - **Quelle:** Dolstra 2006 (Kap. 2); NixOS Manual.
-- **Durchsetzung:** `50-core/501-decimal-engine.nix` (mkDefault false) · `medinix.security.loginKeys` · `docs/ADMIN-HANDOFF.md`
+- **Durchsetzung:** `50-foundation/501-decimal-engine.nix` (mkDefault false) · `medinix.security.loginKeys` · `docs/ADMIN-HANDOFF.md`
 
 ### 13. Non-Atomic Upgrades
 - **Details:** Upgrade in Teilschritten, die einzeln fehlschlagen koennen.
@@ -174,7 +174,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Closure-Groesse ist der Preis.
 - **Status:** Anti-Anker.
 - **Quelle:** Dolstra 2006 (Kap. 1, Motivation).
-- **Durchsetzung:** manuell · `50-core/registry.nix` (eine Quelle fuer Versionen)
+- **Durchsetzung:** manuell · `50-foundation/registry.nix` (eine Quelle fuer Versionen)
 
 ### 16. Configuration Drift
 - **Details:** Produktion weicht unbemerkt von der Beschreibung ab.
@@ -215,7 +215,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Missverstaendnisse:** Isolation bekommt man mit systemd (`PrivateTmp`, `RootDirectory`) billiger.
 - **Kritik:** Manche Software liefert nur Images - dann ist es eine begruendete Ausnahme, kein Reflex.
 - **Status:** verbindlich (Denylist).
-- **Quelle:** ADR-5000; `50-core/BANNED_TECHNOLOGIES.md`.
+- **Quelle:** ADR-5000; `50-foundation/BANNED_TECHNOLOGIES.md`.
 - **Durchsetzung:** AB-017 · AB-050 · `tools/checks/security.py`
 
 ### 20. No mkForce
@@ -266,7 +266,7 @@ gesetzt, Durchsetzungs-Angabe zeigt auf eine existierende Datei oder Korridor-Re
 - **Kritik:** Mehr Schichten = mehr Fehlerquellen; jede muss begruendet sein.
 - **Status:** etabliert (Hardening-Baseline).
 - **Quelle:** NSA 1999 ("Defense in Depth"); vendorter Anker `docs/anchors/defense-in-depth.md`.
-- **Durchsetzung:** AB-009 · ADR-50 · `50-core/hardening-profiles.nix`
+- **Durchsetzung:** AB-009 · ADR-50 · `50-foundation/hardening-profiles.nix`
 
 ### 25. Separation of Concerns
 - **Details:** Ein Modul tut **eine** Sache; Abhaengigkeiten zeigen in eine Richtung.

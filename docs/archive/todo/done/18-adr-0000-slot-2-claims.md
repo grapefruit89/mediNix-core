@@ -12,19 +12,19 @@
 
 ```
 | _0 | Foundation | What do we work with? |
-  `CLAUDE.md`, options `default.nix`, `50-core/501-decimal-engine.nix`,
+  `CLAUDE.md`, options `default.nix`, `50-foundation/501-decimal-engine.nix`,
   `registry` — strictly structure & engine, NEVER daemons |
 ```
 
 Das ist semantischer Drift, kein Tippfehler:
 
-1. **`CLAUDE.md` liegt in der Repo-Wurzel**, nicht in `50-core/`. Ebenso `default.nix`.
+1. **`CLAUDE.md` liegt in der Repo-Wurzel**, nicht in `50-foundation/`. Ebenso `default.nix`.
    ADR-0000 §14 klassifiziert beide als **Root-Config** (`kind: root-config`) — eine
    eigene Kategorie, nicht Teil von `_0`.
 2. **`_0` ist eine Rolle, kein Ordner.** Die Sektion beschreibt Slots (Rollen) über
    allen Projekten; eine Ordner-Liste macht daraus eine Verzeichnis-Beschreibung und
    widerspricht §1 („the module layout remains strictly flat and two-tiered").
-3. **`registry`** ist kein Dateiname. Gemeint ist `50-core/registry.nix`.
+3. **`registry`** ist kein Dateiname. Gemeint ist `50-foundation/registry.nix`.
 
 ## Beleg (Messung, nicht Vermutung)
 
@@ -32,8 +32,8 @@ Das ist semantischer Drift, kein Tippfehler:
 $ grep -n "^folder:" default.nix
 folder: "."
 
-$ ls 50-core/registry.nix 50-core/501-decimal-engine.nix
-50-core/501-decimal-engine.nix  50-core/registry.nix
+$ ls 50-foundation/registry.nix 50-foundation/501-decimal-engine.nix
+50-foundation/501-decimal-engine.nix  50-foundation/registry.nix
 
 $ ls CLAUDE.md default.nix
 CLAUDE.md  default.nix          # Repo-Wurzel

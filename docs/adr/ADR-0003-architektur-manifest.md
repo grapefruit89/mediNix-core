@@ -27,7 +27,7 @@ deshalb nicht 1:1 übertragbar — sie beschreiben nur den `services.<svc>.*`-Te
 Dienst aktiviert, übergibt die Kontrolle über Identität und State an mediNix.
 
 ### Host-Empfehlung CPU-Governor
-Für den Headless-Betrieb des mediNix-Hosts wird die Verwendung des `schedutil`-Governors in Verbindung mit dem dynamischen Daemon `auto-cpufreq` als Host-Voraussetzung empfohlen. `schedutil` reagiert über den Kernel-Scheduler ohne Userspace-Polling direkt auf Laständerungen (z. B. CPU-intensives SABnzbd-Entpacken oder GPU-assistiertes Transcoding), während `auto-cpufreq` im Leerlauf maximale C-States und geringe Leistungsaufnahme sicherstellt. Laptop-orientierte Tools wie TLP dürfen wegen gegenseitiger Signalblockaden nicht parallel betrieben werden. Diese dynamische Ressourcensteuerung ergänzt die OOM- und Speicher-Policies aus `50-core/memory-policy.nix` auf Betriebssystemebene. (Quelle: `50-core/memory-policy.nix`, Chat 1 Block 10 D-10-01).
+Für den Headless-Betrieb des mediNix-Hosts wird die Verwendung des `schedutil`-Governors in Verbindung mit dem dynamischen Daemon `auto-cpufreq` als Host-Voraussetzung empfohlen. `schedutil` reagiert über den Kernel-Scheduler ohne Userspace-Polling direkt auf Laständerungen (z. B. CPU-intensives SABnzbd-Entpacken oder GPU-assistiertes Transcoding), während `auto-cpufreq` im Leerlauf maximale C-States und geringe Leistungsaufnahme sicherstellt. Laptop-orientierte Tools wie TLP dürfen wegen gegenseitiger Signalblockaden nicht parallel betrieben werden. Diese dynamische Ressourcensteuerung ergänzt die OOM- und Speicher-Policies aus `50-foundation/memory-policy.nix` auf Betriebssystemebene. (Quelle: `50-foundation/memory-policy.nix`, Chat 1 Block 10 D-10-01).
 
 ## 2. Priority Discipline & Additive Configuration
 * **DO:** Use standard Nix list additions (e.g. `[ "@system-service" ]` instead of strings) so that `systemd` configurations can merge elegantly with upstream or host configurations.
@@ -56,11 +56,11 @@ Security mechanisms must crash the system rather than leaving it exposed.
 deterministische UID (ADR-0000 §4: `UID = Port = Primär-GID = num × 10`). `DynamicUser = true`
 würde eine zufällige UID nehmen und damit die UPG-Grenze und die Peer-Isolation
 (`InaccessiblePaths`) aushebeln. Ausnahme bleiben zustandslose Oneshot-Units ohne eigene
-State-Ablage (z. B. `alert-ntfy@`) — siehe `50-core/BANNED_TECHNOLOGIES.md`.
+State-Ablage (z. B. `alert-ntfy@`) — siehe `50-foundation/BANNED_TECHNOLOGIES.md`.
 
 ## 5. Dendritic Modularity & SSoT (Drop & Forget)
 * **DO:** Keep every service self-contained (`NNN-service.nix`). If a file is deleted, the service and its firewall/proxy configurations must vanish completely without leaving dead configuration.
-* **DO:** Derive all Ports, UIDs, GIDs, and profiles from `50-core/registry.nix` (Isomorphism: `Port = UID = Service-Number * 10`).
+* **DO:** Derive all Ports, UIDs, GIDs, and profiles from `50-foundation/registry.nix` (Isomorphism: `Port = UID = Service-Number * 10`).
 * **DON'T:** Never hardcode UIDs, GIDs, or ports in the domain modules. The registry is the absolute and only truth.
 
 ## Verankerung (Korridor)
@@ -75,5 +75,5 @@ Die fuenf Prinzipien sind als Korridor-Regeln hinterlegt - jede nennt hier ihre 
 | 4 | Nix-Native & Zero-Container | **AB-050** | **maschinell**: `check_banned_technologies.py` (Container-Engine + unreine Quellen) |
 | 5 | Dendritic Modularity & SSoT (Drop & Forget) | **AB-051** | 591 (Dezimalrahmen, `dfracViolations`) + `check_corridor.py` (hartkodierte uid) - teilweise maschinell |
 
-Verbotene Technologien (die konkrete Denylist) stehen in `50-core/BANNED_TECHNOLOGIES.md`
+Verbotene Technologien (die konkrete Denylist) stehen in `50-foundation/BANNED_TECHNOLOGIES.md`
 und werden von `tools/checks/security.py` geprueft (order-lint).

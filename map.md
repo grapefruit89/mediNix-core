@@ -16,7 +16,7 @@
 
 | Bereich | Rolle | Kerninhalt |
 |---|---|---|
-| [50-core](5-medinix-core/50-core/_MAP.md) | Foundation | 500 Framework/Baseline · 501 Engine · 502–504 · 506 Smoke · 508 Cluster · 509 Installer · `service-factory` · `banned-ratchet.json` |
+| [50-foundation](5-medinix-core/50-foundation/_MAP.md) | Foundation | 500 Framework/Baseline · 501 Engine · 502–504 · 506 Smoke · 508 Cluster · 509 Installer · `service-factory` · `banned-ratchet.json` |
 | [51-ingress](5-medinix-core/51-ingress/_MAP.md) | Ingress | 511 Caddy · 512 Pocket-ID · 513 DDNS/Speedport · 514 ACME · 515 Blocky · 516 CrowdSec · 517 OAuth2 · 518 Landing · 519 Guardrails |
 | [52-security](5-medinix-core/52-security/_MAP.md) | Security | 520 Baseline/nftables · 521 Creds · 525 VPN · 526 Zonen · 527 SSH-Guard · 528 GeoIP · `creds.nix` |
 | [53-acquisition](5-medinix-core/53-acquisition/_MAP.md) | Acquisition | 531 Kern-Trio · 534 Readarr · 535 Lidarr · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
@@ -37,8 +37,8 @@
 |---|---|---|
 | Modul/Dienst finden | [5-medinix-core/_MAP.md](5-medinix-core/_MAP.md) | Dekaden-`_MAP.md` (`Nutzt →` / `Genutzt von ←`) |
 | Neuen Dienst anlegen | [docs/NAVIGATION.md](docs/NAVIGATION.md) | `lib/framework.nix`, `service-factory.nix` |
-| UID/Port/GID ableiten | `50-core/501-decimal-engine.nix` | [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md) (UPG) |
-| Hardening / Ratsche | `50-core/503-policies.nix` | `50-core/banned-ratchet.json`, `592-architecture-guardrails.nix` |
+| UID/Port/GID ableiten | `50-foundation/501-decimal-engine.nix` | [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md) (UPG) |
+| Hardening / Ratsche | `50-foundation/503-policies.nix` | `50-foundation/banned-ratchet.json`, `592-architecture-guardrails.nix` |
 | Ingress / Route / SSO | `51-ingress/_MAP.md` | [docs/ingress-security-matrix.md](docs/ingress-security-matrix.md), `519-ingress-guardrails.nix` |
 | Firewall / Secrets | `52-security/_MAP.md` | `520-core-security.nix`, `521-creds.nix` |
 | *arr / Provisioning | `53-acquisition/_MAP.md` | `531-core-arrs.nix`, `538-provisioning.nix`, `arr-factory.nix` |

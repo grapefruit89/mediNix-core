@@ -24,7 +24,7 @@
       "statement": "Core-Dumps werden systemweit abgeschaltet (PAM-Limit core=0 für login und sshd, kein Coredump-Schreiben).",
       "status": "proposed",
       "rationale": "Ein Absturz eines Dienstes, der ein Secret im Speicher hält, schreibt den Speicherabbild auf die Platte — dort überlebt es jeden Neustart und jede Rechteprüfung. Das Abschalten kostet nichts, solange niemand Core-Dumps debuggt (Quelle: msg 119, 120).",
-      "evidence": "Repo 2026-12-01: rg -c 'pam.services|coredump|item = \"core\"' --glob '*.nix' -> je 0 Treffer. journald ist konfiguriert (50-core/500-host-baseline.nix:130), ein Coredump-Ziel nicht."
+      "evidence": "Repo 2026-12-01: rg -c 'pam.services|coredump|item = \"core\"' --glob '*.nix' -> je 0 Treffer. journald ist konfiguriert (50-foundation/500-host-baseline.nix:130), ein Coredump-Ziel nicht."
     },
     {
       "id": "D-35-02",

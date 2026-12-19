@@ -7,7 +7,7 @@
 # anchors: ["ssot-principle", "least-privilege", "defense-in-depth"]
 # upstream: "intern"
 # ---
-# 50-core/504-roles.nix — Rollen-Engine fuer mediNix-Hosts.
+# 50-foundation/504-roles.nix — Rollen-Engine fuer mediNix-Hosts.
 #
 # `medinix.role` ist ein deklarativer Schalter mit vier Werten:
 #   - "none"    (Default): kein Effekt, bestehende Hosts bleiben unveraendert.

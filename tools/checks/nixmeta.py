@@ -115,7 +115,7 @@ def run_nixmeta(argv=None):
 
     # --- ADR-0000 §14 Datei-Klassifikation (Ratsche 3) ---------------------------
     # Reihenfolge ist bindend: explizite Listen VOR den Mustern, weil
-    # `50-core/501-decimal-engine.nix` Engine- UND Modulform erfuellt und
+    # `50-foundation/501-decimal-engine.nix` Engine- UND Modulform erfuellt und
     # `tools/repl.nix` Tooling- UND Libraryform (ADR-0000 §14.4.1).
     # Seit 2026-12-11 liegen die Dekadenordner unter `5-medinix-core/`
     # (ADR-0000 Art. 4 Abs. 4). Klassifikation und explizite Dateilisten beziehen
@@ -123,19 +123,19 @@ def run_nixmeta(argv=None):
     DECADES_DIR = "5-medinix-core"
 
     ROOT_FILES = {"flake.nix", "default.nix"}
-    ENGINE_FILES = {"50-core/501-decimal-engine.nix", "lib/service-contract.nix"}
+    ENGINE_FILES = {"50-foundation/501-decimal-engine.nix", "lib/service-contract.nix"}
     TOOLING_FILES = {"tools/repl.nix"}
     # NNN-Dateien, die trotz Praefix eine BIBLIOTHEK sind (kein Dienst, keine Unit):
     # sie tragen `kind: library` statt gar keinem `kind:`.
-    LIBRARY_FILES = {"lib/framework.nix", "50-core/503-policies.nix"}
+    LIBRARY_FILES = {"lib/framework.nix", "50-foundation/503-policies.nix"}
     MODULE_RE = re.compile(r"^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$")
     LIBRARY_RE = re.compile(r"^[0-9]{2}-[^/]+/[^/]+\.nix$")
     PACKAGE_RE = re.compile(r"^packages/[^/]+/[^/]+\.nix$")
-    # Tests liegen neben dem Vertrag, den sie pruefen (50-core/registry.nix).
+    # Tests liegen neben dem Vertrag, den sie pruefen (50-foundation/registry.nix).
     # Sie passen auf LIBRARY_RE, deshalb explizit VOR den Mustern - wie
     # ENGINE_FILES/TOOLING_FILES oben.
     TEST_FILES = {
-        "50-core/506-smoke-tests.nix",
+        "50-foundation/506-smoke-tests.nix",
     }
 
     # Kategorie -> erwarteter `kind:`-Wert. Kategorien, die hier NICHT stehen, tragen
@@ -554,7 +554,7 @@ def run_nixmeta(argv=None):
         # weil sie immer auf Ebene 1 liegen); hier die uebrigen.
         #
         # Seit dem Umzug 2026-12-11 liegt die Wurzel der Module in `5-medinix-core/`.
-        # `folder:` bleibt deshalb relativ zur MODUL-Wurzel (`50-core`), nicht relativ
+        # `folder:` bleibt deshalb relativ zur MODUL-Wurzel (`50-foundation`), nicht relativ
         # zum Repo — sonst muesste jeder der ~80 Header nur wegen des Layouts
         # umgeschrieben werden, ohne dass sich die Aussage aendert.
         if not re.match(r"^\d{3}-", stem):
@@ -593,7 +593,7 @@ def run_nixmeta(argv=None):
         import json as _json
 
         probleme = []
-        reg_path = Path.cwd() / "5-medinix-core" / "50-core" / "registry.json"
+        reg_path = Path.cwd() / "5-medinix-core" / "50-foundation" / "registry.json"
         if not reg_path.is_file():
             return [f"registry.json fehlt: {reg_path}"]
         try:
@@ -722,7 +722,7 @@ def run_nixmeta(argv=None):
         violations, backlog, stale = [], [], []
         registry_probleme = check_registry(files)
         if registry_probleme:
-            violations.append(("5-medinix-core/50-core/registry.json", registry_probleme))
+            violations.append(("5-medinix-core/50-foundation/registry.json", registry_probleme))
         ohne_upstream = []
         for path in files:
             bad, missing, opt = check(path)

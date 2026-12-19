@@ -27,7 +27,7 @@ CRITICAL COROLLARIES (all violated at least once — do NOT repeat):
 1. **4-digit numbers derive NOTHING.** `5055`, `5003`, `5004`, `5020` as "ports"
    are INVALID. A 4-digit number is never a port. If a chat says "Pocket ID port
    5055", that is an error — correct is `512 → 5120`.
-2. **2-digit numbers derive NOTHING** (domain blocks: 50-core, 51-ingress…).
+2. **2-digit numbers derive NOTHING** (domain blocks: 50-foundation, 51-ingress…).
 3. **NO running numbers in ADR prefixes.** `ADR-5001`, `ADR-5002`, `ADR-5003`,
    `ADR-5101` are WRONG. The prefix must be `Dienstnummer × 10`. Schicht-Basis
    uses `Ordner00` (`ADR-5000`, `ADR-5700`). A service ADR uses the service
@@ -71,7 +71,7 @@ own ADR with the full UID/GID/Port/ADR-prefix row above.
 1. `../../shared/../../shared/scripts/scan_inconsistencies.py` — walks the repo, checks every `NNN-*.nix`
    against its header `ports:` and flags 4-digit ports, ports ≠ file-num×10,
    out-of-range domain blocks. Only known false-positives (`default.nix`,
-   `flake.nix`, `50-core/*`, firewall ports 22/80/443/2222 which are not service
+   `flake.nix`, `50-foundation/*`, firewall ports 22/80/443/2222 which are not service
    ports) may remain.
 2. `../../shared/../../shared/scripts/scan_duplicates.py` — full duplicate probe: same filename in different
    paths, content-identical files (sha256), SAME Dienstnummer in multiple files,

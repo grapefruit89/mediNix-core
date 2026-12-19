@@ -219,7 +219,7 @@ def _hat_nix(ordner):
 
 
 DEKADEN_ROLLEN = {
-    "50-core": "Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste.",
+    "50-foundation": "Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste.",
     "51-ingress": "Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze.",
     "52-security": "Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung.",
     "53-acquisition": "Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge.",
@@ -681,7 +681,7 @@ def _karte_bauen(dateien, graph=None):
         "",
         "| Fragestellung | Zuerst öffnen |",
         "|---|---|",
-        "| Neues Modul, Dezimalrahmen, Host-Baseline | [50-core/_MAP.md](50-core/_MAP.md) · [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md) |",
+        "| Neues Modul, Dezimalrahmen, Host-Baseline | [50-foundation/_MAP.md](50-foundation/_MAP.md) · [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md) |",
         "| Ingress, Reverse Proxy, DNS, Zertifikate | [51-ingress/_MAP.md](51-ingress/_MAP.md) · [52-security/_MAP.md](52-security/_MAP.md) |",
         "| Medienbeschaffung, Download, Wiedergabe | [53-acquisition/_MAP.md](53-acquisition/_MAP.md) · [54-processing/_MAP.md](54-processing/_MAP.md) · [55-core/_MAP.md](55-core/_MAP.md) |",
         "| Wartung, Monitoring, Querschnitts-Guardrails | [57-maintenance/_MAP.md](57-maintenance/_MAP.md) · [58-observability/_MAP.md](58-observability/_MAP.md) · [59-guardrails/_MAP.md](59-guardrails/_MAP.md) |",
@@ -692,8 +692,8 @@ def _karte_bauen(dateien, graph=None):
         "- [AGENTS.md](../AGENTS.md)",
         "- [docs/gesetz/00-gesetz.md](../docs/gesetz/00-gesetz.md)",
         "- [docs/gesetz/05-profil.md](../docs/gesetz/05-profil.md)",
-        "- [50-core/BANNED_TECHNOLOGIES.md](50-core/BANNED_TECHNOLOGIES.md)",
-        "- [50-core/banned-ratchet.json](50-core/banned-ratchet.json)",
+        "- [50-foundation/BANNED_TECHNOLOGIES.md](50-foundation/BANNED_TECHNOLOGIES.md)",
+        "- [50-foundation/banned-ratchet.json](50-foundation/banned-ratchet.json)",
         "",
         "## Datenqualität",
         "",

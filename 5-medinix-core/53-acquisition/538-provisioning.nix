@@ -153,7 +153,7 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       if cfg.maintenance.provisioning.force then null else "!${flagFile}"
     );
     serviceConfig = lib.mkMerge [
-      (import ../50-core/503-policies.nix { inherit lib; }).client
+      (import ../50-foundation/503-policies.nix { inherit lib; }).client
       {
         Type = "oneshot";
         TimeoutStartSec = "90s";

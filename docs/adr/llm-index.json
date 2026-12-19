@@ -2,7 +2,7 @@
   "purpose": "Machine index for docs/adr. Read this before opening every markdown file.",
   "lang": "en",
   "updated": "2026-12-11",
-  "naming": "ADR-<id>-<slug>.md. Die Dekaden 50-59 haben je EINE Datei (ADR-50-core.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (5043, 511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter. Meta/Verfassung: 0000, 0001, 0002, 0003, 0010, 0011, 0019, 0040.",
+  "naming": "ADR-<id>-<slug>.md. Die Dekaden 50-59 haben je EINE Datei (ADR-50-foundation.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (5043, 511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter. Meta/Verfassung: 0000, 0001, 0002, 0003, 0010, 0011, 0019, 0040.",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
     "ADR-51-ingress.md",
@@ -65,7 +65,7 @@
     },
     {
       "id": "50",
-      "file": "ADR-50-core.md",
+      "file": "ADR-50-foundation.md",
       "topic": "core: assertion quality, systemd hardening baseline",
       "status": "active"
     },

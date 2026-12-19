@@ -24,14 +24,14 @@ summary: "Generische Infrastruktur-Muster aus den Legacy-Repos, die in einen rei
 | Punkt | Ergebnis | Ort |
 |---|---|---|
 | `G1` Admin-Trigger | **umgesetzt** | `57-maintenance/578-admin-triggers.nix` |
-| `G2` Tier-Grenze | **teilweise** (State-nicht-auf-Cold statt Namensliste) | `50-core/500-host-baseline.nix` |
-| `G3` Egress pro Unit | bereits vorhanden | `50-core/hardening-profiles.nix` |
+| `G2` Tier-Grenze | **teilweise** (State-nicht-auf-Cold statt Namensliste) | `50-foundation/500-host-baseline.nix` |
+| `G3` Egress pro Unit | bereits vorhanden | `50-foundation/hardening-profiles.nix` |
 | `G4` `restartTriggers` | nicht übertragbar (Units werden generiert) | — |
 | `G5` Log-Redaktion | nicht anwendbar (kein Log-Versand) | — |
 | `G6` Appdata/Cache | bereits vorhanden | `576-backup.nix` + Fabrik (`offloadMediaCover`) |
 | `G7` Restic-Ping | **umgesetzt** | `default.nix` + `576-backup.nix` |
 | `G8` Jellyfin-XML | bereits vorhanden (idempotent) | `55-core/551-jellyfin.nix` |
-| `G9` Landlock | teilweise (nur `RestrictFileSystems` im `network`-Profil) | `50-core/hardening-profiles.nix` |
+| `G9` Landlock | teilweise (nur `RestrictFileSystems` im `network`-Profil) | `50-foundation/hardening-profiles.nix` |
 | `G10` S3/Garage | kein Code nötig (`restic` spricht `s3:` nativ) | `576-backup.nix` Offsite-Pfad |
 | `G11` `--read-data-subset` | **umgesetzt** | `576-backup.nix` + `default.nix` |
 
@@ -93,7 +93,7 @@ Generationen. Als Vorbild nur mit `--delete-older-than` übernehmen.
 > Die Vorlage („kein Dienst außer Mover schreibt auf Tier C") passt **nicht**: in mediNix
 > liegt die Medienbibliothek selbst auf dem Cold-Tier, und *arr/Jellyfin schreiben dort
 > legitim. Eine Ausnahme-Namensliste wäre genau `A-74`.
-> Umgesetzt ist die belastbare Teilmenge: `50-core/500-host-baseline.nix` prüft jetzt
+> Umgesetzt ist die belastbare Teilmenge: `50-foundation/500-host-baseline.nix` prüft jetzt
 > zusätzlich, dass **kein StateDirectory auf `storage.backends.cold`** liegt
 > (DB/WAL auf rotierender Platte). Die mediaRoot-Prüfung von vorher bleibt.
 > Negativprobe belegt: Cold = `/var/lib` → Build bricht mit der neuen Meldung ab.
@@ -127,7 +127,7 @@ in {
 ```
 
 **Warum wertvoll:** dieselbe Mechanik wie die bestehende SQLite-Schutz-Invariante
-(`50-core/500-host-baseline.nix:112-117`), nur generalisiert: **eine** Assertion deckt **alle**
+(`50-foundation/500-host-baseline.nix:112-117`), nur generalisiert: **eine** Assertion deckt **alle**
 Dienste ab, auch künftige. Der Fehler wird beim Build sichtbar, nicht erst beim Spindown-Zähler.
 
 **Schwäche, die man beim Portieren beheben sollte:** die Ausnahme ist eine **Namensliste**
@@ -139,7 +139,7 @@ im zentralen Array. Siehe `A-74`.
 
 ## G3 — Egress-Grenze pro Unit statt pro UID
 
-> **Status 2026-12-10 — BEREITS VORHANDEN, nichts gebaut.** `50-core/hardening-profiles.nix`
+> **Status 2026-12-10 — BEREITS VORHANDEN, nichts gebaut.** `50-foundation/hardening-profiles.nix`
 > hat `networkPolicy.{loopback,internet,confined}` mit `IPAddressDeny/IPAddressAllow` und
 > dokumentiert den eBPF-vs-Routing-Fallstrick (526) ausführlicher als die Vorlage.
 
@@ -344,7 +344,7 @@ können.
 
 **Was davon in `mediNix-core` schon steckt:** systemd nutzt Landlock über
 `RestrictFileSystems=` — im Profil `network` (Ingress/Security) bereits gesetzt
-(`50-core/hardening-profiles.nix:185-190`, S-03). Eine zweite, eigene Landlock-Schicht wäre also
+(`50-foundation/hardening-profiles.nix:185-190`, S-03). Eine zweite, eigene Landlock-Schicht wäre also
 **kein neues Werkzeug**, sondern eine Erweiterung derselben Direktive auf weitere Profile.
 
 **Warum sie hier trotzdem nicht flächendeckend eingebaut wird:**

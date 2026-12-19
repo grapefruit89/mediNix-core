@@ -50,8 +50,8 @@ Beschreibung. `reverseProxy` (92-97), `firewall` (107-114), `storage` (115-122) 
 
 | Wert | Wirkung | Stelle |
 |---|---|---|
-| `managed` | `networking.nftables.enable = true` (plain, nicht `mkDefault`) | `50-core/502-host.nix:85` |
-| `managed` | `networking.nftables.tables` += `cfg.recommended.nftables` | `50-core/502-host.nix:86-88` |
+| `managed` | `networking.nftables.enable = true` (plain, nicht `mkDefault`) | `50-foundation/502-host.nix:85` |
+| `managed` | `networking.nftables.tables` += `cfg.recommended.nftables` | `50-foundation/502-host.nix:86-88` |
 | `managed` | Tabelle `medinix_ratelimit` (D-27-03, Port 80) | `52-security/520-core-security.nix:157-169` |
 | `managed` | CrowdSec-Firewall-Bouncer wird aktiviert | `51-ingress/516-crowdsec.nix:51,196-203` |
 | `external` | Guard: „VPN/usenet braucht nftables, Host muss es einschalten" | `59-guardrails/591-cross-domain.nix:47-48,218-224` |
@@ -333,7 +333,7 @@ Beides ist nicht Teil des Auftrags F2, gehört aber in denselben Nachzug (§9, �
 | Repo `checks.mediNix-firewall-managed` | external (nur `firewall = managed`) | `flake.nix:1446-1457` | — | — | — | true |
 | `docs/examples/simple.nix` | external (Default) | `docs/examples/simple.nix` | — | — | — | — |
 | `docs/examples/vpn-confinement.nix` | external (Default) | `docs/examples/vpn-confinement.nix:46-48` | — | — | **true (Host setzt selbst)** | — |
-| `vm-smoke-test.nix` | external (Default) | `50-core/vm-smoke-test.nix:48-50` | — | — | **true (Host setzt selbst)** | — |
+| `vm-smoke-test.nix` | external (Default) | `50-foundation/vm-smoke-test.nix:48-50` | — | — | **true (Host setzt selbst)** | — |
 | **q958 (Vault)** | **external** (Default, nie gesetzt) | `host.nix:12-51` | **true**, `lanInterface = "eno1"` (`host.nix:29-32`) | nicht gesetzt | **true**, Host setzt selbst (`host.nix:96`) | **false**, Host setzt (`10-network/network.nix:11`) |
 
 **Ist-Zustand, zwei harte Befunde:**

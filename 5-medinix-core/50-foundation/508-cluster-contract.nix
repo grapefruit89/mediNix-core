@@ -18,7 +18,7 @@
 # (Punkt-zu-Punkt-WireGuard mit Endpoint `<server>.local:51820` und festen Tunnel-IPs)
 # aktivieren; die Schluessel werden hostlokal deklariert (kein Enrollment-Dienst
 # im 80/20-Pfad).
-# 50-core/508-cluster-contract.nix — gemeinsamer Vertrag zwischen Server- und
+# 50-foundation/508-cluster-contract.nix — gemeinsamer Vertrag zwischen Server- und
 # Player-Host. Die konkreten Werte kommen aus den jeweiligen host-examples/*/
 # local.nix; hier stehen nur Schema und generische Defaults.
 { config, lib, ... }:

@@ -131,7 +131,7 @@ lib.mkIf (svc.enable && cfg.enable) {
   systemd.services.mediNix-sqlite-passive = {
     description = "Periodic SQLite PASSIVE Checkpoint (45m)";
     serviceConfig = lib.mkMerge [
-      (import ../50-core/503-policies.nix { inherit lib; }).script
+      (import ../50-foundation/503-policies.nix { inherit lib; }).script
       {
         Type = "oneshot";
         User = "root"; # needs write to state dirs
@@ -155,7 +155,7 @@ lib.mkIf (svc.enable && cfg.enable) {
   systemd.services.mediNix-sqlite-truncate = {
     description = "Periodic SQLite TRUNCATE + optimize (Heavy)";
     serviceConfig = lib.mkMerge [
-      (import ../50-core/503-policies.nix { inherit lib; }).script
+      (import ../50-foundation/503-policies.nix { inherit lib; }).script
       {
         Type = "oneshot";
         User = "root";

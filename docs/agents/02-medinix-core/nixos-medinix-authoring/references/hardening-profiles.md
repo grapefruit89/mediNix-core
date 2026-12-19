@@ -2,10 +2,10 @@
 
 **Problem:** Jeder Dienst schrieb seinen `serviceConfig`-Hardening-Block selbst →
 inkonsistent (mal `ProtectSystem=strict`, mal nicht, mal vergessen `NoNewPrivileges`).
-**Lösung:** Eine zentrale `50-core/hardening-profiles.nix` mit benannten Profilen, die
+**Lösung:** Eine zentrale `50-foundation/hardening-profiles.nix` mit benannten Profilen, die
 jeder Dienst via `mkMerge [ profiles.<profil> { service-spezifisch } ]` einbindet.
 
-## Profile (50-core/hardening-profiles.nix)
+## Profile (50-foundation/hardening-profiles.nix)
 ```nix
 { lib }:
 let base = {
@@ -39,7 +39,7 @@ in {
 }
 ```
 
-## Registry-Zuordnung (50-core/registry.nix)
+## Registry-Zuordnung (50-foundation/registry.nix)
 `mkService` bekommt 4. Arg `profile`:
 - `network` → caddy, pocket-id, ntfy
 - `dotnet` → sonarr, radarr, readarr, lidarr, prowlarr, seerr
@@ -52,7 +52,7 @@ in {
 ## Service-Modul Pattern
 ```nix
 serviceConfig = lib.mkMerge [
-  (import ../50-core/hardening-profiles.nix { inherit lib; }).dotnet
+  (import ../50-foundation/hardening-profiles.nix { inherit lib; }).dotnet
   { ExecStart = "..."; User = "sonarr"; Group = "media";
     StateDirectory = "sonarr-5320"; UMask = "002";
     ReadWritePaths = [ stateDir config.medinix.storage.mediaRoot ]; }

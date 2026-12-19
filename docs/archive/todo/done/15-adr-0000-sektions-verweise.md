@@ -21,9 +21,9 @@ findet keine Begründung und muss raten.
 
 | Datei | Zeile | Zitat |
 |---|---|---|
-| `50-core/derive.nix` | 43 | `stateDir = "/var/lib/${name}"; # ADR-0000 §9: ohne Port-Suffix` |
-| `50-core/service-factory.nix` | 54 | `stateDir ? null, # z. B. "/var/lib/jellyfin" (ADR-0000 §9: ohne Port-Suffix)` |
-| `50-core/service-contract.nix` | 373 | `# ADR-0000 §9: kein Port-Suffix. Die Engine (50-core/501-decimal-engine.nix)` |
+| `50-foundation/derive.nix` | 43 | `stateDir = "/var/lib/${name}"; # ADR-0000 §9: ohne Port-Suffix` |
+| `50-foundation/service-factory.nix` | 54 | `stateDir ? null, # z. B. "/var/lib/jellyfin" (ADR-0000 §9: ohne Port-Suffix)` |
+| `50-foundation/service-contract.nix` | 373 | `# ADR-0000 §9: kein Port-Suffix. Die Engine (50-foundation/501-decimal-engine.nix)` |
 | `default.nix` | 27 | `# (flat structure, ADR-0000 §9). No hardcoded import list.` |
 
 ## Ursache

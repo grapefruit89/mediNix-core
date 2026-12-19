@@ -60,7 +60,7 @@ in
   # Historie (2026-12-01): Ein Consumer (Option `applyRecommendedSysctl`,
   # `boot.kernel.sysctl = lib.mkDefault cfg.recommended.sysctl`) wurde wieder
   # entfernt. Er hat ADR-0003 stillschweigend ausgehebelt und war fuer den
-  # einzigen kritischen Wert redundant: `50-core/502-host.nix:94` setzt
+  # einzigen kritischen Wert redundant: `50-foundation/502-host.nix:94` setzt
   # rp_filter=2 bereits selbst. Der Befund "deklariert, aber nicht wirksam" war
   # falsch - die Empfehlung ist absichtlich nicht angewendet.
   #

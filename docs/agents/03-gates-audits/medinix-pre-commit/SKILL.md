@@ -20,7 +20,7 @@ python3 ../../shared/scripts/scan_inconsistencies.py
 Flags: wrong Dienstnummer in filename (e.g. 513-Caddy vs 511), wrong `ports:`
 in header (must = filename×10), non-zero-ending 4-digit ports, folder/file
 numbers outside 500–599. Legitimate false-positives: `default.nix`,
-`flake.nix`, `50-core/*.nix`, provisioning modules in 57-maintenance (no own
+`flake.nix`, `50-foundation/*.nix`, provisioning modules in 57-maintenance (no own
 port), SSH/firewall ports (22/443/2222).
 
 ## 2. Duplicate / collision scan
@@ -71,9 +71,9 @@ GUIDE-58-seven-quality-gates (mynixos-knowledge-base), adopted 2026-08-12.
 1. **Community-Goldstandard** — Abgleich mit nixpkgs/modules. Nutzen wir beste bekannte Patterns?
 2. **API-Accuracy** — Jede neue NixOS-Option via Context7 verifiziert (medinix-build-gate).
    Keine Deprecations, keine halluzinierten Optionen.
-3. **SSoT-Compliance** — Strikte Bindung an 50-core/registry.nix (Port/UID/GID) + default.nix (Optionen).
+3. **SSoT-Compliance** — Strikte Bindung an 50-foundation/registry.nix (Port/UID/GID) + default.nix (Optionen).
    Keine Hardcoded-Werte (Portabilitäts-K.O.-Kriterium).
-4. **SRE-Hardening** — systemd-unit maximal isoliert (50-core/hardening-profiles.nix).
+4. **SRE-Hardening** — systemd-unit maximal isoliert (50-foundation/hardening-profiles.nix).
    systemd-analyze security < 4.0 Ziel (soweit pragmatisch).
 5. **Dendritic Integrity** — "One Service, One File". Keine Zirkelbezüge, keine verschachtelten Ordner.
 6. **Hygiene & Purity** — Kein toter Code, keine Meta-Options, keine ungenutzten Imports.

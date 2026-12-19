@@ -73,16 +73,16 @@
       },
       {
         "id": "D-13-01",
-        "block_id": "13-lib-vs-50-core",
+        "block_id": "13-lib-vs-50-foundation",
         "theme": "architecture-framework",
-        "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-core/`) architektonisch beibehalten.",
+        "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-foundation/`) architektonisch beibehalten.",
         "status": "decided",
         "verdict": "neutral",
-        "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-core/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen."
+        "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-foundation/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen."
       },
       {
         "id": "D-13-02",
-        "block_id": "13-lib-vs-50-core",
+        "block_id": "13-lib-vs-50-foundation",
         "theme": "architecture-framework",
         "statement": "Auto-Import in `default.nix` bleibt auf standardisierte Dienstmodule (`XX-domain/NNN-*.nix`) beschränkt.",
         "status": "decided",
@@ -91,9 +91,9 @@
       },
       {
         "id": "D-13-03",
-        "block_id": "13-lib-vs-50-core",
+        "block_id": "13-lib-vs-50-foundation",
         "theme": "architecture-framework",
-        "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-core`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
+        "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-foundation`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
         "status": "decided",
         "verdict": "neutral",
         "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. ADR-040 sichert die Entkopplung der Domänen. Foundation und Libs bilden die gemeinsame Basis aller Leafs."
@@ -442,7 +442,7 @@
         "id": "D-17-01",
         "block_id": "17-manifest-service-contract",
         "theme": "manifest",
-        "statement": "Zentrales SSoT-Manifest (50-core/manifest.nix) mit festem Attributschema für alle mediNix-Dienste einführen.",
+        "statement": "Zentrales SSoT-Manifest (50-foundation/manifest.nix) mit festem Attributschema für alle mediNix-Dienste einführen.",
         "status": "decided",
         "verdict": "better",
         "rationale": "Beseitigt verstreute Konfigurationsredundanzen; Ingress, Monitoring, Backup und VPN-Routing werden aus einer einzigen deklarativen Quelle abgeleitet."
@@ -695,7 +695,7 @@
         "id": "D-29-05",
         "block_id": "29-meta-dezimalrahmen-nacharbeit",
         "theme": "other",
-        "statement": "Kategorie ROADMAP.md:118 ('Inline-Hardening statt lib/hardening-profiles.nix') wird auf 50-core/ umgestellt - sie beschreibt eine weiterhin existierende Alternative, nicht ein vergangenes Ereignis.",
+        "statement": "Kategorie ROADMAP.md:118 ('Inline-Hardening statt lib/hardening-profiles.nix') wird auf 50-foundation/ umgestellt - sie beschreibt eine weiterhin existierende Alternative, nicht ein vergangenes Ereignis.",
         "status": "decided",
         "verdict": "neutral",
         "rationale": "Abgrenzung zu D-29-03: Beleg = datiertes Ereignis; Beratung = aktuell gueltige Option. Nur Ereignisse behalten den Altpfad."
@@ -912,16 +912,16 @@
     },
     {
       "id": "D-13-01",
-      "block_id": "13-lib-vs-50-core",
+      "block_id": "13-lib-vs-50-foundation",
       "theme": "architecture-framework",
-      "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-core/`) architektonisch beibehalten.",
+      "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-foundation/`) architektonisch beibehalten.",
       "status": "decided",
       "verdict": "neutral",
-      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-core/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen."
+      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-foundation/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen."
     },
     {
       "id": "D-13-02",
-      "block_id": "13-lib-vs-50-core",
+      "block_id": "13-lib-vs-50-foundation",
       "theme": "architecture-framework",
       "statement": "Auto-Import in `default.nix` bleibt auf standardisierte Dienstmodule (`XX-domain/NNN-*.nix`) beschränkt.",
       "status": "decided",
@@ -930,9 +930,9 @@
     },
     {
       "id": "D-13-03",
-      "block_id": "13-lib-vs-50-core",
+      "block_id": "13-lib-vs-50-foundation",
       "theme": "architecture-framework",
-      "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-core`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
+      "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-foundation`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
       "status": "decided",
       "verdict": "neutral",
       "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. ADR-040 sichert die Entkopplung der Domänen. Foundation und Libs bilden die gemeinsame Basis aller Leafs."
@@ -1067,7 +1067,7 @@
       "id": "D-17-01",
       "block_id": "17-manifest-service-contract",
       "theme": "manifest",
-      "statement": "Zentrales SSoT-Manifest (50-core/manifest.nix) mit festem Attributschema für alle mediNix-Dienste einführen.",
+      "statement": "Zentrales SSoT-Manifest (50-foundation/manifest.nix) mit festem Attributschema für alle mediNix-Dienste einführen.",
       "status": "decided",
       "verdict": "better",
       "rationale": "Beseitigt verstreute Konfigurationsredundanzen; Ingress, Monitoring, Backup und VPN-Routing werden aus einer einzigen deklarativen Quelle abgeleitet."
@@ -1346,7 +1346,7 @@
       "id": "D-29-05",
       "block_id": "29-meta-dezimalrahmen-nacharbeit",
       "theme": "other",
-      "statement": "Kategorie ROADMAP.md:118 ('Inline-Hardening statt lib/hardening-profiles.nix') wird auf 50-core/ umgestellt - sie beschreibt eine weiterhin existierende Alternative, nicht ein vergangenes Ereignis.",
+      "statement": "Kategorie ROADMAP.md:118 ('Inline-Hardening statt lib/hardening-profiles.nix') wird auf 50-foundation/ umgestellt - sie beschreibt eine weiterhin existierende Alternative, nicht ein vergangenes Ereignis.",
       "status": "decided",
       "verdict": "neutral",
       "rationale": "Abgrenzung zu D-29-03: Beleg = datiertes Ereignis; Beratung = aktuell gueltige Option. Nur Ereignisse behalten den Altpfad."

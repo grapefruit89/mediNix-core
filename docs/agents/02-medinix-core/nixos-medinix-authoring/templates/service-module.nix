@@ -17,7 +17,7 @@
 #
 #   Eigentuemer                            | Was
 #   ---------------------------------------|-----------------------------------
-#   50-core/501-decimal-engine.nix         | users.users.<name>, UPG-Gruppe,
+#   50-foundation/501-decimal-engine.nix         | users.users.<name>, UPG-Gruppe,
 #                                          | StateDirectory/-Mode, UMask, WorkingDirectory
 #   lib/service-factory.nix            | Unit-Geruest, Hardening-Profil, tmpfiles
 #   lib/service-contract.nix           | Manifest-Schema, Pflichtfelder, Assertions
@@ -26,7 +26,7 @@
 # Deshalb gilt hier bewusst NICHT: kein users.users, kein Group, kein
 # stateDir-Port-Suffix (ADR-0000 §9) und keine Container — kein Docker, kein
 # Podman/oci-containers, kein systemd-nspawn (das erzwingen die Assertions in
-# 50-core/500-host-baseline.nix fail-closed).
+# 50-foundation/500-host-baseline.nix fail-closed).
 {
   config,
   lib,
@@ -111,7 +111,7 @@ in
         ownsAccount = false; # users.users.<name> besitzt die Engine (UPG)
         inherit uid stateDir; # uid fuer Guardrail 591, stateDir fuer StateDirectory
         execStart = "${cfg.package}/bin/${serviceName}";
-        profile = "base"; # 50-core/503-policies.nix: base|network|script|python|dotnet|…
+        profile = "base"; # 50-foundation/503-policies.nix: base|network|script|python|dotnet|…
         extraConfig = {
           # Nur dienstspezifische Feinheiten. Beispiele:
           # Environment = [ "PORT=${toString meta.port}" ];

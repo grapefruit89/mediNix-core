@@ -74,7 +74,7 @@ Daraus entstehen zwei Listen: HTTP (`[STATUS] == expectedStatus`, Intervall 30 s
 TCP (`[CONNECTED] == true`). Alles andere wird ignoriert.
 
 **Besitz:** `ownsAccount = false` (`582-gatus.nix:135`). `users.users.gatus`, die
-UPG-Gruppe und das `StateDirectory` gehören der Engine (`50-core/501-decimal-engine.nix`),
+UPG-Gruppe und das `StateDirectory` gehören der Engine (`50-foundation/501-decimal-engine.nix`),
 nicht dem Modul.
 
 **Unit-Entstehung:** Die Factory liefert ein ganzes Config-Fragment (`systemd.*` +
@@ -96,7 +96,7 @@ prüfte Gatus sich selbst und meldete beim eigenen Neustart einen Ausfall.
 
 ### 5. Abhängigkeiten
 
-Liest: `50-core/registry.nix` (Port/UID/StateDir), `lib/service-factory.nix` (Unit),
+Liest: `50-foundation/registry.nix` (Port/UID/StateDir), `lib/service-factory.nix` (Unit),
 `config.medinix.manifest` (Endpunkte), `config.medinix.ntfy` (Alarme, optional).
 
 Liest **nicht**: die Dienste selbst. Gatus kennt nur, was im Manifest steht.

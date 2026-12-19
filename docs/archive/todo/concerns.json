@@ -705,7 +705,7 @@
       }
     },
     "manifest": {
-      "description": "SSoT Service Contract Schema (50-core/manifest.nix)",
+      "description": "SSoT Service Contract Schema (50-foundation/manifest.nix)",
       "source": "17-manifest-service-contract",
       "fields": [
         "id",
@@ -725,7 +725,7 @@
       "source": "18-flake-architecture-ci",
       "components": [
         "fast-eval gate (<3s)",
-        "nix-unit fuer 50-core/",
+        "nix-unit fuer 50-foundation/",
         "flake check --no-build",
         "periodischer vollständiger VM/QEMU-Testlauf"
       ],

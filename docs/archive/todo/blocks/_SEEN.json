@@ -109,7 +109,7 @@
           "status": "auszug",
           "inhalt": "kernelParams/kernelPackages, mkService-Factory, UMask für Media-Services, ReadOnlyPaths, nix-book als Referenz",
           "ziel": [],
-          "bemerkung": "überholt — UMask 18x und ReadOnlyPaths 6x im Repo; die Factory-Idee ist 50-core/hardening-profiles.nix"
+          "bemerkung": "überholt — UMask 18x und ReadOnlyPaths 6x im Repo; die Factory-Idee ist 50-foundation/hardening-profiles.nix"
         },
         {
           "msgs": [
@@ -202,7 +202,7 @@
           "status": "auszug",
           "inhalt": "Karakeep/Seerr-Analysen, Harness-Workflow, statische UIDs (T-07), PrivateIPC (T-08), GeoIP-Plan",
           "ziel": [],
-          "bemerkung": "überholt — Registry und UIDs existieren (50-core/registry.nix); Statusdateien sind Prozess"
+          "bemerkung": "überholt — Registry und UIDs existieren (50-foundation/registry.nix); Statusdateien sind Prozess"
         },
         {
           "msgs": [
@@ -300,7 +300,7 @@
           "status": "auszug",
           "inhalt": "Batch-Bewertungen, NixOS-Container vs VM, mkService-Sandbox-Erweiterung, Grok-Kritik",
           "ziel": [],
-          "bemerkung": "überholt — Sandbox-Flags in 50-core/hardening-profiles.nix; Container/VM = Wissen ohne Handlung"
+          "bemerkung": "überholt — Sandbox-Flags in 50-foundation/hardening-profiles.nix; Container/VM = Wissen ohne Handlung"
         },
         {
           "msgs": [
@@ -1175,7 +1175,7 @@
           "status": "auszug",
           "inhalt": "Kernel-Hardening-Prompts, SOPS-Deadlock/Recovery, zentrales Register (NIXMETA), Flake-Check-Integration, mkForce-Risiken, Storage-Policy/Mover v6.1, Matrix- und Home-Assistant-Abwägung, Tor-Blocking",
           "ziel": [],
-          "bemerkung": "überholt/Kandidaten — Registry und NIXMETA sind gebaut (50-core/registry.nix, tools/nixmeta_check.py), mkForce ist in der Verbotsliste; Matrix/Home Assistant fehlen im Repo (kein Bedarf belegt)"
+          "bemerkung": "überholt/Kandidaten — Registry und NIXMETA sind gebaut (50-foundation/registry.nix, tools/nixmeta_check.py), mkForce ist in der Verbotsliste; Matrix/Home Assistant fehlen im Repo (kein Bedarf belegt)"
         }
       ]
     }

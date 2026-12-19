@@ -29,7 +29,7 @@ sowie das generische Netzwerkverhalten (Hotplug, Failover, Recovery).
 
 ### Verifiziert (Core)
 
-- **Netzwerkverfügbarkeit (Vertrag v3, 2026-12-16):** `5-medinix-core/50-core/500-host-baseline.nix`
+- **Netzwerkverfügbarkeit (Vertrag v3, 2026-12-16):** `5-medinix-core/50-foundation/500-host-baseline.nix`
   liefert generisches `systemd-networkd`-Hotplug (`Type=ether`/`Kind=!*` für LAN,
   `Type=wlan` für WLAN, keine festen Interface-Namen), Ethernet-Priorität für IPv4
   (Metrik 100) **und IPv6-RA** (Metrik 100) vor WLAN-Fallback (600), explizite
@@ -269,7 +269,7 @@ Host-Konfigurationen.
 | Thema | Maßgeblicher Ort |
 |---|---|
 | Arbeitsregeln, Verifikationsleiter, Grenzen | [AGENTS.md](AGENTS.md) |
-| Netzwerkvertrag Core (Hotplug, Failover, Recovery) | [5-medinix-core/50-core/500-host-baseline.nix](5-medinix-core/50-core/500-host-baseline.nix) |
+| Netzwerkvertrag Core (Hotplug, Failover, Recovery) | [5-medinix-core/50-foundation/500-host-baseline.nix](5-medinix-core/50-foundation/500-host-baseline.nix) |
 | Netzwerk-Vertragstests | [tools/tests/wlan-recovery-contract.sh](tools/tests/wlan-recovery-contract.sh) |
 | Lokale Verifikationsleiter | [tools/verify.sh](tools/verify.sh) |
 | Netzwerkbeobachtung/Budgetprobe | [tools/tests/network-budget-check.sh](tools/tests/network-budget-check.sh) |

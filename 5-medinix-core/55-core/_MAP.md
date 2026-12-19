@@ -10,13 +10,13 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 480 | Jellyfin — Media Playback | jellyfin | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-core-gpu](../lib/gpu.nix) | — |
-| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 199 | Audiobookshelf | audiobookshelf | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 226 | Navidrome — Music Server | navidrome | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [554-seerr.nix](554-seerr.nix) | seerr | mod | 138 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-core/503-policies.nix) | — |
-| [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 236 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 161 | DroppedNeedle — Music Requests & Library | droppedneedle | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [557-player.nix](557-player.nix) | player | mod | 277 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-core-gpu](../lib/gpu.nix) | [558-moonlight.nix](558-moonlight.nix) |
+| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 480 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
+| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 199 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 226 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [554-seerr.nix](554-seerr.nix) | seerr | mod | 138 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix) | — |
+| [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 236 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 161 | DroppedNeedle — Music Requests & Library | droppedneedle | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [557-player.nix](557-player.nix) | player | mod | 277 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-foundation-gpu](../lib/gpu.nix) | [558-moonlight.nix](558-moonlight.nix) |
 | [558-moonlight.nix](558-moonlight.nix) | moonlight | mod | 407 | Moonlight-Kiosk (Sunshine-Streaming im mediNix-Player) | moonlight | [player](557-player.nix) | — |
 
 ## Metadaten-Header
@@ -35,7 +35,7 @@
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-55-core.md](../../docs/adr/ADR-55-core.md)
-- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md)
+- **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** [packages/droppedneedle](../../packages/droppedneedle/default.nix) · [packages/readmeabook](../../packages/readmeabook/default.nix)
 

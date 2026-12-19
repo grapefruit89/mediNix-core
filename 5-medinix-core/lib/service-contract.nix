@@ -107,7 +107,7 @@ in
               default = [ ];
               description = ''
                 Zusaetzliche Gruppen des Systembenutzers, z. B. [ "video" "render" ].
-                Die Service-Engine (50-core/501-decimal-engine.nix) besitzt users.users.<name>
+                Die Service-Engine (50-foundation/501-decimal-engine.nix) besitzt users.users.<name>
                 und ergaenzt "media" (GID 5000) nach der Dekaden-Regel; hier steht nur,
                 was darueber hinaus noetig ist.
               '';
@@ -296,7 +296,7 @@ in
                 # "braucht 0 MB".
                 #
                 # ANZEIGE-/Planungswert. Die DURCHSETZUNG (cgroup MemoryMin/Low/
-                # High/Max) macht 50-core/503-policies.nix (SSoT) — nicht dieses Feld.
+                # High/Max) macht 50-foundation/503-policies.nix (SSoT) — nicht dieses Feld.
                 type = lib.types.strMatching "^([0-9]+(\\.[0-9]+)?[MG])?$" // {
                   description = ''
                     string matching the pattern ^([0-9]+(\.[0-9]+)?[MG])?$
@@ -368,7 +368,7 @@ in
               type = lib.types.path;
               internal = true;
               readOnly = true;
-              # ADR-0000 §4: kein Port-Suffix. Die Engine (50-core/501-decimal-engine.nix)
+              # ADR-0000 §4: kein Port-Suffix. Die Engine (50-foundation/501-decimal-engine.nix)
               # leitet denselben Pfad ab; beide muessen identisch sein, sonst
               # kollidiert users.users.<name>.home.
               default = "/var/lib/${name}";

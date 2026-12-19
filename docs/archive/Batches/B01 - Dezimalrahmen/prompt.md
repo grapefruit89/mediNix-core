@@ -15,7 +15,7 @@ Gegenprobe, mit der man es in einem Satz klären könnte.
 
 - **Dezimalrahmen (ADR-0000 §4):** `Port = UID = Primär-GID = num × 10`. Die geteilte
   Gruppe `media` (GID 5000) ist ausschließlich `extraGroups`, nie Primärgruppe.
-- **SSoT:** Die Formel steht **einmal** in `50-core/derive.nix`. Kein Modul darf Port/UID
+- **SSoT:** Die Formel steht **einmal** in `50-foundation/derive.nix`. Kein Modul darf Port/UID
   selbst herleiten.
 - **`mkForce` ist verboten** (Ausnahme: dokumentierte Upstream-Konflikte, ADR-0003 §2).
 - **Zero Container**, systemd-native.
@@ -57,13 +57,13 @@ Container, kein `mkForce` als Abkürzung.
 | Messung | Wert | Methode |
 |---|---:|---|
 | Module im Muster `5X-domain/NNN-*.nix` | 46 | `ls 5[0-9]-*/[0-9][0-9][0-9]-*.nix \| wc -l` |
-| Registry-Einträge | 18 | `grep -cE '= mk(Service \|NoPort\|UdsService)' 50-core/registry.nix` (11 + 3 + 4) |
+| Registry-Einträge | 18 | `grep -cE '= mk(Service \|NoPort\|UdsService)' 50-foundation/registry.nix` (11 + 3 + 4) |
 | Module mit `service-factory.nix` | 13 | `grep -l service-factory.nix 5[0-9]-*/NNN-*.nix \| wc -l` |
 | Module mit eigenem `medinix.manifest.*` | 17 | `grep -l 'medinix.manifest\.' … \| wc -l` |
 | Assertions in `501-decimal-engine.nix` | 9 | `grep -c assertion` |
 | Treffer `\b5[0-9]{3}\b` in Modulen (ohne Kommentare/`num =`) | 7 | `grep -rnE`; davon 2 Fallbacks in `586` |
 
-Die Formel selbst (`50-core/derive.nix:39-45`): `port = num * 10`, `uid = num * 10`,
+Die Formel selbst (`50-foundation/derive.nix:39-45`): `port = num * 10`, `uid = num * 10`,
 `primaryGid = num * 10`, `stateDir = "/var/lib/<name>"`.
 
 **Zählweise-Hinweis:** Das Muster verlangt `.nix`; `README`/`AGENTS`-Träger zählen nicht

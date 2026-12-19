@@ -48,7 +48,7 @@ Fuenf Eigenschaften sind Regeln, keine Empfehlungen:
 
 ## Siehe auch
 - `docs/NO-CONTAINERS.md` (bestehende Begruendung) und die verbietenden Assertions in
-  `50-core/500-host-baseline.nix` + `59-guardrails/591-cross-domain.nix`
+  `50-foundation/500-host-baseline.nix` + `59-guardrails/591-cross-domain.nix`
   (`!(config.virtualisation.docker.enable or false)`).
 
 ## Konsequenzen

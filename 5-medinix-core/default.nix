@@ -1,12 +1,12 @@
 # ---
-# id: "50-core-default"
+# id: "50-foundation-default"
 # kind: library
 # title: "mediNix Master Boilerplate (SSoT, auto-imports all decades)"
 # status: active
 # anchors: ["ssot-principle", "dry", "design-by-contract"]
 # upstream: "intern"
 # provides: ["options.medinix"]
-# requires: ["50-core/framework", "50-core/service-factory"]
+# requires: ["50-foundation/framework", "50-foundation/service-factory"]
 # ---
 
 # 50-mediNix Master Boilerplate (SSoT)
@@ -606,7 +606,7 @@ in
                 type = lib.types.str;
                 default = "";
                 description = ''
-                  Sprite id in `5-medinix-core/50-core/icons.svg` for the 518 tile. Empty
+                  Sprite id in `5-medinix-core/50-foundation/icons.svg` for the 518 tile. Empty
                   (default) = the manifest's `ui.icon`, else the service name.
                 '';
               };

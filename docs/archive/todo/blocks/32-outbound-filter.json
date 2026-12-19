@@ -25,7 +25,7 @@
       "idea": "Den Filter aus dem Vorgängerrepo übernehmen, weil er dort funktioniert hat.",
       "reason": "Der Vorgänger hatte andere Dienste (Docker-Container, Cron, Tailscale). mediNix ist Zero-Docker mit anderen UIDs und anderen Ausgeh-Zielen. Eine übernommene Allowlist wäre eine Liste von Annahmen über ein System, das es nicht mehr gibt.",
       "source_message_ids": [398],
-      "verified": "Repo 2026-12-01: keine Docker-/Cron-/Tailscale-Dienste (0 Treffer in *.nix); UID-Registry in 50-core/registry.nix."
+      "verified": "Repo 2026-12-01: keine Docker-/Cron-/Tailscale-Dienste (0 Treffer in *.nix); UID-Registry in 50-foundation/registry.nix."
     }
   ],
   "corrections": [],

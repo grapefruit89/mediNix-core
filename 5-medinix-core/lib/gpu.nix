@@ -1,5 +1,5 @@
 # ---
-# id: "50-core-gpu"
+# id: "50-foundation-gpu"
 # kind: library
 # title: "GPU hardware acceleration abstraction"
 # status: active

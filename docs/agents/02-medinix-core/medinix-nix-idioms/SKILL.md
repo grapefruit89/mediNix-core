@@ -39,10 +39,10 @@ systemd.services."${name}" = { ... };   # name = "sonarr" → Unit = sonarr.serv
 ## FOOTGUN 2 — `inherit (nixpkgs.lib) lib` is WRONG in flake.nix
 ```nix
 # WRONG:
-registryJson = builtins.toJSON (import ./50-core/registry.nix { inherit (nixpkgs.lib) lib; }).services;
+registryJson = builtins.toJSON (import ./50-foundation/registry.nix { inherit (nixpkgs.lib) lib; }).services;
 # → lib.lib does NOT exist → build breaks
 # RIGHT:
-registryJson = builtins.toJSON (import ./50-core/registry.nix { lib = nixpkgs.lib; }).services;
+registryJson = builtins.toJSON (import ./50-foundation/registry.nix { lib = nixpkgs.lib; }).services;
 ```
 
 ## FOOTGUN 3 — `eachDefaultSystem` double-nesting

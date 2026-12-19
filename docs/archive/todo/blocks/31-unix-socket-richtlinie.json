@@ -51,7 +51,7 @@
     {
       "id": "Q-31-02",
       "question": "Welche Dienste in mediNix könnten heute einen Socket statt eines Ports nutzen — und wie viele Ports im Loopback-Bereich würden dadurch frei?",
-      "why_open": "Ohne Inventur der Dienst-Schnittstellen ist die Zahl geraten. Die Registry (50-core/registry.nix) kennt Ports, aber nicht die Fähigkeit eines Dienstes, darauf zu verzichten.",
+      "why_open": "Ohne Inventur der Dienst-Schnittstellen ist die Zahl geraten. Die Registry (50-foundation/registry.nix) kennt Ports, aber nicht die Fähigkeit eines Dienstes, darauf zu verzichten.",
       "blocking": false
     }
   ],

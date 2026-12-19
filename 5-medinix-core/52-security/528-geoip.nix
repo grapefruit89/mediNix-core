@@ -170,7 +170,7 @@ in
       wants = [ "network-online.target" ];
       # Tabelle und Set muessen existieren, bevor geschrieben wird.
       requires = [ "nftables.service" ];
-      serviceConfig = (import ../50-core/503-policies.nix { inherit lib config; }).base // {
+      serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
         Type = "oneshot";
         ExecStart = lib.getExe generator;
         StateDirectory = "geoip-allow";

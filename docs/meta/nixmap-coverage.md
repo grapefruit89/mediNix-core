@@ -1,7 +1,7 @@
 # nixmap × mediNix-core — Konzept-Abdeckung
 
 Stand: 2026-11-29 · Quelle: `https://vimjoyer.com/nixmap/` (Graph-JSON inline in der Seite, 131 Knoten)
-· Erzeugt mit einer Einmal-Analyse über `50-core` … `59-guardrails` + `flake.nix` + `packages/`.
+· Erzeugt mit einer Einmal-Analyse über `50-foundation` … `59-guardrails` + `flake.nix` + `packages/`.
 
 ## Wozu das hier ist
 
@@ -22,22 +22,22 @@ Daraus folgen zwei Dinge, die ein Regel-Linter (`statix`) nicht liefert:
 
 | Konstrukt | Knoten | Tiefe | Dateien | Ordner |
 |---|---|---|---|---|
-| `lib.*` | `lib` | 9 | 54 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `let … in` | `let-in` | 6 | 53 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `inherit` | `inherit` | 8 | 50 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
-| `mkIf` | `mkif` | 15 | 37 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails |
-| `rohes if … then … else` | `if-then-else` | 6 | 36 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, flake.nix, packages/ |
-| `systemd.services.X` | `nixos-services` | 11 | 31 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix |
-| `// (Attributset-Merge)` | `merging` | 12 | 22 | 50-core, 51-ingress, 53-acquisition, 54-processing, 55-core, 57-maintenance, 58-observability, flake.nix, packages/ |
-| `mkOption` | `mkoption` | 14 | 21 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
-| `types.*` | `option-types` | 15 | 20 | 50-core, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
-| `{ lib, pkgs, … }: (Argument)` | `set-arguments` | 8 | 16 | 50-core, 51-ingress, 52-security, 53-acquisition, 59-guardrails, flake.nix |
-| `… (Ellipse)` | `ellipsis` | 9 | 9 | 50-core, 51-ingress, 52-security, 59-guardrails, packages/ |
-| `rec { … }` | `rec` | 8 | 7 | 50-core, 51-ingress, 52-security, 53-acquisition |
-| `{ config, … }: (Argument)` | `config-argument` | 13 | 6 | 50-core, 51-ingress, 52-security, 59-guardrails |
-| `assert … / throw …` | `throw-assert` | 7 | 3 | 50-core, flake.nix |
-| `imports = [ … ]` | `imports` | 11 | 3 | 50-core, flake.nix |
-| `with pkgs; / with lib;` | `with` | 8 | 2 | 50-core, flake.nix |
+| `lib.*` | `lib` | 9 | 54 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `let … in` | `let-in` | 6 | 53 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `inherit` | `inherit` | 8 | 50 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix, packages/ |
+| `mkIf` | `mkif` | 15 | 37 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails |
+| `rohes if … then … else` | `if-then-else` | 6 | 36 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, flake.nix, packages/ |
+| `systemd.services.X` | `nixos-services` | 11 | 31 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability, 59-guardrails, flake.nix |
+| `// (Attributset-Merge)` | `merging` | 12 | 22 | 50-foundation, 51-ingress, 53-acquisition, 54-processing, 55-core, 57-maintenance, 58-observability, flake.nix, packages/ |
+| `mkOption` | `mkoption` | 14 | 21 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
+| `types.*` | `option-types` | 15 | 20 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 54-processing, 55-core, 56-exposition, 57-maintenance, 58-observability |
+| `{ lib, pkgs, … }: (Argument)` | `set-arguments` | 8 | 16 | 50-foundation, 51-ingress, 52-security, 53-acquisition, 59-guardrails, flake.nix |
+| `… (Ellipse)` | `ellipsis` | 9 | 9 | 50-foundation, 51-ingress, 52-security, 59-guardrails, packages/ |
+| `rec { … }` | `rec` | 8 | 7 | 50-foundation, 51-ingress, 52-security, 53-acquisition |
+| `{ config, … }: (Argument)` | `config-argument` | 13 | 6 | 50-foundation, 51-ingress, 52-security, 59-guardrails |
+| `assert … / throw …` | `throw-assert` | 7 | 3 | 50-foundation, flake.nix |
+| `imports = [ … ]` | `imports` | 11 | 3 | 50-foundation, flake.nix |
+| `with pkgs; / with lib;` | `with` | 8 | 2 | 50-foundation, flake.nix |
 | `callPackage` | `callpackage` | 10 | 2 | 53-acquisition, flake.nix |
 | `mkDerivation` | `mkderivation` | 10 | 2 | flake.nix, packages/ |
 | `overlays` | `overlays` | 13 | 1 | flake.nix |
@@ -54,7 +54,7 @@ als Lernpfad, nicht als Messgröße.
 
 | Entscheidung | Knoten | Tiefe | Messung im Repo |
 |---|---|---|---|
-| D-15-04 `with` verbieten | `with` | 8 | 2 Datei(en): 50-core, flake.nix |
+| D-15-04 `with` verbieten | `with` | 8 | 2 Datei(en): 50-foundation, flake.nix |
 | D-15-03 `assert` → `assertions` | `throw-assert` | 7 | 3 Dateien |
 | D-15-05 `rec` nur bei Selbstreferenz | `rec` | 8 | 7 Dateien |
 | D-15-01 `//` → `lib.recursiveUpdate` | `merging` | 12 | 22 Dateien |
@@ -86,7 +86,7 @@ Zusätzlich fehlt in der Karte selbst ein Knoten für **`mkMerge`** — im Graph
 
 Sortiert nach „wie viel Fundamentfläche berührt der Ordner" (Anzahl Knoten mit Tiefe ≤ 9):
 
-1. `50-core` — 16 Knoten, davon 9 im Fundamentbereich
+1. `50-foundation` — 16 Knoten, davon 9 im Fundamentbereich
 2. `51-ingress` — 13 Knoten, davon 7 im Fundamentbereich
 3. `52-security` — 12 Knoten, davon 7 im Fundamentbereich
 4. `53-acquisition` — 12 Knoten, davon 6 im Fundamentbereich
@@ -98,12 +98,12 @@ Sortiert nach „wie viel Fundamentfläche berührt der Ordner" (Anzahl Knoten m
 10. `58-observability` — 9 Knoten, davon 4 im Fundamentbereich
 
 Das ist die Reihenfolge, in der ein Review Fehler *findet* statt sie zu erraten: erst die
-Sprachebene (`50-core`), dann Modul-/Options-Merge, dann die Dienste.
+Sprachebene (`50-foundation`), dann Modul-/Options-Merge, dann die Dienste.
 
 ## Grenzen — was dieser Report nicht ist
 
 - **Keine Normativität.** Ein fehlender Knoten ist kein Defekt; die Karte beschreibt Lernpfade,
-  nicht Konformität. `50-core` ohne `overlays` ist eine Architekturentscheidung, kein Fehler.
+  nicht Konformität. `50-foundation` ohne `overlays` ist eine Architekturentscheidung, kein Fehler.
 - **Regex, kein AST.** `with` in mehrzeiligen `let`, `assert` verschachtelt, `//` über
   Zeilenumbrüche — all das sieht diese Messung nicht. Der belastbare Schritt wäre
   `nix-instantiate --parse` bzw. `rnix`.

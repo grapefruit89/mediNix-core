@@ -1,8 +1,8 @@
 {
-  "block_id": "13-lib-vs-50-core",
-  "title": "Architektur-Trennung: Top-Level lib/ vs. 50-core & Auto-Discovery von Modulen",
+  "block_id": "13-lib-vs-50-foundation",
+  "title": "Architektur-Trennung: Top-Level lib/ vs. 50-foundation & Auto-Discovery von Modulen",
   "topics": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "message_ids": [
@@ -19,13 +19,13 @@
     122,
     123
   ],
-  "summary": "Klärt die architektonische Abgrenzung zwischen dem Top-Level-Ordner lib/ und der Domäne 50-core/. Der Nutzer hinterfragt die Notwendigkeit von lib/ und schlägt die Eingliederung in 50-core/ als universelle Basis vor. Die Analyse zeigt: lib/ enthält pure Nix-Funktionen (Berechnungen, Registry, Hardening-Profile), während 50-core/ NixOS-Module mit systemd-Units und Optionen deklariert. Ein automatischer Import von Modulen existiert bereits via builtins.readDir in default.nix. Pure Funktionen können nicht blind wie Plugins auto-geladen werden, da Nix strikt funktional evaluiert.",
+  "summary": "Klärt die architektonische Abgrenzung zwischen dem Top-Level-Ordner lib/ und der Domäne 50-foundation/. Der Nutzer hinterfragt die Notwendigkeit von lib/ und schlägt die Eingliederung in 50-foundation/ als universelle Basis vor. Die Analyse zeigt: lib/ enthält pure Nix-Funktionen (Berechnungen, Registry, Hardening-Profile), während 50-foundation/ NixOS-Module mit systemd-Units und Optionen deklariert. Ein automatischer Import von Modulen existiert bereits via builtins.readDir in default.nix. Pure Funktionen können nicht blind wie Plugins auto-geladen werden, da Nix strikt funktional evaluiert.",
   "decisions": [
     {
       "id": "D-13-01",
-      "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-core/`) architektonisch beibehalten.",
+      "statement": "Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-foundation/`) architektonisch beibehalten.",
       "status": "decided",
-      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-core/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.",
+      "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-foundation/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.",
       "verdict": "neutral",
       "trade_offs": {
         "pro": [
@@ -34,7 +34,7 @@
           "Kein Mischen von Evaluierungszeitpunkten"
         ],
         "con": [
-          "Zwei Einstiegspunkte im Root-Verzeichnis (lib/ und 50-core/)"
+          "Zwei Einstiegspunkte im Root-Verzeichnis (lib/ und 50-foundation/)"
         ]
       },
       "code_refs": [
@@ -45,7 +45,7 @@
           "proposed_change": "Keine Änderung."
         },
         {
-          "file": "/home/moritz/repos/mediNix-core/50-core/500-host-baseline.nix",
+          "file": "/home/moritz/repos/mediNix-core/50-foundation/500-host-baseline.nix",
           "status": "exists",
           "current_state": "NixOS-Modul mit options und config.",
           "proposed_change": "Keine Änderung."
@@ -91,7 +91,7 @@
     },
     {
       "id": "D-13-03",
-      "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-core`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
+      "statement": "Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-foundation`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.",
       "status": "decided",
       "rationale": "Status Quo, keine Änderung – verdict von better auf neutral korrigiert. ADR-040 sichert die Entkopplung der Domänen. Foundation und Libs bilden die gemeinsame Basis aller Leafs.",
       "verdict": "neutral",
@@ -102,7 +102,7 @@
           "Saubere Schichtenarchitektur (DAG)"
         ],
         "con": [
-          "Gemeinsam genutzte Hilfsfunktionen müssen in lib/ oder 50-core gehoben werden"
+          "Gemeinsam genutzte Hilfsfunktionen müssen in lib/ oder 50-foundation gehoben werden"
         ]
       },
       "code_refs": [
@@ -122,8 +122,8 @@
   "open_questions": [
     {
       "id": "Q-13-01",
-      "question": "Soll lib/ perspektivisch unter 50-core/lib/ verschachtelt werden, um den Root-Ordner strikt dezimal zu halten?",
-      "why_open": "Erfordert Anpassung aller relativen Pfade (../lib/ -> ../50-core/lib/); Nutzen rein kosmetisch.",
+      "question": "Soll lib/ perspektivisch unter 50-foundation/lib/ verschachtelt werden, um den Root-Ordner strikt dezimal zu halten?",
+      "why_open": "Erfordert Anpassung aller relativen Pfade (../lib/ -> ../50-foundation/lib/); Nutzen rein kosmetisch.",
       "blocking": false
     }
   ],

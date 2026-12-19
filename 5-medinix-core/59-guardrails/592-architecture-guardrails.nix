@@ -9,7 +9,7 @@
 # ---
 # 59-guardrails/592-architecture-guardrails.nix — die harten Architektur-Grenzen.
 #
-# Aus 50-core/500-host-baseline.nix herausgezogen (2026-12-11), weil es keine
+# Aus 50-foundation/500-host-baseline.nix herausgezogen (2026-12-11), weil es keine
 # Host-Hygiene ist, sondern eine Aussage ueber das GESAMTE System:
 #
 #   - Zero-Container: kein Docker-Daemon, keine systemd-nspawn-Container,
@@ -74,7 +74,7 @@ let
     lib.concatMap collectCoreFiles engineDirs
     ++ collectCoreFiles (../lib)
     ++ collectCoreFiles (../tools);
-  # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-core/banned-ratchet.json.
+  # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-foundation/banned-ratchet.json.
   # Dieselbe Wrapper-Semantik (Scope, rawString, Kommentar-/String-Blinding) wie
   # tools/checks/banned_ratchet.py; Muster werden nicht in 592 dupliziert.
   bannedEval = import ../../tools/checks/banned-ratchet-eval.nix;
@@ -311,7 +311,7 @@ in
         }
         {
           assertion = hostHygieneHits == [ ];
-          message = "[mediNix/architecture] Host-Hygiene-SSoT verletzt (50-core/host-hygiene-rules.json): ${lib.concatStringsSep ", " hostHygieneHits}";
+          message = "[mediNix/architecture] Host-Hygiene-SSoT verletzt (50-foundation/host-hygiene-rules.json): ${lib.concatStringsSep ", " hostHygieneHits}";
         }
         {
           assertion = hygieneOffenders == [ ];

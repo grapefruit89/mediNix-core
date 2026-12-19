@@ -88,7 +88,7 @@
       },
       "code_refs": [
         {
-          "file": "/home/moritz/repos/mediNix-core/50-core/500-host-baseline.nix",
+          "file": "/home/moritz/repos/mediNix-core/50-foundation/500-host-baseline.nix",
           "status": "exists",
           "current_state": "Definiert Host-Hygiene; keine manuellen i915-Flags deklariert.",
           "proposed_change": "Keine Änderung."

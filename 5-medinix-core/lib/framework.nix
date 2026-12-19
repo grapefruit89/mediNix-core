@@ -62,7 +62,7 @@ let
   };
 
   # ── 2. Registry / SSoT (registry.json) ───────────────────────────────────
-  registryFile = builtins.fromJSON (builtins.readFile ../50-core/registry.json);
+  registryFile = builtins.fromJSON (builtins.readFile ../50-foundation/registry.json);
   rawServices =
     if builtins.isAttrs registryFile && registryFile ? services then registryFile.services else { };
   serviceKeys = builtins.attrNames rawServices;

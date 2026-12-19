@@ -1,4 +1,4 @@
-# _MAP.md — 50-core
+# _MAP.md — 50-foundation
 
 [← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-50-core](../../docs/adr/ADR-50-core.md)
 

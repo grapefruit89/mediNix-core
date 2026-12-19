@@ -301,8 +301,8 @@
       ],
       "priority_reason": "3 offene Todos + 7 Anti-Patterns (Secret-Management, PQC, Firewall)"
     },
-    "50-core": {
-      "domain": "50-core",
+    "50-foundation": {
+      "domain": "50-foundation",
       "todo_count": 0,
       "anti_count": 7,
       "total": 7,
@@ -439,12 +439,12 @@
         {
           "id": "A-27",
           "title": "Blindes Auto-Importieren aller beliebigen .nix-Dateien aus dem gesamten Repo-Baum",
-          "source_block": "13-lib-vs-50-core"
+          "source_block": "13-lib-vs-50-foundation"
         },
         {
           "id": "A-28",
           "title": "Vollständiges Verschieben aller Bibliotheksfunktionen in NixOS-Optionswerte",
-          "source_block": "13-lib-vs-50-core"
+          "source_block": "13-lib-vs-50-foundation"
         }
       ],
       "files_in_domain": [
@@ -533,7 +533,7 @@
     "flake.nix",
     "51-ingress",
     "52-security",
-    "50-core",
+    "50-foundation",
     "docs",
     "lib",
     "57-maintenance",

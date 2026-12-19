@@ -84,7 +84,7 @@ A service registers **once**; multiple edge organs consume that one intent.
 
 ## 2. Registry is the identity SSoT
 
-`50-core/registry.nix` defines the technical identity (`port`, `uid`, `gid`) with the
+`50-foundation/registry.nix` defines the technical identity (`port`, `uid`, `gid`) with the
 deliberate contract:
 
 ```text
@@ -291,7 +291,7 @@ Caddy ist die **eine** WAN-Tür; Backends binden ausschließlich `127.0.0.1:<por
 - **TLS via ACME:** `51-ingress/514-acme.nix` holt ein Wildcard-Zertifikat über NixOS-ACME/Lego (Cloudflare DNS-01). Caddy spricht nie mit Let's Encrypt (`auto_https off`) und liest `/var/lib/acme/{acmeHost}/fullchain.pem` + `key.pem`.
 - **Admin-API:** nur Unix-Socket im RuntimeDirectory (`/run/caddy-media/admin.sock`), **nicht** `127.0.0.1:2019` (RT-1).
 - **Zugriff:** über den `accessGroup`-Vertrag statt handgeschriebener vHosts.
-- **Härtung:** aus `50-core/hardening-profiles.nix` (`ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges`, `SystemCallFilter`).
+- **Härtung:** aus `50-foundation/hardening-profiles.nix` (`ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges`, `SystemCallFilter`).
 - **Secrets:** DDNS-/ACME-Token sind versiegelte systemd-Credentials (getrennte Token, nie in `argv`).
 
 Edge-Bouncer ist **CrowdSec** (`516`, journald-Log-Sink); `fail2ban` ist Legacy.

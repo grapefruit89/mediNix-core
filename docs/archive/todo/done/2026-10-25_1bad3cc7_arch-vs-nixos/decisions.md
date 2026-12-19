@@ -315,7 +315,7 @@
 - **Pro:** Granulare Isolation pro Dienst, Fehler in einem Dienst gefährden nicht den Host, Nativ in systemd ohne Performance-Verlust
 - **Con:** Aufwändige Pflege von Hardening-Profilen bei neuen Diensten
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-50-core.md` (exists)
+  - `/home/moritz/repos/mediNix-core/docs/adr/ADR-50-foundation.md` (exists)
     - *Ist:* Erzwingt die 5 Säulen des systemd-Hardenings.
     - *Soll:* Keine Änderung.
   - `/home/moritz/repos/mediNix-core/lib/service-factory.nix` (exists)
@@ -361,7 +361,7 @@
 - **Pro:** Stabiler Betrieb ohne Display-Subsystem-Crashes, Keine unnötigen Kernel-Parameter
 - **Con:** keine
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/50-core/500-host-baseline.nix` (exists)
+  - `/home/moritz/repos/mediNix-core/50-foundation/500-host-baseline.nix` (exists)
     - *Ist:* Definiert Host-Hygiene; keine manuellen i915-Flags deklariert.
     - *Soll:* Keine Änderung.
 
@@ -417,7 +417,7 @@
 - **Pro:** Mathematisch kollisionsfreie Zuweisung im Bereich 5000–5999, Keine händischen Port-Listen nötig, Koppelt Service-Identität fest an UID und Port
 - **Con:** Standardports müssen via Reverse-Proxy oder Ausnahmeregelung (z.B. Port 53) gemappt werden
 - **Code-Referenzen:**
-  - `/home/moritz/repos/mediNix-core/50-core/501-decimal-engine.nix` (exists)
+  - `/home/moritz/repos/mediNix-core/50-foundation/501-decimal-engine.nix` (exists)
     - *Ist:* Enthält mathematische Validierungs- und Ableitungsfunktionen.
     - *Soll:* Keine Änderung.
   - `/home/moritz/repos/mediNix-core/lib/derive.nix` (exists)
@@ -434,19 +434,19 @@
     - *Ist:* Erwähnt Credentials noch nicht als eigene Strukturkomponente.
     - *Soll:* Abschnitt über Credentials-Speicherorte und Secret-Pfade ergänzen.
 
-### Block `13-lib-vs-50-core`: Architektur-Trennung: Top-Level lib/ vs. 50-core & Auto-Discovery von Modulen
-*Klärt die architektonische Abgrenzung zwischen dem Top-Level-Ordner lib/ und der Domäne 50-core/. Der Nutzer hinterfragt die Notwendigkeit von lib/ und schlägt die Eingliederung in 50-core/ als universelle Basis vor. Die Analyse zeigt: lib/ enthält pure Nix-Funktionen (Berechnungen, Registry, Hardening-Profile), während 50-core/ NixOS-Module mit systemd-Units und Optionen deklariert. Ein automatischer Import von Modulen existiert bereits via builtins.readDir in default.nix. Pure Funktionen können nicht blind wie Plugins auto-geladen werden, da Nix strikt funktional evaluiert.*
+### Block `13-lib-vs-50-foundation`: Architektur-Trennung: Top-Level lib/ vs. 50-foundation & Auto-Discovery von Modulen
+*Klärt die architektonische Abgrenzung zwischen dem Top-Level-Ordner lib/ und der Domäne 50-foundation/. Der Nutzer hinterfragt die Notwendigkeit von lib/ und schlägt die Eingliederung in 50-foundation/ als universelle Basis vor. Die Analyse zeigt: lib/ enthält pure Nix-Funktionen (Berechnungen, Registry, Hardening-Profile), während 50-foundation/ NixOS-Module mit systemd-Units und Optionen deklariert. Ein automatischer Import von Modulen existiert bereits via builtins.readDir in default.nix. Pure Funktionen können nicht blind wie Plugins auto-geladen werden, da Nix strikt funktional evaluiert.*
 
-#### `D-13-01`: Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-core/`) architektonisch beibehalten.
+#### `D-13-01`: Trennung zwischen reiner Funktionsbibliothek (`lib/`) und NixOS-Host-Modulen (`50-foundation/`) architektonisch beibehalten.
 - **Status:** `decided` | **Verdict:** `neutral`
-- **Rationale:** Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-core/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.
+- **Rationale:** Status Quo, keine Änderung – verdict von better auf neutral korrigiert. lib/ enthält zustandslose, pure Nix-Hilfsfunktionen ohne Systemzustand. 50-foundation/ deklariert NixOS-Optionen und Systemd-Dienste. Das Mischen von Modulen und Utility-Funktionen würde den NixOS-Modul-Parser verlangsamen und Zyklen begünstigen.
 - **Pro:** Klare Trennung: Pure Functions (Berechnung) vs. NixOS Modules (Systemzustand), Ermöglicht isoliertes Unit-Testing reiner Funktionen, Kein Mischen von Evaluierungszeitpunkten
-- **Con:** Zwei Einstiegspunkte im Root-Verzeichnis (lib/ und 50-core/)
+- **Con:** Zwei Einstiegspunkte im Root-Verzeichnis (lib/ und 50-foundation/)
 - **Code-Referenzen:**
   - `/home/moritz/repos/mediNix-core/lib/registry.nix` (exists)
     - *Ist:* Pure Nix-Attributmenge der Dienste.
     - *Soll:* Keine Änderung.
-  - `/home/moritz/repos/mediNix-core/50-core/500-host-baseline.nix` (exists)
+  - `/home/moritz/repos/mediNix-core/50-foundation/500-host-baseline.nix` (exists)
     - *Ist:* NixOS-Modul mit options und config.
     - *Soll:* Keine Änderung.
 
@@ -460,11 +460,11 @@
     - *Ist:* Importiert XX-domain/NNN-*.nix automatisch via readDir.
     - *Soll:* Keine Änderung.
 
-#### `D-13-03`: Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-core`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.
+#### `D-13-03`: Gerichtete Abhängigkeiten (ADR-040): Alle Domänen dürfen Foundation (`50-foundation`) und `lib/` importieren; Peer-zu-Peer-Importe zwischen Service-Domänen bleiben strikt verboten.
 - **Status:** `decided` | **Verdict:** `neutral`
 - **Rationale:** Status Quo, keine Änderung – verdict von better auf neutral korrigiert. ADR-040 sichert die Entkopplung der Domänen. Foundation und Libs bilden die gemeinsame Basis aller Leafs.
 - **Pro:** Verhindert zirkuläre Abhängigkeiten, Ermöglicht isoliertes Testen einzelner Domänen, Saubere Schichtenarchitektur (DAG)
-- **Con:** Gemeinsam genutzte Hilfsfunktionen müssen in lib/ oder 50-core gehoben werden
+- **Con:** Gemeinsam genutzte Hilfsfunktionen müssen in lib/ oder 50-foundation gehoben werden
 - **Code-Referenzen:**
   - `/home/moritz/repos/mediNix-core/docs/adr/ADR-040-gerichtete-abhaengigkeiten.md` (exists)
     - *Ist:* Definiert DAG der Importe von Leaf zu Core/Lib.

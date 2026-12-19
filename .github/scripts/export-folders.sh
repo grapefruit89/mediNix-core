@@ -52,7 +52,7 @@ FULL_TREE_CACHE="$(generate_raw_tree)"
 get_purpose_block() {
   local domain="$1"
   case "$domain" in
-    "50-core")
+    "50-foundation")
       echo -e "> **Purpose:** Host-Baseline, Dezimal-Engine, System-Assertions.\n> **Constraint:** UID = Port = Num * 10 (ADR-0000). Assertions müssen fail-closed greifen.\n> **Dependency:** Bindet zentrale Typverträge ein." ;;
     "51-ingress")
       echo -e "> **Purpose:** Caddy Reverse Proxy, Ingress-Steuerung, Split-Horizon.\n> **Constraint:** .lan ist unverschlüsselt; WAN-Exposition nur für public/stream.\n> **Dependency:** Konsumiert direkt das Manifest." ;;
@@ -177,7 +177,7 @@ echo "→ 1. Erstelle _index.md (Navigation Hub)..."
   echo "**What is this?** Hardened NixOS media and service appliance governed by the Decimal Framework (Port = UID = ID * 10)."
   echo -e "\n---"
   echo -e "\n## Core Domains\n"
-  echo "- \`50-core\` — Host-Baseline, Decimal-Engine, Assertions"
+  echo "- \`50-foundation\` — Host-Baseline, Decimal-Engine, Assertions"
   echo "- \`51-ingress\` — Caddy Reverse Proxy, Split-Horizon"
   echo "- \`52-security\` — Credentials, VPN-Killswitch"
   echo "- \`53-acquisition\` — Prowlarr Indexer"

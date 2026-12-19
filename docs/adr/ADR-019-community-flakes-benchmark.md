@@ -34,7 +34,7 @@ Dabei ging es insbesondere um drei wiederkehrende Muster der Community:
 
 ### 2. Bestätigung des strikten Container-Verbots (Zero-Container) (D-19-02)
 * **Community-Muster:** Viele Homelab-Flakes (z. B. lukethacoder) binden Docker-Compose oder Podman-Container ein.
-* **mediNix-Entscheidung:** Bestätigung des strikten Verbots (siehe `50-core/BANNED_TECHNOLOGIES.md` und `ADR-5000-native-services-over-docker.md`).
+* **mediNix-Entscheidung:** Bestätigung des strikten Verbots (siehe `50-foundation/BANNED_TECHNOLOGIES.md` und `ADR-5000-native-services-over-docker.md`).
 * **Begründung:** Container erzeugen imperativen Zustand und Images außerhalb des Nix-Stores, verdoppeln Isolationsebenen und verhindern die direkte Nutzung von TPM2-Hardware-Credentials (`systemd-creds`) sowie granularen User-Private-Group-Dateirechten (UPG). mediNix setzt ausschließlich auf native systemd-Services mit NixOS-Hardening.
 
 ### 3. Ablehnung monolithischer `settings.nix`-Dateien (D-19-03)

@@ -35,7 +35,7 @@ let
   package = if cfg.package != null then cfg.package else pkgs.jellyfin;
   creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";
-  profiles = import ../50-core/503-policies.nix { inherit lib; };
+  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   # dotnet-gpu bringt die allgemeine Internet-Freigabe mit. Jellyfin bindet
   # ausschliesslich an seine Loopback-Adresse; die IP-Felder deshalb vor dem
   # Merge entfernen und unten exakt setzen (Listen wuerden sonst addieren).
@@ -43,7 +43,7 @@ let
     "IPAddressDeny"
     "IPAddressAllow"
   ];
-  memoryPolicy = import ../50-core/503-policies.nix { inherit lib config; };
+  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib config; };
   adminCred =
     if cfg.adminPasswordFile != null then
       cfg.adminPasswordFile
@@ -312,7 +312,7 @@ in
         }
       ];
 
-      # users.users.jellyfin besitzt die Engine (50-core/501-decimal-engine.nix, UPG).
+      # users.users.jellyfin besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
       # video/render stehen im Manifest (extraGroups).
       users.groups.media.gid = gid;
 

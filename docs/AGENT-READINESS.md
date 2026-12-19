@@ -55,7 +55,7 @@ wurden, und sind inzwischen belegt.
 
 - **Kein Obsidian-Vault.** Markdown-Links statt Wikilinks, Index generator-geprüft statt
   Obsidian-Auflösung. Die Falle ist hier nicht „Link ohne Pfad", sondern „Link auf eine Datei,
-  die es nie gab" (so stand es bis 2026-11-13 in `README.md`: `50-core/MANIFEST.md`).
+  die es nie gab" (so stand es bis 2026-11-13 in `README.md`: `50-foundation/MANIFEST.md`).
 - **Keine Modulseite pro Datei.** 46 Module, **1** Seite (`58-observability/README.md`, Abschnitt 582) als
   Musterfall. Weitere entstehen erst, wenn ein Agent an dieser Stelle nachweislich falsch
   abbiegt.

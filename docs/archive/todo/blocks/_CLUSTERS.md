@@ -22,7 +22,7 @@
 | E | 30–56 | 01–03 | [~] Auszug | `saylesss88/nix-book` als reine Referenz (nicht als Abhängigkeit); `UMask` für Media-Services; `ReadOnlyPaths` für Schreibpfade | überholt: `UMask` 18×, `ReadOnlyPaths` 6× im Repo |
 | F | 133–147 | 05, 06 | [~] Auszug | Nutzer-Wunschliste mit 12 Optionen: `networking.nftables.tables.outbound_filter`, `nix.optimise.automatic`, `security.hideProcessInformation`, `services.resolved.dnssec`, `security.hermetic.enable`, `services.clamav.*`, `services.redis.servers.valkey.settings.unixsocket` | **Block 32** (Outbound-Filter) + hidepid in **Block 28** |
 | G | 160–190 | 06, 07 | [~] Auszug | „Unix Sockets First" als Projektrichtlinie; `mkArr`-Factory für Sonarr/Radarr/Lidarr/Prowlarr; AMP als nativer systemd-Service statt Docker; **wichtiger Befund:** die \*arr-Apps können laut Chat technisch keine Unix Sockets (Kestrel/.NET, offizielle Binaries) | **Block 31**; `mkArr` ist als `53-acquisition/arr-module.nix` vorhanden (überholt) |
-| H | 360–386 | 14, 15 | [~] Auszug | Prozess-Audits (`users/`, `hardware/`, `tests/`, `profiles/`, `secrets/`, `modules/`), statische UID-Registry, blocky/caddy-Einzelprüfungen | überholt: Registry existiert (`50-core/registry.nix`, `users.registry.*`); Rest ist Prozess, kein Nugget |
+| H | 360–386 | 14, 15 | [~] Auszug | Prozess-Audits (`users/`, `hardware/`, `tests/`, `profiles/`, `secrets/`, `modules/`), statische UID-Registry, blocky/caddy-Einzelprüfungen | überholt: Registry existiert (`50-foundation/registry.nix`, `users.registry.*`); Rest ist Prozess, kein Nugget |
 
 ## Legende der Urteile
 

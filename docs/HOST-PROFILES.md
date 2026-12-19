@@ -18,7 +18,7 @@ Datei.
 | `player` | `nixosModules.player` | Host-Baseline + Netzwerk-Hotplug + `medinix.player.enable = true` |
 
 Ein expliziter Wert im Host-Wrapper gewinnt immer gegen das Rollen-Preset.
-Die Rollen-Engine liegt in `5-medinix-core/50-core/504-roles.nix`.
+Die Rollen-Engine liegt in `5-medinix-core/50-foundation/504-roles.nix`.
 
 ## Zwei-Repo-Trennung
 
@@ -42,7 +42,7 @@ mediNix-hosts/
 ```
 
 `cluster.nix` hält den gemeinsamen Vertrag (siehe
-`5-medinix-core/50-core/508-cluster-contract.nix`: `medinix.cluster.*`).
+`5-medinix-core/50-foundation/508-cluster-contract.nix`: `medinix.cluster.*`).
 Jeder Host unter `hosts/<name>/` importiert genau eine Rolle
 (`nixosModules.server`, `nixosModules.player` oder `nixosModules.minimal`)
 und setzt die gerätespezifischen Werte.
@@ -52,10 +52,10 @@ Die Deploy-Härtung (`medinix.deployLockdown`) bleibt als flaches Root-Modul
 die host-agnostische Core-Engine gezogen.
 
 Die Engine liegt vollständig unter `5-medinix-core/`:
-- `5-medinix-core/50-core/` — Host-Baseline, Rollen, Registry, Module
+- `5-medinix-core/50-foundation/` — Host-Baseline, Rollen, Registry, Module
 - `5-medinix-core/lib/` — wiederverwendbare Bibliotheken (`framework.nix`, `service-factory.nix`, `service-contract.nix`, `gpu.nix`, `creds.nix`, `arr-factory.nix`, `ingress-access.nix`, `router-adapter-speedport.nix`)
 - `5-medinix-core/tools/` — Werkzeuge (`repl.nix`)
-- `5-medinix-core/50-core/509-installer.nix` — generischer USB-Installer
+- `5-medinix-core/50-foundation/509-installer.nix` — generischer USB-Installer
 
 Der Host-Wrapper bleibt flach: `mediNix-core.lib.mkHost` verdrahtet ein
 Host-System, `mediNix-core.lib.mkInstallerSystem` ein Installer-Image mit
@@ -151,7 +151,7 @@ Quelle — und bei abweichendem Pfad ein stiller Fehler.
 
 ## Generischer Installer
 
-`5-medinix-core/50-core/509-installer.nix` ist Bestandteil des Cores und
+`5-medinix-core/50-foundation/509-installer.nix` ist Bestandteil des Cores und
 erzeugt ein USB-Image mit WLAN-Einrichtung, SSH, mDNS und Rollen-/Preset-Menü.
 Der Core liefert das Image als `packages.<system>.installer-img` ohne
 Host-Daten. Eigene Presets und Schlüssel kommen über

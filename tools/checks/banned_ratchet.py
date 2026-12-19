@@ -1,5 +1,5 @@
 #!/usr/bin/env -S python3 -B
-"""Zentrale Auswertung der 1-SSoT-Verbotsratsche (5-medinix-core/50-core/banned-ratchet.json).
+"""Zentrale Auswertung der 1-SSoT-Verbotsratsche (5-medinix-core/50-foundation/banned-ratchet.json).
 
 Die JSON-Datei bleibt die einzige Datenquelle fuer Muster, Scope, rawString und
 Doku-Token. Dieses Modul:
@@ -34,9 +34,9 @@ REQUIRED_ENTRY_KEYS = (
 )
 ALLOWED_SCOPES = ("all", "core", "nix")
 SCAN_SUFFIXES = (".nix", ".sh", ".py", ".yml", ".yaml", ".bash", ".service")
-POLICY_REL = Path("5-medinix-core/50-core/banned-ratchet.json")
-DOC_REL = Path("5-medinix-core/50-core/BANNED_TECHNOLOGIES.md")
-LOCK_REL = Path("5-medinix-core/50-core/banned-ratchet.lock.json")
+POLICY_REL = Path("5-medinix-core/50-foundation/banned-ratchet.json")
+DOC_REL = Path("5-medinix-core/50-foundation/BANNED_TECHNOLOGIES.md")
+LOCK_REL = Path("5-medinix-core/50-foundation/banned-ratchet.lock.json")
 GATE_POLICY_REL = Path("tools/gate-policy.json")
 
 # POSIX-Zeichenklassen, deterministisch in ASCII/C-Locale-Semantik.

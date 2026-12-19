@@ -88,7 +88,7 @@ field is optional; an unset field lets the service manifest decide.
 
 ## Sprite
 
-Repo file: `50-core/icons.svg` (copy of logorepo `dist/icons.svg`).
+Repo file: `50-foundation/icons.svg` (copy of logorepo `dist/icons.svg`).
 Caddy URL: `/icons.svg`
 
 ```html

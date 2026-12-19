@@ -420,55 +420,55 @@
       "config-review-51-ingress"
     ],
     "112": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "113": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "114": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "115": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "116": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "117": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "118": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "119": [
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "adr-dezimalrahmen"
     ],
     "120": [
       "adr-dezimalrahmen",
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "credentials-systemd-creds"
     ],
     "121": [
       "adr-dezimalrahmen",
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "credentials-systemd-creds"
     ],
     "122": [
       "adr-dezimalrahmen",
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "credentials-systemd-creds"
     ],
     "123": [
       "adr-dezimalrahmen",
-      "lib-vs-50-core",
+      "lib-vs-50-foundation",
       "credentials-systemd-creds"
     ],
     "124": [
@@ -704,7 +704,7 @@
       110,
       111
     ],
-    "lib-vs-50-core": [
+    "lib-vs-50-foundation": [
       112,
       113,
       114,
@@ -1158,55 +1158,55 @@
     "config-review-51-ingress"
   ],
   "112": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "113": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "114": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "115": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "116": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "117": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "118": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "119": [
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "adr-dezimalrahmen"
   ],
   "120": [
     "adr-dezimalrahmen",
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "credentials-systemd-creds"
   ],
   "121": [
     "adr-dezimalrahmen",
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "credentials-systemd-creds"
   ],
   "122": [
     "adr-dezimalrahmen",
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "credentials-systemd-creds"
   ],
   "123": [
     "adr-dezimalrahmen",
-    "lib-vs-50-core",
+    "lib-vs-50-foundation",
     "credentials-systemd-creds"
   ],
   "124": [

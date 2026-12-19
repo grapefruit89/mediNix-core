@@ -21,7 +21,7 @@
       "statement": "Automatische Store-GC wird eingerichtet: nix.gc.automatic = true mit einer expliziten Retention, plus nix.optimise.automatic.",
       "status": "proposed",
       "rationale": "Ohne GC wächst /nix/store monoton; die Generationen sind der Rettungsanker bei einem kaputten Update, aber sie müssen gezählt werden, sonst frisst der Rettungsanker die Platte. Der Chat nennt zusätzlich den Deduplizierungs-Effekt von nix.optimise (harte Links statt Kopien) (msg 288, 290, 425).",
-      "evidence": "Repo 2026-12-01: nix.gc 0 Treffer, nix.optimise 0 Treffer. Vergleich: das Journal-Limit ist gesetzt (50-core/500-host-baseline.nix:133 SystemMaxUse=500M)."
+      "evidence": "Repo 2026-12-01: nix.gc 0 Treffer, nix.optimise 0 Treffer. Vergleich: das Journal-Limit ist gesetzt (50-foundation/500-host-baseline.nix:133 SystemMaxUse=500M)."
     }
   ],
   "rejected": [

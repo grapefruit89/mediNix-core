@@ -17,7 +17,7 @@
       "statement": "Secure Boot (und damit lanzaboote) wird nicht implementiert.",
       "status": "decided",
       "rationale": "Nutzerentscheid im Chat: 'Secure Boot ist absolute red flag 🚩 und wird niemals implementiert' (msg 23). Der Grund ist derselbe wie bei den anderen verbotenen Technologien: es verschiebt die Kontrolle über den Bootvorgang zu einem Hersteller-Schlüsselbund, den man nicht selbst verwaltet.",
-      "evidence": "Repo 2026-12-01: rg -ci 'secure ?boot|lanzaboote' 50-core/BANNED_TECHNOLOGIES.md -> 0 Treffer. Die Entscheidung ist also nicht dort verankert, wo alle anderen Verbote stehen."
+      "evidence": "Repo 2026-12-01: rg -ci 'secure ?boot|lanzaboote' 50-foundation/BANNED_TECHNOLOGIES.md -> 0 Treffer. Die Entscheidung ist also nicht dort verankert, wo alle anderen Verbote stehen."
     },
     {
       "id": "D-37-02",
@@ -53,7 +53,7 @@
   "next_steps": [
     {
       "id": "N-37-01",
-      "action": "Secure Boot / lanzaboote in 50-core/BANNED_TECHNOLOGIES.md aufnehmen, mit der Begründung aus msg 23.",
+      "action": "Secure Boot / lanzaboote in 50-foundation/BANNED_TECHNOLOGIES.md aufnehmen, mit der Begründung aus msg 23.",
       "priority": "low",
       "depends_on": []
     },
