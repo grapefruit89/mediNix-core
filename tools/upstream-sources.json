@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "projects": {
+    "caddy": {
+      "upstream": "https://github.com/caddyserver/caddy",
+      "changelog": "https://github.com/caddyserver/caddy/releases",
+      "docs": "https://caddyserver.com/docs/",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "caddy"
+      }
+    }
+  }
+}
