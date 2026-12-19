@@ -629,13 +629,12 @@ def run_manifest(argv=None):
     ROOT = _THIS_FILE.parents[2]
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
-    REGISTRY = DECADES / "lib/framework.nix"
-    ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
+    REGISTRY = DECADES / "50-core/registry.json"
     MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
     ARR_FACTORY = DECADES / "lib/arr-factory.nix"
     ARR_FACTORY_MANIFEST = re.compile(r'medinix\.manifest\.(?:\$\{name\}|"\$\{name\}")\s*=')
-    ARR_FACTORY_CALL = re.compile(r"\./arr-factory\.nix\b")
+    ARR_FACTORY_CALL = re.compile(r"(?:\.\./lib/|\./)?arr-factory\.nix\b")
     ARR_NAME = re.compile(r'^\s*name\s*=\s*"([a-zA-Z0-9_-]+)"\s*;', re.M)
 
 
@@ -644,15 +643,15 @@ def run_manifest(argv=None):
 
 
     def registry_with_port() -> dict[str, bool]:
-        """{dienst: hat_port} aus dem services-Block der Registry."""
-        text = REGISTRY.read_text(encoding="utf-8")
-        start = text.index("services = {")
-        block = text[start:]
+        """{dienst: hat_listener} aus der Registry-SSOT (registry.json)."""
+        data = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        services = data.get("services", {})
         out = {}
-        for match in ENTRY.finditer(block):
-            name, kind = match.group(1), match.group(2)
-            # mkNoPort*/mkNoPortWithUnit = kein Listener -> die Manifest-Pflicht gilt nicht
-            out[name] = not kind.startswith("NoPort")
+        for key, entry in services.items():
+            name = entry.get("id", key)
+            # transport=none = kein Listener -> die Manifest-Pflicht gilt nicht.
+            # tcp und uds sind Listener (bei uds ohne numerischen Port).
+            out[name] = entry.get("transport", "tcp") != "none"
         return out
 
 
