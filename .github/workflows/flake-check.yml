@@ -53,6 +53,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Ubuntu 24.04 (ubuntu-latest) beschraenkt unprivileged User-Namespaces
+      # per AppArmor. Der Voll-Stack baut auch installer-img; make-disk-image/
+      # systemd-repart braucht unshare im Build (/proc/self/uid_map).
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Enable KVM permissions
         run: |
           if [ -e /dev/kvm ]; then
