@@ -78,6 +78,7 @@
   # ohne KVM wird der Check rot statt still gruen zu bleiben.
   vmTest =
     let
+      core = import ../lib/framework.nix { inherit (pkgs) lib; };
       testPkgs = import pkgs.path {
         system = pkgs.stdenv.hostPlatform.system;
         config.allowUnfree = true;
@@ -86,7 +87,11 @@
     testPkgs.testers.runNixOSTest {
       name = "medinix-smoke-test";
       nodes.server =
-        { pkgs, ... }:
+        {
+          pkgs,
+          lib,
+          ...
+        }:
         {
           imports = [ inputs.self.nixosModules.default ];
           medinix = {
@@ -95,8 +100,8 @@
             ingress.trustedCidrs = [
               "fd00::/8"
             ];
-            storage.mediaRoot = "/tmp/media";
-            storage.downloadDir = "/tmp/downloads";
+            storage.mediaRoot = "/var/lib/medinix-test/media";
+            storage.downloadDir = "/var/lib/medinix-test/downloads";
             # LoadCredentialEncrypted braucht ein systemd-creds-Blob; im VM-Test
             # ohne TPM/Host-Key wird deshalb SSO aktiviert (erfuellt dieselbe Assertion).
             jellyfin.sso.enable = true;
@@ -114,7 +119,21 @@
           };
 
           networking.interfaces.wg0.virtual = true;
+          # Die externe Schnittstelle (useExistingInterface) muss die Unit tragen,
+          # an die VPN-Policy-Routing und SABnzbd per Requires/BindsTo gebunden sind.
+          systemd.services."wireguard-wg0" = {
+            description = "Test-Stub fuer die extern verwaltete WireGuard-Schnittstelle wg0";
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = "${pkgs.coreutils}/bin/true";
+            };
+          };
           networking.nftables.enable = true;
+          # Im VM-Test ohne systemd-creds-Blob startet SABnzbd ohne verschluesselte
+          # Credentials; der Deadswitch-Vertrag wird davon nicht beruehrt.
+          systemd.services.sabnzbd.serviceConfig.LoadCredentialEncrypted = lib.mkForce [ ];
           services.vpnKillSwitch.vpnInterface = "wg0";
           services.vpnKillSwitch.dnsServers = [
             "192.0.2.53"
@@ -127,15 +146,14 @@
           # Headless test runner overrides
           virtualisation.memorySize = 2048;
           virtualisation.cores = 2;
+          # Jellyfin 12.4 verlangt 2 GiB freien Platz unter /var/lib/jellyfin/data.
+          virtualisation.diskSize = 8192;
           boot.loader.grub.enable = false;
-          fileSystems."/tmp/media" = {
-            device = "none";
-            fsType = "tmpfs";
-          };
-          fileSystems."/tmp/downloads" = {
-            device = "none";
-            fsType = "tmpfs";
-          };
+          systemd.tmpfiles.rules = [
+            "d /var/lib/medinix-test/media 0777 root root -"
+            "d /var/lib/medinix-test/downloads 0777 root root -"
+          ];
+
         };
       testScript = ''
         machine = server
@@ -144,16 +162,18 @@
         server.wait_for_unit("jellyfin.service", timeout=90)
         server.wait_for_unit("seerr.service", timeout=90)
 
-        # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540)
-        server.wait_for_open_port(5510, timeout=30)
-        server.wait_for_open_port(5540, timeout=30)
-
-        # API & Identitaet verifizieren
-        server.succeed("curl -s -f http://127.0.0.1:5540/api/v1/status")
+        # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540).
+        # Beide Dienste binden an ihre abgeleitete Loopback-Adresse aus der Registry,
+        # nicht an 127.0.0.1.
+        server.wait_until_succeeds("curl -s -f http://${core.services.jellyfin.ip}:${toString core.services.jellyfin.port}/System/Info/Public", timeout=60)
+        server.wait_until_succeeds("curl -s -f http://${core.services.seerr.ip}:${toString core.services.seerr.port}/api/v1/status", timeout=60)
         uid = server.succeed("id -u jellyfin").strip()
         assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 
-        # VPN-Deadswitch Szenario für SABnzbd & wg0
+        # VPN-Deadswitch Szenario für SABnzbd & wg0.
+        # Der QEMU-Testdatenträger vda meldet rotational=1; Scratch liegt daher
+        # wie in Produktion auf tmpfs (nicht auf dem Host-Datenträger).
+        machine.succeed("mount -t tmpfs -o mode=0777 tmpfs /var/lib/medinix-test/downloads")
         machine.wait_for_unit("sabnzbd.service", timeout=30)
         machine.succeed("systemctl is-active sabnzbd.service")
         machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
