@@ -65,7 +65,8 @@ let
           channels = "2.0";
         };
         video = {
-          inherit (gpuConfig.decoder) jellyfinHardwareDecoding;
+          jellyfinHardwareDecoding =
+            if p.hardwareDecoding then "enabled" else gpuConfig.decoder.jellyfinHardwareDecoding;
         };
       };
       version = 7;
@@ -115,6 +116,16 @@ in
       type = lib.types.listOf lib.types.package;
       default = [ ];
       description = "Zusaetzliche Pakete fuer die Player-Sitzung (System-Pakete).";
+    };
+
+    hardwareDecoding = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Jellyfin-Desktop-Hardwarebeschleunigung im Profil aktivieren
+        (`sections.video.hardwareDecoding = "enabled"`); bestehende Profile
+        werden nicht-destruktiv migriert.
+      '';
     };
 
     jellyfinArgs = lib.mkOption {
@@ -241,5 +252,25 @@ in
       '';
     };
 
+    system.activationScripts.medinix-player-hardware-decoding = lib.mkIf p.hardwareDecoding {
+      deps = [ "medinix-player-seed" ];
+      text = ''
+        conf=${lib.escapeShellArg "${profileDir}/jellyfin-desktop.conf"}
+        if [ -f "$conf" ]; then
+          cur=$(${pkgs.jq}/bin/jq -r '.sections.video.hardwareDecoding // empty' "$conf" 2>/dev/null || true)
+          if [ "$cur" != "enabled" ]; then
+            tmp=$(${pkgs.coreutils}/bin/mktemp)
+            if ${pkgs.jq}/bin/jq --indent 4 '.sections.video.hardwareDecoding = "enabled"' "$conf" > "$tmp"; then
+              ${pkgs.coreutils}/bin/install -o ${lib.escapeShellArg p.user} -g users -m 0640 "$tmp" "$conf"
+            fi
+            ${pkgs.coreutils}/bin/rm -f "$tmp"
+          fi
+        fi
+      '';
+    };
+
+    systemd.services."cage-tty1".restartTriggers = lib.optionals p.hardwareDecoding [
+      (pkgs.writeText "medinix-player-hardware-decoding" "sections.video.hardwareDecoding=enabled")
+    ];
   };
 }

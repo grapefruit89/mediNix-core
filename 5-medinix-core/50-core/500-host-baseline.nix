@@ -41,6 +41,68 @@ in
 
   options.medinix.baseline.enable = lib.mkEnableOption "mediNix Host-Baseline (Boot-Hygiene, GC, wait-online, resolved-Aus, Host-Hygiene-Assertions)";
 
+  options.medinix.baseline.openssh.enable =
+    lib.mkEnableOption "OpenSSH-Baseline (Key-only, kein Root-Login, Port 22, Restart=always)";
+
+  options.medinix.baseline.zramSwap = {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "zramSwap-Baseline aktivieren.";
+    };
+    memoryPercent = lib.mkOption {
+      type = lib.types.nullOr lib.types.int;
+      default = null;
+      description = "Speicheranteil fuer zram; null = rollenabhaengig (Server 25, Player 50).";
+    };
+    algorithm = lib.mkOption {
+      type = lib.types.str;
+      default = "zstd";
+      description = "Kompressionsalgorithmus fuer zramSwap.";
+    };
+    priority = lib.mkOption {
+      type = lib.types.int;
+      default = 100;
+      description = "Swap-Prioritaet fuer zramSwap.";
+    };
+  };
+
+  options.medinix.baseline.fstrim.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "Periodisches fstrim aktivieren.";
+  };
+
+  options.medinix.baseline.locale = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "Default-Locale der Host-Baseline; null = NixOS-Default.";
+  };
+
+  options.medinix.baseline.keyMap = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "Konsolen-Keymap der Host-Baseline; null = NixOS-Default.";
+  };
+
+  options.medinix.baseline.nscd.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "nscd/nsncd-Baseline aktivieren; false entfernt die NSS-Module (schlanker Player).";
+  };
+
+  options.medinix.baseline.oomd.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = "systemd-oomd-Baseline aktivieren.";
+  };
+
+  options.medinix.baseline.documentation.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = config.medinix.role != "player";
+    description = "NixOS-/Man-Dokumentation aktivieren; Player-Rolle ist standardmaessig ohne Doku.";
+  };
+
   options.medinix.network.hotplug.enable =
     lib.mkEnableOption "Generisches systemd-networkd Hotplug (Type=ether Kind=!* Metrik 100, Type=wlan Metrik 600)";
 
@@ -583,7 +645,7 @@ in
         };
         # Natives nftables statt Legacy-iptables fuer alle Rollen.
         networking.nftables.enable = lib.mkDefault true;
-        services.nscd.enableNsncd = lib.mkDefault true;
+        services.nscd.enableNsncd = lib.mkDefault cfg.baseline.nscd.enable;
 
         # Boot-/Generationen-Hygiene und Energie-Defaults fuer alle Hosts.
         boot.loader.systemd-boot.configurationLimit = lib.mkDefault 10;
@@ -595,6 +657,99 @@ in
         nix.optimise.automatic = lib.mkDefault true;
         nix.optimise.dates = lib.mkDefault "weekly";
         powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";
+      }
+    ))
+
+    # ── Gemeinsame Host-Baseline (Schalterbrett, rollenabhaengige Defaults) ──
+    (lib.mkIf baselineActive (
+      let
+        b = cfg.baseline;
+        zramMemory =
+          if b.zramSwap.memoryPercent != null then
+            b.zramSwap.memoryPercent
+          else if cfg.role == "player" then
+            50
+          else
+            25;
+      in
+      {
+        assertions = [
+          {
+            assertion = !hotplugActive || !(config.networking.useDHCP or false);
+            message = "[mediNix/baseline] networking.useDHCP muss false sein (systemd-networkd Hotplug ist die SSoT).";
+          }
+          {
+            assertion = !config.users.mutableUsers;
+            message = "[mediNix/baseline] users.mutableUsers muss false sein.";
+          }
+          {
+            assertion =
+              (config.users.users.medinix.uid or 1000) == 1000
+              && (config.users.users.medinix.hashedPassword or "!") == "!";
+            message = "[mediNix/baseline] User medinix muss UID 1000 und kein Passwort (hashedPassword=\"!\") haben.";
+          }
+          {
+            assertion = !(config.users.users ? nixos) && !(config.users.users ? admin);
+            message = "[mediNix/baseline] Schatten-Accounts 'nixos'/'admin' sind verboten.";
+          }
+        ];
+
+        users = {
+          mutableUsers = lib.mkDefault false;
+          allowNoPasswordLogin = lib.mkDefault true;
+          users.medinix = {
+            isNormalUser = lib.mkDefault true;
+            uid = lib.mkDefault 1000;
+            hashedPassword = lib.mkDefault "!";
+          }
+          // lib.optionalAttrs (cfg.role == "server") {
+            extraGroups = [ "media" ];
+          };
+        };
+
+        i18n = lib.mkIf (b.locale != null) {
+          defaultLocale = lib.mkDefault b.locale;
+        };
+        console = lib.mkIf (b.keyMap != null) {
+          keyMap = lib.mkDefault b.keyMap;
+        };
+
+        services.fstrim.enable = lib.mkDefault b.fstrim.enable;
+        services.nscd.enable = lib.mkDefault b.nscd.enable;
+        services.nscd.enableNsncd = lib.mkDefault b.nscd.enable;
+        system.nssModules = lib.mkIf (!b.nscd.enable) (lib.mkForce [ ]);
+        systemd.oomd.enable = lib.mkDefault b.oomd.enable;
+
+        zramSwap = lib.mkIf b.zramSwap.enable {
+          enable = true;
+          algorithm = lib.mkDefault b.zramSwap.algorithm;
+          memoryPercent = lib.mkDefault zramMemory;
+          priority = lib.mkDefault b.zramSwap.priority;
+        };
+
+        documentation = lib.mkIf (!b.documentation.enable) {
+          enable = false;
+          nixos.enable = false;
+          man.enable = false;
+        };
+
+        services.openssh = lib.mkIf b.openssh.enable {
+          enable = true;
+          openFirewall = lib.mkDefault true;
+          ports = lib.mkDefault [ 22 ];
+          settings = {
+            PermitRootLogin = lib.mkDefault "no";
+            PasswordAuthentication = lib.mkDefault false;
+            KbdInteractiveAuthentication = lib.mkDefault false;
+            PermitEmptyPasswords = lib.mkDefault false;
+            MaxAuthTries = lib.mkDefault 3;
+            LoginGraceTime = lib.mkDefault "30s";
+          };
+        };
+
+        systemd.services.sshd = lib.mkIf b.openssh.enable {
+          serviceConfig.Restart = lib.mkDefault "always";
+        };
       }
     ))
 
@@ -618,6 +773,12 @@ in
             [
               dnssdFile
             ];
+        system.activationScripts.medinix-hostname-sync = {
+          deps = [ "etc" ];
+          text = ''
+            ${pkgs.systemd}/bin/hostnamectl set-hostname ${lib.escapeShellArg config.networking.hostName} || true
+          '';
+        };
       }
     ))
 
@@ -811,7 +972,7 @@ in
       # OOM-Killer greift weiterhin, aber ohne PSI-Fruehwarnung, ohne
       # Slice-Bewusstsein und ohne die 80%-Schwelle. Root- und System-Slice
       # sind Pflicht, sonst gilt die Policy nur fuer User-Sessions.
-      systemd.oomd = {
+      systemd.oomd = lib.mkIf cfg.baseline.oomd.enable {
         enable = lib.mkDefault true;
         enableRootSlice = lib.mkDefault true;
         enableSystemSlice = lib.mkDefault true;

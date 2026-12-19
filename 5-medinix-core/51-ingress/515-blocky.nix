@@ -45,6 +45,28 @@ let
     "${domain}" = targetIp;
   }
   // cfg.blocky.localRecords;
+
+  defaultDenylists = {
+    threats = [
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif.mini.txt"
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/fake.txt"
+    ];
+    phishing = [
+      "https://phishing.army/download/phishing_army_blocklist_extended.txt"
+    ];
+    ads = [ ];
+    ads_hagezi_light = [
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/light.txt"
+    ];
+    popupads = [
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/popupads.txt"
+    ];
+    gambling = [
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/gambling.medium.txt"
+    ];
+  };
+
+  effectiveDenylists = defaultDenylists // cfg.blocky.denylists;
 in
 {
   options.medinix.blocky = {
@@ -103,25 +125,97 @@ in
         ProtectHome des `network`-Profils unangetastet.
       '';
     };
+
+    listenAddresses = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "0.0.0.0:53" ];
+      description = ''
+        DNS-Listener-Adressen im managed-Modus (Blocky `ports.dns`).
+        Beispiel fuer Split-DNS nur lokal + LAN: [ "127.0.0.1:53" "<lanIp>:53" ].
+      '';
+    };
+
+    upstreams = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [
+        "tcp-tls:1.1.1.1:853"
+        "tcp-tls:1.0.0.1:853"
+      ];
+      description = "DoT-Upstreams der Default-Gruppe im managed-Modus.";
+    };
+
+    denylists = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = defaultDenylists;
+      description = ''
+        Blocky-Denylists je Gruppe (Domain-, Dateipfad- oder URL-Eintraege).
+        Hosts koennen einzelne Gruppen ergaenzen; die Basisgruppen kommen aus 515.
+      '';
+    };
+
+    allowlists = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.listOf lib.types.str);
+      default = { };
+      description = "Blocky-Allowlists je Gruppe (Domain-, Dateipfad- oder URL-Eintraege).";
+    };
+
+    caching = {
+      exclude = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ "/^example\\.com$/" ];
+        description = "Blocky-Caching-Ausschlussmuster.";
+      };
+      minTime = lib.mkOption {
+        type = lib.types.str;
+        default = "5m";
+        description = "Minimale Cache-Dauer.";
+      };
+      maxTime = lib.mkOption {
+        type = lib.types.str;
+        default = "30m";
+        description = "Maximale Cache-Dauer.";
+      };
+      prefetching = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Blocky-Cache-Prefetching aktivieren.";
+      };
+    };
   };
 
   config = lib.mkIf active {
     # Die Allowlist ist Host-Eigentum und muss zur Laufzeit editierbar bleiben.
     # Ein Pfad im Nix-Store waere nach dem naechsten Rebuild unsichtbar (neuer
     # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
-    assertions = lib.optionals (cfg.blocky.allowlistFile != null) [
-      {
-        assertion =
-          lib.hasPrefix "/" cfg.blocky.allowlistFile
-          && !(lib.hasPrefix "/nix/store/" cfg.blocky.allowlistFile);
-        message = ''
-          [mediNix/515-blocky] medinix.blocky.allowlistFile muss ein absoluter
-          Host-Pfad sein und darf nicht im /nix/store liegen (dort ist die Datei
-          nach dem naechsten Rebuild unveraenderbar). Gegeben:
-          "${toString cfg.blocky.allowlistFile}".
-        '';
-      }
-    ];
+    assertions =
+      lib.optionals (cfg.blocky.allowlistFile != null) [
+        {
+          assertion =
+            lib.hasPrefix "/" cfg.blocky.allowlistFile
+            && !(lib.hasPrefix "/nix/store/" cfg.blocky.allowlistFile);
+          message = ''
+            [mediNix/515-blocky] medinix.blocky.allowlistFile muss ein absoluter
+            Host-Pfad sein und darf nicht im /nix/store liegen (dort ist die Datei
+            nach dem naechsten Rebuild unveraenderbar). Gegeben:
+            "${toString cfg.blocky.allowlistFile}".
+          '';
+        }
+      ]
+      ++ lib.optionals managed [
+        {
+          assertion =
+            cfg.blocky.upstreams != [ ]
+            && lib.all (u: builtins.match "tcp-tls:[^:]+:853" u != null) cfg.blocky.upstreams;
+          message = ''
+            [mediNix/515-blocky] DNS-Policy: Blocky-Upstreams ausschliesslich DoT
+            (tcp-tls:<host>:853), kein Klartext-DNS.
+          '';
+        }
+        {
+          assertion = lib.all (ns: ns == "127.0.0.1" || ns == "::1") (config.networking.nameservers or [ ]);
+          message = "[mediNix/515-blocky] DNS-Policy: Host-Namensserver muessen lokaler Blocky (127.0.0.1/::1) sein.";
+        }
+      ];
 
     medinix.manifest.blocky = {
       enable = true;
@@ -161,28 +255,60 @@ in
         enableConfigCheck = true;
         settings = {
           ports = {
-            dns = "0.0.0.0:53";
+            dns =
+              if builtins.length cfg.blocky.listenAddresses == 1 then
+                builtins.head cfg.blocky.listenAddresses
+              else
+                cfg.blocky.listenAddresses;
             http = "${reg.ip}:5150";
           };
-          upstreams.groups.default = [
-            "tcp-tls:1.1.1.1:853"
-            "tcp-tls:1.0.0.1:853"
-          ];
+          upstreams.groups.default = cfg.blocky.upstreams;
+          bootstrapDns = {
+            upstream = "tcp-tls:9.9.9.9:853";
+            ips = [
+              "9.9.9.9"
+              "149.112.112.112"
+            ];
+          };
           customDNS = {
             customTTL = "1h";
             filterUnmappedTypes = true;
             mapping = customMapping;
           };
           blocking = {
-            denylists = { };
+            denylists = effectiveDenylists;
             # Allowlist als eigene Gruppe "ads"; die Zuordnung in
             # clientGroupsBlock ist Pflicht, sonst liest Blocky sie nie.
-            allowlists = lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
-              ads = [ cfg.blocky.allowlistFile ];
+            allowlists =
+              cfg.blocky.allowlists
+              // lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
+                ads = (cfg.blocky.allowlists.ads or [ ]) ++ [ cfg.blocky.allowlistFile ];
+              };
+            clientGroupsBlock.default = lib.unique (
+              builtins.attrNames effectiveDenylists ++ lib.optional (cfg.blocky.allowlistFile != null) "ads"
+            );
+            blockType = "zeroIp";
+            blockTTL = "1m";
+            loading = {
+              downloads.cachePath = "/var/lib/blocky/lists";
+              refreshPeriod = "24h";
+              strategy = "fast";
+              concurrency = 4;
             };
-            clientGroupsBlock = lib.optionalAttrs (cfg.blocky.allowlistFile != null) {
-              default = [ "ads" ];
-            };
+          };
+          caching = {
+            inherit (cfg.blocky.caching)
+              exclude
+              maxTime
+              minTime
+              prefetching
+              ;
+          };
+          log = {
+            level = "info";
+            format = "json";
+            timestamp = true;
+            privacy = false;
           };
         };
       })
@@ -210,6 +336,7 @@ in
           extraConfig = {
             User = "blocky";
             Group = "blocky";
+            StateDirectory = [ "blocky" ];
             # Upstream (nixpkgs blocky) setzt DynamicUser = true plain. mediNix
             # braucht die feste UID 5150 (ADR-0000 §4: UID = Port = Primär-GID,
             # UPG + Peer-Isolation), deshalb mkForce false. Siehe Todo 17.

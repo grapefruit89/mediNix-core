@@ -175,6 +175,12 @@ in
       '';
     };
 
+    minKeys = lib.mkOption {
+      type = lib.types.int;
+      default = 1;
+      description = "Mindestanzahl autorisierter SSH-Keys fuer Admin-/Root-Login.";
+    };
+
   };
 
   config = lib.mkMerge [
@@ -189,6 +195,10 @@ in
             mediNix-verwalteten Host. Das nimmt dir den einzigen Zugang. Wenn der Host
             wirklich ohne SSH laufen soll: medinix.security.sshGuard.allowDisable = true.
           '';
+        }
+        {
+          assertion = !(config.users.users ? nixos) && !(config.users.users ? admin);
+          message = "[mediNix/527] Schatten-Accounts 'nixos'/'admin' sind verboten — Rollen-User medinix nutzen.";
         }
       ]
       ++ lib.optionals ssh.enable [
@@ -288,6 +298,13 @@ in
           message = ''
             [mediNix/527] Platzhalter-Key in authorizedKeys (CHANGE_ME/EXAMPLE/
             REPLACE-ME). Ein Build damit sperrt den Host aus.
+          '';
+        }
+        {
+          assertion = builtins.length allKeys >= cfg.minKeys;
+          message = ''
+            [mediNix/527] Mindestens ${toString cfg.minKeys} autorisierte SSH-Keys
+            erforderlich (gefunden: ${toString (builtins.length allKeys)}).
           '';
         }
       ];

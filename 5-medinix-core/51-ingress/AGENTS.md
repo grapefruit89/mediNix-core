@@ -142,7 +142,7 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 | `caddy` | [`511-caddy.nix`](511-caddy.nix) | active | -/5 | - |
 | `crowdsec` | [`516-crowdsec.nix`](516-crowdsec.nix) | active | -/5 | - |
 | `ddns` | [`513-ddns.nix`](513-ddns.nix) | active | -/5 | - |
-| `ingress-access` | [`ingress-access.nix`](ingress-access.nix) | active | 1/5 | - |
+| `ingress-access` | [`ingress-access.nix`](ingress-access.nix) | active | -/5 | - |
 | `ingress-guardrails` | [`519-ingress-guardrails.nix`](519-ingress-guardrails.nix) | active | -/5 | - |
 | `landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | -/5 | - |
 | `oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | -/5 | - |

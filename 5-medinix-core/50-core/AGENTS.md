@@ -73,7 +73,7 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | 3/5 | - |
+| `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | -/5 | - |
 | `cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | -/5 | - |
 | `decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | -/5 | - |
 | `framework` | [`framework.nix`](framework.nix) | active | -/5 | - |
@@ -81,10 +81,10 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 | `host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | -/5 | - |
 | `installer` | [`509-installer.nix`](509-installer.nix) | active | -/5 | - |
 | `policies` | [`503-policies.nix`](503-policies.nix) | active | -/5 | - |
-| `repl` | [`repl.nix`](repl.nix) | active | 1/5 | - |
+| `repl` | [`repl.nix`](repl.nix) | active | -/5 | - |
 | `roles` | [`504-roles.nix`](504-roles.nix) | active | -/5 | - |
-| `service-contract` | [`service-contract.nix`](service-contract.nix) | active | 4/5 | - |
-| `service-factory` | [`service-factory.nix`](service-factory.nix) | active | 4/5 | - |
+| `service-contract` | [`service-contract.nix`](service-contract.nix) | active | -/5 | - |
+| `service-factory` | [`service-factory.nix`](service-factory.nix) | active | -/5 | - |
 | `smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
