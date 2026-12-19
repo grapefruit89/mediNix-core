@@ -59,7 +59,7 @@ Prüfskripte aus `scripts/`, die bei jeder Arbeit am Repository ausgeführt werd
 | `python3 tools/medinix-cli.py meta check-docs` | Repo-Root | Ordner-`AGENTS.md`-Tabellen und Mermaids gegen Realität | Alle 10 `AGENTS.md` up-to-date |
 | `python3 tools/medinix-cli.py meta generate-docs` | Repo-Root | Schreibt `AGENTS.md`-Tabellen neu aus NIXMETA-Headern | Generator (schreibt 10 `AGENTS.md`) |
 | `python3 scripts/check-nixmap.py` | Repo-Root | Modul-Abhängigkeiten, Import-Validität, UPG-Konformität | Keine unzulässigen Importe oder AST-Befunde |
-| `python3 scripts/check_manifest_edge.py` | Repo-Root | Konsistenz zwischen `registry.nix` und `manifest` | 0 Fehler, Übereinstimmung Port/Dienst |
+| `python3 -B tools/medinix-cli.py gate manifest` | Repo-Root | Konsistenz zwischen `registry.json` und `manifest` | 0 Fehler, Übereinstimmung Port/Dienst |
 | `python3 scripts/gen_runbook.py --check` | Repo-Root | Prüft ob `RUNBOOK.md` synchron mit Modulen/Playbooks ist | `RUNBOOK.md` aktuell |
 | `python3 scripts/gen_service_map.py --check` | Repo-Root | Prüft ob `docs/INDEX.md` Service-Map synchron mit Registry ist | `INDEX.md` aktuell |
 | `nix flake check --no-build` | Repo-Root | Voll-Stack-Evaluation aller Checks, Formatter, Module | Alle Flake-Checks fehlerfrei (*Hinweis: prüft keine Doku-Vollständigkeit*) |
@@ -101,14 +101,14 @@ eine Referenz, keine Abhängigkeit; die projekt-spezifischen Upstream-Quellen st
 - `upstream_github:`, `upstream_docs:`, `nixpkgs_attr:` — Upstream-Quellen
 
 ### Was NICHT im Modul-Code steht
-- `num` — steht primär in `50-foundation/registry.nix` bzw. `50-foundation/derive.nix`, nicht im Modul-Header (außer als interne Konstante, falls kein Registry-Daemon).
+- `num` — steht primär in `5-medinix-core/50-foundation/registry.json` bzw. `5-medinix-core/lib/framework.nix`, nicht im Modul-Header (außer als interne Konstante, falls kein Registry-Daemon).
 - `port`, `uid`, `stateDir` — strikt abgeleitet (`port = num * 10`, `uid = num * 10`, `stateDir = /var/lib/<name>`), niemals manuell im Modul hartkodiert.
 
 ---
 
 ## 6. Dekaden-Taxonomie
 
-Definiert in `50-foundation/derive.nix` (`decadeNames`):
+Definiert in `5-medinix-core/lib/framework.nix` (`decadeNames`):
 
 | Dekade | Ordner | Framework-Name | Rolle & Inhalt |
 |:---:|---|---|---|
@@ -149,7 +149,7 @@ Bei Start jeder Arbeit an mediNix-core:
 
 - **Keine Ad-hoc-Container / Docker-Bypässe:** Dienste laufen nativ unter NixOS oder in deklarierten Containern — niemals `docker run` manuell auf dem Host.
 - **Keine Store-Mutationen:** Niemals versuchen, Dateien in `/nix/store` manuell zu bearbeiten oder mit `chmod +w` aufzubrechen.
-- **Keine Hardcoded-Ports/UIDs außerhalb von Registry/Derive:** Alle IDs und Ports müssen durch `50-foundation/registry.nix` und die Dezimal-Engine (`num * 10`) abgeleitet werden.
+- **Keine Hardcoded-Ports/UIDs außerhalb von Registry/Derive:** Alle IDs und Ports müssen durch `5-medinix-core/50-foundation/registry.json` und die Dezimal-Engine (`deriveIdentity`/`deriveService`) abgeleitet werden.
 - **Keine Vermischung von Code und Daten:** Appdata gehört nach `/var/lib/<name>`, Medien nach `/mnt/media`, Konfiguration in den Nix-Store.
 
 ---

@@ -36,10 +36,10 @@ Beide Änderungen einzeln waren grün (`822a0d2` = 50 ✅).
 ## Entscheidung
 
 1. **Zwei Klassen von Werten:**
-   - **Quellen** (Absicht/Deklaration): `50-foundation/registry.nix` (statisch), `medinix.manifest`
+   - **Quellen** (Absicht/Deklaration): `5-medinix-core/50-foundation/registry.json` (statisch), `medinix.manifest`
      (Deklaration der Dienste), Absichts-Optionen (`medinix.<bereich>.<dienst>.*`,
      `medinix.factoryUnits` als deklarierte Fabrik-Absicht).
-   - **Ableitungen** (berechnet): `50-foundation/derive.nix`-Werte, `users.users`/`users.groups`,
+   - **Ableitungen** (berechnet): `5-medinix-core/lib/framework.nix`-Werte, `users.users`/`users.groups`,
      `systemd.services`, `medinix.knownStateDirs`.
 2. **Kanten zeigen nur `Quelle → Ableitung`.** Kein Modul darf von einer Ableitung
    auf eine Quelle **zurücklesen**, die es (oder ein Modul mit derselben Ableitung)
@@ -74,7 +74,7 @@ Beide Änderungen einzeln waren grün (`822a0d2` = 50 ✅).
   `tools/nixos_idiom_audit.py` als Signal geführt.
 - **Endform (Roadmap):** Identitäten **einmal** ableiten. Wer heute in einem Modul
   eine Quelle liest, um daraus Accounts zu schreiben (Ordner `58`), verlagert das
-  langfristig in die Engine (`50-foundation/derive.nix` + Manifest-Absicht) — dann baut das
+  langfristig in die Engine (`5-medinix-core/lib/framework.nix` + Manifest-Absicht) — dann baut das
   Modul nur noch `systemd.services`.
 
 ## Import-Konventionen (50-foundation/ vs. Modulbaum)
@@ -82,7 +82,7 @@ Beide Änderungen einzeln waren grün (`822a0d2` = 50 ✅).
 *Quelle: `todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/blocks/13-lib-vs-50-foundation.json` (D-13-01, D-13-02)*
 
 1. **Expliziter Import von Bibliotheksfunktionen:**
-   - Module importieren Funktionen aus `50-foundation/` stets direkt und explizit (z. B. `let df = import ../50-foundation/derive.nix { inherit lib; }; in ...`), niemals über unbestimmte Pfade wie `<nixpkgs/lib>` oder implizite Glob-Lookups.
+   - Module importieren Funktionen aus `50-foundation/` stets direkt und explizit (z. B. `let df = import ../lib/framework.nix { inherit lib; }; in ...`), niemals über unbestimmte Pfade wie `<nixpkgs/lib>` oder implizite Glob-Lookups.
 2. **`50-foundation/` ist querschnittliche Infrastruktur:**
    - Dateien in `50-foundation/` sind pure Hilfsfunktionen oder statische SSoT-Daten und besitzen keine NixOS-Modul-Signatur (`{ config, lib, pkgs, ... }`). Sie stellen keine eigene Domäne dar und werden daher in `default.nix` nicht automatisch importiert.
 3. **Verbot von `with lib;` in Moduldefinitionen:**
