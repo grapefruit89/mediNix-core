@@ -28,6 +28,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Ubuntu 24.04 (ubuntu-latest) beschraenkt unprivileged User-Namespaces
+      # per AppArmor. make-disk-image/systemd-repart braucht unshare im Build
+      # und scheitert sonst an /proc/self/uid_map (Operation not permitted).
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - uses: cachix/install-nix-action@v27
         with:
           extra_nix_config: |
