@@ -1,5 +1,6 @@
 # ---
 # id: "installer"
+# kind: module
 # num: 509
 # title: "Headless WLAN-SSH-USB-Installer"
 # status: active
@@ -128,6 +129,39 @@ let
     sudo iwctl station "$wdev" connect "$ssid" || true
   '';
 
+  medinix-detect-gpu = pkgs.writeShellScriptBin "medinix-detect-gpu" ''
+    set -eu
+    has_nvidia=0
+    has_intel_legacy=0
+    has_intel_modern=0
+    has_amd=0
+    for dev in /sys/bus/pci/devices/*; do
+      [ -r "$dev/class" ] || continue
+      class="$(cat "$dev/class")"
+      case "$class" in
+        0x0300*|0x0380*) ;;
+        *) continue ;;
+      esac
+      vendor="$(cat "$dev/vendor")"
+      device="$(cat "$dev/device")"
+      case "$vendor" in
+        0x10de) has_nvidia=1 ;;
+        0x1002) has_amd=1 ;;
+        0x8086)
+          case "$device" in
+            0x19*|0x59*|0x3e*|0x9b*|0x8a*) has_intel_legacy=1 ;;
+            *) has_intel_modern=1 ;;
+          esac
+          ;;
+      esac
+    done
+    if [ "$has_nvidia" -eq 1 ]; then echo nvidia; fi
+    if [ "$has_intel_legacy" -eq 1 ]; then echo intel-legacy; fi
+    if [ "$has_intel_modern" -eq 1 ]; then echo intel-modern; fi
+    if [ "$has_amd" -eq 1 ]; then echo amd; fi
+    exit 0
+  '';
+
   presetsJson = pkgs.writeText "medinix-installer-presets.json" (builtins.toJSON cfg.presets);
 
   medinix-install = pkgs.writeShellScriptBin "medinix-install" ''
@@ -138,6 +172,7 @@ let
         flake=""
         diskoAttr=""
         defaultDisk=""
+        gpu=""
 
         choose_role() {
           local r="$1"
@@ -183,6 +218,7 @@ let
             --host) host="$2"; shift 2 ;;
             --disk) disk="$2"; shift 2 ;;
             --flake) flake="$2"; shift 2 ;;
+            --gpu) gpu="$2"; shift 2 ;;
             *) echo "Unbekanntes Argument: $1" >&2; exit 2 ;;
           esac
         done
@@ -251,6 +287,15 @@ let
           fi
         fi
 
+        gpu_values=""
+        if [ -n "$gpu" ] && [ "$gpu" != "auto" ]; then
+          gpu_values="$gpu"
+        else
+          gpu_values="$(${medinix-detect-gpu}/bin/medinix-detect-gpu || true)"
+        fi
+        gpu_primary="$(printf '%s\n' "$gpu_values" | sed '/^$/d' | head -n 1)"
+        mapfile -t gpu_rest < <(printf '%s\n' "$gpu_values" | sed '/^$/d' | tail -n +2)
+
         if [ -z "$disk" ]; then
           mapfile -t disks < <(lsblk -dnpo NAME,TYPE,SIZE,MODEL | awk '$2 == "disk" { print $1 }')
           if [ "''${#disks[@]}" -eq 0 ]; then
@@ -292,6 +337,13 @@ let
         echo "Rolle:  $role"
         echo "Host:   $host"
         echo "Disk:   $disk"
+        if [ -n "$gpu_primary" ]; then
+          gpu_summary="$gpu_primary"
+          for g in "''${gpu_rest[@]}"; do
+            gpu_summary="$gpu_summary + $g"
+          done
+          echo "GPU:    $gpu_summary"
+        fi
         if [ "$role" != "default" ]; then
           echo "Flake:  $flake"
           if [ -n "$diskoAttr" ]; then
@@ -308,6 +360,38 @@ let
         if [ -r /run/medinix/nix-access-tokens ] || sudo test -f /run/medinix/nix-access-tokens; then
           export NIX_CONFIG="include /run/medinix/nix-access-tokens"
           nix_env=(env NIX_CONFIG="$NIX_CONFIG")
+        fi
+
+        install_flake="$flake"
+        if [ "$role" != "default" ] && [ -n "$gpu_primary" ]; then
+          sudo mkdir -p /run/medinix-install
+          accel_lines=""
+          for g in "''${gpu_rest[@]}"; do
+            accel_lines="$accel_lines \"$g\""
+          done
+          sudo tee /run/medinix-install/hardware-facts.nix >/dev/null <<GPUEOF
+    { lib, ... }:
+    {
+      medinix.host.gpu.vendor = lib.mkForce "$gpu_primary";
+      medinix.host.gpu.accelerators = lib.mkForce [ $accel_lines ];
+    }
+    GPUEOF
+          target_url="$flake"
+          case "$target_url" in
+            path:*|git+*|github:*|https:*|file:*) ;;
+            /*) target_url="path:$target_url" ;;
+          esac
+          sudo tee /run/medinix-install/flake.nix >/dev/null <<FLAKEEOF
+    {
+      inputs.target.url = "$target_url";
+      outputs = { self, target }: {
+        nixosConfigurations = builtins.mapAttrs (_name: cfg:
+          cfg.extendModules { modules = [ ./hardware-facts.nix ]; }
+        ) target.nixosConfigurations;
+      };
+    }
+    FLAKEEOF
+          install_flake="/run/medinix-install"
         fi
 
         if [ "$role" = "default" ]; then
@@ -388,6 +472,7 @@ let
         openssh.authorizedKeys.keys = [ ${authorizedKeys} ];
       };
       users.users.root.hashedPassword = "!";
+      users.allowNoPasswordLogin = ${lib.boolToString (authorizedKeys == "")};
       security.sudo.wheelNeedsPassword = false;
 
       environment.systemPackages = [
@@ -420,13 +505,22 @@ let
             sudo install -m 0400 -o root -g root /run/medinix/cluster-join.key /mnt/var/lib/medinix/cluster-join.key
           fi
           sudo "''${nix_env[@]}" nixos-install --no-root-passwd
+          if [ -r /run/medinix/authorized_keys ]; then
+            target_uid="$(awk -F: '$1 == "medinix" { print $3; exit }' /mnt/etc/passwd 2>/dev/null || true)"
+            target_gid="$(awk -F: '$1 == "medinix" { print $4; exit }' /mnt/etc/passwd 2>/dev/null || true)"
+            target_home="$(awk -F: '$1 == "medinix" { print $6; exit }' /mnt/etc/passwd 2>/dev/null || true)"
+            if [ -n "$target_uid" ] && [ -n "$target_gid" ] && [ -n "$target_home" ]; then
+              sudo install -d -m 0700 -o "$target_uid" -g "$target_gid" "/mnt$target_home/.ssh"
+              sudo install -m 0600 -o "$target_uid" -g "$target_gid" /run/medinix/authorized_keys "/mnt$target_home/.ssh/authorized_keys"
+            fi
+          fi
         else
           if [ -n "$diskoAttr" ]; then
             sudo "''${nix_env[@]}" disko --mode destroy,format,mount --flake "''${flake}#$diskoAttr"
           else
             sudo "''${nix_env[@]}" disko --mode destroy,format,mount --flake "''${flake}#$host"
           fi
-          sudo "''${nix_env[@]}" nixos-install --flake "''${flake}#$host"
+          sudo "''${nix_env[@]}" nixos-install --flake "''${install_flake}#$host"
           if [ -r /run/medinix/cluster-join.key ]; then
             sudo install -d -m 0755 /mnt/var/lib/medinix
             sudo install -m 0400 -o root -g root /run/medinix/cluster-join.key /mnt/var/lib/medinix/cluster-join.key
@@ -572,6 +666,13 @@ in
           for f in /run/medinix-cfg/*.psk; do
             install -m 0600 "$f" /var/lib/iwd/
           done
+          if [ -r /run/medinix-cfg/authorized_keys ]; then
+            mkdir -p -m 0700 /run/medinix
+            install -m 0600 -o root -g root /run/medinix-cfg/authorized_keys /run/medinix/authorized_keys
+            home_dir="$(getent passwd medinix | cut -d: -f6)"
+            install -d -m 0700 -o medinix -g "$(id -gn medinix)" "$home_dir/.ssh"
+            install -m 0600 -o medinix -g "$(id -gn medinix)" /run/medinix-cfg/authorized_keys "$home_dir/.ssh/authorized_keys"
+          fi
           exit 0
         '';
       };
@@ -593,6 +694,7 @@ in
         openssh.authorizedKeys.keys = cfg.authorizedKeys;
       };
       users.users.root.hashedPassword = "!";
+      users.allowNoPasswordLogin = lib.mkDefault (authorizedKeys == "");
       security.sudo.wheelNeedsPassword = false;
       services.resolved = {
         enable = true;
@@ -603,6 +705,7 @@ in
       # ── Rollen-Menue & CLI ────────────────────────────────────────────
       environment.systemPackages = [
         medinix-install
+        medinix-detect-gpu
         medinix-motd
         medinix-wifi
         pkgs.disko
@@ -614,6 +717,7 @@ in
         pkgs.iproute2
         pkgs.git
         pkgs.jq
+        pkgs.pciutils
       ];
       services.getty.autologinUser = lib.mkDefault "medinix";
       programs.bash.loginShellInit = ''

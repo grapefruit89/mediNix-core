@@ -655,7 +655,7 @@ def g_a4_default_nix(w):
 def g_a4_unnummerierte_library(w):
     """Gegenprobe (§0 Abs. 2a): unnummerierte Library im Dekadenordner ist
     ein Nicht-Modul — kein A3/A4/A5-Fehler."""
-    for rel in ("52-security/creds.nix", "50-foundation/helper.nix"):
+    for rel in ("lib/creds.nix", "50-foundation/helper.nix"):
         p = w / rel
         p.write_text("{ ... }:\n{\n}\n", encoding="utf-8")
     for aid in ("A3", "A4", "A5"):

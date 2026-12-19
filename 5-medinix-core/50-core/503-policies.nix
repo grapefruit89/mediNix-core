@@ -1,5 +1,6 @@
 # ---
 # id: "policies"
+# kind: module
 # num: 503
 # title: "Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei)"
 # status: active

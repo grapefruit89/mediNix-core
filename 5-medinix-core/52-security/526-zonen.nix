@@ -1,5 +1,6 @@
 # ---
 # id: "zonen"
+# kind: module
 # num: 526
 # title: "Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad"
 # status: draft

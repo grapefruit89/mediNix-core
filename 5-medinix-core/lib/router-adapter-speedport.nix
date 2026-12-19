@@ -1,6 +1,7 @@
 # ---
 # id: "router-adapter-speedport"
-# title: "Speedport Smart 4 — Router-Adapter für 513-ddns"
+# kind: library
+# title: "Speedport Smart 4 — Router-Adapter für 513-cloudflare-dns"
 # status: active
 # anchors: ["separation-of-concerns", "defensive-programming"]
 # upstream: "intern"
@@ -8,7 +9,7 @@
 # requires: ["ddns"]
 # ---
 # Reiner Hardware-Übersetzer. Weiß NICHTS über Cloudflare, DNS-Records oder
-# Timer — das ist Aufgabe von 513-ddns.nix.
+# Timer — das ist Aufgabe von 513-cloudflare-dns.nix.
 #
 # Vertrag:
 #   routerScripts.check     → stdout = aktuelle WAN-IPv4, exit 0/1

@@ -1,5 +1,6 @@
 # ---
 # id: "acme"
+# kind: module
 # num: 514
 # title: "Flake-managed ACME (Lego) with Cloudflare DNS-01"
 # status: active

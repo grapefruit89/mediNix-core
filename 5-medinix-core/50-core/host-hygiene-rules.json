@@ -3,7 +3,9 @@
   "scope": {
     "include": [
       "^5-medinix-core/5[0-8]-[^/]+/.*\\.nix$",
-      "^5-medinix-core/default\\.nix$"
+      "^5-medinix-core/default\\.nix$",
+      "^5-medinix-core/lib/.*\\.nix$",
+      "^5-medinix-core/tools/.*\\.nix$"
     ],
     "exclude": [
       "^5-medinix-core/host-examples/.*$",
@@ -45,6 +47,16 @@
       "id": "usb-id-context",
       "pattern": "(idVendor|idProduct)[^\"]*\"[0-9a-fA-F]{4}\"|(usb|USB|wakeup)[^\"]*\"[0-9a-fA-F]{4}:[0-9a-fA-F]{4}\"",
       "reason": "Konkrete USB-VID/PID-Werte gehoeren in die Host-Hardware-Konfiguration."
+    },
+    {
+      "id": "home-path",
+      "pattern": "(/home/[A-Za-z0-9._-]+|/Users/[A-Za-z0-9._-]+)",
+      "reason": "Konkrete Benutzer-Home-Pfade sind Host-Werte und gehoeren nicht in den portablen Core."
+    },
+    {
+      "id": "site-token",
+      "pattern": "([Mm]7c5\\.de|[Qq]958|[Ss]740|tower\\.local)",
+      "reason": "Konkrete Hostnamen und Site-Domains gehoeren in den Host-Wrapper, nicht in den Core."
     }
   ],
   "allowlist": [

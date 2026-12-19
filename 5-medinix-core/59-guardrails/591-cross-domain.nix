@@ -1,5 +1,6 @@
 # ---
 # id: "cross-domain"
+# kind: module
 # num: 591
 # title: "Fail-closed assertions across domains"
 # status: active
@@ -10,8 +11,8 @@
 
 let
   cfg = config.medinix;
-  svcReg = import ../50-core/framework.nix { inherit lib; };
-  df = import ../50-core/framework.nix { inherit lib; };
+  svcReg = import ../lib/framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
   ks = config.services.vpnKillSwitch or { instances = { }; };
   confined = name: (builtins.hasAttr name ks.instances) && ks.instances.${name}.enable;
 
@@ -103,7 +104,7 @@ let
   ];
 
   # Factory output check (ADR-50): every unit actually created by
-  # 50-core/service-factory.nix must yield User=<unit>, Group=<unit>, StateDirectory (nur
+  # lib/service-factory.nix must yield User=<unit>, Group=<unit>, StateDirectory (nur
   # bei stateDir != null), and a system user with the factory uid. Keyed by the REAL unit name, so the
   # standalone reverse proxy (caddy-media) is verified as itself instead of the
   # registry key it does not use.
@@ -199,7 +200,7 @@ lib.mkIf cfg.enable {
     {
       assertion = udsViolations == [ ];
       message = ''
-        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in 50-core/framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
+        [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in lib/framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
         ${lib.concatStringsSep ", " udsViolations}
         Ein UDS-Dienst darf NIEMALS auf TCP zurückfallen!
       '';

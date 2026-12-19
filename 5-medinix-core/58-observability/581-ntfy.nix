@@ -1,5 +1,6 @@
 # ---
 # id: "ntfy"
+# kind: module
 # num: 581
 # title: "ntfy — internal notification backend"
 # status: active
@@ -21,14 +22,14 @@
 let
   cfg = config.medinix.observability.ntfy;
   svc = config.medinix;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.ntfy;
   inherit (reg) uid;
   inherit (reg) stateDir;
-  conn = import ../50-core/service-factory.nix { inherit lib config pkgs; };
+  conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
   # EIN Produzent (Vhost-Override gewinnt). Vorher stand hier das MANIFEST
   # zuerst — also die umgekehrte Prioritaet zum restlichen Ingress.
-  ntfyGroup = (import ../51-ingress/ingress-access.nix { inherit lib; }).accessGroupOf svc "ntfy" (
+  ntfyGroup = (import ../lib/ingress-access.nix { inherit lib; }).accessGroupOf svc "ntfy" (
     config.medinix.manifest.ntfy or { }
   );
 

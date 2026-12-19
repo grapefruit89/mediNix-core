@@ -1,5 +1,6 @@
 # ---
 # id: "deploy-lockdown"
+# kind: module
 # num: 522
 # title: "Signierte Einbahnstrassen-Deploy- und Lockdown-Schicht"
 # status: active

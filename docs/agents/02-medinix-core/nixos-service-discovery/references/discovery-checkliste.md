@@ -6,8 +6,8 @@ Zum Abhaken bei jeder Dienst-Aufnahme. Kopieren, ausfuellen, in den PR/Commit-Ve
 
 - [ ] **Repo:** gibt es ein Geschwister in derselben Dekade? Welche Nummer ist frei
       (`50-core/registry.nix`)? Welches ADR gilt (`docs/adr/llm-index.json`)?
-- [ ] **Repo:** `50-core/service-contract.nix` (Manifest-Felder), `50-core/hardening-profiles.nix`
-      (Profil), `50-core/memory-policy.nix`, `52-security/creds.nix`.
+- [ ] **Repo:** `lib/service-contract.nix` (Manifest-Felder), `50-core/hardening-profiles.nix`
+      (Profil), `50-core/memory-policy.nix`, `lib/creds.nix`.
 - [ ] **nixpkgs:** welches Modul/Attribut? Optionen pruefen, **nicht erinnern**:
       `nix eval --raw nixpkgs#path` bzw. `grep -rn "options.services.<dienst>"
       /nix/store/*-source/nixos/modules/services/ | head` bzw. nix-MCP.

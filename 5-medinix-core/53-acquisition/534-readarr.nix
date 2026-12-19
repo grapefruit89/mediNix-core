@@ -1,5 +1,6 @@
 # ---
 # id: "readarr"
+# kind: module
 # num: 534
 # title: "Readarr — Book Management (53-acquisition, Service 534)"
 # status: active
@@ -21,7 +22,7 @@
   ...
 }:
 
-import ./arr-factory.nix { inherit lib config pkgs; } {
+import ../lib/arr-factory.nix { inherit lib config pkgs; } {
   name = "readarr";
   title = "Readarr";
   description = "Bücher- & Hörbuch-Verwaltung";

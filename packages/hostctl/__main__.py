@@ -48,13 +48,17 @@ def _build_parser() -> argparse.ArgumentParser:
     control.add_argument("action", nargs="?", choices=("install-desktop",))
 
     usb = sub.add_parser("usb")
-    usb.add_argument("action", choices=("list", "build", "flash", "wifi", "token", "join-key"))
+    usb.add_argument(
+        "action",
+        choices=("list", "build", "flash", "wifi", "token", "join-key", "authorized-keys"),
+    )
     usb.add_argument("device", nargs="?", default=None)
     usb.add_argument("ssid", nargs="?", default=None)
     usb.add_argument("--image", default=None)
     usb.add_argument("--yes", action="store_true")
     usb.add_argument("--json", action="store_true")
     usb.add_argument("--rotate-join-key", action="store_true")
+    usb.add_argument("--authorized-keys-file", default=None)
     return parser
 
 

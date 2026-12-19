@@ -1,5 +1,6 @@
 # ---
 # id: "decimal-engine"
+# kind: module
 # num: 501
 # title: "Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000)"
 # status: active
@@ -15,9 +16,9 @@
 let
   mod = a: b: a - (a / b) * b;
 
-  # Eine Ableitungs-Quelle: 50-core/framework.nix (DRY/SSOT). Engine und Registry nutzen
+  # Eine Ableitungs-Quelle: lib/framework.nix (DRY/SSOT). Engine und Registry nutzen
   # dieselbe Formel — nicht doppelt pflegen.
-  df = import ./framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
   canonicalDecades = df.decadeNames;
   inherit (df) derive;
 
@@ -139,7 +140,7 @@ in
 
     # 4. UPG & Shared Group Definitions
     users.groups = {
-      # SSoT: sharedGid aus 50-core/framework.nix (projectDigit * 1000), kein Literal.
+      # SSoT: sharedGid aus lib/framework.nix (projectDigit * 1000), kein Literal.
       media = lib.mkDefault { gid = df.sharedGid; };
     }
     // lib.mapAttrs (

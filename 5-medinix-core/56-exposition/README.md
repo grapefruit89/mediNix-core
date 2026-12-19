@@ -23,7 +23,7 @@ Media-Engines (Jellyfin, Audiobookshelf, Navidrome).
 | Dienste | keine — leere Reserve-Dekade |
 | Module | keine; die Anfrage-Module liegen in `55-core/` (`554`–`556`) |
 | Ports / UIDs | keine in dieser Dekade (Anfrage-Ports `5540`/`5550`/`5560` in `55-core/`) |
-| Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `50-core/framework.nix` |
+| Registry-Einträge | `seerr`, `readmeabook`, `droppedneedle` in `lib/framework.nix` |
 
 Hier liegen bewusst keine NixOS-Module. Jedes Anfrage-Modul ist eine eigenständige
 Datei mit eigenem NIXMETA-Header, eigener `id` und eigenem ADR-Link in `55-core/`.
@@ -51,7 +51,7 @@ nicht den Vertrag mit der Host-Config.
 
 ## Einen neuen Dienst hier anlegen
 
-1. Freie Nummer im Band `56x` wählen und in `50-core/framework.nix` eintragen (SSoT).
+1. Freie Nummer im Band `56x` wählen und in `lib/framework.nix` eintragen (SSoT).
 2. Modul `55-core/NNN-<dienst>.nix` mit NIXMETA-v3-Header anlegen (ADR-00) —
    eine Datei pro Programm, keine Sammeldatei.
 3. ADR `docs/adr/ADR-<nnn>-<slug>.md` schreiben und in `docs/adr/llm-index.json` registrieren.

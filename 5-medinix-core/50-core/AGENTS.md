@@ -23,7 +23,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Edge/Ingress → `51-ingress` · Host-Security-Dienste → `52-security`
 
 **Source of truth:**
-- Nummer, UID, Port, GID → `50-core/framework.nix` (`derive`, `sharedGid`) + ADR-0000
+- Nummer, UID, Port, GID → `lib/framework.nix` (`derive`, `sharedGid`) + ADR-0000
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain` (`502-host.nix:24`)
 - LAN-Erkennung/Namensauflösung: `medinix.network.lanDiscovery` (`500-host-baseline.nix`) aktiviert natives systemd-resolved-mDNS (`.local`) ohne Avahi; Hostnamen und Host-spezifische Werte liegen ausschließlich in `mediNix-hosts`.
 - Lokaler Dienst-DNS: `medinix.network.localDns` ist die eng begrenzte Ausnahme (genau eine IPv4, explizite `~`-Domains); mDNS und globales DoT bleiben unberührt. Blocky-Zusatzrecords kommen über `medinix.blocky.localRecords`.
@@ -31,7 +31,7 @@ Agentenorientierte Arbeitskarte. Menschliche Doku: [`BANNED_TECHNOLOGIES.md`](BA
 - Was der Host selbst besitzt → `hostIntegration` in `5-medinix-core/default.nix`
 
 **Arbeitsregel:**
-- Jede Zahl (Nummer, UID, Port, GID) kommt aus `50-core/framework.nix` — **keine Literale**.
+- Jede Zahl (Nummer, UID, Port, GID) kommt aus `lib/framework.nix` — **keine Literale**.
 - `hostIntegration = "external"` heißt: die Ressource gehört dem Host — nicht überschreiben.
 
 ## Was hier leicht schiefgeht (hart erarbeitet)
@@ -73,18 +73,15 @@ Nur mit `nix` (CI nutzt die flake-gepinnten Tools, nicht die PATH-Versionen):
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `50-core-gpu` | [`gpu.nix`](gpu.nix) | active | -/5 | - |
 | `cluster-contract` | [`508-cluster-contract.nix`](508-cluster-contract.nix) | active | -/5 | - |
 | `decimal-engine` | [`501-decimal-engine.nix`](501-decimal-engine.nix) | active | -/5 | - |
-| `framework` | [`framework.nix`](framework.nix) | active | -/5 | - |
 | `host` | [`502-host.nix`](502-host.nix) | active | -/5 | - |
 | `host-baseline` | [`500-host-baseline.nix`](500-host-baseline.nix) | active | -/5 | - |
 | `installer` | [`509-installer.nix`](509-installer.nix) | active | -/5 | - |
+| `network-recovery` | [`505-network-recovery.nix`](505-network-recovery.nix) | active | -/5 | - |
+| `observability-baseline` | [`507-observability-baseline.nix`](507-observability-baseline.nix) | active | -/5 | - |
 | `policies` | [`503-policies.nix`](503-policies.nix) | active | -/5 | - |
-| `repl` | [`repl.nix`](repl.nix) | active | -/5 | - |
 | `roles` | [`504-roles.nix`](504-roles.nix) | active | -/5 | - |
-| `service-contract` | [`service-contract.nix`](service-contract.nix) | active | -/5 | - |
-| `service-factory` | [`service-factory.nix`](service-factory.nix) | active | -/5 | - |
 | `smoke-tests` | [`506-smoke-tests.nix`](506-smoke-tests.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
@@ -96,18 +93,15 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
-  50_core_gpu["50-core-gpu"]
   cluster_contract["cluster-contract"]
   decimal_engine["decimal-engine"]
-  framework["framework"]
   host["host"]
   host_baseline["host-baseline"]
   installer["installer"]
+  network_recovery["network-recovery"]
+  observability_baseline["observability-baseline"]
   policies["policies"]
-  repl["repl"]
   roles["roles"]
-  service_contract["service-contract"]
-  service_factory["service-factory"]
   smoke_tests["smoke-tests"]
 ```
 

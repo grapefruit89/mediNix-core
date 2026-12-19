@@ -1,5 +1,6 @@
 # ---
 # id: "vpn-selftest"
+# kind: module
 # num: 586
 # title: "VPN-Laufzeit-Selftest & Killswitch-Validierung"
 # status: active
@@ -22,7 +23,7 @@
 let
   cfg = config.medinix.observability.vpnSelftest;
   vpnCfg = config.services.vpnKillSwitch;
-  reg = import ../50-core/framework.nix { inherit lib; };
+  reg = import ../lib/framework.nix { inherit lib; };
   ntfySock = (reg.services.ntfy or { }).uds_path or "/run/ntfy/ntfy.sock";
   ntfyUrl = "http://localhost/alerts";
 

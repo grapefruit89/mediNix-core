@@ -1,7 +1,8 @@
 # ---
 # id: "host"
+# kind: module
 # num: 502
-# title: "Host Settings, Domain Baseline & Chameleon Host Integration (50-core)"
+# title: "Host Settings, Domain Baseline & Chameleon Host Integration"
 # status: active
 # anchors: ["ssot-principle", "dry", "gof-strategy-pattern", "deep-modules"]
 # upstream: "intern"
@@ -36,7 +37,6 @@ let
       pair = splitPair s;
     in
     ''ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="${pair.vid}", ATTR{idProduct}=="${pair.pid}", TEST=="${attr}", ATTR{${attr}}="${value}"'';
-  isIntel = gpu.vendor == "intel-legacy" || gpu.vendor == "intel-modern";
   intelLegacyPackages = [
     pkgs.intel-media-driver
     pkgs.intel-compute-runtime-legacy1
@@ -50,6 +50,30 @@ let
     pkgs.vpl-gpu-rt
     pkgs.intel-vaapi-driver
   ];
+  amdPackages = [ pkgs.rocmPackages.clr.icd ];
+  gpuTargets = lib.unique (lib.optional (gpu.vendor != "none") gpu.vendor ++ gpu.accelerators);
+  hasIntelLegacy = lib.elem "intel-legacy" gpuTargets;
+  hasIntelModern = lib.elem "intel-modern" gpuTargets;
+  hasAmd = lib.elem "amd" gpuTargets;
+  hasNvidia = lib.elem "nvidia" gpuTargets;
+  gpuPackages = lib.unique (
+    lib.optionals hasIntelLegacy intelLegacyPackages
+    ++ lib.optionals hasIntelModern intelModernPackages
+    ++ lib.optionals hasAmd amdPackages
+  );
+  primaryAccel =
+    if gpu.vendor != "none" then
+      gpu.vendor
+    else if hasIntelLegacy then
+      "intel-legacy"
+    else if hasIntelModern then
+      "intel-modern"
+    else if hasAmd then
+      "amd"
+    else if hasNvidia then
+      "nvidia"
+    else
+      "none";
 in
 {
   imports = [
@@ -79,6 +103,23 @@ in
 
         `medinix.hardware.accel` wird hieraus abgeleitet und darf nicht
         zusaetzlich gesetzt werden.
+      '';
+    };
+    gpu.accelerators = lib.mkOption {
+      type = lib.types.listOf (
+        lib.types.enum [
+          "intel-legacy"
+          "intel-modern"
+          "amd"
+          "nvidia"
+        ]
+      );
+      default = [ ];
+      description = ''
+        Zusaetzliche Grafikprozessoren neben `vendor`, etwa eine diskrete
+        NVIDIA-Karte neben einer Intel-Onboard-Grafik. Der Installer erkennt
+        beide und schreibt sie in die Host-Fakten; `vendor` bleibt die
+        primaere Beschleunigungsquelle (`medinix.hardware.accel`).
       '';
     };
     domain = lib.mkOption {
@@ -280,35 +321,27 @@ in
         ];
     })
 
-    # ── 5-Wege-GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────
-    # `vendor = "none"` (Default) setzt NICHTS. Erst eine explizite Wahl
-    # aktiviert Treiberpakete — damit bleibt das Modul ohne Opt-in neutral.
-    (lib.mkIf isIntel {
-      medinix.hardware.accel = lib.mkDefault gpu.vendor;
-      hardware.graphics = {
-        enable = lib.mkDefault true;
-        # Normale Liste (Prioritaet 100): sie gewinnt gegen den `mkDefault`-
-        # Beitrag aus 551-jellyfin.nix, statt sich mit ihm zu ADDIEREN —
-        # Legacy- und Modern-Runtime gleichzeitig im ICD-Loader ist genau der
-        # Zustand, der auf Gen 9 den falschen Vendor waehlt.
-        extraPackages = if gpu.vendor == "intel-legacy" then intelLegacyPackages else intelModernPackages;
-      };
-    })
-
-    (lib.mkIf (gpu.vendor == "amd") {
-      medinix.hardware.accel = lib.mkDefault "amd";
-      hardware.graphics = {
-        enable = lib.mkDefault true;
-        extraPackages = [ pkgs.rocmPackages.clr.icd ];
-      };
-    })
-
-    (lib.mkIf (gpu.vendor == "nvidia") {
-      medinix.hardware.accel = lib.mkDefault "nvidia";
-      hardware.graphics.enable = lib.mkDefault true;
-      services.xserver.videoDrivers = [ "nvidia" ];
-      hardware.nvidia.open = lib.mkDefault true;
-    })
+    # ── GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────────────
+    # `vendor = "none"` und leere `accelerators` setzen NICHTS. Eine explizite
+    # Wahl aktiviert Treiberpakete; Mischsysteme (Intel-Onboard + NVIDIA)
+    # kombinieren beide Listen, ohne doppelte Pakete zu erzeugen.
+    (lib.mkIf (gpuTargets != [ ]) (
+      lib.mkMerge [
+        {
+          medinix.hardware.accel = lib.mkDefault primaryAccel;
+          hardware.graphics = {
+            enable = lib.mkDefault true;
+          }
+          // lib.optionalAttrs (gpuPackages != [ ]) {
+            extraPackages = gpuPackages;
+          };
+        }
+        (lib.mkIf hasNvidia {
+          services.xserver.videoDrivers = [ "nvidia" ];
+          hardware.nvidia.open = lib.mkDefault true;
+        })
+      ]
+    ))
 
     # ── Generische USB-Power-Regeln (VVVV:PPPP) ──────────────────────────
     (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {

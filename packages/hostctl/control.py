@@ -88,7 +88,7 @@ def run_control(manifest: dict, args) -> int:
     if label == USB_LABEL:
         verb = _pick(
             "USB-Aktion auswaehlen",
-            [(a, a) for a in ("list", "build", "flash", "wifi", "token")],
+            [(a, a) for a in ("list", "build", "flash", "wifi", "token", "authorized-keys")],
         )
         if verb is None:
             return EXIT_OK

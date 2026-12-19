@@ -5,7 +5,7 @@ sections: [the-access-path-who-gets-in, checklist, vhost-that-is-the-whole-contr
 
 How-to for domain **51-ingress**. File id `510` is the service-attachment layer for the ingress modules in this domain.
 
-[`511-caddy.nix`](511-caddy.nix), [`513-ddns.nix`](513-ddns.nix), [`515-blocky.nix`](515-blocky.nix) and [`518-landingpage.nix`](518-landingpage.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`50-core/framework.nix`](../50-core/framework.nix) entry.
+[`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix), [`515-blocky.nix`](515-blocky.nix) and [`518-landingpage.nix`](518-landingpage.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`lib/framework.nix`](../lib/framework.nix) entry.
 
 Template: [`simple.nix`](../../5-medinix-core/host-examples/simple.nix)
 
@@ -34,7 +34,7 @@ DNS (513) · TLS/ACME (514) · Split-DNS (515) · landing (518)
 
 **Numbering rule:** the number is the service's **identity** (port/UID = num × 10),
 **not** its position in a chain. The numbers stay stable. Current slots:
-[`511` caddy](511-caddy.nix) · [`512` pocket-id](512-pocket-id.nix) · [`513` cloudflare-dns](513-ddns.nix) · [`514` acme](514-acme.nix) · [`515` blocky](515-blocky.nix) ·
+[`511` caddy](511-caddy.nix) · [`512` pocket-id](512-pocket-id.nix) · [`513` cloudflare-dns](513-cloudflare-dns.nix) · [`514` acme](514-acme.nix) · [`515` blocky](515-blocky.nix) ·
 [`516` crowdsec](516-crowdsec.nix) · [`517` oauth2-proxy](517-oauth2-proxy.nix) · [`518` landingpage](518-landingpage.nix) ·
 [`519` guardrails](519-ingress-guardrails.nix). Port/UID of 517 = **5170** (num × 10).
 
@@ -43,13 +43,13 @@ firewall stay on; fail2ban is now Legacy — RT-3 aufgelöst, CrowdSec 516 ist d
 Edge-Bouncer). Escape hatch: `medinix.ingress.guardrails`.
 ## Checklist
 
-1. Add the service to `50-core/framework.nix` (`port`, `uid`, `stateDir`, `caddyClass`).
+1. Add the service to `lib/framework.nix` (`port`, `uid`, `stateDir`, `caddyClass`).
 2. Copy a service module; add `enable` in the options module if it does not exist yet.
 3. Inside `lib.mkIf cfg.enable`:
    - bind the process to `127.0.0.1:<port>`
    - set `medinix.ingress.vhosts."<name>".accessGroup`
 4. On the host: `medinix.<name>.enable = true;`
-5. **Do not** edit [`511-caddy.nix`](511-caddy.nix), [`513-ddns.nix`](513-ddns.nix), [`515-blocky.nix`](515-blocky.nix) or [`518-landingpage.nix`](518-landingpage.nix).
+5. **Do not** edit [`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix), [`515-blocky.nix`](515-blocky.nix) or [`518-landingpage.nix`](518-landingpage.nix).
 
 ## vHost — that is the whole contract
 
@@ -78,7 +78,7 @@ field is optional; an unset field lets the service manifest decide.
 
 | Field | Type | Effect | Read by |
 | --- | --- | --- | --- |
-| `accessGroup` | enum (`stream`/`public`/`idp`/`internal`/`none`) | the class above; `idp` is reserved for the IdP, `stream` needs the manifest's own declaration or `ingress.streamAck` | 511, 513, 515, 518 via `51-ingress/ingress-access.nix` |
+| `accessGroup` | enum (`stream`/`public`/`idp`/`internal`/`none`) | the class above; `idp` is reserved for the IdP, `stream` needs the manifest's own declaration or `ingress.streamAck` | 511, 513, 515, 518 via `lib/ingress-access.nix` |
 | `landing` | bool or `null` | `false` hides the tile for this host | 518 |
 | `iconId` | str | sprite id, beats `manifest.<name>.ui.icon` and the service name | 518 |
 | `iconSvg` | lines | inline SVG instead of the sprite (trusted operator input, not escaped) | 518 |

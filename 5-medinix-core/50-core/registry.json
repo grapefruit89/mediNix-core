@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "services": {
+    "caddy": {
+      "num": 511,
+      "id": "caddy",
+      "unitName": "caddy",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "network",
+      "caddyClass": "none",
+      "realization": "module"
+    },
+    "pocket-id": {
+      "num": 512,
+      "id": "pocket-id",
+      "unitName": "pocket-id",
+      "transport": "uds",
+      "stateMode": "stateful",
+      "hardeningProfile": "network",
+      "caddyClass": "public",
+      "realization": "module"
+    },
+    "cloudflare-dns": {
+      "num": 513,
+      "id": "cloudflare-dns",
+      "unitName": "cloudflare-ddns",
+      "transport": "none",
+      "stateMode": "stateless",
+      "hardeningProfile": "network",
+      "caddyClass": "none",
+      "realization": "module"
+    },
+    "blocky": {
+      "num": 515,
+      "id": "blocky",
+      "unitName": "blocky",
+      "transport": "none",
+      "stateMode": "stateless",
+      "hardeningProfile": "network",
+      "caddyClass": "none",
+      "realization": "module"
+    },
+    "crowdsec": {
+      "num": 516,
+      "id": "crowdsec",
+      "unitName": "crowdsec",
+      "transport": "none",
+      "stateMode": "stateless",
+      "hardeningProfile": "network",
+      "caddyClass": "none",
+      "realization": "module"
+    },
+    "oauth2-proxy": {
+      "num": 517,
+      "id": "oauth2-proxy",
+      "unitName": "oauth2-proxy",
+      "transport": "uds",
+      "stateMode": "stateful",
+      "hardeningProfile": "network",
+      "caddyClass": "none",
+      "realization": "module"
+    },
+    "sonarr": {
+      "num": 532,
+      "id": "sonarr",
+      "unitName": "sonarr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet",
+      "caddyClass": "internal",
+      "realization": "factory"
+    },
+    "radarr": {
+      "num": 533,
+      "id": "radarr",
+      "unitName": "radarr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet",
+      "caddyClass": "internal",
+      "realization": "factory"
+    },
+    "readarr": {
+      "num": 534,
+      "id": "readarr",
+      "unitName": "readarr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet",
+      "caddyClass": "internal",
+      "realization": "module"
+    },
+    "lidarr": {
+      "num": 535,
+      "id": "lidarr",
+      "unitName": "lidarr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet",
+      "caddyClass": "internal",
+      "realization": "module"
+    },
+    "prowlarr": {
+      "num": 536,
+      "id": "prowlarr",
+      "unitName": "prowlarr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet",
+      "caddyClass": "internal",
+      "realization": "factory"
+    },
+    "sabnzbd": {
+      "num": 541,
+      "id": "sabnzbd",
+      "unitName": "sabnzbd",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "python",
+      "caddyClass": "internal",
+      "realization": "module"
+    },
+    "jellyfin": {
+      "num": 551,
+      "id": "jellyfin",
+      "unitName": "jellyfin",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "dotnet-gpu",
+      "caddyClass": "stream",
+      "realization": "module"
+    },
+    "audiobookshelf": {
+      "num": 552,
+      "id": "audiobookshelf",
+      "unitName": "audiobookshelf",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "nodejs",
+      "caddyClass": "stream",
+      "realization": "module"
+    },
+    "navidrome": {
+      "num": 553,
+      "id": "navidrome",
+      "unitName": "navidrome",
+      "transport": "uds",
+      "stateMode": "stateful",
+      "hardeningProfile": "nodejs",
+      "caddyClass": "stream",
+      "realization": "module"
+    },
+    "seerr": {
+      "num": 554,
+      "id": "seerr",
+      "unitName": "seerr",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "nodejs",
+      "caddyClass": "public",
+      "realization": "module"
+    },
+    "readmeabook": {
+      "num": 555,
+      "id": "readmeabook",
+      "unitName": "readmeabook",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "nodejs",
+      "caddyClass": "public",
+      "realization": "module"
+    },
+    "droppedneedle": {
+      "num": 556,
+      "id": "droppedneedle",
+      "unitName": "droppedneedle",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "network",
+      "caddyClass": "public",
+      "realization": "module"
+    },
+    "gatus": {
+      "num": 582,
+      "id": "gatus",
+      "unitName": "gatus",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "base",
+      "caddyClass": "internal",
+      "realization": "module"
+    },
+    "overlook": {
+      "num": 589,
+      "id": "overlook",
+      "unitName": "overlook",
+      "transport": "tcp",
+      "stateMode": "stateful",
+      "hardeningProfile": "base",
+      "caddyClass": "internal",
+      "realization": "module"
+    },
+    "ntfy": {
+      "num": 581,
+      "id": "ntfy",
+      "unitName": "ntfy",
+      "transport": "uds",
+      "stateMode": "stateful",
+      "hardeningProfile": "network",
+      "caddyClass": "internal",
+      "realization": "module"
+    }
+  }
+}

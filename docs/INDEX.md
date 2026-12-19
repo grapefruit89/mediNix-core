@@ -18,7 +18,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Was ist der aktuelle Projektstand und was ist offen? | [`SCRATCHBOARD.md`](../SCRATCHBOARD.md) — zentrales Board (vor TODO/ROADMAP) | Mensch |
 | Wie lege ich einen Dienst / Ingress / Credential an? | [`NAVIGATION.md`](NAVIGATION.md) — Aufgabe → Lese-Reihenfolge | Mensch |
 | Was ist als Nächstes zu tun? | [`archive/todo/tasks.json`](archive/todo/tasks.json) — via `medinix` / SSoT | Mensch |
-| Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `5-medinix-core/50-core/framework.nix`) | Mensch |
+| Welcher Dienst hat welchen Port/UID? | `Service Map` weiter unten (aus `5-medinix-core/lib/framework.nix`) | Mensch |
 | Was war der Befund vom `<Datum>`? | Obsidian-Archiv (extern: `~/Obsidian/Nix Drama/audit-archive/`) — Historischer Lernweg | Archiv |
 
 ### Regeln
@@ -37,7 +37,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Wie sehen vollständige Host-Konfigurationen aus? | [`5-medinix-core/host-examples/`](../5-medinix-core/host-examples/) — simple, vpn-confinement, mergerfs-tiering | Code (Flake-Checks) |
 | Wo finde ich den NixOS-Denkrahmen & Vokabular? | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) | Mensch |
 | Warum ist Dienst X so gebaut und nicht anders? | [`MODULE-PAGES.md`](MODULE-PAGES.md) + `58-observability/README.md` | Mensch |
-| Wie baue ich ein Modul / eine Unit? | `../50-core/service-factory.nix` | Code |
+| Wie baue ich ein Modul / eine Unit? | `../lib/service-factory.nix` | Code |
 | Wie debugge ich einen Dienst? | [`RUNBOOK.md`](RUNBOOK.md) §5 + `medinix triage <symptom>` | generiert aus `runbook.json` |
 | Wie mache ich X mit Nix? (Fremdwissen) | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) (Denkrahmen + Vokabular) · nixpkgs-Optionen via `nixos`-MCP | Mensch |
 | **Warum ist Muster X nicht im Code?** (aus fremden Repos geerntet) | [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md) — `G1`–`G11` mit Status + Begründung; Fehlmuster in [`meta/antipatterns.md`](meta/antipatterns.md) | Mensch |
@@ -46,7 +46,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 
 ## 🗺 Service Map
 
-Aus [`5-medinix-core/50-core/framework.nix`](../5-medinix-core/50-core/framework.nix) (SSoT) — live abrufbar via `medinix ids`.
+Aus [`5-medinix-core/lib/framework.nix`](../5-medinix-core/lib/framework.nix) (SSoT) — live abrufbar via `medinix ids`.
 
 | Dienst | Unit | Num | Port | UID | Primär-GID (UPG) | Profil | caddyClass |
 |---|---|---|---|---|---|---|---|

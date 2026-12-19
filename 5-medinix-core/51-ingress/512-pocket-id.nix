@@ -1,5 +1,6 @@
 # ---
 # id: "pocket-id"
+# kind: module
 # num: 512
 # title: "Pocket ID — self-hosted OIDC IdP (native systemd)"
 # status: active
@@ -50,13 +51,13 @@
 let
   cfg = config.medinix;
   ing = cfg.ingress;
-  svc = (import ../50-core/framework.nix { inherit lib; }).services."pocket-id";
-  ia = import ./ingress-access.nix { inherit lib; };
+  svc = (import ../lib/framework.nix { inherit lib; }).services."pocket-id";
+  ia = import ../lib/ingress-access.nix { inherit lib; };
 
   externalAuth = (cfg.authProxyPresent or false) && ((ing.auth.forwardAuthUpstream or "") != "");
 
   # Effektive Exposure von pocket-id. 511/513/515/518 loesen die Zugriffsgruppe
-  # ueber 51-ingress/ingress-access.nix auf (Vhost-Override gewinnt, sonst Manifest).
+  # ueber lib/ingress-access.nix auf (Vhost-Override gewinnt, sonst Manifest).
   # Die Guards unten MUESSEN dieselbe Groesse lesen: vorher prueften sie
   # `pocketId.exposure` (die deklarierte Policy) — ein Host-Override
   # `ingress.vhosts."pocket-id".accessGroup = "idp"` bei
@@ -226,7 +227,7 @@ in
       };
 
       # Hardening: network profile. Loopback-only — Caddy is the only WAN face.
-      systemd.services.pocket-id = (import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+      systemd.services.pocket-id = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "pocket-id";
         ownsAccount = false; # users.users.pocket-id besitzt die Engine (UPG)
         inherit (svc) stateDir;

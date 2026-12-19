@@ -1,5 +1,6 @@
 # ---
 # id: "exporters"
+# kind: module
 # num: 585
 # title: "Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument)"
 # status: active

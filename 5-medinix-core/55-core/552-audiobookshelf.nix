@@ -1,5 +1,6 @@
 # ---
 # id: "audiobookshelf"
+# kind: module
 # num: 552
 # title: "Audiobookshelf"
 # status: active
@@ -20,13 +21,13 @@
 let
   cfg = config.medinix.audiobookshelf;
   svc = config.medinix;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.audiobookshelf;
   meta = config.medinix.manifest.audiobookshelf;
 
   inherit (meta) port stateDir ip;
   inherit (reg) sharedGid;
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/audiobookshelf";
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
@@ -114,7 +115,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || cfg.setupCompleted;

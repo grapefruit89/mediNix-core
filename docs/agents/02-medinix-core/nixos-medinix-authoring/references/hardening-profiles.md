@@ -61,7 +61,7 @@ serviceConfig = lib.mkMerge [
 Nie wieder `ProtectSystem=strict` etc. im Modul hart reinschreiben — kommt aus dem Profil.
 
 ## Peer-Isolation (Factory, defence-in-depth)
-`50-core/service-factory.nix` `mkPeerIsolation selfName allowedPeers` generiert
+`lib/service-factory.nix` `mkPeerIsolation selfName allowedPeers` generiert
 `InaccessiblePaths` für ALLE fremden State-Dirs aus der Registry, AUSSER
 `allowedPeers`. Arr-Module (532-536) nutzen `allowedPeers = [ "sabnzbd" "prowlarr" ]`,
 SABnzbd (541) `allowedPeers = []`. Module die `profiles.<profil>` direkt nutzen

@@ -1,5 +1,6 @@
 # ---
 # id: "backup"
+# kind: module
 # num: 576
 # title: "Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop)"
 # status: active
@@ -23,7 +24,7 @@ let
   bkp = cfg.maintenance.backup;
   sshCfg = cfg.security.backupSsh;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  registry = import ../50-core/framework.nix { inherit lib; };
+  registry = import ../lib/framework.nix { inherit lib; };
 
   optEnable =
     name:

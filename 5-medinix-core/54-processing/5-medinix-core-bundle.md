@@ -14,12 +14,12 @@ path	lang	role	status	bytes	lines	tokens	src	bundle	inc	id	title	provides	requir
 AGENTS.md	markdown	doc		2532	60	633	1-60	31-90	1		LLM Wiki: `54-processing`					
 README.md	markdown	doc		4115	54	1029	1-54	95-148	1	54-processing	Processing & Storage Maintenance Domain					
 _MAP.md	markdown	map		1667	31	417	1-31	153-183	1		_MAP.md — 54-processing					
-541-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-core/503-policies.nix,../52-security/creds.nix
+541-sabnzbd.nix	nix	mod	active	13245	354	3312	1-354	188-541	1	sabnzbd	SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)	sabnzbd				../50-core/503-policies.nix,../lib/creds.nix
 
 ## GRAPH
 from	relation	raw	resolution	target	lines	candidates
 541-sabnzbd.nix	imports	../50-core/503-policies.nix	not_scanned		34,35	
-541-sabnzbd.nix	imports	../52-security/creds.nix	not_scanned		33	
+541-sabnzbd.nix	imports	../lib/creds.nix	not_scanned		33	
 
 ## EXCLUSIONS
 reason	path	detail
@@ -54,8 +54,8 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 - Backup → `57-maintenance` (Restic)
 
 **Source of truth:**
-- Port/UID → `50-core/framework.nix`
-- Kategoriename je Auftrag → `50-core/service-contract.nix` (`arr.category`), Provisioning in `53-acquisition/538-provisioning.nix`
+- Port/UID → `lib/framework.nix`
+- Kategoriename je Auftrag → `lib/service-contract.nix` (`arr.category`), Provisioning in `53-acquisition/538-provisioning.nix`
 - Tiering-Pfade und Schwellen → das Mover-Modul selbst
 
 **Bekannte Klemmen:**
@@ -162,7 +162,7 @@ graph TD
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
+| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
@@ -217,7 +217,7 @@ let
     stateDir
     ip
     ;
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
   tempDir = "/run/sabnzbd-tmp";

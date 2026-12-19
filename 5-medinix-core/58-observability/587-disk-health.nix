@@ -1,5 +1,6 @@
 # ---
 # id: "disk-health"
+# kind: module
 # num: 587
 # title: "SMART Physical Drive Health & Failure Alerts (smartd)"
 # status: active
@@ -20,7 +21,7 @@
 let
   cfg = config.medinix.diskHealth;
   svc = config.medinix;
-  ntfySock = (import ../50-core/framework.nix { inherit lib; }).services.ntfy.uds_path;
+  ntfySock = (import ../lib/framework.nix { inherit lib; }).services.ntfy.uds_path;
 
   # Alert script executed by smartd on failure (-M exec ...)
   smartdAlertScript = pkgs.writeShellScript "smartd-ntfy-alert" ''

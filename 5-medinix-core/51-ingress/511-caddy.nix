@@ -1,5 +1,6 @@
 # ---
 # id: "caddy"
+# kind: module
 # num: 511
 # title: "Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon)"
 # status: active
@@ -27,16 +28,16 @@ let
   ing = cfg.ingress;
   ingressActive = cfg.enable && ing.enable;
   domain = cfg.host.domain;
-  df = import ../50-core/framework.nix { inherit lib; };
-  ia = import ./ingress-access.nix { inherit lib; };
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  df = import ../lib/framework.nix { inherit lib; };
+  ia = import ../lib/ingress-access.nix { inherit lib; };
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
 
   # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
-  # 51-ingress/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
+  # lib/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
   useGlobal = ia.useGlobalOf ing.mode config.services.caddy.enable;
 
   # EIN Produzent für die Exposure — jetzt wirklich geteilt: die Aufloesung lebt
-  # in 51-ingress/ingress-access.nix und wird von 511 (Rendering), 513 (DNS) und 518
+  # in lib/ingress-access.nix und wird von 511 (Rendering), 513 (DNS) und 518
   # (Tiles) importiert. Vorher stand sie nur hier, waehrend 513/518 das Manifest
   # direkt lasen — der Override divergierte still (F2: LAN-Client spooft
   # Host-Header und kommt ohne Login rein; 513 publizierte sogar fuer
@@ -92,7 +93,7 @@ let
   inherit (ing) trustedCidrs;
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
 
-  # Definition in 51-ingress/ingress-access.nix (Duplikat mit 518 aufgeloest).
+  # Definition in lib/ingress-access.nix (Duplikat mit 518 aufgeloest).
   tlsEnabled = ia.tlsEnabledOf ing;
 
   tlsDirective =
@@ -399,7 +400,7 @@ let
     }
   '') allSites;
 
-  caddyStandalone = (import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+  caddyStandalone = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
     name = "caddy-media";
     inherit (df.derive "caddy-media" 511) uid; # 5110 — aus der SSoT abgeleitet
     # KEIN mediaGroup: ADR-0000 §4 ist explizit — "Edge ingress (511) and
@@ -478,7 +479,7 @@ lib.mkMerge [
         # Prefix-Grenzen. Vorher pruefte nur ein Praefix-Match (`10\.` …) plus
         # `hasSuffix "/0"` — ein zu weites /1 kam damit durch, und `lanAbort`
         # (`not remote_ip …`) haette halb IPv4 in Richtung WAN geoeffnet.
-        # Ref: Review 2026-10-17, Finding 4; ausgelagert nach 51-ingress/ingress-access.nix (D-14-02).
+        # Ref: Review 2026-10-17, Finding 4; ausgelagert nach lib/ingress-access.nix (D-14-02).
         assertion = lib.all ia.isPrivateCidr trustedCidrs;
         message = "[mediNix/511] trustedCidrs enthält Nicht-Private-Netze oder einen zu weiten Prefix (z. B. /1) — Gefahr der WAN-Freischaltung.";
       }

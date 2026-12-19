@@ -1,5 +1,6 @@
 # ---
-# id: "ddns"
+# id: "cloudflare-dns"
+# kind: module
 # num: 513
 # title: "Anchor DDNS — wan + lan A, wildcard/apex CNAME to wan (organ of 511)"
 # status: active
@@ -28,13 +29,13 @@
 let
   cfg = config.medinix;
   ddns = cfg.dns.ddns;
-  df = import ../50-core/framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
   cfStateDir = "/var/lib/cloudflare-ddns";
   cfUid = (df.derive "cloudflare-ddns" 513).uid; # 5130
   domain = if cfg.host.domain != null then cfg.host.domain else cfg.domain;
   zone = if ddns.zone != null then ddns.zone else domain;
 
-  ia = import ./ingress-access.nix { inherit lib; };
+  ia = import ../lib/ingress-access.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
 
   wanManifestLabels = lib.attrNames (
@@ -300,7 +301,7 @@ let
 
 in
 {
-  imports = [ ./router-adapter-speedport.nix ];
+  imports = [ ../lib/router-adapter-speedport.nix ];
 
   options.medinix._internal.ddns.routerScripts = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
@@ -353,7 +354,7 @@ in
 
     # ── Drift-Check (alle ddns.interval) ──────────────────────────────────
     systemd.services.cloudflare-ddns = lib.mkMerge [
-      ((import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+      ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "cloudflare-ddns";
         uid = cfUid;
         profile = "network";
@@ -415,7 +416,7 @@ in
     # ── Zwangstrennung (05:00, nur mit Router-Adapter) ────────────────────
     systemd.services.cloudflare-ddns-reconnect = lib.mkIf hasReconnect (
       lib.mkMerge [
-        ((import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+        ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
           name = "cloudflare-ddns-reconnect";
           uid = cfUid;
           profile = "network";

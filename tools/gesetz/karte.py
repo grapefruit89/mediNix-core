@@ -204,6 +204,16 @@ def _dekaden_ordner():
     return ordner
 
 
+def _graph_ordner():
+    """Dekaden plus die Nicht-Modul-Ordner lib/ und tools/ fuer den Graph."""
+    ordner = list(_dekaden_ordner())
+    for name in ("lib", "tools"):
+        p = WELT / name
+        if p.is_dir():
+            ordner.append(p)
+    return ordner
+
+
 def _hat_nix(ordner):
     return any(f.is_file() and f.suffix == ".nix" for f in ordner.iterdir())
 
@@ -360,11 +370,12 @@ def _nix_imports(pfad, text, dekaden_namen):
 
 
 def _baue_graph(dateien):
-    """Baut bidirektionale Kanten (# requires + Nix-imports) ueber alle Dekadenordner."""
-    dekaden_namen = {o.name for o in _dekaden_ordner()}
+    """Baut bidirektionale Kanten (# requires + Nix-imports) ueber Dekaden und lib/tools."""
+    ordner_alle = _graph_ordner()
+    dekaden_namen = {o.name for o in ordner_alle}
     je_pfad = {WELT / d["datei"]: d for d in dateien}
     eintraege = []
-    for ordner in _dekaden_ordner():
+    for ordner in ordner_alle:
         for p in sorted(ordner.rglob("*.nix")):
             if not p.is_file():
                 continue
@@ -428,8 +439,8 @@ def _baue_graph(dateien):
     lookup = {f"{e['ordner']}/{e['datei']}": e for e in eintraege}
     out_links = {}
     in_links = {(e["ordner"], e["datei"]): set() for e in eintraege}
-    dom_out = {o.name: set() for o in _dekaden_ordner()}
-    dom_in = {o.name: set() for o in _dekaden_ordner()}
+    dom_out = {o.name: set() for o in ordner_alle}
+    dom_in = {o.name: set() for o in ordner_alle}
     unresolved_requires = []
     ambiguous_requires = []
 
@@ -576,6 +587,10 @@ def _karte_bauen(dateien, graph=None):
         n_mod += mods
         n_lib += libs
         n_doc += docs
+    for sub in ("lib", "tools"):
+        d = WELT / sub
+        if d.is_dir():
+            n_lib += sum(1 for p in d.glob("*.nix") if p.is_file())
 
     dekaden_zeilen = []
     for ordner in dekaden:
@@ -583,8 +598,9 @@ def _karte_bauen(dateien, graph=None):
         if mods + libs == 0:
             continue
         rolle = _kurzrolle(ordner)
-        aus = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_out"].get(ordner.name, [])) or "—"
-        ein = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_in"].get(ordner.name, [])) or "—"
+        dek_namen = {o.name for o in dekaden}
+        aus = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_out"].get(ordner.name, []) if x in dek_namen) or "—"
+        ein = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_in"].get(ordner.name, []) if x in dek_namen) or "—"
         dekaden_zeilen.append(
             f"| [{ordner.name}]({ordner.name}/_MAP.md) | {mods} | {libs} | {docs} | "
             f"{aus} | {ein} | {rolle} |")
@@ -635,6 +651,12 @@ def _karte_bauen(dateien, graph=None):
     if default.is_file():
         z = len(default.read_text(encoding="utf-8").splitlines())
         kopf.append(f"- [default.nix](default.nix) ({z} Z)")
+    for sub in ("lib", "tools"):
+        d = WELT / sub
+        if d.is_dir():
+            for p in sorted(d.glob("*.nix")):
+                z = len(p.read_text(encoding="utf-8").splitlines())
+                kopf.append(f"- [{sub}/{p.name}]({sub}/{p.name}) ({z} Z)")
     if beispiele:
         for p in beispiele:
             z = len(p.read_text(encoding="utf-8").splitlines())
@@ -823,8 +845,9 @@ def _ordner_karte(ordner, dateien, graph=None):
     rep_refs = _paket_refs()
     praefix = f"5-medinix-core/{ordner.name}/"
     pakete = [n for n, refs in rep_refs.items() if any(r.startswith(praefix) for r in refs)]
-    dom_out = graph["dom_out"].get(ordner.name, [])
-    dom_in = graph["dom_in"].get(ordner.name, [])
+    dek_namen = {o.name for o in _dekaden_ordner()}
+    dom_out = [x for x in graph["dom_out"].get(ordner.name, []) if x in dek_namen]
+    dom_in = [x for x in graph["dom_in"].get(ordner.name, []) if x in dek_namen]
     zeilen += ["", "## Querverbindungen", ""]
     if dek_adr:
         zeilen.append(f"- **Dekaden-ADR:** [{dek_adr.name}](../../docs/adr/{dek_adr.name})")

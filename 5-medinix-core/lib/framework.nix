@@ -1,18 +1,19 @@
 # ---
 # id: "framework"
+# kind: library
 # title: "Dezimalrahmen + Registry + Manifest-Schema (eine Datei)"
 # status: active
 # anchors: ["ssot-principle", "dry", "design-by-contract", "mece"]
 # upstream: "intern"
 # ---
-# 50-core/framework.nix — der Dezimalrahmen in EINER Datei.
+# lib/framework.nix — der Dezimalrahmen in EINER Datei.
 #
 # Zusammengelegt am 2026-12-11 (Dekaden-Verdichtung): `derive.nix` (1,5 KiB),
 # `registry.nix` (4 KiB) und `manifest.nix` (3,5 KiB) waren drei Dateien fuer
 # denselben Vertrag. Inhalt unveraendert, nur eine Import-Adresse:
 #
-#   (import ../50-core/framework.nix { inherit lib; }).registry.services
-#   (import ../50-core/framework.nix { inherit lib; }).sharedGid
+#   (import ../lib/framework.nix { inherit lib; }).registry.services
+#   (import ../lib/framework.nix { inherit lib; }).sharedGid
 #
 # Die Ableitungsformel bleibt die EINZIGE Quelle: Port = UID = Primaer-GID =
 # num * 10 (ADR-0000 §4). `framework` ist der rec-Block, `registry` und
@@ -21,7 +22,7 @@
 # `(import …).sharedGid` unveraendert weiterverwenden koennen.
 { lib }:
 let
-  # ── 1. Dezimalrahmen (ex derive.nix) ─────────────────────────────────────
+  # ── 1. Dezimalrahmen ─────────────────────────────────────────────────────
   framework = rec {
     # Projektziffer (num / 100). Alle mediNix-Dienste liegen in 5xx (ADR-0000).
     projectDigit = 5;
@@ -60,98 +61,139 @@ let
     };
   };
 
-  # ── 2. Registry / SSoT (ex registry.nix) ─────────────────────────────────
+  # ── 2. Registry / SSoT (registry.json) ───────────────────────────────────
+  registryFile = builtins.fromJSON (builtins.readFile ../50-core/registry.json);
+  rawServices =
+    if builtins.isAttrs registryFile && registryFile ? services then registryFile.services else { };
+  serviceKeys = builtins.attrNames rawServices;
+  servicesList = builtins.attrValues rawServices;
+  validTransports = [
+    "tcp"
+    "uds"
+    "none"
+  ];
+  validStateModes = [
+    "stateful"
+    "stateless"
+  ];
+  validRealizations = [
+    "module"
+    "factory"
+    "external"
+  ];
+  forbiddenServiceFields = [
+    "port"
+    "uid"
+    "gid"
+    "primaryGid"
+    "ip"
+    "stateDir"
+    "file"
+    "folder"
+    "path"
+    "kind"
+  ];
+  requiredServiceFields = [
+    "num"
+    "id"
+    "unitName"
+    "transport"
+    "stateMode"
+    "realization"
+  ];
+  badService =
+    key: e:
+    if !builtins.isAttrs e then
+      [ "services.${key}: kein Objekt" ]
+    else
+      lib.concatLists (
+        map (
+          f: lib.optionals (!(builtins.hasAttr f e)) [ "services.${key}: Pflichtfeld '${f}' fehlt" ]
+        ) requiredServiceFields
+      )
+      ++ lib.optionals ((e.id or null) != key) [
+        "services.${key}: id '${toString (e.id or "")}' != Schluessel '${key}'"
+      ]
+      ++ lib.optionals (e ? num && !(builtins.isInt e.num && e.num >= 500 && e.num <= 599)) [
+        "services.${key}: num ungueltig"
+      ]
+      ++ lib.optionals (e ? transport && !(builtins.elem e.transport validTransports)) [
+        "services.${key}: transport ungueltig"
+      ]
+      ++ lib.optionals (e ? stateMode && !(builtins.elem e.stateMode validStateModes)) [
+        "services.${key}: stateMode ungueltig"
+      ]
+      ++ lib.optionals (e ? realization && !(builtins.elem e.realization validRealizations)) [
+        "services.${key}: realization ungueltig"
+      ]
+      ++ lib.concatLists (
+        map (
+          f:
+          lib.optionals (builtins.hasAttr f e) [
+            "services.${key}: abgeleitetes/verbotenes Feld '${f}'"
+          ]
+        ) forbiddenServiceFields
+      );
+  registryErrors =
+    lib.optionals (!(builtins.isAttrs registryFile)) [
+      "registry.json: Wurzel ist kein Objekt"
+    ]
+    ++ lib.optionals (builtins.isAttrs registryFile && !(registryFile ? schemaVersion)) [
+      "registry.json: schemaVersion fehlt"
+    ]
+    ++ lib.optionals (
+      builtins.isAttrs registryFile && registryFile ? schemaVersion && registryFile.schemaVersion != 1
+    ) [ "registry.json: schemaVersion != 1" ]
+    ++ lib.optionals (builtins.isAttrs registryFile && !(registryFile ? services)) [
+      "registry.json: services fehlt"
+    ]
+    ++ lib.concatLists (map (k: badService k rawServices.${k}) serviceKeys)
+    ++ (
+      let
+        nums = map (e: if builtins.isAttrs e then e.num or null else null) servicesList;
+      in
+      lib.optionals (lib.length nums != lib.length (lib.unique nums)) [
+        "registry.json: doppelte num"
+      ]
+    );
+  registryData =
+    if builtins.isAttrs registryFile && registryErrors == [ ] then
+      registryFile
+    else
+      throw ("[mediNix/registry] " + lib.concatStringsSep "; " registryErrors);
+
   registry =
     let
-      # EINE Ableitungs-Formel (50-core/framework.nix) — nicht doppelt pflegen (DRY/SSOT).
-
-      mkServiceWithUnit = name: number: profile: caddyClass: unitName: {
-        inherit name;
-        unitName = if unitName != null then unitName else name;
-        inherit (framework.derive name number)
-          num
-          port
-          uid
-          ip
-          sharedGid
-          stateDir
-          ;
-        hardeningProfile = profile;
-        inherit caddyClass;
-      };
       mkService =
-        name: number: profile: caddyClass:
-        mkServiceWithUnit name number profile caddyClass name;
-
-      mkNoPortWithUnit = name: number: profile: caddyClass: unitName: {
-        inherit name;
-        inherit unitName;
-        num = number;
-        port = null;
-        # Unit ohne eigenen Listener: Account existiert (z. B. 513 -> 5130), aber keine Bindung
-        uid = if unitName != null then number * 10 else null;
-        inherit (framework.derive name number) sharedGid ip;
-        stateDir = null;
-        hardeningProfile = profile;
-        inherit caddyClass;
-      };
-      mkUdsService =
-        name: number: profile: caddyClass: unitName:
-        (mkServiceWithUnit name number profile caddyClass unitName)
-        // {
+        _key: entry:
+        let
+          name = entry.id;
+          derived = framework.derive name entry.num;
+          isUds = entry.transport == "uds";
+        in
+        {
+          inherit name;
+          inherit (derived) uid ip sharedGid;
+          inherit (entry)
+            unitName
+            num
+            transport
+            stateMode
+            realization
+            ;
+          port = if entry.transport == "none" then null else derived.port;
+          stateDir = if entry.stateMode == "stateless" then null else derived.stateDir;
+          hardeningProfile = entry.hardeningProfile or "base";
+          caddyClass = entry.caddyClass or "none";
+        }
+        // lib.optionalAttrs isUds {
           uds_socket = true;
           uds_path = "/run/${name}/${name}.sock";
-          # Der Host-Header ist fuer einen Unix-Socket ohne Bedeutung; curl
-          # braucht trotzdem eine syntaktisch gueltige URL (--unix-socket).
           uds_url = "http://localhost";
-          # port NICHT überschreiben — bleibt number * 10
         };
     in
     rec {
-      services = {
-        caddy = mkService "caddy" 511 "network" "none";
-        pocket-id = mkUdsService "pocket-id" 512 "network" "public" "pocket-id";
-        # L1a: "network", nicht "script". `script` setzt PrivateNetwork = true und
-        # RestrictAddressFamilies = [ "AF_UNIX" ] — ein DDNS-Client ohne Netz ist
-        # nutzlos. Das Modul uebergibt "network"; die Registry war falsch.
-        cloudflare-dns = mkNoPortWithUnit "cloudflare-dns" 513 "network" "none" "cloudflare-ddns";
-        # Die Zweit-Unit `cloudflare-ddns-reconnect` (513-ddns.nix) steht bewusst
-        # NICHT in dieser Registry: sie hat keinen eigenen Account, keinen Port und
-        # teilt uid/stateDir mit cloudflare-dns. Sie uebergibt ihr Profil explizit.
-        blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky";
-        crowdsec = mkNoPortWithUnit "crowdsec" 516 "network" "none" "crowdsec";
-        # L1b-Folge: 517 handbaut seine serviceConfig (517-oauth2-proxy.nix) und
-        # nutzt das Profil noch nicht. Der Wert hier ist der SOLL-Zustand.
-        oauth2-proxy = mkUdsService "oauth2-proxy" 517 "network" "none" "oauth2-proxy";
-
-        sonarr = mkService "sonarr" 532 "dotnet" "internal";
-        radarr = mkService "radarr" 533 "dotnet" "internal";
-        readarr = mkService "readarr" 534 "dotnet" "internal";
-        lidarr = mkService "lidarr" 535 "dotnet" "internal";
-        prowlarr = mkService "prowlarr" 536 "dotnet" "internal";
-
-        sabnzbd = mkService "sabnzbd" 541 "python" "internal";
-
-        jellyfin = mkService "jellyfin" 551 "dotnet-gpu" "stream";
-        audiobookshelf = mkService "audiobookshelf" 552 "nodejs" "stream";
-        navidrome = mkUdsService "navidrome" 553 "nodejs" "stream" "navidrome";
-        seerr = mkService "seerr" 554 "nodejs" "public";
-        readmeabook = mkService "readmeabook" 555 "nodejs" "public";
-        droppedneedle = mkService "droppedneedle" 556 "network" "public";
-
-        # L1a: "base", nicht "network". 582 uebergibt "base" bewusst (der Dienst
-        # pollt HTTP-Endpunkte; `network` braechte IPAddressDeny/SocketBind* und
-        # PrivateDevices — ungeprueft). Die Registry war der SOLL-Wert, das Modul
-        # der Ist-Zustand; jetzt steht beides gleich.
-        gatus = mkService "gatus" 582 "base" "internal";
-        overlook = mkService "overlook" 589 "base" "internal";
-
-        # caddyClass "internal" (RT-5/Doc-Konsistenz): 581 veröffentlicht den
-        # ntfy-vHost als internal (Assertion verbietet public/stream) — die
-        # Registry dokumentiert dasselbe, statt "none" zu behaupten.
-        ntfy = mkUdsService "ntfy" 581 "network" "internal" "ntfy";
-      };
-
+      services = lib.mapAttrs mkService registryData.services;
       ports = lib.filterAttrs (_: v: v != null) (builtins.mapAttrs (_: svc: svc.port) services);
     };
 
@@ -315,6 +357,9 @@ let
         ;
     };
 in
+assert lib.assertMsg (registryErrors == [ ]) (
+  "[mediNix/registry] " + lib.concatStringsSep "; " registryErrors
+);
 # `framework` (Rahmen) und `registry` (services/ports) liegen flach auf der
 # obersten Ebene — bestehende Aufrufer `(import …).services` und
 # `(import …).sharedGid` funktionieren damit ohne Attribut-Aenderung.

@@ -1,5 +1,6 @@
 # ---
 # id: "ingress-access"
+# kind: library
 # title: "Ein Produzent fuer die effektive vHost-Exposure (Vhost-Override gewinnt)"
 # status: active
 # anchors: ["single-source-of-truth", "dry", "design-by-contract"]

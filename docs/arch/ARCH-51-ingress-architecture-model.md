@@ -101,7 +101,7 @@ registry.uid == instance.uid == users.<unit-user>.uid
 
 ## 3. Service factory
 
-The factory (`50-core/service-factory.nix`) produces recurring systemd/NixOS
+The factory (`lib/service-factory.nix`) produces recurring systemd/NixOS
 structures so hardening is applied centrally. Its arguments are an **API**: a
 parameter can be API-relevant even when the body does not use it (the `deadnix`
 incident → H17, see the change pipeline).

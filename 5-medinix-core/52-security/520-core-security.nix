@@ -1,5 +1,6 @@
 # ---
 # id: "core-security"
+# kind: module
 # num: 520
 # title: "Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2"
 # status: active
@@ -19,7 +20,7 @@ let
       enable = false;
       rootUuid = null;
     };
-  registry = import ../50-core/framework.nix { inherit lib; };
+  registry = import ../lib/framework.nix { inherit lib; };
 
   # ── Keyformat-Politik (SCRATCHBOARD S-82) ─────────────────────────────────
   # Erlaubt sind genau drei Typen: ed25519 und die beiden FIDO2-Varianten.
@@ -77,7 +78,7 @@ in
   config = lib.mkMerge [
 
     (lib.mkIf cfg.enable {
-      users.groups.media.gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
+      users.groups.media.gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
       users.users.media = {
         isSystemUser = true;
         group = "media";

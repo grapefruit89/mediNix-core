@@ -1,5 +1,6 @@
 # ---
 # id: "50-core-default"
+# kind: library
 # title: "mediNix Master Boilerplate (SSoT, auto-imports all decades)"
 # status: active
 # anchors: ["ssot-principle", "dry", "design-by-contract"]
@@ -50,7 +51,6 @@ let
       # Test-Helfer. Sie werden per `import` benutzt (flake.nix, andere
       # Module), nicht vom Modul-System geladen.
       libraryFiles = [
-        "framework.nix"
         "503-policies.nix"
         "506-smoke-tests.nix"
       ];
@@ -79,7 +79,7 @@ let
     ];
 in
 {
-  imports = moduleFiles ++ [ (decadesRoot + "/50-core/service-contract.nix") ];
+  imports = moduleFiles ++ [ (decadesRoot + "/lib/service-contract.nix") ];
 
   options.medinix = {
 
@@ -552,7 +552,7 @@ in
                 description = ''
                   Override the manifest's `accessGroup` for this vhost.
                   `null` (default) = the manifest decides. Resolved by
-                  `5-medinix-core/51-ingress/ingress-access.nix` (511, 513, 515, 518).
+                  `5-medinix-core/lib/ingress-access.nix` (511, 513, 515, 518).
                 '';
               };
               customConfig = lib.mkOption {
@@ -905,7 +905,7 @@ in
       default = { };
       internal = true;
       description = ''
-        Units actually created by 5-medinix-core/50-core/service-factory.nix, keyed by the real unit
+        Units actually created by 5-medinix-core/lib/service-factory.nix, keyed by the real unit
         name. The ADR-50 guardrail (591) verifies these — not the registry
         names, which would wrongly assume unit name == registry key (the
         standalone reverse proxy is `caddy-media`, not `caddy`).
@@ -1094,7 +1094,7 @@ in
         inherit default;
         description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-50).";
       }
-    ) (import ./50-core/framework.nix { inherit lib; }).ports;
+    ) (import ./lib/framework.nix { inherit lib; }).ports;
 
     # --- Hardware ---
     hardware = {
@@ -1117,7 +1117,7 @@ in
         description = ''
           Hardwarebeschleunigung für Transkodierung. Eine Angabe → DeviceAllow,
           Pakete, Gruppen, ffmpeg-Methode und Umgebungsvariablen
-          (5-medinix-core/50-core/gpu.nix, fuenf Zustaende).
+          (5-medinix-core/lib/gpu.nix, fuenf Zustaende).
 
           "auto"         leitet den Zustand rein deklarativ aus der Host-Config
                          ab (services.xserver.videoDrivers, hardware.nvidia.*,
@@ -1521,7 +1521,7 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ../packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (import ./50-core/framework.nix { inherit lib; }).services;
+        registryJson = builtins.toJSON (import ./lib/framework.nix { inherit lib; }).services;
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

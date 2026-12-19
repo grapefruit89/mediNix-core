@@ -1,11 +1,12 @@
 # ---
 # id: "repl"
+# kind: tool
 # title: "Nix-REPL mit gepinnten nixpkgs"
 # status: active
 # anchors: ["developer-experience", "dry", "unix-philosophy"]
 # upstream: "intern"
 # ---
-# Aufruf: nix repl --file 50-core/repl.nix
+# Aufruf: nix repl --file tools/repl.nix
 let
   flake = builtins.getFlake (toString ./..);
   pkgs = import flake.inputs.nixpkgs { };

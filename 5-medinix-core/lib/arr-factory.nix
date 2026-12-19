@@ -1,13 +1,14 @@
 # ---
 # id: "arr-factory"
+# kind: library
 # title: "Servarr-Factory: Modul-Factory + .NET-Env + API-Key-Sync (eine Datei)"
 # status: active
 # anchors: ["gof-factory-method-pattern", "dry", "twelve-factor-app", "least-privilege"]
 # upstream: "intern"
 # provides: ["arr-factory", "53-acquisition/arr-factory", "arr-module", "arr-settings", "arr-key-sync"]
-# requires: ["50-core/framework", "50-core/service-factory", "50-core/503-policies", "51-ingress/ingress-access"]
+# requires: ["framework", "service-factory", "policies", "ingress-access"]
 # ---
-# 53-acquisition/arr-factory.nix — EINE Datei fuer alles, was alle Arrs teilen.
+# lib/arr-factory.nix — EINE Datei fuer alles, was alle Arrs teilen.
 #
 # Zusammengelegt am 2026-12-11 (Dekaden-Verdichtung): die drei Bausteine
 # `arr-module.nix`, `arr-settings.nix` und `arr-key-sync.nix` lagen je unter
@@ -154,21 +155,21 @@ let
       cfg = config.medinix.${name};
       svc = config.medinix;
       keySync = mkKeySync { inherit name; };
-      registry = (import ../50-core/framework.nix { inherit lib; }).registry.services;
+      registry = (import ./framework.nix { inherit lib; }).registry.services;
       reg = registry.${name};
       meta = config.medinix.manifest.${name};
 
       inherit (meta) port uid stateDir;
       inherit (reg) sharedGid;
-      mkService = import ../50-core/service-factory.nix { inherit lib config; };
+      mkService = import ./service-factory.nix { inherit lib config; };
       arrSettings = settings;
 
       package = if cfg.package != null then cfg.package else pkgs.${name};
 
       # F2: Forward-auth detection follows the RESOLVED exposure — EIN Produzent
-      # (51-ingress/ingress-access.nix) statt einer vierten Kopie der Regel.
+      # (lib/ingress-access.nix) statt einer vierten Kopie der Regel.
       exposedPublic =
-        (import ../51-ingress/ingress-access.nix { inherit lib; }).accessGroupOf svc name meta == "public";
+        (import ./ingress-access.nix { inherit lib; }).accessGroupOf svc name meta == "public";
       authMethod =
         if (config.medinix.ingress.auth.mode == "forward-auth" && exposedPublic) then
           "External"
@@ -238,7 +239,7 @@ let
               assertions = [
                 {
                   assertion = meta.num == reg.num;
-                  message = "[mediNix/${toString reg.num}-${name}] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
+                  message = "[mediNix/${toString reg.num}-${name}] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
                 }
               ];
 

@@ -1,5 +1,6 @@
 # ---
 # id: "mergerfs-tiering"
+# kind: doc
 # title: "mergerfs-ABC-Tiering (Beispiel)"
 # status: example
 # anchors: ["least-privilege", "dry", "separation-of-concerns"]

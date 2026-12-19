@@ -1,5 +1,6 @@
 # ---
 # id: "sabnzbd"
+# kind: module
 # num: 541
 # title: "SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces)"
 # status: active
@@ -30,7 +31,7 @@ let
     stateDir
     ip
     ;
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
   tempDir = "/run/sabnzbd-tmp";

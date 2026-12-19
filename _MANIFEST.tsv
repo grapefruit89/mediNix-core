@@ -4,12 +4,14 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 50-core/502-host.nix	502	0	grundlage		0		
 50-core/503-policies.nix	503	0	grundlage		0		
 50-core/504-roles.nix	504	0	grundlage		0		
+50-core/505-network-recovery.nix	505	0	grundlage		0		
 50-core/506-smoke-tests.nix	506	0	grundlage		0		
+50-core/507-observability-baseline.nix	507	0	grundlage		0		
 50-core/508-cluster-contract.nix	508	0	grundlage		0		
 50-core/509-installer.nix	509	0	grundlage		0		
 51-ingress/511-caddy.nix	511	1	modul	nixpkgs	0		
 51-ingress/512-pocket-id.nix	512	1	modul	nixpkgs	0		
-51-ingress/513-ddns.nix	513	1	modul		0		
+51-ingress/513-cloudflare-dns.nix	513	1	modul		0		
 51-ingress/514-acme.nix	514	1	modul		0		
 51-ingress/515-blocky.nix	515	1	modul	nixpkgs	0		
 51-ingress/516-crowdsec.nix	516	1	modul	nixpkgs	0		
@@ -18,6 +20,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 51-ingress/519-ingress-guardrails.nix	519	1	modul		0		
 52-security/520-core-security.nix	520	2	grundlage		0		
 52-security/521-creds.nix	521	2	modul		0		
+52-security/522-deploy-lockdown.nix	522	2	modul		0		
 52-security/525-vpn.nix	525	2	modul		0		
 52-security/526-zonen.nix	526	2	modul		0		
 52-security/527-ssh-guard.nix	527	2	modul		0		

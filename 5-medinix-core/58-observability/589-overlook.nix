@@ -1,5 +1,6 @@
 # ---
 # id: "overlook"
+# kind: module
 # num: 589
 # title: "Overlook — Homelab-Dashboard (read-only Aggregator)"
 # status: active
@@ -28,7 +29,7 @@
 let
   svc = config.medinix;
   cfg = svc.overlook;
-  framework = import ../50-core/framework.nix { inherit lib; };
+  framework = import ../lib/framework.nix { inherit lib; };
   inherit (framework) services;
   inherit (services.overlook)
     num
@@ -38,7 +39,7 @@ let
     stateDir
     ;
 
-  conn = import ../50-core/service-factory.nix { inherit lib config pkgs; };
+  conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
   overlook = pkgs.callPackage ../../packages/overlook { };
 
   domain = svc.host.domain;

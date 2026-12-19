@@ -1,5 +1,6 @@
 # ---
 # id: "admin-triggers"
+# kind: module
 # num: 578
 # title: "Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo)"
 # status: active

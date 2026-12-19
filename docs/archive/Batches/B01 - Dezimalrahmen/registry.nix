@@ -1,1 +1,1 @@
-../../../../5-medinix-core/50-core/framework.nix
+../../../../5-medinix-core/lib/framework.nix

@@ -1,5 +1,6 @@
 # ---
 # id: "ingress-guardrails"
+# kind: module
 # num: 519
 # title: "Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch)"
 # status: "active"

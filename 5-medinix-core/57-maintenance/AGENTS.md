@@ -25,7 +25,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Source of truth:**
 - Provisioning-Vertrag → `manifest` (Dienste) + `53-acquisition/538-provisioning.nix`
-- zu schützender Zustand → `50-core/framework.nix` (`stateDir`)
+- zu schützender Zustand → `lib/framework.nix` (`stateDir`)
 - Ignorier-Listen (z. B. Orphan-Cleanup) leben im jeweiligen Modul
 
 **Bekannte Klemmen:**

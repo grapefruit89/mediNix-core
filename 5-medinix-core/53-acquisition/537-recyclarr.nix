@@ -1,5 +1,6 @@
 # ---
 # id: "recyclarr"
+# kind: module
 # num: 537
 # title: "Recyclarr - TRaSH-Guides Sync (Declarative)"
 # status: active
@@ -21,7 +22,7 @@
 let
   cfg = config.medinix.maintenance.recyclarr;
   svc = config.medinix;
-  reg = (import ../50-core/framework.nix { inherit lib; }).services;
+  reg = (import ../lib/framework.nix { inherit lib; }).services;
   portRadarr = reg.radarr.port;
   portSonarr = reg.sonarr.port;
   ipRadarr = reg.radarr.ip;

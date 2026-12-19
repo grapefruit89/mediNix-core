@@ -27,9 +27,11 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
 
 * **Zero-Container Bare-Metal:** Native systemd-Units statt Docker-Overhead.
 * **Manifest Pub/Sub (`schemaVersion = 1`):** Vollständige Entkopplung. Caddy, Gatus und Exporter generieren sich autonom aus dem Dienst-Manifest.
-* **Dezimalrahmen (SSoT):** Deterministische Zuweisung von Port und UID über `5-medinix-core/50-core/framework.nix` (`Port = UID = Modul-ID × 10`).
+* **Dezimalrahmen (SSoT):** Deterministische Zuweisung von Port und UID über `5-medinix-core/lib/framework.nix` (`Port = UID = Modul-ID × 10`).
 * **Kernel-Level VPN-Confinement:** SABnzbd läuft nativ unter UID 5410 mit nftables-Killswitch und getrennter DNS-Auflösung – ohne fragile Network Namespaces (`netns`).
 * **Fail-Closed Assertions:** Compile-Time-Wächter verhindern Host-Anti-Patterns (`logrotate`, unkontrollierte Auto-Reboots, Namespace-Bypässe).
+* **Klare Ablage:** Hilfsbibliotheken liegen unter `5-medinix-core/lib/`, Werkzeuge unter `5-medinix-core/tools/`; der Host-Wrapper (`mediNix-hosts`) enthält nur Daten und nutzt `lib.mkHost`/`lib.mkInstallerSystem`.
+* **Generischer Installer:** `packages.<system>.installer-img` liefert ein USB-Image für beliebige Hosts; Rollen, Hardware-Erkennung und `MEDINIX_CFG` sind im Core, Host-Presets im Host-Repo.
 
 > **Neu im Repository?** Lies unbedingt zuerst [`docs/ONBOARDING.md`](docs/ONBOARDING.md) vor der ersten Code-Änderung!
 > **Projektstand & offene Arbeit:** [`SCRATCHBOARD.md`](SCRATCHBOARD.md) ist Pflicht-Einstieg nach [`AGENTS.md`](AGENTS.md).
@@ -45,7 +47,7 @@ Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.
 
 | Domain | Role | Modules |
 | --- | --- | --- |
-| `51-ingress` | Reverse proxy, TLS, DNS, Split-DNS, OIDC, landing page | 510 how-to, 511-caddy, 512-pocket-id, 513-ddns, 514-acme, 515-blocky, 518-landingpage |
+| `51-ingress` | Reverse proxy, TLS, DNS, Split-DNS, OIDC, landing page | 510 how-to, 511-caddy, 512-pocket-id, 513-cloudflare-dns, 514-acme, 515-blocky, 518-landingpage |
 | `52-security` | Core security, Credentials, VPN | 520-core-security, 521-creds, 525-vpn-interface, 526-vpn-killswitch |
 | `53-acquisition` | *arr indexers | 531-core-arrs (Kern-Trio), 534-readarr, 535-lidarr, 537-recyclarr, 538-provisioning |
 | `54-processing` | Usenet & Tiering | 541-sabnzbd, 543-mover |

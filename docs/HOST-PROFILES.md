@@ -51,6 +51,18 @@ Die Deploy-Härtung (`medinix.deployLockdown`) bleibt als flaches Root-Modul
 `deploy-lockdown.nix` im Host-Repo; sie ist kein Rollen-Preset und wird nicht in
 die host-agnostische Core-Engine gezogen.
 
+Die Engine liegt vollständig unter `5-medinix-core/`:
+- `5-medinix-core/50-core/` — Host-Baseline, Rollen, Registry, Module
+- `5-medinix-core/lib/` — wiederverwendbare Bibliotheken (`framework.nix`, `service-factory.nix`, `service-contract.nix`, `gpu.nix`, `creds.nix`, `arr-factory.nix`, `ingress-access.nix`, `router-adapter-speedport.nix`)
+- `5-medinix-core/tools/` — Werkzeuge (`repl.nix`)
+- `5-medinix-core/50-core/509-installer.nix` — generischer USB-Installer
+
+Der Host-Wrapper bleibt flach: `mediNix-core.lib.mkHost` verdrahtet ein
+Host-System, `mediNix-core.lib.mkInstallerSystem` ein Installer-Image mit
+eigenen Presets und Schlüsseln. `mediNix-hosts` liefert nur Daten
+(`cluster.nix`, `hosts/<name>/`, Installer-Presets) und die kleine
+`flake.nix`-Verdrahtung.
+
 ## Verwendung
 
 ```nix
@@ -86,12 +98,18 @@ Anonyme, rein synthetische Prüf-Fixtures (RFC 5737, `example.com`) sind
 
 ## GPU-Erkennung (5 Zustände, rein deklarativ)
 
-`medinix.host.gpu.vendor` ist die einzige Quelle; `medinix.hardware.accel` wird
-daraus abgeleitet und darf nicht zusätzlich gesetzt werden.
+`medinix.host.gpu.vendor` ist die primäre Quelle; `medinix.host.gpu.accelerators`
+ergänzt weitere Grafikprozessoren (etwa NVIDIA-Steckkarte plus Intel-Onboard).
+`medinix.hardware.accel` wird aus `vendor` abgeleitet und darf nicht zusätzlich
+gesetzt werden.
 
-Die Angabe ist rein deklarativ — kein `/sys`-Scan, kein `lspci` zur Eval-Zeit.
-Ein Host, der seine GPU nicht kennt, soll den Build brechen, statt still die
-falsche Pipeline zu fahren:
+Die Angabe ist zur Eval-Zeit rein deklarativ — kein `/sys`-Scan, kein `lspci`.
+Der generische Installer erkennt die vorhandenen Grafikprozessoren dagegen
+beim Start auf dem Zielgerät (`medinix-detect-gpu`, PCI-Kennungen) und schreibt
+die erkannten Werte in eine temporäre `hardware-facts.nix`; der Installer
+verpackt den Zielhost in einen kleinen Wrapper-Flake und übergibt sie als
+zusätzliches Modul. `--gpu <wert>` überschreibt die Erkennung. Läufe ohne
+lokalen Flake oder ohne erkannte GPU bleiben bei `none`.
 
 ```bash
 lspci -nn -d ::0300        # Vendor:Device-ID der VGA-Controller
@@ -117,19 +135,50 @@ die CPU zurück. Die Paketwahl ist deshalb Host-Wissen, nicht Core-Default.
 **Falle `hardware.nvidia.modesetting.enable`:** nixpkgs setzt den Default auf
 `package.version >= 535` — und `hardware.nvidia.package` hat immer einen Wert.
 Der Default ist damit auf jedem Host `true`, auch ohne NVIDIA-Karte. Die
-Erkennung in `5-medinix-core/50-core/gpu.nix` wertet ihn deshalb nicht als Signal.
+Erkennung in `5-medinix-core/lib/gpu.nix` wertet ihn deshalb nicht als Signal.
 
 ## Abgeleitet, nicht doppelt gesetzt
 
-Der GPU-Schalter (`5-medinix-core/50-core/gpu.nix` / `502-host.nix`) setzt
+Der GPU-Schalter (`5-medinix-core/lib/gpu.nix` / `502-host.nix`) setzt
 `medinix.hardware.accel` selbst und exakt. Nicht zusätzlich in der Host-Datei
 setzen — zwei Definitionen brechen den Build absichtlich (eine Quelle).
 
 Umgebungsvariablen (`LIBVA_DRIVER_NAME`, `OCL_ICD_VENDORS`, `LIBVA_DRIVERS_PATH`,
-`VDPAU_DRIVER`) stehen nur im Vendor-Record von `5-medinix-core/50-core/gpu.nix`;
+`VDPAU_DRIVER`) stehen nur im Vendor-Record von `5-medinix-core/lib/gpu.nix`;
 `551-jellyfin.nix` übernimmt sie automatisch. Eigene
 `systemd.services.jellyfin.environment`-Zuweisungen im Host wären eine zweite
 Quelle — und bei abweichendem Pfad ein stiller Fehler.
+
+## Generischer Installer
+
+`5-medinix-core/50-core/509-installer.nix` ist Bestandteil des Cores und
+erzeugt ein USB-Image mit WLAN-Einrichtung, SSH, mDNS und Rollen-/Preset-Menü.
+Der Core liefert das Image als `packages.<system>.installer-img` ohne
+Host-Daten. Eigene Presets und Schlüssel kommen über
+`mediNix-core.lib.mkInstallerSystem { presets = ...; authorizedKeys = ...; }`
+oder zur Laufzeit von der `MEDINIX_CFG`-Partition
+(`authorized_keys`, `github-token`, `cluster-join.key`, `*.psk`).
+
+Der Installer bündelt alle Root-Schritte in einem Ablauf und zeigt die
+erkannte GPU vor der Bestätigung an.
+
+Lokales USB-Werkzeug im Host-Repository (`packages/hostctl/usb.py`):
+
+```bash
+nix run .#usb -- list
+nix run .#usb -- build
+nix run .#usb -- flash /dev/sdX
+nix run .#usb -- wifi /dev/sdX "<ssid>"
+nix run .#usb -- authorized-keys /dev/sdX --authorized-keys-file ~/.ssh/authorized_keys
+nix run .#usb -- token /dev/sdX
+nix run .#usb -- join-key /dev/sdX
+```
+
+GitHub kann keinen lokalen USB-Stick flashen. Der Workflow
+`.github/workflows/installer-image.yml` baut das Image auf Knopfdruck und legt
+es als Artefakt bzw. Release-Asset ab; das Schreiben auf den Stick bleibt
+bewusst lokal und wird von `medinix-usb` mit USB-Geräteprüfung und Bestätigung
+ausgeführt.
 
 ## Beweis der Neutralität
 

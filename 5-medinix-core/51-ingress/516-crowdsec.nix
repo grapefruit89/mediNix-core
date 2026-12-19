@@ -1,5 +1,6 @@
 # ---
 # id: "crowdsec"
+# kind: module
 # num: 516
 # title: "CrowdSec — Edge-IPS (Engine + Firewall-Bouncer)"
 # status: "active"
@@ -38,7 +39,7 @@ let
   cfg = config.medinix;
   active = cfg.crowdsec.enable;
   managed = cfg.hostIntegration.nftables == "managed";
-  ia = import ./ingress-access.nix { inherit lib; };
+  ia = import ../lib/ingress-access.nix { inherit lib; };
   internal = cfg.security.internalCidrs;
 
   # Caddy schreibt den Access-Log (JSON, Header gestrippt) nach stdout →
@@ -195,7 +196,7 @@ in
       # Hardening-Injektion (kein Account: den besitzt die Engine, s. Manifest).
       # Kein RestrictNetworkInterfaces: die Engine laedt Hub-Szenarien und
       # Konsens-Daten aus dem Internet.
-      systemd.services.crowdsec = (import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+      systemd.services.crowdsec = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "crowdsec";
         profile = "network";
         ownsAccount = false;

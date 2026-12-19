@@ -569,6 +569,7 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
+  run "nixmeta-kind" python3 -B tools/checks/nixmeta.py nixmeta
   run "security" check_security_fast
   run "hygiene" check_host_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests

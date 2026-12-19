@@ -1,5 +1,6 @@
 # ---
 # id: "readmeabook"
+# kind: module
 # num: 555
 # title: "ReadMeABook — Audiobook Requests (Next.js + Prisma)"
 # status: active
@@ -18,14 +19,14 @@
 }:
 let
   cfg = config.medinix.readmeabook;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.readmeabook;
   meta = config.medinix.manifest.readmeabook;
 
   inherit (meta) port stateDir ip;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
 
   inherit (cfg) package;
 
@@ -142,7 +143,7 @@ in
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

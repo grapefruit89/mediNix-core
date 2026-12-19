@@ -1,5 +1,6 @@
 # ---
 # id: "cluster-contract"
+# kind: module
 # num: 508
 # title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host"
 # status: active

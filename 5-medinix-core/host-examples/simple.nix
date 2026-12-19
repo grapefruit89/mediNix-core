@@ -1,5 +1,6 @@
 # ---
 # id: "simple"
+# kind: doc
 # title: "Minimale mediNix-Host-Konfiguration (Beispiel)"
 # status: example
 # anchors: ["least-privilege", "dry", "separation-of-concerns"]

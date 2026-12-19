@@ -1,5 +1,6 @@
 # ---
 # id: "vpn-confinement"
+# kind: doc
 # title: "Usenet-VPN-Confinement (Beispiel)"
 # status: example
 # anchors: ["defense-in-depth", "least-privilege", "separation-of-concerns"]

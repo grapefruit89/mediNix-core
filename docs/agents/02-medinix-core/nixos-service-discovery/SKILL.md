@@ -11,7 +11,7 @@ Ziel: nicht raten, keine Quelle erfinden und keine Werte abschreiben, die das Re
 
 ## Rangfolge der Quellen (verbindlich)
 
-1. **Repo-SSoT zuerst.** `50-core/registry.nix` (Nummer, Port, UID, StateDir), `50-core/service-contract.nix`
+1. **Repo-SSoT zuerst.** `50-core/registry.nix` (Nummer, Port, UID, StateDir), `lib/service-contract.nix`
    (Manifest-Schema), `50-core/hardening-profiles.nix`, `docs/adr/` (`docs/adr/llm-index.json` lesen!),
    existierende **Geschwisterdateien** derselben Dekade.
 2. **nixpkgs-Modul-Code = Wahrheit fuer NixOS.** Der Code, der im System laeuft:
@@ -31,7 +31,7 @@ Ziel: nicht raten, keine Quelle erfinden und keine Werte abschreiben, die das Re
 |---|---|---|
 | `options.medinix.<x>` | repo-eigen | hier definieren |
 | `services.<dienst>.<x>` | nixpkgs-Modul | Modul-Code pruefen (Schicht 2) |
-| `medinix.manifest.<dienst>` | Manifest-Schema | Pflichteintrag, `50-core/service-contract.nix` |
+| `medinix.manifest.<dienst>` | Manifest-Schema | Pflichteintrag, `lib/service-contract.nix` |
 | `num`, `port`, `uid`, `stateDir` | `50-core/registry.nix` / ADR-0000 | **ableiten**, nicht abschreiben |
 | `JELLYFIN_*`/`FOO_*`-Env-Vars | Upstream-Doku | Schicht 3 |
 | Hardening | `50-core/hardening-profiles.nix` | nie lokal erfinden |

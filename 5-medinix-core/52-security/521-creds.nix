@@ -1,5 +1,6 @@
 # ---
 # id: "creds"
+# kind: module
 # num: 521
 # title: "Sealed-only systemd-creds contract"
 # status: active
@@ -11,7 +12,7 @@
 
 let
   cfg = config.medinix;
-  creds = import ./creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   inherit (creds) check;
   notMedia = creds.checkNotUnderMedia (cfg.storage.mediaRoot or null);
   sealed = name: "${creds.storeDir}/${name}.encrypted";

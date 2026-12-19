@@ -1,5 +1,6 @@
 # ---
 # id: "smoke-tests"
+# kind: module
 # num: 506
 # title: "Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start"
 # status: active
@@ -53,13 +54,11 @@
           # Port-Konsistenz: Registry-Port == erwarteter Navidrome-Port
           assertions = [
             {
-              assertion =
-                (import ../50-core/framework.nix { inherit lib; }).services.navidrome.port == navidromePort;
+              assertion = (import ../lib/framework.nix { inherit lib; }).services.navidrome.port == navidromePort;
               message = "[SMOKE-TEST] Navidrome-Port in Registry != 5530 (Dezimalrahmen verletzt)";
             }
             {
-              assertion =
-                (import ../50-core/framework.nix { inherit lib; }).services.navidrome.uid == navidromePort;
+              assertion = (import ../lib/framework.nix { inherit lib; }).services.navidrome.uid == navidromePort;
               message = "[SMOKE-TEST] Navidrome-UID in Registry != 5530 (Dezimalrahmen verletzt)";
             }
           ];

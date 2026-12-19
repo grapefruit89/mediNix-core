@@ -89,14 +89,14 @@ prüfte Gatus sich selbst und meldete beim eigenen Neustart einen Ausfall.
 | Fallstrick | Wirkung | Schutz |
 |---|---|---|
 | Dienst hat keinen oder einen falschen Manifest-Eintrag | fehlt im Dashboard, **Build bleibt grün** | keiner — bewusst: das Manifest ist die Quelle |
-| `monitoring.type = "http"` ohne `healthPath` | Build bricht | Assertion in `50-core/service-contract.nix:414-422` (fail-closed) |
+| `monitoring.type = "http"` ohne `healthPath` | Build bricht | Assertion in `lib/service-contract.nix:414-422` (fail-closed) |
 | `monitoring.type = "none"` bei `enable = true` | Dienst wird nicht überwacht | gewollt für Gatus selbst |
 | ICMP-Prüfungen | werden nicht generiert | bräuchten `CAP_NET_RAW` + `AmbientCapabilities` (`582-gatus.nix:131-132`) |
 | ntfy aus | Endpunkte ohne `alerts` | `lib.optional (svc.ntfy.enable or false)` |
 
 ### 5. Abhängigkeiten
 
-Liest: `50-core/registry.nix` (Port/UID/StateDir), `50-core/service-factory.nix` (Unit),
+Liest: `50-core/registry.nix` (Port/UID/StateDir), `lib/service-factory.nix` (Unit),
 `config.medinix.manifest` (Endpunkte), `config.medinix.ntfy` (Alarme, optional).
 
 Liest **nicht**: die Dienste selbst. Gatus kennt nur, was im Manifest steht.

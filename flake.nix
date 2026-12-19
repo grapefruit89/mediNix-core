@@ -37,7 +37,7 @@
       # Registry als JSON für Build-Zeit-Embedding (CLI-Tool)
       registryJson =
         builtins.toJSON
-          (import ./5-medinix-core/50-core/framework.nix { inherit (nixpkgs) lib; }).services;
+          (import ./5-medinix-core/lib/framework.nix { inherit (nixpkgs) lib; }).services;
 
     in
     {
@@ -83,7 +83,49 @@
         medinix.role = nixpkgs.lib.mkDefault "player";
       };
 
+      # Generisches Installer-Image ohne Host-Daten; eigene Presets/Schluessel
+      # kommen ueber lib.mkInstallerSystem oder die MEDINIX_CFG-Partition.
+      nixosConfigurations.installer = self.lib.mkInstallerSystem { };
+
       overlays.default = overlay;
+
+      # ── Generische Host-/Installer-Helfer (Engine im Core, Daten im Host) ──
+      lib.mkHost =
+        {
+          system ? "x86_64-linux",
+          modules ? [ ],
+          extraSpecialArgs ? { },
+        }:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {
+            inputs = {
+              mediNix-core = self;
+            };
+          }
+          // extraSpecialArgs;
+          modules = [ self.nixosModules.default ] ++ modules;
+        };
+
+      lib.mkInstallerSystem =
+        {
+          system ? "x86_64-linux",
+          authorizedKeys ? [ ],
+          presets ? { },
+          extraModules ? [ ],
+        }:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [
+            self.nixosModules.installer
+            {
+              system.stateVersion = "26.05";
+              medinix.installer.authorizedKeys = authorizedKeys;
+              medinix.installer.presets = presets;
+            }
+          ]
+          ++ extraModules;
+        };
 
       lib.mkHostTooling =
         {
@@ -102,7 +144,7 @@
             installerImageAttr
             ;
           lib = nixpkgs.lib;
-          framework = import ./5-medinix-core/50-core/framework.nix { inherit (nixpkgs) lib; };
+          framework = import ./5-medinix-core/lib/framework.nix { inherit (nixpkgs) lib; };
         };
     }
     // flake-utils.lib.eachDefaultSystem (
@@ -110,6 +152,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         inherit (nixpkgs) lib;
+        installerSystem = self.lib.mkInstallerSystem { inherit system; };
 
         # ── Prüfkonfiguration: evaluiert mediNIX-core ohne echte Hardware ──
         # (Die Ratsche: jeder attribute-missing / Typ-Fehler bricht nix flake check)
@@ -426,6 +469,9 @@
           inherit lib registryJson;
         };
 
+        # Generisches Installer-Image (USB-Stick; Rolle/Host waehlt das Menue).
+        packages.installer-img = installerSystem.config.system.build.image;
+
         # Declarative API provisioning for the media stack (from old repo)
         packages.arr-provision = pkgs.callPackage ./packages/arr-provision/default.nix { };
 
@@ -582,7 +628,7 @@
                 # Option dort gesetzt wird, prueft der Modultyp beim Evaluieren
                 # von gpu.nix; hier genuegt der Treibername als Beweis.
                 nvidiaDriver = builtins.elem "nvidia" (c.services.xserver.videoDrivers or [ ]);
-                # Die Env-Variablen kommen aus dem Vendor-Record (5-medinix-core/50-core/gpu.nix)
+                # Die Env-Variablen kommen aus dem Vendor-Record (5-medinix-core/lib/gpu.nix)
                 # und landen ueber 551 in der Unit. Der Pfad ist der Beweis,
                 # dass die Vendor-Wahl wirklich bis ins systemd-Environment
                 # durchgereicht wird (Legacy-NEO vs. NEO zeigen verschiedene
@@ -600,7 +646,7 @@
         # die falsche Transcode-Pipeline zu waehlen.
         checks."mediNix-gpu-detect" =
           let
-            gpuLib = import ./5-medinix-core/50-core/gpu.nix { inherit lib pkgs; };
+            gpuLib = import ./5-medinix-core/lib/gpu.nix { inherit lib pkgs; };
             # `config` = reine Host-Deklaration, `options` = was ein Modul
             # tatsaechlich gesetzt hat (nur dort ist `isDefined` verfuegbar).
             cases = [
@@ -706,7 +752,7 @@
         # ── Voll-Stack-Ratsche: aktiviert jeden Dienst gleichzeitig und erzwingt
         # den toplevel. Deckt Faelle auf, die Einzel-Checks verpassen, weil sie
         # users.users.* nie forcieren (z. B. paralleles Eigentum an
-        # users.users.<dienst> durch Service-Engine und 5-medinix-core/50-core/service-factory.nix).
+        # users.users.<dienst> durch Service-Engine und 5-medinix-core/lib/service-factory.nix).
 
         checks.mediNix-stack-eval = stackNixos.config.system.build.toplevel;
 
@@ -852,7 +898,7 @@
             };
             # UDS-Dienst: Pfad aus der Registry (SSoT), nicht als Literal gepflegt.
             # mkUdsService setzt uds_path = "/run/<name>/<name>.sock".
-            ntfyUds = (import ./5-medinix-core/50-core/framework.nix { inherit lib; }).services.ntfy.uds_path;
+            ntfyUds = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).services.ntfy.uds_path;
             ntfyConfig = c.environment.etc."ntfy/server.yml".source or null;
             uncovered = builtins.filter (name: wiredOf name == [ ] && !(filePorts ? ${name})) names;
             covered = builtins.filter (name: wiredOf name != [ ]) names;
@@ -1696,7 +1742,7 @@
                   medinix.sabnzbd.enable = true;
                 };
               }).config;
-            registry = (import ./5-medinix-core/50-core/framework.nix { inherit lib; }).services;
+            registry = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).services;
             wantOf = u: if (u.stateDir or null) == null then null else lib.removePrefix "/var/lib/" u.stateDir;
             badFactory = lib.flatten (
               lib.mapAttrsToList (
@@ -2094,15 +2140,15 @@
         # gehoert in einen check, nicht in eine Assertion (Assertions laufen
         # waehrend der Config-Auswertung und lesen nur Quellen). Als Assertion
         # scheiterte jede Konfiguration mit synthetischem Manifest-Dienst.
-        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/50-core/framework.nix), der
+        # Legitim sind Konten aus der statischen SSoT (5-medinix-core/lib/framework.nix), der
         # Fabrik-/Exporter-Absicht (medinix.factoryUnits/exporters) und den
         # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie ab.
         checks.mediNix-frameband-fremdkonten =
           let
-            bandDf = import ./5-medinix-core/50-core/framework.nix { inherit lib; };
+            bandDf = import ./5-medinix-core/lib/framework.nix { inherit lib; };
             bandLo = bandDf.projectDigit * 1000;
             bandHi = bandLo + 999;
-            ssot = import ./5-medinix-core/50-core/framework.nix { inherit lib; };
+            ssot = import ./5-medinix-core/lib/framework.nix { inherit lib; };
             foreignOf =
               c:
               let

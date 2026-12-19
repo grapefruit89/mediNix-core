@@ -1,5 +1,6 @@
 # ---
 # id: "jellyfin"
+# kind: module
 # num: 551
 # title: "Jellyfin — Media Playback"
 # status: active
@@ -30,9 +31,9 @@ let
     uid
     ip
     ;
-  gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
+  gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
   package = if cfg.package != null then cfg.package else pkgs.jellyfin;
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   # dotnet-gpu bringt die allgemeine Internet-Freigabe mit. Jellyfin bindet
@@ -55,9 +56,9 @@ let
     if svc.domain != null then "https://jellyfin.${svc.domain}" else "http://jellyfin.lan";
   jellyfinMetadataDir = "${metadataDir}/metadata";
 
-  gpuLib = import ../50-core/gpu.nix { inherit lib pkgs; };
+  gpuLib = import ../lib/gpu.nix { inherit lib pkgs; };
   # "auto" = verbaute GPU erkennen. Zwei Schichten, klar getrennt:
-  #   (B) Eval (50-core/gpu.nix `detect`): die HOST-DEKLARATION entscheidet —
+  #   (B) Eval (lib/gpu.nix `detect`): die HOST-DEKLARATION entscheidet —
   #       `services.xserver.videoDrivers`, `hardware.nvidia.*` und
   #       `hardware.graphics.extraPackages` ergeben genau einen von fuenf
   #       Zustaenden. Kein /sys, kein lspci (Korridor verbietet Impurity).
@@ -463,7 +464,7 @@ in
         // gpuConfig.env;
       };
 
-      # Treiberpakete kommen aus dem GPU-Record (50-core/gpu.nix), aber nur
+      # Treiberpakete kommen aus dem GPU-Record (lib/gpu.nix), aber nur
       # bei EXPLIZITER accel-Wahl: bei "auto" wuerde mediNix damit seine
       # eigene Erkennungsgrundlage (`hardware.graphics.extraPackages`)
       # veraendern — eine Rekursion, die den Zustand zufaellig macht.

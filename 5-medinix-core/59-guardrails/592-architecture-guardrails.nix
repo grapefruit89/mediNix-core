@@ -1,5 +1,6 @@
 # ---
 # id: "architecture-guardrails"
+# kind: module
 # num: 592
 # title: "Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot"
 # status: active
@@ -26,7 +27,7 @@
 }:
 let
   # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
-  framework = import ../50-core/framework.nix { inherit lib; };
+  framework = import ../lib/framework.nix { inherit lib; };
 
   # Host-Beispiele duerfen keine eigenen Netzwerk-Hacks definieren.
   collectHostFiles =
@@ -69,7 +70,10 @@ let
       engineRootEntries.${name} == "directory" && builtins.match "^5[0-8]-.*" name != null
     ) (../. + "/${name}")
   ) (builtins.attrNames engineRootEntries);
-  hygieneFiles = lib.concatMap collectCoreFiles engineDirs;
+  hygieneFiles =
+    lib.concatMap collectCoreFiles engineDirs
+    ++ collectCoreFiles (../lib)
+    ++ collectCoreFiles (../tools);
   # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-core/banned-ratchet.json.
   # Dieselbe Wrapper-Semantik (Scope, rawString, Kommentar-/String-Blinding) wie
   # tools/checks/banned_ratchet.py; Muster werden nicht in 592 dupliziert.

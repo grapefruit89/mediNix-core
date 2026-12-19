@@ -1,5 +1,6 @@
 # ---
 # id: "service-factory"
+# kind: library
 # title: "Systemd-native Service Factory (mkService, isolation=systemd-only)"
 # status: active
 # anchors: ["gof-factory-method-pattern", "dry", "least-privilege"]
@@ -8,7 +9,7 @@
 # requires: []
 # ---
 #
-# 50-core/service-factory.nix — Systemd-native Service Factory
+# lib/service-factory.nix — Systemd-native Service Factory
 # Generates a systemd service from a descriptor attrset. No docker, no netns.
 # Hardening comes from 50-core/503-policies.nix. The profile defaults to
 # `registry.services.<name>.hardeningProfile` (SSoT); the caller may override it
@@ -17,9 +18,9 @@
 { lib, config, ... }:
 
 let
-  profiles = import ./503-policies.nix { inherit lib; };
+  profiles = import ../50-core/503-policies.nix { inherit lib; };
   registry = (import ./framework.nix { inherit lib; }).services;
-  memoryPolicy = import ./503-policies.nix { inherit lib; };
+  memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition
   # ohne lib.mkForce gewinnt (BANNED §2, additive Config). Bereits gewrappte

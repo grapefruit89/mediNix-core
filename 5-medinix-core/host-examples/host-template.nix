@@ -1,5 +1,6 @@
 # ---
 # id: "host-template"
+# kind: doc
 # title: "Blanko-Host (duenne Anbindung an nixosModules.minimal)"
 # status: example
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]

@@ -145,7 +145,7 @@ es nicht (siehe unten).
 
 Es gibt **keinen** Zwang zur Factory. Beides ist konform:
 
-- **Factory** — `50-core/service-factory.nix` (ADR-5000 `mkService`), die Regel für neue
+- **Factory** — `lib/service-factory.nix` (ADR-5000 `mkService`), die Regel für neue
   Standard-Dienste.
 - **Direkte Komposition** — 14 Module importieren `50-core/hardening-profiles.nix` selbst
   (u. a. `541-sabnzbd`, `543-mover`, `551-jellyfin`, `552-audiobookshelf`, `553-navidrome`,

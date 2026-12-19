@@ -355,6 +355,41 @@ def _action_token(args) -> int:
     return EXIT_OK
 
 
+def _action_authorized_keys(args) -> int:
+    if not args.device:
+        raise HostctlError(EXIT_USAGE, "Argument --device is required for authorized-keys")
+    key_file = getattr(args, "authorized_keys_file", None)
+    if not key_file:
+        raise HostctlError(EXIT_USAGE, "Argument --authorized-keys-file is required for authorized-keys")
+    _find_cfg_partition(args.device)
+    src = Path(key_file)
+    if not src.is_file():
+        raise HostctlError(EXIT_USAGE, f"Authorized-keys file not found: {src}")
+    data = src.read_text(encoding="utf-8").strip()
+    if not data:
+        raise HostctlError(EXIT_USAGE, "Authorized-keys file is empty")
+    content = (data + "\n").encode("utf-8")
+    part = _write_cfg_file(args.device, "authorized_keys", content)
+    _ensure_join_key_on_device(args.device, rotate=bool(getattr(args, "rotate_join_key", False)))
+    text_lines = [
+        f"Device: {args.device}",
+        f"Partition: {part}",
+        "File: authorized_keys",
+        "Status: WRITTEN",
+    ]
+    emit(
+        {
+            "device": args.device,
+            "partition": part,
+            "file": "authorized_keys",
+            "status": "WRITTEN",
+        },
+        as_json=args.json,
+        text_lines=text_lines,
+    )
+    return EXIT_OK
+
+
 def _action_join_key(args) -> int:
     if not args.device:
         raise HostctlError(EXIT_USAGE, "Argument --device is required for join-key")
@@ -388,4 +423,6 @@ def run_usb(manifest: dict, args) -> int:
         return _action_token(args)
     if action == "join-key":
         return _action_join_key(args)
+    if action == "authorized-keys":
+        return _action_authorized_keys(args)
     raise HostctlError(EXIT_USAGE, f"Unknown usb action: {action}")

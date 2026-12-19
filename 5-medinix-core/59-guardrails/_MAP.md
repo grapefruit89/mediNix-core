@@ -10,8 +10,8 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 358 | Fail-closed assertions across domains | — | [framework](../50-core/framework.nix) | — |
-| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 386 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | [framework](../50-core/framework.nix) | — |
+| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 359 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
+| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 390 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | [framework](../lib/framework.nix) | — |
 
 ## Metadaten-Header
 
@@ -23,7 +23,7 @@
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-59-guardrails.md](../../docs/adr/ADR-59-guardrails.md)
-- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md)
+- **Ausgehende Dekaden:** —
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** —
 

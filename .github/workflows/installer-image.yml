@@ -1,0 +1,70 @@
+---
+name: Installer Image
+
+# Baut das generische mediNix-Installer-Image und stellt es als Artefakt bereit.
+# Manuell startbar (Actions -> Installer Image -> Run workflow). Bei einem
+# veroeffentlichten Release wird das Image zusaetzlich als Release-Asset
+# angehaengt. GitHub kann keinen lokalen USB-Stick flashen; das Herunterladen
+# und Schreiben auf den Stick erfolgt lokal mit `medinix-usb flash`.
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installer-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - uses: DeterminateSystems/magic-nix-cache-action@v15
+
+      - name: Build installer image
+        run: |
+          set -euo pipefail
+          nix build --print-build-logs --out-link result .#packages.x86_64-linux.installer-img
+          raw="$(find -L result -maxdepth 2 -type f -name '*.raw' -print -quit)"
+          if [ -z "$raw" ]; then
+            echo "::error::Kein .raw-Image im Build-Ergebnis gefunden"
+            find -L result -maxdepth 3 -type f -print || true
+            exit 1
+          fi
+          cp -L "$raw" medinix-installer.raw
+          sha256sum medinix-installer.raw > medinix-installer.raw.sha256
+          ls -lh medinix-installer.raw
+          cat medinix-installer.raw.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medinix-installer
+          path: |
+            medinix-installer.raw
+            medinix-installer.raw.sha256
+          retention-days: 14
+          compression-level: 0
+
+      - name: Attach image to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_EVENT_RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          gh release upload "${GITHUB_EVENT_RELEASE_TAG_NAME}" \
+            medinix-installer.raw medinix-installer.raw.sha256 --clobber

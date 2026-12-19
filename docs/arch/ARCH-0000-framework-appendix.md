@@ -42,7 +42,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 | **3. Context & Scope** | `docs/arch/ARCH-50-architecture-blueprint.md`, `50-core/registry.nix` | Business and technical context, external interfaces, boundaries |
 | **4. Solution Strategy** | `docs/INDEX.md`, `docs/adr/ADR-0000-dezimalrahmen-verfassung.md`, `docs/adr/ADR-0010-api-vs-filesystem.md` | Key technical decisions, decomposition strategy |
 | **5. Building Block View** | `docs/arch/ARCH-51-ingress-architecture-model.md`, domains `50`–`59` | Hierarchical component decomposition (Level 1: 50-media, Level 2: 51x-59x) |
-| **6. Runtime View** | `50-core/service-factory.nix`, `packages/arr-provision/arr_provision/events.py` | Boot sequence, systemd dependency graphs, lifecycle interactions |
+| **6. Runtime View** | `lib/service-factory.nix`, `packages/arr-provision/arr_provision/events.py` | Boot sequence, systemd dependency graphs, lifecycle interactions |
 | **7. Deployment View** | Service map in `docs/INDEX.md`, `50-core/registry.nix` | Infrastructure mapping, physical ports, file paths |
 | **8. Crosscutting Concepts** | `docs/adr/ADR-50-core.md`, `docs/adr/ADR-57-maintenance.md`, `docs/NIXOS-ANCHORS.md` | Security, user isolation (UPG), persistence, logging |
 | **9. Architecture Decisions** | `docs/adr/` (ADR-0000 … ADR-577) | Log of architectural decision records (MADR format) |
@@ -53,7 +53,7 @@ chapter structure, while **C4** provides deterministic levels of diagram abstrac
 ### C4 Diagram Abstractions (`C4-PlantUML`)
 - **Context:** Host (`mediahost`) · WAN / Cloudflare · Client — plus the `_1`/`_2` ingress and boundary controls.
 - **Container:** NixOS host · systemd service daemons · Caddy ingress · `systemd-creds`.
-- **Component:** `50-core/service-factory.nix`, `50-core/registry.nix`, `51-ingress`, `59-guardrails`.
+- **Component:** `lib/service-factory.nix`, `50-core/registry.nix`, `51-ingress`, `59-guardrails`.
 - **Code:** Used surgically only where complex logic warrants it (e.g. assertion chains in `591-cross-domain.nix`).
 
 ---

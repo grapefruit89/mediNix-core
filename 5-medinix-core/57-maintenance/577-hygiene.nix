@@ -1,5 +1,6 @@
 # ---
 # id: "hygiene"
+# kind: module
 # num: 577
 # title: "System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance)"
 # status: active
@@ -20,8 +21,8 @@
 let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
-  df = import ../50-core/framework.nix { inherit lib; };
-  ntfy = (import ../50-core/framework.nix { inherit lib; }).services.ntfy;
+  df = import ../lib/framework.nix { inherit lib; };
+  ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
   driftNtfy = "${ntfy.uds_url}/mediNix-drift";
 
   # ── Drift Detection Skript ─────────────────────────────────────────────────

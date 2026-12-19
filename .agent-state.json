@@ -426,7 +426,7 @@
       {
         "id": "AB-002",
         "topic": "Zwei Eigentuemer fuer users.users.<name>",
-        "was": "Service-Engine und 50-core/service-factory.nix definieren denselben Benutzer mit verschiedenen Werten",
+        "was": "Service-Engine und lib/service-factory.nix definieren denselben Benutzer mit verschiedenen Werten",
         "warum": "conflicting definition values -> Eval-Abbruch (navidrome, lidarr)",
         "evidence": "gemessen 2026-10-15: users.users.lidarr.group 'media' (Factory) vs 'lidarr' (Engine)",
         "status": "fixed",
@@ -580,7 +580,7 @@
       {
         "id": "AB-016",
         "topic": "config.* aus einer Funktion lesen, die waehrend der Config-Auswertung laeuft",
-        "was": "z. B. Eigentum in 50-core/service-factory.nix aus config.medinix.manifest ableiten",
+        "was": "z. B. Eigentum in lib/service-factory.nix aus config.medinix.manifest ableiten",
         "warum": "Endlosrekursion - 12 statt 43 gruene Checks in einem Lauf",
         "evidence": "gemessen 2026-10-15 (module system recursion)",
         "status": "rejected",

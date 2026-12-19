@@ -80,7 +80,7 @@ Four boundary slots frame every project and system root identically. Die Slots s
 
 | Slot | Role | Question | Content & Daemon Invariant |
 |---|---|---|---|
-| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `50-core/framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
+| **`_0`** | **Foundation** | What do we work with? | Engine, Registry, Options-Schema. Dateien: `50-core/*` (Foundation), `50-core/501-decimal-engine.nix` (Engine), `lib/framework.nix` (Registry/derive/manifest, SSoT). Root-Doku (`CLAUDE.md`, `default.nix`) ist **Root-Config** (§14), nicht Teil von `_0`. **Strictly structure & engine, NEVER daemons.** |
 | **`_1`** | **Access** | How do you get in? | Reverse proxy, DNS, ACME, identity provider, mDNS, edge defenses |
 | **`_2`** | **Security** | How is it protected? | Host firewall (`nftables`), VPN killswitch, `systemd-creds` |
 | **`_9`** | **Guardrails** | What must everything comply with? | Compile-time assertions (`config.assertions`), global invariants — **NEVER daemons** |
@@ -281,27 +281,27 @@ erst der Konsumweg entscheidet, welche Pflichtfelder gelten.
 | Kategorie | Pfad-Muster | Beispiel | YAML `kind:` |
 |---|---|---|---|
 | **Modul** | `5X-*/NNN-*.nix` | `51-ingress/511-caddy.nix` | implizit (Pfad) |
-| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `50-core/framework.nix` | `library` |
-| **Engine** | `50-core/501-decimal-engine.nix`, `50-core/service-contract.nix` | — | `engine` |
+| **Library** | `5X-*/<name>.nix` (ohne `NNN-`) | `lib/framework.nix` | `library` |
+| **Engine** | `50-core/501-decimal-engine.nix`, `lib/service-contract.nix` | — | `engine` |
 | **Package** | `packages/<name>/*.nix` | `packages/arr-provision/default.nix` | `package` |
 | **Test** | `50-core/*-tests.nix` (explizite Liste in `TEST_FILES`) | `50-core/506-smoke-tests.nix` | `test` |
 | **Root-Config** | `flake.nix`, `default.nix` (Repo-Wurzel) | — | `root-config` |
-| **Tooling-Einstieg** | `50-core/repl.nix` (einzige Ausnahme) | — | `tooling` |
+| **Tooling-Einstieg** | `tools/repl.nix` (einzige Ausnahme) | — | `tooling` |
 
 Ist-Stand 2026-12-11 (72 `.nix`-Dateien):
 
 - **Modul (46):** alle `NNN-*.nix` in `51-*`…`59-*` sowie `50-core/500`, `502`, `504`–`506`
-- **Library (7):** `50-core/framework.nix`, `50-core/503-policies.nix`,
-  `50-core/gpu.nix`, `50-core/service-factory.nix`,
-  `51-ingress/ingress-access.nix`, `52-security/creds.nix`,
-  `53-acquisition/arr-factory.nix`
-- **Engine (2):** `50-core/501-decimal-engine.nix`, `50-core/service-contract.nix`
+- **Library (7):** `lib/framework.nix`, `50-core/503-policies.nix`,
+  `lib/gpu.nix`, `lib/service-factory.nix`,
+  `lib/ingress-access.nix`, `lib/creds.nix`,
+  `lib/arr-factory.nix`
+- **Engine (2):** `50-core/501-decimal-engine.nix`, `lib/service-contract.nix`
 - **Package (5):** `packages/arr-provision/default.nix`,
   `packages/droppedneedle/default.nix`, `packages/medinix-cli/default.nix`,
   `packages/medinix-cli/cli.nix`, `packages/readmeabook/default.nix`
 - **Test (1):** `50-core/506-smoke-tests.nix`
 - **Root-Config (3):** `flake.nix`, `default.nix`, `5-medinix-core/default.nix`
-- **Tooling-Einstieg (1):** `50-core/repl.nix`
+- **Tooling-Einstieg (1):** `tools/repl.nix`
 - **Zonen (7, keine Kategorie — siehe §14.2):** 5 × `5-medinix-core/host-examples/`,
   2 × `docs/agents/**/templates/`
 
@@ -313,14 +313,14 @@ Einstiege; dazu 8 Zonen-Dateien.
 daneben (`cli.nix`) trägt einen eigenen Header und zählt deshalb als eigene Datei.
 
 **Tooling-Einstieg** ist der einzige Fall im Repo, in dem eine `.nix`-Datei direkt
-aufgerufen und **nie importiert** wird: `nix repl --file 50-core/repl.nix`. Sie als
+aufgerufen und **nie importiert** wird: `nix repl --file tools/repl.nix`. Sie als
 Library zu führen wäre falsch (Libraries werden importiert), als Root-Config ebenfalls
 (sie liegt in `50-core/`). Sie trägt kein `provides:`/`requires:` — es gibt keinen
 Konsumenten, für den diese Angaben etwas aussagen würden.
 
 Libraries in `5X-*/` werden **nicht** auto-importiert. `default.nix` zieht ausschließlich
 Dateien, die `^[0-9]{3}-.*\.nix$` in Ordnern `^[0-9]{2}-.*` erfüllen (Zeilen 58 und 67);
-alles andere wird explizit eingebunden. `50-core/service-contract.nix` ist die einzige
+alles andere wird explizit eingebunden. `lib/service-contract.nix` ist die einzige
 Engine, die diesem Muster nicht folgt und deshalb hart in `default.nix` Zeile 80 steht.
 `50-core/501-decimal-engine.nix` ist dagegen modulförmig **und** auto-importiert — Engine
 zu sein ist keine Import-Aussage, sondern eine Rollenaussage.
@@ -361,11 +361,11 @@ Zusätzlich:
 ### 14.4 Prüfung durch `nixmeta_check.py` (Ratsche 3)
 
 1. `classify(path)` wertet in fester Reihenfolge aus: Root-Liste → Engine-Liste →
-   Tooling-Liste (`50-core/repl.nix`) → Modul
+   Tooling-Liste (`tools/repl.nix`) → Modul
    (`^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$`) → Library
    (`^[0-9]{2}-[^/]+/[^/]+\.nix$`) → `packages/` → Zonen. Die expliziten
    Listen stehen **vor** den Mustern: `50-core/501-decimal-engine.nix` erfüllt sowohl
-   die Engine- als auch die Modul-Form, `50-core/repl.nix` sowohl die Tooling- als auch
+   die Engine- als auch die Modul-Form, `tools/repl.nix` sowohl die Tooling- als auch
    die Library-Form, `50-core/506-smoke-tests.nix` sowohl die Test- als auch die
    Library-Form. Kein Treffer ergibt `unklassifiziert` — das ist ein Verstoß.
 2. Zonen-Treffer beenden die Kategorie-Prüfung: kein `kind:`, `status:` muss zur Zone
@@ -399,17 +399,17 @@ Zusätzlich:
 
 | Alt (`lib/`) | Neu |
 |---|---|
-| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `50-core/framework.nix` (derive) |
-| `lib/derive.nix` | `50-core/framework.nix` (Abschnitt derive) |
-| `lib/registry.nix` | `50-core/framework.nix` (Abschnitt registry) |
-| `lib/service-factory.nix` | `50-core/service-factory.nix` |
-| `lib/service-contract.nix` | `50-core/service-contract.nix` |
+| `lib/decimal-framework.nix` | `50-core/501-decimal-engine.nix` (Engine) + `lib/framework.nix` (derive) |
+| `lib/derive.nix` | `lib/framework.nix` (Abschnitt derive) |
+| `lib/registry.nix` | `lib/framework.nix` (Abschnitt registry) |
+| `lib/service-factory.nix` | `lib/service-factory.nix` |
+| `lib/service-contract.nix` | `lib/service-contract.nix` |
 | `lib/hardening-profiles.nix` | `50-core/503-policies.nix` (Abschnitt profiles) |
 | `lib/memory-policy.nix` | `50-core/503-policies.nix` (Abschnitt memory) |
 | `lib/arr-provision/` | `packages/arr-provision/` |
 
 Stand 2026-12-11 (Dekaden-Verdichtung): `registry.nix`, `derive.nix` und `manifest.nix` sind in
-`50-core/framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
+`lib/framework.nix` aufgegangen; `hardening-profiles.nix`, `memory-policy.nix` und
 `on-demand-http.nix` in `50-core/503-policies.nix`; `smoke-test.nix` heisst
 `50-core/506-smoke-tests.nix`. Die Spalte 'Neu' nennt deshalb die heutige Datei, nicht den
 Zwischenstand von 2026-10.

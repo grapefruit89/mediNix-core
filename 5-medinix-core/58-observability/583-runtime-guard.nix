@@ -1,5 +1,6 @@
 # ---
 # id: "runtime-guard"
+# kind: module
 # num: 583
 # title: "Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN)"
 # status: active
@@ -18,10 +19,10 @@ let
   cfg = config.medinix;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   # ntfy lauscht nur auf dem Unix-Socket (S-71); einen HTTP-Port gibt es nicht.
-  ntfy = (import ../50-core/framework.nix { inherit lib; }).services.ntfy;
+  ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
   ntfyUrl = "${ntfy.uds_url}/mediNix-runtime";
 
-  registry = import ../50-core/framework.nix { inherit lib; };
+  registry = import ../lib/framework.nix { inherit lib; };
   portsList = lib.mapAttrsToList (_: svc: toString svc.port) (
     lib.filterAttrs (_: svc: svc.port != null) registry.services
   );

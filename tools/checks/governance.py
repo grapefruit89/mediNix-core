@@ -445,7 +445,7 @@ def run_sources(argv=None):
     einem externen Repo / NixOS-Modul / einer Doku uebernimmt, muss die Quelle
     nennen. Mechanisch pruefbar ist das Manifest-Feld `sources`: verlangt werden
     `sources.upstream` (offizielle Doku) UND `sources.repo` (Quellcode-Repo), beide
-    nicht-null (`50-core/service-contract.nix`).
+    nicht-null (`lib/service-contract.nix`).
 
     Geprueft werden **Dienst-Module**: `NNN-*.nix`, die einen Manifest-Eintrag
     registrieren (`medinix.manifest.<name> = {`). Reine Infrastruktur-Dateien ohne
@@ -611,7 +611,7 @@ def run_nixmap(argv=None):
     ALLOWLIST_WITH = set()
 
     ALLOWLIST_ASSERT = {
-        "50-core/framework.nix",      # Pure Helper Library Assertions
+        "lib/framework.nix",      # Pure Helper Library Assertions
         "50-core/501-decimal-engine.nix",  # Pure Engine Assertions
     }
 

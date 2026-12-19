@@ -1,5 +1,6 @@
 # ---
 # id: "navidrome"
+# kind: module
 # num: 553
 # title: "Navidrome — Music Server"
 # status: active
@@ -20,13 +21,13 @@
 let
   cfg = config.medinix.navidrome;
   svc = config.medinix;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.navidrome;
   meta = config.medinix.manifest.navidrome;
 
   inherit (meta) stateDir;
   inherit (reg) sharedGid;
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
 
@@ -119,7 +120,7 @@ in
       assertions = [
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
         {
           assertion = !exposedWan || adminCred != null || cfg.setupCompleted;

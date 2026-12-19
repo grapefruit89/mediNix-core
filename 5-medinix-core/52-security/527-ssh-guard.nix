@@ -1,5 +1,6 @@
 # ---
 # id: "ssh-guard"
+# kind: module
 # num: 527
 # title: "SSH-Aussperrschutz: Assertions für Port, Key und Policy"
 # status: active
@@ -65,6 +66,7 @@ let
   firewallPorts = config.networking.firewall.allowedTCPPorts;
   zonePorts = zones.tcpPorts;
 
+  installerWithoutKeys = config.medinix.installer.enable && allKeys == [ ];
   missingFromFirewall = builtins.filter (p: !(builtins.elem p firewallPorts)) sshPorts;
   missingFromZones = builtins.filter (p: !(builtins.elem p zonePorts)) sshPorts;
   firewallClaims = (config.networking.firewall.enable or false) && !zones.enable;
@@ -244,7 +246,7 @@ in
           '';
         }
         {
-          assertion = keyUserNames != [ ];
+          assertion = keyUserNames != [ ] || installerWithoutKeys;
           message = ''
             [mediNix/527] Kein login-faehiger Admin-User mit Key.
             Geprueft: ${lib.concatStringsSep ", " cfg.adminUsers}
@@ -253,7 +255,7 @@ in
           '';
         }
         {
-          assertion = builtins.length keyUserNames == 1;
+          assertion = builtins.length keyUserNames == 1 || installerWithoutKeys;
           message = ''
             [mediNix/527] Genau EIN login-faehiger Weg ist erlaubt, gefunden:
             ${lib.concatStringsSep ", " keyUserNames}. Zwei Wege sind zwei
@@ -301,7 +303,7 @@ in
           '';
         }
         {
-          assertion = builtins.length allKeys >= cfg.minKeys;
+          assertion = builtins.length allKeys >= cfg.minKeys || installerWithoutKeys;
           message = ''
             [mediNix/527] Mindestens ${toString cfg.minKeys} autorisierte SSH-Keys
             erforderlich (gefunden: ${toString (builtins.length allKeys)}).

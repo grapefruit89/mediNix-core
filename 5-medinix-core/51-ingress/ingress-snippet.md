@@ -10,7 +10,7 @@
 |---|---|---|
 | 511-caddy | Ja: mTLS-Fail-open-Bug, `trusted_proxies`/Client-IP hinter Proxy, Plugin-Build, Tailscale-Cert | Fallstricke dokumentieren; aktueller Stack (direktes WAN/LAN, kein Proxy davor, kein mTLS) nicht betroffen |
 | 512-pocket-id | Teilweise: Persistenz, Lockout-Risiko, `ENCRYPTION_KEY` | Persistenz/StateDirectory und Setup-Guard bereits vorhanden; Betriebsregeln (2 Keys, Monitoring) als Notiz |
-| 513-ddns / 514-acme | Nein | KB hat kein konkretes Cloudflare-DDNS-/Lego-Beispiel; Repo ist strenger (getrennte Tokens, systemd-Credentials) |
+| 513-cloudflare-dns / 514-acme | Nein | KB hat kein konkretes Cloudflare-DDNS-/Lego-Beispiel; Repo ist strenger (getrennte Tokens, systemd-Credentials) |
 | 515-blocky | Konzeptionell: Filterung in DNS-Schicht statt nftables | Repo nutzt bereits `customDNS`; kein Split-DNS-Beispiel in der KB |
 | 516-crowdsec | Nein | Keine Quelle in der KB |
 | 517-oauth2-proxy | Kleiner Fallstrick: `keyFile`-Option in nixpkgs | Repo bindet Secrets bereits über `%d`-Credential-Pfade ein |

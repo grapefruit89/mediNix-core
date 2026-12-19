@@ -1,5 +1,6 @@
 # ---
 # id: "geoip"
+# kind: module
 # num: 528
 # title: "GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern"
 # status: active

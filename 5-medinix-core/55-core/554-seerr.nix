@@ -1,5 +1,6 @@
 # ---
 # id: "seerr"
+# kind: module
 # num: 554
 # title: "Seerr — Request Management (55-core, Service 554)"
 # status: active

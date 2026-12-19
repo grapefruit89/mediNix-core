@@ -1,5 +1,6 @@
 # ---
 # id: "droppedneedle"
+# kind: module
 # num: 556
 # title: "DroppedNeedle — Music Requests & Library"
 # status: active
@@ -20,14 +21,14 @@
 let
   cfg = config.medinix.droppedneedle;
   svc = config.medinix;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.droppedneedle;
   meta = config.medinix.manifest.droppedneedle;
 
   inherit (meta) port stateDir ip;
   profiles = import ../50-core/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-core/503-policies.nix { inherit lib; };
-  creds = import ../52-security/creds.nix { inherit lib; };
+  creds = import ../lib/creds.nix { inherit lib; };
 
   inherit (cfg) package;
 in
@@ -112,7 +113,7 @@ in
         }
         {
           assertion = meta.num == reg.num;
-          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit 50-core/framework.nix (${toString reg.num}) überein!";
+          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

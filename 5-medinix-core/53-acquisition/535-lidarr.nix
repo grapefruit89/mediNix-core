@@ -1,5 +1,6 @@
 # ---
 # id: "lidarr"
+# kind: module
 # num: 535
 # title: "Lidarr — Music Download Manager (53-acquisition, Service 535)"
 # status: active
@@ -21,7 +22,7 @@
   ...
 }:
 
-import ./arr-factory.nix { inherit lib config pkgs; } {
+import ../lib/arr-factory.nix { inherit lib config pkgs; } {
   name = "lidarr";
   title = "Lidarr";
   description = "Musik-Verwaltung & Automatisierung";

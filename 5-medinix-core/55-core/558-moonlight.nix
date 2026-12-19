@@ -1,5 +1,6 @@
 # ---
 # id: "moonlight"
+# kind: module
 # num: 558
 # title: "Moonlight-Kiosk (Sunshine-Streaming im mediNix-Player)"
 # status: active

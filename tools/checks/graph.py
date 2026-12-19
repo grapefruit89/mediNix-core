@@ -629,11 +629,11 @@ def run_manifest(argv=None):
     ROOT = _THIS_FILE.parents[2]
     # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
-    REGISTRY = DECADES / "50-core/framework.nix"
+    REGISTRY = DECADES / "lib/framework.nix"
     ENTRY = re.compile(r"^\s{2,}([a-z][a-z0-9-]*)\s*=\s*mk([A-Za-z]+)\b", re.M)
     MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
-    ARR_FACTORY = DECADES / "53-acquisition/arr-factory.nix"
+    ARR_FACTORY = DECADES / "lib/arr-factory.nix"
     ARR_FACTORY_MANIFEST = re.compile(r'medinix\.manifest\.(?:\$\{name\}|"\$\{name\}")\s*=')
     ARR_FACTORY_CALL = re.compile(r"\./arr-factory\.nix\b")
     ARR_NAME = re.compile(r'^\s*name\s*=\s*"([a-zA-Z0-9_-]+)"\s*;', re.M)

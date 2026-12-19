@@ -471,4 +471,4 @@ Loopback, falls die Namespace-Konfiguration je aufgeweicht wird (Verteidigung in
 **Damit ist G4 endgültig entschieden:** die Option gibt es, sie hilft hier aber nicht. Bei
 generierten Units ändert sich die Unit-Datei bei jeder relevanten Änderung ohnehin; ein
 `restartTriggers` auf denselben Store-Pfad ist ein No-Op. Der Eintrag bleibt deshalb weg —
-Begründung jetzt direkt im Code (`50-core/service-factory.nix:155-162`).
+Begründung jetzt direkt im Code (`lib/service-factory.nix:155-162`).

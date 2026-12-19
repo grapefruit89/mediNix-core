@@ -1,5 +1,6 @@
 # ---
 # id: "50-core-gpu"
+# kind: library
 # title: "GPU hardware acceleration abstraction"
 # status: active
 # anchors: ["abstraction", "poka-yoke", "least-privilege", "dry"]

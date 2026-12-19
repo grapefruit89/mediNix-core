@@ -1,5 +1,6 @@
 # ---
 # id: "blocky"
+# kind: module
 # num: 515
 # title: "Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi)"
 # status: "active"
@@ -36,7 +37,7 @@ let
   managed = active && cfg.blocky.mode == "managed";
   external = active && cfg.blocky.mode == "external";
 
-  reg = (import ../50-core/framework.nix { inherit lib; }).services.blocky;
+  reg = (import ../lib/framework.nix { inherit lib; }).services.blocky;
   targetIp = cfg.host.lanIp or reg.ip;
   customMapping = {
     "lan" = targetIp;
@@ -328,7 +329,7 @@ in
 
     systemd.services.blocky = lib.mkMerge [
       (lib.mkIf managed (
-        (import ../50-core/service-factory.nix { inherit lib config pkgs; }) {
+        (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
           name = "blocky";
           profile = "network";
           ownsAccount = false;

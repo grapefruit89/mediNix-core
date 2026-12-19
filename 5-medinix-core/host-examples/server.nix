@@ -1,5 +1,6 @@
 # ---
 # id: "server-example"
+# kind: doc
 # title: "Anonymes Server-Fixture (nixosModules.server)"
 # status: example
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]

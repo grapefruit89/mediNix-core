@@ -1,5 +1,6 @@
 # ---
 # id: "victoria"
+# kind: module
 # num: 580
 # title: "VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580)"
 # status: active

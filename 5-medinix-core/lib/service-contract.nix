@@ -1,11 +1,12 @@
 # ---
 # id: "service-contract"
+# kind: library
 # title: "Manifest-Schema und Compliance-Assertions"
 # status: active
 # anchors: ["design-by-contract", "poka-yoke", "single-source-of-truth", "fail-loud"]
 # upstream: "intern"
 # ---
-# 50-core/service-contract.nix
+# lib/service-contract.nix
 #
 # mediNix-core: Zentraler Metadaten-Vertrag (Manifest)
 # Definiert den typisierten Steckbrief für alle mediNix-Dienste.
@@ -249,7 +250,7 @@ in
                   // {
                     description = ''
                       one of "Media", "Acquisition", "Transfer", "Observability", "Security"
-                      (neue Kategorie? in 50-core/service-contract.nix unter ui.group ergaenzen)'';
+                      (neue Kategorie? in lib/service-contract.nix unter ui.group ergaenzen)'';
                   };
                 default = "Media";
                 description = ''
@@ -279,7 +280,7 @@ in
                   // {
                     description = ''
                       one of "low", "medium", "high" (neue Stufe? in
-                      50-core/service-contract.nix unter ops.priority ergaenzen)'';
+                      lib/service-contract.nix unter ops.priority ergaenzen)'';
                   };
                 default = "medium";
                 description = "Betriebsprioritaet (Ankreuzbogen: low | medium | high).";
@@ -300,7 +301,7 @@ in
                   description = ''
                     string matching the pattern ^([0-9]+(\.[0-9]+)?[MG])?$
                     (0M = kein eigener Prozess, leer = unbekannt; Format aus
-                    50-core/service-contract.nix)'';
+                    lib/service-contract.nix)'';
                 };
                 default = "";
                 description = "Erwartetes RAM-Budget, z. B. \"512M\", \"1.5G\" oder \"\" (unbekannt).";
@@ -491,7 +492,7 @@ in
             && builtins.isString m.ops.priority
             && builtins.isString m.ops.ramBudget
           ) (lib.attrValues cfg.manifest);
-          message = "[mediNix/manifest] Ankreuzbogen verletzt: ui.group, ops.priority und ops.ramBudget muessen Zeichenketten aus der erlaubten Liste sein (siehe 50-core/service-contract.nix).";
+          message = "[mediNix/manifest] Ankreuzbogen verletzt: ui.group, ops.priority und ops.ramBudget muessen Zeichenketten aus der erlaubten Liste sein (siehe lib/service-contract.nix).";
         }
       ];
   };

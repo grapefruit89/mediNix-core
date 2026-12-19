@@ -19,8 +19,8 @@
 #   ---------------------------------------|-----------------------------------
 #   50-core/501-decimal-engine.nix         | users.users.<name>, UPG-Gruppe,
 #                                          | StateDirectory/-Mode, UMask, WorkingDirectory
-#   50-core/service-factory.nix            | Unit-Geruest, Hardening-Profil, tmpfiles
-#   50-core/service-contract.nix           | Manifest-Schema, Pflichtfelder, Assertions
+#   lib/service-factory.nix            | Unit-Geruest, Hardening-Profil, tmpfiles
+#   lib/service-contract.nix           | Manifest-Schema, Pflichtfelder, Assertions
 #   DIESES MODUL                           | Manifest-Daten + notfalls Unit-Feinheiten
 #
 # Deshalb gilt hier bewusst NICHT: kein users.users, kein Group, kein
@@ -106,7 +106,7 @@ in
     #    NICHT einem Attribut wie systemd.services.<name> zugewiesen.
     # ════════════════════════════════════════════════════════════════════════
     (lib.mkIf cfg.enable (
-      import ../50-core/service-factory.nix { inherit lib config pkgs; } {
+      import ../lib/service-factory.nix { inherit lib config pkgs; } {
         name = serviceName;
         ownsAccount = false; # users.users.<name> besitzt die Engine (UPG)
         inherit uid stateDir; # uid fuer Guardrail 591, stateDir fuer StateDirectory

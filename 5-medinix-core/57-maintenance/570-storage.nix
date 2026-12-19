@@ -1,5 +1,6 @@
 # ---
 # id: "storage"
+# kind: module
 # num: 570
 # title: "Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance)"
 # status: active
@@ -429,7 +430,7 @@ in
     # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
     (lib.mkIf (cfg.enable && st.enable) {
       users.groups.media = lib.mkDefault {
-        gid = (import ../50-core/framework.nix { inherit lib; }).sharedGid;
+        gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
       };
 
       # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist

@@ -115,7 +115,7 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 - Auslieferung als Unit-Template `acme-<host>`, gehärtet über das systemd `network`-Profil.
 
 #### 3. Strikte Token-Trennung (**`least-privilege`**)
-- **Zwei unabhängige Tokens:** DDNS (`513-ddns`) und ACME (`514-acme`) nutzen ausnahmslos **getrennte Cloudflare API-Tokens**.
+- **Zwei unabhängige Tokens:** DDNS (`513-cloudflare-dns`) und ACME (`514-acme`) nutzen ausnahmslos **getrennte Cloudflare API-Tokens**.
 - **Minimaler Scope:** Der ACME-Token besitzt ausschließlich Rechte für `Zone:DNS:Edit` auf die TXT-Records (`_acme-challenge`). Ein Kompromiss des DDNS-Updates kann niemals die Zertifikatsausstellung kompromittieren.
 
 #### 4. Keine Klartext-Secrets im Nix-Store (**`fail-closed`**)

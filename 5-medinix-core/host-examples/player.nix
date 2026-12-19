@@ -1,5 +1,6 @@
 # ---
 # id: "player-example"
+# kind: doc
 # title: "Anonymes Player-Fixture (nixosModules.player)"
 # status: example
 # anchors: ["declarative", "host-vs-guest", "least-privilege"]

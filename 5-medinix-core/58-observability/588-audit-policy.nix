@@ -1,5 +1,6 @@
 # ---
 # id: "audit-policy"
+# kind: module
 # num: 588
 # title: "Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle"
 # status: active

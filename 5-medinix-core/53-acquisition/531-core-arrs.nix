@@ -1,5 +1,6 @@
 # ---
 # id: "core-arrs"
+# kind: module
 # num: 531
 # title: "Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536)"
 # status: active
@@ -24,7 +25,7 @@
 }:
 {
   imports = [
-    ((import ./arr-factory.nix { inherit lib config pkgs; }).mk {
+    ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "sonarr";
       title = "Sonarr";
       description = "Serien-Verwaltung & Automatisierung";
@@ -46,7 +47,7 @@
         };
       };
     })
-    ((import ./arr-factory.nix { inherit lib config pkgs; }).mk {
+    ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "radarr";
       title = "Radarr";
       description = "Filme-Verwaltung & Automatisierung";
@@ -68,7 +69,7 @@
         };
       };
     })
-    ((import ./arr-factory.nix { inherit lib config pkgs; }).mk {
+    ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "prowlarr";
       title = "Prowlarr";
       description = "Indexer-Proxy & Integration";

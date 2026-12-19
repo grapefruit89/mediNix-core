@@ -58,7 +58,7 @@ No application-specific knowledge belongs in the generic ingress organs.
 In particular:
 
 * `511-caddy.nix` must not contain application-specific route knowledge.
-* `513-ddns.nix` must not contain a second service inventory.
+* `513-cloudflare-dns.nix` must not contain a second service inventory.
 * `515-blocky.nix` must not contain application-specific policy.
 * `518-landingpage.nix` must not maintain a preferred-service list or icon registry.
 * application-specific knowledge remains in the corresponding service module.
@@ -165,7 +165,7 @@ Current examples:
 | ------------------ | ------------------------------------- | ------------------------- |
 | 511-caddy          | `50-core/service-factory`, `50-core/registry` | routing / Caddy engine    |
 | 512-pocket-id      | `50-core/service-factory`, `50-core/registry` | Pocket-ID / OIDC          |
-| 513-ddns           | `50-core/service-factory`                 | DDNS (Anchor & Router Adapter) |
+| 513-cloudflare-dns           | `50-core/service-factory`                 | DDNS (Anchor & Router Adapter) |
 | 514-acme           | —                                     | ACME / TLS / certificates |
 | 515-blocky         | `50-core/registry`                        | Split-DNS (Blocky)        |
 | 518-landingpage    | `511-caddy`                           | landing HTML              |
@@ -197,7 +197,7 @@ graph TD
 
   FAC["50-core/service-factory"] --> C511
   FAC --> C512
-  FAC --> C513["513-ddns"]
+  FAC --> C513["513-cloudflare-dns"]
 
 
   VH --> C511
@@ -455,7 +455,7 @@ medinix.ingress.guardrails
 | **510** | `510-ingress-SERVICE.md`     | How-to documentation; not a Nix module      |
 | **511** | `511-caddy.nix`              | Chameleon Caddy edge engine                 |
 | **512** | `512-pocket-id.nix`          | Explicitly enabled Pocket-ID / OIDC service |
-| **513** | `513-ddns.nix`               | Dynamic DNS (Cloudflare & Router Adapter)   |
+| **513** | `513-cloudflare-dns.nix`               | Dynamic DNS (Cloudflare & Router Adapter)   |
 | **514** | `514-acme.nix`               | Wildcard DNS-01 certificate management      |
 | **515** | `515-blocky.nix`             | Split-DNS resolver (Blocky, Port 53, UID 5150) |
 | **516** | `516-crowdsec.nix`           | Edge-IPS: CrowdSec engine + firewall-bouncer |
@@ -625,7 +625,7 @@ may be intentionally supplied by callers.
 
 Therefore `deadnix --edit` must not blindly remove such parameters.
 
-This rule exists because a repository-wide automated cleanup previously removed API parameters from `packages/medinix-cli/cli.nix` and `50-core/service-factory.nix`, causing Nix evaluation to fail with unexpected arguments.
+This rule exists because a repository-wide automated cleanup previously removed API parameters from `packages/medinix-cli/cli.nix` and `lib/service-factory.nix`, causing Nix evaluation to fail with unexpected arguments.
 
 The incident is now documented as a concrete case study in the change pipeline.
 

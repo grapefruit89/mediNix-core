@@ -1,5 +1,6 @@
 # ---
 # id: "gatus"
+# kind: module
 # num: 582
 # title: "Gatus — Health Dashboard (Manifest-Konsument, Service 582)"
 # status: active
@@ -20,7 +21,7 @@
 let
   cfg = config.medinix.gatus;
   svc = config.medinix;
-  reg = (import ../50-core/framework.nix { inherit lib; }).services.gatus;
+  reg = (import ../lib/framework.nix { inherit lib; }).services.gatus;
 
   inherit (reg)
     num
@@ -36,7 +37,7 @@ let
     _: m: m.enable && m.monitoring.enable && m.monitoring.type != "none"
   ) config.medinix.manifest;
 
-  svcRegistry = (import ../50-core/framework.nix { inherit lib; }).services;
+  svcRegistry = (import ../lib/framework.nix { inherit lib; }).services;
   ntfyReg = svcRegistry.ntfy;
   # `medinix.ntfy` existiert nicht (die Option liegt unter observability);
   # `svc.ntfy.enable or false` war deshalb immer false und haengte an keinen
@@ -243,7 +244,7 @@ let
   };
 
   # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
-  conn = import ../50-core/service-factory.nix { inherit lib config pkgs; };
+  conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
 in
 {
   options.medinix.gatus = {

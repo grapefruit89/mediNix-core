@@ -1,5 +1,6 @@
 # ---
 # id: "player"
+# kind: module
 # num: 557
 # title: "Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop)"
 # status: active
@@ -12,7 +13,7 @@
 # Ein GUI-Dienst (cage auf tty1 + jellyfin-desktop), kein X11/Desktop, kein
 # Server-Stack. Der Host liefert die GPU-Familie ueber
 # `medinix.host.gpu.vendor`; die passenden VA-API-/OpenCL-Variablen kommen aus
-# `50-core/gpu.nix` und werden hier nicht dupliziert oder hartkodiert.
+# `lib/gpu.nix` und werden hier nicht dupliziert oder hartkodiert.
 #
 # Nur bei `medinix.player.enable = true` aktiv (Zero-Side-Effect fuer
 # `nixosModules.default`). Das persistente Profil-/Token-Verzeichnis wird
@@ -28,7 +29,7 @@ let
   cfg = config.medinix;
   p = cfg.player;
 
-  gpuLib = import ../50-core/gpu.nix { inherit lib pkgs; };
+  gpuLib = import ../lib/gpu.nix { inherit lib pkgs; };
   gpuConfig = gpuLib.resolve cfg.host.gpu.vendor;
 
   jellyfinProfileId = "0123456789abcdef0123456789abcdef";
@@ -58,7 +59,7 @@ let
           startupurl_desktop = p.upstreamUrl;
           startupurl_extension = "bundled";
         };
-        # Decoder-Wert kommt aus dem GPU-Record (50-core/gpu.nix); `copy`
+        # Decoder-Wert kommt aus dem GPU-Record (lib/gpu.nix); `copy`
         # laesst mpv `auto-copy` den verfuegbaren Hardwaredecoder waehlen.
         audio = {
           device = "auto";

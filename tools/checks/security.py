@@ -263,7 +263,7 @@ def run_polling(argv=None):
 
     # Dokumentierte, hardware-bedingte Ausnahmen: {Relativer Pfad: Begründung}
     ALLOWLIST = {
-        "51-ingress/router-adapter-speedport.nix": (
+        "lib/router-adapter-speedport.nix": (
             "Hardware-DSL-Synchronisation: Physischer DSLAM/PPPoE-Reconnect des Speedport-Routers "
             "benötigt 20-25s Leitungspuffer auf Kupferkabel-Ebene."
         ),

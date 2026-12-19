@@ -42,7 +42,7 @@ Gezählt wird, nicht geurteilt.
 | Ratestellen < 3 | 6 | 4 | **nein** |
 
 **Untergrenze: 12 Dateien.** `docs/INDEX.md` + `docs/NAVIGATION.md` + die zehn Schritte aus
-`NAVIGATION.md` §1. Runde 3 lag bei 13 (ein Zusatzgriff: `51-ingress/ingress-access.nix`, das
+`NAVIGATION.md` §1. Runde 3 lag bei 13 (ein Zusatzgriff: `lib/ingress-access.nix`, das
 in der Fallen-Tabelle zitiert wird). Weniger als zehn ginge nur, wenn Dokumentation das Lesen
 ersetzt — also mehr Prosa, nicht bessere Navigation.
 

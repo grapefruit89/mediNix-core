@@ -1,5 +1,6 @@
 # ---
 # id: "oauth2-proxy"
+# kind: module
 # num: 517
 # title: "oauth2-proxy — forward-auth bridge to the IdP (ADR-51)"
 # status: "active"
@@ -33,7 +34,7 @@
 let
   cfg = config.medinix;
   oa = cfg.oauth2Proxy;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
   svc = registry.oauth2-proxy;
 in
 {

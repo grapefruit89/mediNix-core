@@ -205,12 +205,13 @@ weiteren Anker sind Querschnitt (§8).
 
 ## 5. Kopfschema
 
-Pflichtfelder in jeder Datei (sechs):
+Pflichtfelder in jeder Datei (sechs; `num` zusätzlich bei `kind: module`):
 
 | Feld | Form | Pflicht |
 |---|---|:---:|
 | `id` | String, kebab-case (`a-z0-9-`), Muster unten | ja |
-| `num` | Ganzzahl 100–999 | ja |
+| `kind` | `module` \| `library` \| `tool` \| `data` \| `doc` | ja |
+| `num` | Ganzzahl 100–999 | bedingt |
 | `title` | String, nicht leer | ja |
 | `status` | `active` \| `draft` \| `archived` | ja |
 | `anchors` | 1–4 Bezeichner aus `tools/anchors.json` | ja |
@@ -230,6 +231,7 @@ GELB (Art. 10 Abs. 8).
 ```yaml
 kopfmuster:
   id: "^[a-z0-9][a-z0-9-]*$"
+  kind: "^(module|library|tool|data|doc)$"
   num: "^[1-9][0-9]{2}$"
   title: "^\S.*$"
   status: "^(active|draft|archived)$"
@@ -263,7 +265,7 @@ Die Werte benennen **nicht** die Sprache. `go` und `python` sind Implementierung
 Version aus nixpkgs, GitHub oder PyPI kommt, ist die prüfbare Frage. Beides in ein Feld zu
 werfen wäre nicht messbar.
 
-**Bedingt Pflicht:** `changelog` **und** `version_source` müssen gesetzt sein, sobald `upstream` nicht `intern` ist.
+**Bedingt Pflicht:** `num` muss gesetzt sein, sobald `kind: module` ist; alle anderen `kind`-Werte tragen kein `num`. `changelog` **und** `version_source` müssen gesetzt sein, sobald `upstream` nicht `intern` ist.
 `package` bleibt optional; es ist der nixpkgs-Attributname, wenn es genau eines gibt.
 Die URL endet auf eine Changelog-Form: `CHANGELOG.md`, `CHANGELOG.rst`, `CHANGELOG.txt`, `CHANGELOG`,
 `CHANGES.md`, `CHANGES`, `NEWS`, `NEWS.md`, `release-notes` oder `releases`.
@@ -331,7 +333,10 @@ zwei Kategorien und eine Ausschlussklasse:
 4. Die Ausschlussklasse ist **kein** Freibrief: sie umfasst nur, was außerhalb des
    Bestands liegt.
 5. Die **Wurzel des Bestands** trägt nur Dekadenordner. Ausnahme sind Dokumente mit
-   durchgehend groß geschriebenem Namensstamm (`AGENTS.md`, `README.md`, `MAP.md`).
+   durchgehend groß geschriebenem Namensstamm (`AGENTS.md`, `README.md`, `MAP.md`), der
+   Moduleinstieg `default.nix` sowie die Nicht-Modul-Ordner `lib/` und `tools/`. Deren
+   `.nix`-Dateien tragen `kind: library` beziehungsweise `kind: tool`, kein `num` und
+   keinen Anker.
 
 ## 8. Sektionszuordnung
 

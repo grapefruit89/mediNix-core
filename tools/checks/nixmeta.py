@@ -116,18 +116,18 @@ def run_nixmeta(argv=None):
     # --- ADR-0000 §14 Datei-Klassifikation (Ratsche 3) ---------------------------
     # Reihenfolge ist bindend: explizite Listen VOR den Mustern, weil
     # `50-core/501-decimal-engine.nix` Engine- UND Modulform erfuellt und
-    # `50-core/repl.nix` Tooling- UND Libraryform (ADR-0000 §14.4.1).
+    # `tools/repl.nix` Tooling- UND Libraryform (ADR-0000 §14.4.1).
     # Seit 2026-12-11 liegen die Dekadenordner unter `5-medinix-core/`
     # (ADR-0000 Art. 4 Abs. 4). Klassifikation und explizite Dateilisten beziehen
     # sich weiterhin auf den Pfad RELATIV zur Dekaden-Wurzel.
     DECADES_DIR = "5-medinix-core"
 
     ROOT_FILES = {"flake.nix", "default.nix"}
-    ENGINE_FILES = {"50-core/501-decimal-engine.nix", "50-core/service-contract.nix"}
-    TOOLING_FILES = {"50-core/repl.nix"}
+    ENGINE_FILES = {"50-core/501-decimal-engine.nix", "lib/service-contract.nix"}
+    TOOLING_FILES = {"tools/repl.nix"}
     # NNN-Dateien, die trotz Praefix eine BIBLIOTHEK sind (kein Dienst, keine Unit):
     # sie tragen `kind: library` statt gar keinem `kind:`.
-    LIBRARY_FILES = {"50-core/framework.nix", "50-core/503-policies.nix"}
+    LIBRARY_FILES = {"lib/framework.nix", "50-core/503-policies.nix"}
     MODULE_RE = re.compile(r"^[0-9]{2}-[^/]+/[0-9]{3}-.*\.nix$")
     LIBRARY_RE = re.compile(r"^[0-9]{2}-[^/]+/[^/]+\.nix$")
     PACKAGE_RE = re.compile(r"^packages/[^/]+/[^/]+\.nix$")
@@ -317,9 +317,12 @@ def run_nixmeta(argv=None):
         for feld in pflicht:
             if not data.get(feld):
                 bad.append(f"Pflichtfeld `{feld}:` fehlt")
+        if require_num and not data.get("num"):
+            bad.append("Pflichtfeld `num:` fehlt")
 
         for feld in (
             "id",
+            "kind",
             "num",
             "title",
             "status",
@@ -363,6 +366,21 @@ def run_nixmeta(argv=None):
                 )
         if ch and not pruefer._ist_changelog(ch, formen):
             bad.append("`changelog:` endet nicht auf eine Changelog-Form")
+
+        kind_wert = str(data.get("kind") or "").strip()
+        erlaubte_kinds = {"module", "library", "tool", "data", "doc"}
+        if kind_wert and kind_wert not in erlaubte_kinds:
+            bad.append(
+                f"`kind: {kind_wert}` ungueltig (erlaubt: {', '.join(sorted(erlaubte_kinds))})"
+            )
+        if require_num:
+            if kind_wert and kind_wert != "module":
+                bad.append(f"`kind: {kind_wert}` in nummerierter Datei — erwartet `module`")
+        else:
+            if kind_wert == "module":
+                bad.append("`kind: module` ohne num — Module brauchen eine Nummer")
+            if data.get("num") not in (None, ""):
+                bad.append(f"`kind: {kind_wert or 'unbekannt'}` darf kein `num:` tragen")
 
         anker = data.get("anchors")
         if anker is not None:
@@ -570,6 +588,127 @@ def run_nixmeta(argv=None):
         return out
 
 
+    def check_registry(files):
+        """Prueft registry.json (SSOT) gegen die Nix-Koepfe (kind/id/num)."""
+        import json as _json
+
+        probleme = []
+        reg_path = Path.cwd() / "5-medinix-core" / "50-core" / "registry.json"
+        if not reg_path.is_file():
+            return [f"registry.json fehlt: {reg_path}"]
+        try:
+            reg = _json.loads(reg_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            return [f"registry.json nicht lesbar: {exc}"]
+        if not isinstance(reg, dict):
+            return ["registry.json: Wurzel ist kein Objekt"]
+        if reg.get("schemaVersion") != 1:
+            probleme.append("registry.json: schemaVersion != 1")
+        services = reg.get("services")
+        if not isinstance(services, dict):
+            return probleme + ["registry.json: services fehlt oder ist kein Objekt"]
+
+        erlaubte_transports = {"tcp", "uds", "none"}
+        erlaubte_modes = {"stateful", "stateless"}
+        erlaubte_realizations = {"module", "factory", "external"}
+        pflichtfelder = ("num", "id", "unitName", "transport", "stateMode", "realization")
+        verboten = ("port", "uid", "gid", "primaryGid", "ip", "stateDir", "file", "folder", "path", "kind")
+        seen_nums = {}
+        service_by_num = {}
+        for key, eintrag in services.items():
+            if not isinstance(eintrag, dict):
+                probleme.append(f"registry.json services.{key}: kein Objekt")
+                continue
+            for feld in pflichtfelder:
+                if feld not in eintrag or eintrag.get(feld) in (None, ""):
+                    probleme.append(f"registry.json services.{key}: Pflichtfeld `{feld}` fehlt")
+            for feld in verboten:
+                if feld in eintrag:
+                    probleme.append(f"registry.json services.{key}: verbotenes/abgeleitetes Feld `{feld}`")
+            if eintrag.get("id") != key:
+                probleme.append(f"registry.json services.{key}: id `{eintrag.get('id')}` != Schluessel")
+            transport = eintrag.get("transport")
+            if transport not in erlaubte_transports:
+                probleme.append(f"registry.json services.{key}: transport `{transport}` ungueltig")
+            mode = eintrag.get("stateMode")
+            if mode not in erlaubte_modes:
+                probleme.append(f"registry.json services.{key}: stateMode `{mode}` ungueltig")
+            realization = eintrag.get("realization")
+            if realization not in erlaubte_realizations:
+                probleme.append(f"registry.json services.{key}: realization `{realization}` ungueltig")
+            num = eintrag.get("num")
+            if not isinstance(num, int) or not 500 <= num <= 599:
+                probleme.append(f"registry.json services.{key}: num `{num}` ungueltig")
+            else:
+                if num in seen_nums:
+                    probleme.append(
+                        f"registry.json: num {num} doppelt (`{seen_nums[num]}` und `{key}`)"
+                    )
+                seen_nums[num] = key
+                service_by_num[num] = (key, eintrag)
+
+        # Koepfe aller 5-medinix-core-.nix-Dateien einsammeln
+        koepfe = {}
+        for path in files:
+            norm = path.replace("\\", "/")
+            if not norm.startswith("5-medinix-core/"):
+                continue
+            block, err = header_of(path)
+            if err:
+                continue
+            try:
+                daten = yaml.safe_load("\n".join(block))
+            except Exception:
+                continue
+            if isinstance(daten, dict):
+                koepfe[norm] = daten
+
+        for path, daten in sorted(koepfe.items()):
+            kind = str(daten.get("kind") or "").strip()
+            if kind not in ("module", "library", "tool", "data", "doc"):
+                probleme.append(f"{path}: `kind` fehlt oder ist ungueltig (`{kind}`)")
+                continue
+            num = daten.get("num")
+            iid = str(daten.get("id") or "")
+            if kind == "module":
+                if not isinstance(num, int):
+                    probleme.append(f"{path}: kind=module ohne num")
+                    continue
+                if num in service_by_num:
+                    dienst_key, dienst = service_by_num[num]
+                    if iid != str(dienst.get("id")):
+                        probleme.append(
+                            f"{path}: Header-id `{iid}` != Registry-id `{dienst.get('id')}` (num {num})"
+                        )
+                    if dienst.get("realization") != "module":
+                        probleme.append(
+                            f"{path}: Modul existiert, Registry-Dienst `{dienst_key}` hat aber realization=`{dienst.get('realization')}`"
+                        )
+            else:
+                if num not in (None, ""):
+                    probleme.append(f"{path}: kind={kind} darf kein `num` tragen")
+
+        # Jeder Registry-Dienst mit realization=module braucht genau ein Modul.
+        for key, eintrag in sorted(services.items()):
+            if not isinstance(eintrag, dict):
+                continue
+            if eintrag.get("realization") != "module":
+                continue
+            num = eintrag.get("num")
+            iid = str(eintrag.get("id"))
+            treffer = [
+                path
+                for path, daten in koepfe.items()
+                if daten.get("kind") == "module"
+                and daten.get("num") == num
+                and str(daten.get("id")) == iid
+            ]
+            if len(treffer) != 1:
+                probleme.append(
+                    f"registry.json services.{key}: realization=module braucht genau 1 Modul mit num={num}/id={iid} (gefunden: {len(treffer)})"
+                )
+        return probleme
+
     def main_nixmeta():
         if "--write-baseline" in sys.argv:
             base = baseline()
@@ -581,6 +720,9 @@ def run_nixmeta(argv=None):
         files = nix_files()
         base = baseline()
         violations, backlog, stale = [], [], []
+        registry_probleme = check_registry(files)
+        if registry_probleme:
+            violations.append(("5-medinix-core/50-core/registry.json", registry_probleme))
         ohne_upstream = []
         for path in files:
             bad, missing, opt = check(path)

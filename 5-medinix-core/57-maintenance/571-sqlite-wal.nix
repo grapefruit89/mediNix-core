@@ -1,5 +1,6 @@
 # ---
 # id: "sqlite-wal"
+# kind: module
 # num: 571
 # title: "SQLite WAL High-Performance Tuning + periodic Checkpoints"
 # status: active
@@ -17,7 +18,7 @@
 let
   cfg = config.medinix.maintenance.sqliteOptimize;
   svc = config.medinix;
-  registry = (import ../50-core/framework.nix { inherit lib; }).services;
+  registry = (import ../lib/framework.nix { inherit lib; }).services;
 
   # Only grab active services that have a state directory and systemd unit
   activeServices = lib.filterAttrs (

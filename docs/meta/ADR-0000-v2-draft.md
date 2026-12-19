@@ -53,7 +53,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 
 > [!CAUTION] 🚨 RED-TEAM FALSIFIKATION (Gatekeeper-Angriff R6 / R9)
 > **Angriff 1 (Mathematischer Fehler):** DeepSeek hatte in v2.0 behauptet: *„1. Ziffer = Dekade (mittlere Wertschöpfung)“*. Das ist falsch! Die 1. Ziffer ist das **Projekt** (`5000` = mediNix Shared GID). 
-> **Angriff 2 (Reale Kollision im Code):** Die Behauptung, die Zehnerstelle wähle eindeutig die Datei, bricht im aktuellen Code: `513-ddns.nix` und `router-adapter-speedport.nix` teilen sich dieselbe ID `513`!
+> **Angriff 2 (Reale Kollision im Code):** Die Behauptung, die Zehnerstelle wähle eindeutig die Datei, bricht im aktuellen Code: `513-cloudflare-dns.nix` und `router-adapter-speedport.nix` teilen sich dieselbe ID `513`!
 > **Angriff 3 (Kapazitätsgrenze):** Bei 8 aktiven Dekaden (1..8) und 9 Diensten (1..9) existieren exakt **72 Slots pro Projekt** (648 global). Der höchste Port ist `9890` (sicher unter Linux 32768).
 
 > [!TIP] 🛡️ SYNTHESE & SCHLICHTUNG

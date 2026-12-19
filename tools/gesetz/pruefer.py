@@ -304,7 +304,7 @@ def _als_int(wert):
         return None
 
 
-NICHT_MODUL_ORDNER = ("packages", "host-examples")
+NICHT_MODUL_ORDNER = ("packages", "host-examples", "lib", "tools")
 DEKADEN_ORDNER_MUSTER = re.compile(r"^\d{2}-")
 NUMMER_PRAEFIX_MUSTER = re.compile(r"^\d{3}-")
 
@@ -314,7 +314,7 @@ def _ist_nicht_modul(rel):
     if rel == "default.nix" or (len(parts) >= 2 and parts[0] in NICHT_MODUL_ORDNER):
         return True
     # §0 Abs. 2a: Unnummerierte Hilfsdateien/Libraries direkt im Dekadenordner
-    # (z. B. 52-security/creds.nix) tragen keine Identitaet und sind keine Module.
+    # (z. B. lib/creds.nix) tragen keine Identitaet und sind keine Module.
     return (len(parts) == 2
             and bool(DEKADEN_ORDNER_MUSTER.match(parts[0]))
             and not NUMMER_PRAEFIX_MUSTER.match(parts[1]))

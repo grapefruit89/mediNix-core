@@ -1,5 +1,6 @@
 # ---
 # id: "creds-helper"
+# kind: library
 # title: "systemd-creds path contract"
 # status: active
 # anchors: ["defense-in-depth", "least-privilege", "separation-of-concerns", "single-source-of-truth"]

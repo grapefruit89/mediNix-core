@@ -50,7 +50,7 @@ Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und D
 
 Übernommen aus `docs/AGENT_SOURCES.md` (2026-10-15 zusammengelegt — **eine** Quellenliste).
 Zweck: deterministische Anker gegen Halluzination von NixOS-Optionen, systemd-Direktiven
-und API-Strukturen. Vollständige Liste: `50-core/registry.nix`, `50-core/service-contract.nix`,
+und API-Strukturen. Vollständige Liste: `50-core/registry.nix`, `lib/service-contract.nix`,
 `50-core/hardening-profiles.nix`, `50-core/memory-policy.nix`, Vorbild-Modul `55-core/551-jellyfin.nix`.
 
 Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzinationen von NixOS-Optionen, systemd-Direktiven und API-Strukturen zu verhindern.
@@ -118,8 +118,8 @@ Dieses Dokument dient LLM-Agenten als deterministischer Quellenanker, um Halluzi
 
 ## 6. Lokale SSoT-Anker in mediNix-core
 
-* **Dezimalrahmen & Identität:** [`../5-medinix-core/50-core/framework.nix`](../5-medinix-core/50-core/framework.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
-* **Dienst-Vertrag & Manifest-Schema:** [`../5-medinix-core/50-core/service-contract.nix`](../5-medinix-core/50-core/service-contract.nix) (`ui`, `monitoring`, `ops`, `sources`)
+* **Dezimalrahmen & Identität:** [`../5-medinix-core/lib/framework.nix`](../5-medinix-core/lib/framework.nix) (`num`, `port`, `uid`, `gid`, `caddyClass`)
+* **Dienst-Vertrag & Manifest-Schema:** [`../5-medinix-core/lib/service-contract.nix`](../5-medinix-core/lib/service-contract.nix) (`ui`, `monitoring`, `ops`, `sources`)
 * **Service-Schablone (Dendritischer Goldstandard):** [`../5-medinix-core/55-core/551-jellyfin.nix`](../5-medinix-core/55-core/551-jellyfin.nix)
 * **Zentrales Härtungsprofil:** [`../5-medinix-core/50-core/503-policies.nix`](../5-medinix-core/50-core/503-policies.nix)
 * **Zentrale Memory- & OOM-Policy:** [`../5-medinix-core/50-core/503-policies.nix`](../5-medinix-core/50-core/503-policies.nix)

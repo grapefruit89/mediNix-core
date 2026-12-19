@@ -1,5 +1,6 @@
 # ---
 # id: "roles"
+# kind: module
 # num: 504
 # title: "Rollen-Preset: medinix.role (none|minimal|server|player)"
 # status: active

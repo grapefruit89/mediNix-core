@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../52-security/creds.nix) | — |
+| [541-sabnzbd.nix](541-sabnzbd.nix) | sabnzbd | mod | 355 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-core/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
@@ -21,7 +21,7 @@
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-54-processing.md](../../docs/adr/ADR-54-processing.md)
-- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md) · [52-security](../52-security/_MAP.md)
+- **Ausgehende Dekaden:** [50-core](../50-core/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** —
 

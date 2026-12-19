@@ -27,9 +27,9 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
 
 **Source of truth:**
 - Service-/Vhost-Intent → `ingress.vhosts`
-- Effektive Zugriffsgruppe + Caddy-Modus → `51-ingress/ingress-access.nix`
+- Effektive Zugriffsgruppe + Caddy-Modus → `lib/ingress-access.nix`
   (`accessGroupOf`, `isWan` = `public|stream|idp`, `caddyUnitOf`)
-- Runtime-Identitäten → `50-core/framework.nix`
+- Runtime-Identitäten → `lib/framework.nix`
 - Modulbeziehungen → NIXMETA-Header
 - Caddy-Implementierung → `511-caddy.nix`
 - Domain: `medinix.domain` ist ein **Alias** von `medinix.host.domain`
@@ -43,7 +43,7 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
 ## Was hier leicht schiefgeht (hart erarbeitet)
 
 - **`accessGroup` hat EINEN Produzenten.** Die Auflösung lebt in
-  `51-ingress/ingress-access.nix` (`accessGroupOf cfg n m`: Vhost-Override gewinnt,
+  `lib/ingress-access.nix` (`accessGroupOf cfg n m`: Vhost-Override gewinnt,
   sonst das Manifest) und wird von `511` (Rendering), `513` (DNS), `515` (Blocky)
   und `518` (Tiles) importiert — nicht in 511 selbst. Nie beide Stellen
   pflegen; die Divergenz war ein stiller Auth-Bypass (F1/F2,
@@ -140,21 +140,18 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 | `acme` | [`514-acme.nix`](514-acme.nix) | active | -/5 | - |
 | `blocky` | [`515-blocky.nix`](515-blocky.nix) | active | -/5 | - |
 | `caddy` | [`511-caddy.nix`](511-caddy.nix) | active | -/5 | - |
+| `cloudflare-dns` | [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix) | active | -/5 | - |
 | `crowdsec` | [`516-crowdsec.nix`](516-crowdsec.nix) | active | -/5 | - |
-| `ddns` | [`513-ddns.nix`](513-ddns.nix) | active | -/5 | - |
-| `ingress-access` | [`ingress-access.nix`](ingress-access.nix) | active | -/5 | - |
 | `ingress-guardrails` | [`519-ingress-guardrails.nix`](519-ingress-guardrails.nix) | active | -/5 | - |
 | `landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | -/5 | - |
 | `oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | -/5 | - |
 | `pocket-id` | [`512-pocket-id.nix`](512-pocket-id.nix) | active | -/5 | - |
-| `router-adapter-speedport` | [`router-adapter-speedport.nix`](router-adapter-speedport.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 - `caddy`
-- `ddns`
 - `framework`
 - `ingress-access`
 - `service-factory`
@@ -169,13 +166,12 @@ graph TD
   caddy["caddy"] --> framework["framework"]
   caddy["caddy"] --> ingress_access["ingress-access"]
   caddy["caddy"] --> service_factory["service-factory"]
+  cloudflare_dns["cloudflare-dns"] --> service_factory["service-factory"]
+  cloudflare_dns["cloudflare-dns"] --> ingress_access["ingress-access"]
   crowdsec["crowdsec"] --> framework["framework"]
   crowdsec["crowdsec"] --> ingress_access["ingress-access"]
   crowdsec["crowdsec"] --> service_factory["service-factory"]
   crowdsec["crowdsec"] --> caddy["caddy"]
-  ddns["ddns"] --> service_factory["service-factory"]
-  ddns["ddns"] --> ingress_access["ingress-access"]
-  ingress_access["ingress-access"]
   ingress_guardrails["ingress-guardrails"] --> caddy["caddy"]
   landingpage["landingpage"] --> caddy["caddy"]
   landingpage["landingpage"] --> ingress_access["ingress-access"]
@@ -183,7 +179,6 @@ graph TD
   pocket_id["pocket-id"] --> ingress_access["ingress-access"]
   pocket_id["pocket-id"] --> framework["framework"]
   pocket_id["pocket-id"] --> service_factory["service-factory"]
-  router_adapter_speedport["router-adapter-speedport"] --> ddns["ddns"]
 ```
 
 
