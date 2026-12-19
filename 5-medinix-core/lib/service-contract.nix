@@ -33,6 +33,21 @@ in
     type = lib.types.attrsOf (
       lib.types.submodule (
         { name, config, ... }:
+        let
+          regEntry = df.services.${name} or null;
+          svcView =
+            if regEntry != null then
+              regEntry
+            else
+              df.deriveService {
+                id = name;
+                inherit (config) num;
+                transport = "tcp";
+                stateMode = "stateful";
+                unitName = name;
+                realization = "module";
+              };
+        in
         {
           options = {
             schemaVersion = lib.mkOption {
@@ -347,39 +362,37 @@ in
               };
             };
 
-            # --- ABGELEITETE SSoT-WERTE (Internal & Read-Only: Aus num mathematisch berechnet) ---
+            # --- ABGELEITETE SSoT-WERTE (Internal & Read-Only: aus framework.deriveService) ---
             port = lib.mkOption {
-              type = lib.types.port;
+              type = lib.types.nullOr lib.types.port;
               internal = true;
               readOnly = true;
-              default = config.num * 10;
-              description = "Mathematisch abgeleiteter Dienst-Port (num * 10).";
+              default = svcView.port;
+              description = "Abgeleiteter TCP-Port; null bei transport = uds|none.";
             };
 
             uid = lib.mkOption {
               type = lib.types.int;
               internal = true;
               readOnly = true;
-              default = config.num * 10;
-              description = "Mathematisch abgeleitete Dienst-UID (num * 10).";
+              default = svcView.uid;
+              description = "Mathematisch abgeleitete Dienst-UID.";
             };
 
             stateDir = lib.mkOption {
-              type = lib.types.path;
+              type = lib.types.nullOr lib.types.path;
               internal = true;
               readOnly = true;
-              # ADR-0000 §4: kein Port-Suffix. Die Engine (50-foundation/501-decimal-engine.nix)
-              # leitet denselben Pfad ab; beide muessen identisch sein, sonst
-              # kollidiert users.users.<name>.home.
-              default = "/var/lib/${name}";
-              description = "Standard-StateDirectory des Dienstes.";
+              # ADR-0000 §4: kein Port-Suffix; null bei stateMode = stateless.
+              default = svcView.stateDir;
+              description = "Standard-StateDirectory des Dienstes; null bei stateless.";
             };
 
             ip = lib.mkOption {
               type = lib.types.str;
               internal = true;
               readOnly = true;
-              default = (df.derive name config.num).ip;
+              default = svcView.ip;
               description = "Mathematisch abgeleitete Loopback-Adresse (127.0.(P·10+D).B).";
             };
           };
@@ -461,14 +474,10 @@ in
         # port und uid werden readOnly aus num abgeleitet und koennen nie
         # abweichen. Geprueft wird jetzt, dass die Unit wirklich unter dem
         # abgeleiteten Benutzer laeuft (UPG).
-        (lib.mapAttrsToList (name: m: {
+        (lib.mapAttrsToList (name: _: {
           assertion =
-            (m.port == m.num * 10)
-            && (m.uid == m.num * 10)
-            && (
-              (config.systemd.services.${name} or { }) == { }
-              || (config.systemd.services.${name}.serviceConfig.User or name) == name
-            );
+            (config.systemd.services.${name} or { }) == { }
+            || (config.systemd.services.${name}.serviceConfig.User or name) == name;
           message = "[mediNix/manifest] Dienst '${name}': die Unit laeuft nicht unter dem abgeleiteten Benutzer '${name}' (UPG, ADR-0000 §4).";
         }) cfg.manifest)
 

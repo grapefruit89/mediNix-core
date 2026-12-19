@@ -31,7 +31,7 @@ let
   ddns = cfg.dns.ddns;
   df = import ../lib/framework.nix { inherit lib; };
   cfStateDir = "/var/lib/cloudflare-ddns";
-  cfUid = (df.derive "cloudflare-ddns" 513).uid; # 5130
+  cfUid = (df.deriveIdentity "cloudflare-ddns" 513).uid; # 5130
   domain = if cfg.host.domain != null then cfg.host.domain else cfg.domain;
   zone = if ddns.zone != null then ddns.zone else domain;
 

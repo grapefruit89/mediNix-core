@@ -46,19 +46,90 @@ let
     decadeOf = num: (num / 10) - (num / 100) * 10;
     leafOf = num: num - (num / 10) * 10;
 
-    # Ableitung: Port = UID = Primaer-GID = num*10 (UPG, ADR-0000 §4).
-    derive = name: num: {
+    # Reine Identitaetsformel (EINZIGE Quelle fuer num*10-Werte, ADR-0000 §4).
+    deriveIdentity = name: num: {
       inherit name num;
-      port = num * 10;
+      derivedPort = num * 10;
       uid = num * 10;
       primaryGid = num * 10;
       # Loopback-Adresse: 127.0.(P·10+D).B — aus num und Projektziffer abgeleitet.
       ip = "127.0.${toString (projectDigit * 10 + decadeOf num)}.${toString (leafOf num)}";
-      stateDir = "/var/lib/${name}"; # ADR-0000 §4: ohne Port-Suffix
+      baseStateDir = "/var/lib/${name}";
       inherit projectDigit sharedGid;
       decadeIndex = decadeOf num;
+      leafIndex = leafOf num;
       decadeName = decadeNames.${toString (decadeOf num)} or "unknown";
     };
+
+    # Dienstansicht aus der Registry: interpretiert transport/stateMode,
+    # rechnet aber keine Zahl neu. UDS/none -> port = null; stateless -> stateDir = null.
+    deriveService =
+      entry:
+      let
+        name = entry.id;
+        ident = deriveIdentity name entry.num;
+        isTcp = entry.transport == "tcp";
+        isUds = entry.transport == "uds";
+        sockPath = "/run/${name}/${name}.sock";
+      in
+      {
+        name = entry.id;
+        inherit (entry)
+          id
+          unitName
+          num
+          transport
+          stateMode
+          realization
+          ;
+        inherit (ident)
+          uid
+          primaryGid
+          ip
+          sharedGid
+          projectDigit
+          derivedPort
+          decadeIndex
+          leafIndex
+          decadeName
+          ;
+        port = if isTcp then ident.derivedPort else null;
+        stateDir = if entry.stateMode == "stateless" then null else ident.baseStateDir;
+        runtimeDir = if isUds then "/run/${name}" else null;
+        udsPath = if isUds then sockPath else null;
+        udsUrl = if isUds then "http://localhost" else null;
+        endpoint =
+          if isTcp then
+            {
+              type = "tcp";
+              inherit (ident) ip;
+              port = ident.derivedPort;
+            }
+          else if isUds then
+            {
+              type = "uds";
+              path = sockPath;
+            }
+          else
+            null;
+      }
+      // lib.optionalAttrs isUds {
+        uds_socket = true;
+        uds_path = sockPath;
+        uds_url = "http://localhost";
+      };
+
+    # Kompatibilitaets-Alias fuer reine TCP-Identitaeten (Altaufrufer).
+    derive =
+      name: num:
+      let
+        ident = deriveIdentity name num;
+      in
+      ident
+      // {
+        port = ident.derivedPort;
+        stateDir = ident.baseStateDir;
+      };
   };
 
   # ── 2. Registry / SSoT (registry.json) ───────────────────────────────────
@@ -166,30 +237,10 @@ let
     let
       mkService =
         _key: entry:
-        let
-          name = entry.id;
-          derived = framework.derive name entry.num;
-          isUds = entry.transport == "uds";
-        in
-        {
-          inherit name;
-          inherit (derived) uid ip sharedGid;
-          inherit (entry)
-            unitName
-            num
-            transport
-            stateMode
-            realization
-            ;
-          port = if entry.transport == "none" then null else derived.port;
-          stateDir = if entry.stateMode == "stateless" then null else derived.stateDir;
+        framework.deriveService entry
+        // {
           hardeningProfile = entry.hardeningProfile or "base";
           caddyClass = entry.caddyClass or "none";
-        }
-        // lib.optionalAttrs isUds {
-          uds_socket = true;
-          uds_path = "/run/${name}/${name}.sock";
-          uds_url = "http://localhost";
         };
     in
     rec {

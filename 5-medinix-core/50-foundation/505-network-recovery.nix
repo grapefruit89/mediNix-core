@@ -1091,7 +1091,9 @@ in
           [ -e "$SYSFS_ROOT/class/net/$IFACE" ] || exit 0
           if [ -d "$SYSFS_ROOT/class/net/$IFACE/wireless" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/phy80211" ] || [ -e "$SYSFS_ROOT/class/net/$IFACE/device" ]; then
             ${recoveryScript} "$IFACE" || true
-            ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
+            SYSTEMCTL="${pkgs.systemd}/bin/systemctl"
+            if [ -n "''${MEDINIX_SYSTEMCTL:-}" ]; then SYSTEMCTL="$MEDINIX_SYSTEMCTL"; fi
+            "$SYSTEMCTL" --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
           fi
           exit 0
         '';
@@ -1119,7 +1121,9 @@ in
             exit 0
           fi
           ${recoveryScript} --health || true
-          ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
+          SYSTEMCTL="${pkgs.systemd}/bin/systemctl"
+          if [ -n "''${MEDINIX_SYSTEMCTL:-}" ]; then SYSTEMCTL="$MEDINIX_SYSTEMCTL"; fi
+          "$SYSTEMCTL" --no-block start medinix-wlan-recovery.service >/dev/null 2>&1 || true
         '';
         resumeCommands = ''
           for p in /sys/class/net/*; do
@@ -1130,7 +1134,9 @@ in
             ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" bssid_ignore clear || true
             ${pkgs.wpa_supplicant}/bin/wpa_cli -p /run/wpa_supplicant -i "$iface" reassociate || true
           done
-          ${pkgs.systemd}/bin/systemctl --no-block start medinix-wlan-recovery.service || true
+          SYSTEMCTL="${pkgs.systemd}/bin/systemctl"
+          if [ -n "''${MEDINIX_SYSTEMCTL:-}" ]; then SYSTEMCTL="$MEDINIX_SYSTEMCTL"; fi
+          "$SYSTEMCTL" --no-block start medinix-wlan-recovery.service || true
         '';
       in
       {

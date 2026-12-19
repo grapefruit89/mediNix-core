@@ -402,7 +402,7 @@ let
 
   caddyStandalone = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
     name = "caddy-media";
-    inherit (df.derive "caddy-media" 511) uid; # 5110 — aus der SSoT abgeleitet
+    inherit (df.deriveIdentity "caddy-media" 511) uid; # 5110 — aus der SSoT abgeleitet
     # KEIN mediaGroup: ADR-0000 §4 ist explizit — "Edge ingress (511) and
     # identity (512) never receive GID 5000". 511 serviert keine Medienablage:
     # der Landing-Root kommt aus 518 (pkgs.runCommand -> Nix-Store-Pfad, fuer

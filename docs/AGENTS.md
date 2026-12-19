@@ -1,24 +1,36 @@
-# docs/ — Agenten-Hinweis
+# docs/ — Einstieg in die Wissensbasis
 
-> **Die verbindliche Agenten-Anleitung liegt im Root:**
-> [`AGENTS.md`](../AGENTS.md)
-
-Diese Datei war bis 2026-10-15 eine eigenständige, **veraltete** Anleitung (sie nannte den Host
-`mediahost` mit `192.168.0.10` und das Arbeitsverzeichnis `/opt/data/50-mediNix`). Der damalige
-Inhalt liegt im Obsidian-Archiv (`Obsidian/Nix Drama/audit-archive/2026-10-15/AGENTS-docs-veraltet.md`).
-
-Nützliche Einstiege:
+> **Geltung:** nur innerhalb `docs/`. Zentrale Regeln: [`../AGENTS.md`](../AGENTS.md).
+> Repo-Skill: [`agents/02-medinix-core/medinix-core/SKILL.md`](agents/02-medinix-core/medinix-core/SKILL.md)
+> (samt `references/`).
 
 **`docs/` IST die Wissensbasis. Es gibt kein separates `wiki/`.**
 
-| Zweck | Datei |
+## Was finde ich wo
+
+| Ort / Datei | Inhalt |
 |---|---|
-| Projektstand / offene Arbeit (vor TODO/ROADMAP) | [`SCRATCHBOARD.md`](../SCRATCHBOARD.md) |
-| Einstieg (welche Frage → welcher Ort) | [`INDEX.md`](INDEX.md) |
-| Aufgabe → Lese-Reihenfolge | [`NAVIGATION.md`](NAVIGATION.md) |
-| Modul-Semantik (nur wo das *Warum* fehlt) | [`MODULE-PAGES.md`](MODULE-PAGES.md) |
-| Agenten-Verfassung, Arbeitsregeln | [`../AGENTS.md`](../AGENTS.md) |
-| Ordnungsregeln (Ordner, Root-Dateien) | [`CONVENTIONS.md`](CONVENTIONS.md) |
-| Befund-Gedächtnis (Quelle + Rollback je Zeile) | [`AUDIT-LEDGER.md`](AUDIT-LEDGER.md) |
-| Entscheidungs-Korridor (Whitelist/Blacklist) | [`../.agent-state.json`](../.agent-state.json) |
-| Roadmap (die einzige) | [`meta/ROADMAP.md`](meta/ROADMAP.md) |
+| [`gesetz/00-gesetz.md`](gesetz/00-gesetz.md), [`gesetz/05-profil.md`](gesetz/05-profil.md) | normatives Gesetz + Profil des Dezimalrahmens |
+| [`adr/`](adr/), [`adr/llm-index.json`](adr/llm-index.json) | Architekturentscheidungen und ADR-Register (`gate adrs`) |
+| [`agents/`](agents/README.md) | Projekt-Skill-Bibliothek (`<kategorie>/<skill>/SKILL.md`), `ISSUE-PROTOCOL.md` |
+| [`arch/`](arch/), [`anchors/`](anchors/), [`concepts/`](concepts/) | Architektur, semantische Anker, Konzepte |
+| [`meta/ROADMAP.md`](meta/ROADMAP.md), `meta/SCRATCHBOARD.md`, `meta/decisions.json` | Planung, Befunde, Entscheidungen |
+| [`archive/todo/tasks.json`](archive/todo/tasks.json) | SSoT offener Arbeit (`gate tasks`) |
+| [`RELEASE-POLICY.md`](RELEASE-POLICY.md), [`../release-policy.json`](../release-policy.json) | Release-Gesetz `YY.MM.DD` + maschinenlesbare SSoT |
+| [`UPSTREAM-SOURCES.md`](UPSTREAM-SOURCES.md) | Quellen-/Upstream-Register |
+| [`INDEX.md`](INDEX.md), [`NAVIGATION.md`](NAVIGATION.md) | Einstieg (Frage → Ort) und Lese-Reihenfolge |
+| [`CONVENTIONS.md`](CONVENTIONS.md), [`AUDIT-LEDGER.md`](AUDIT-LEDGER.md) | Ordnungsregeln, Befund-Gedächtnis |
+| [`../AGENTS.md`](../AGENTS.md), [`../SCRATCHBOARD.md`](../SCRATCHBOARD.md) | Verfassung/Arbeitsregeln, Projektstand |
+| [`../.agent-state.json`](../.agent-state.json) | Entscheidungs-Korridor (Whitelist/Blacklist) |
+
+## Regeln für Doku-Änderungen
+
+- ADR-Index (`adr/llm-index.json`), Quellenregister und `tasks.json` im selben Zug
+  mitpflegen; Doku-Drift wird mitgefixt.
+- Generierte Spiegel (`map.md`, `_MANIFEST.tsv`, Dekaden-`AGENTS.md`/`_MAP.md`)
+  nie von Hand ändern: `tools/gesetz/karte.py --write` bzw.
+  `tools/medinix-cli.py meta generate-docs` ausführen.
+- Keine Host-/Site-/Hardware-/Secret-Werte in Doku oder Beispielen (Dummy-Werte
+  wie `example.invalid`).
+- Normative Änderungen an `gesetz/` nur bewusst und mit den zugehörigen
+  Prüfungen/Tests; Details in [`agents/02-medinix-core/medinix-core/references/docs-maintenance.md`](agents/02-medinix-core/medinix-core/references/docs-maintenance.md).

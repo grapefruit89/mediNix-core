@@ -75,33 +75,64 @@ let
   # The folder-name enforcer lives in flake.nix; these check the VALUES.
   portable = lib.filterAttrs (_: svc: svc.port != null) svcReg.services;
   allSvcs = svcReg.services;
-  regUids = lib.mapAttrsToList (_: svc: svc.uid) portable;
-  dfracViolations = lib.flatten [
-    (lib.mapAttrsToList (
+  regUids = lib.mapAttrsToList (_: svc: svc.uid) allSvcs;
+  regPorts = lib.mapAttrsToList (_: svc: svc.port) portable;
+  regIps = lib.mapAttrsToList (_: svc: svc.ip) allSvcs;
+  transportViolations = lib.flatten (
+    lib.mapAttrsToList (
       n: s:
-      lib.optional (
-        s.num < df.projectDigit * 100
-        || s.num >= (df.projectDigit + 1) * 100
-        || !(lib.hasPrefix (toString df.projectDigit) (toString s.num))
-      ) "${n}: num ${toString s.num} (I1: 3-stellig, I2: Projektziffer ${toString df.projectDigit})"
-    ) allSvcs)
-    (lib.mapAttrsToList (
-      n: s:
-      lib.optional (
-        s.port != s.num * 10 || s.port <= 1023 || s.port >= 65535
-      ) "${n}: Port ${toString s.port} != num*10 oder ausserhalb (1023, 65535)"
-    ) portable)
-    (lib.mapAttrsToList (
-      n: s: lib.optional (s.uid != s.port) "${n}: UID ${toString s.uid} != Port ${toString s.port}"
-    ) portable)
-    (lib.mapAttrsToList (
-      n: s:
-      lib.optional (
-        s.sharedGid != df.sharedGid
-      ) "${n}: sharedGid ${toString s.sharedGid} != ${toString df.sharedGid} (projektweit geteilt)"
-    ) allSvcs)
-    (lib.optional (lib.length regUids != lib.length (lib.unique regUids)) "doppelte UID im Registry")
-  ];
+      lib.optionals (s.transport == "tcp" && s.port == null) [ "${n}: transport=tcp ohne Port" ]
+      ++ lib.optionals (s.transport != "tcp" && s.port != null) [
+        "${n}: transport=${s.transport} darf keinen TCP-Port tragen"
+      ]
+      ++ lib.optionals (s.transport == "uds" && (s.uds_path or null) == null) [
+        "${n}: transport=uds ohne uds_path"
+      ]
+      ++ lib.optionals (s.stateMode == "stateless" && s.stateDir != null) [
+        "${n}: stateMode=stateless mit stateDir"
+      ]
+    ) allSvcs
+  );
+  dfracViolations =
+    lib.flatten [
+      (lib.mapAttrsToList (
+        n: s:
+        lib.optional (
+          s.num < df.projectDigit * 100
+          || s.num >= (df.projectDigit + 1) * 100
+          || !(lib.hasPrefix (toString df.projectDigit) (toString s.num))
+        ) "${n}: num ${toString s.num} (I1: 3-stellig, I2: Projektziffer ${toString df.projectDigit})"
+      ) allSvcs)
+      (lib.mapAttrsToList (
+        n: s:
+        lib.optional (
+          s.port <= 1023 || s.port >= 65535
+        ) "${n}: Port ${toString s.port} ausserhalb (1023, 65535)"
+      ) portable)
+      (lib.mapAttrsToList (
+        n: s: lib.optional (s.port != s.uid) "${n}: TCP-Port ${toString s.port} != UID ${toString s.uid}"
+      ) portable)
+      (lib.mapAttrsToList (
+        n: s:
+        lib.optional (
+          s.primaryGid != s.uid
+        ) "${n}: Primaer-GID ${toString s.primaryGid} != UID ${toString s.uid}"
+      ) allSvcs)
+      (lib.mapAttrsToList (
+        n: s:
+        lib.optional (
+          s.sharedGid != df.sharedGid
+        ) "${n}: sharedGid ${toString s.sharedGid} != ${toString df.sharedGid} (projektweit geteilt)"
+      ) allSvcs)
+      (lib.optional (lib.length regUids != lib.length (lib.unique regUids)) "doppelte UID im Registry")
+      (lib.optional (
+        lib.length regPorts != lib.length (lib.unique regPorts)
+      ) "doppelter TCP-Port im Registry")
+      (lib.optional (
+        lib.length regIps != lib.length (lib.unique regIps)
+      ) "doppelte Loopback-IP im Registry")
+    ]
+    ++ transportViolations;
 
   # Factory output check (ADR-50): every unit actually created by
   # lib/service-factory.nix must yield User=<unit>, Group=<unit>, StateDirectory (nur

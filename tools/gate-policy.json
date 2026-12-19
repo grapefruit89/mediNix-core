@@ -104,7 +104,8 @@
     "nixos-llm-first-workflow",
     "medinix-knowledge-extraction",
     "medinix-knowledge-pipeline",
-    "nixos-chat-export-mining"
+    "nixos-chat-export-mining",
+    "medinix-core"
   ],
   "banned_allowlist": {},
   "adr_refs_allowlist": [],

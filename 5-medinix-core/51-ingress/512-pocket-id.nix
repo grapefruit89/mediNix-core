@@ -77,6 +77,8 @@ let
       )
     )
   );
+  upstreamIsPocketId =
+    lib.hasInfix svc.uds_path ing.auth.forwardAuthUpstream || upstreamPort == toString svc.derivedPort;
 
   # No more implicit enable from auth.mode. Fail-closed, matches 511.
   active = cfg.pocketId.enable;
@@ -170,15 +172,10 @@ in
         }
         {
           assertion =
-            !(
-              ing.auth.mode == "forward-auth"
-              && externalAuth
-              && cfg.pocketId.enable
-              && upstreamPort == toString svc.port
-            );
+            !(ing.auth.mode == "forward-auth" && externalAuth && cfg.pocketId.enable && upstreamIsPocketId);
           message = ''
             [mediNix] Pocket-ID is enabled and authProxyPresent points forwardAuthUpstream
-            (port ${upstreamPort}) back at 127.0.0.1:${toString svc.port}. Pick one owner:
+            (${ing.auth.forwardAuthUpstream}) back at ${svc.uds_path}. Pick one owner:
             local Pocket-ID (no local forward-auth proxy) or an external proxy
             (different upstream port). Scheme/trailing slash are tolerated here.
             Ref: ADR-51 / 51-ingress contracts.authentication

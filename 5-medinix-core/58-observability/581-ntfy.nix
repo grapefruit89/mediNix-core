@@ -136,13 +136,13 @@ lib.mkMerge [
       description = "Loopback-HTTP-Bruecke zu ntfy (Gatus & *arr-Alerts)";
       wantedBy = [ "sockets.target" ];
       socketConfig = {
-        ListenStream = "${reg.ip}:${toString reg.port}";
+        ListenStream = "${reg.ip}:${toString reg.derivedPort}";
         Accept = false;
       };
     };
 
     systemd.services."ntfy-http" = {
-      description = "socket-proxyd: ${reg.ip}:${toString reg.port} -> ${reg.uds_path}";
+      description = "socket-proxyd: ${reg.ip}:${toString reg.derivedPort} -> ${reg.uds_path}";
       requires = [ "ntfy-http.socket" ];
       after = [ "ntfy.service" ];
       serviceConfig = {

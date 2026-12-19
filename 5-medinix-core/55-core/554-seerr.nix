@@ -96,6 +96,7 @@ in
     (lib.mkIf cfg.enable {
       systemd.tmpfiles.rules = [
         "d '${stateDir}' 0750 seerr seerr -"
+        "d '${stateDir}/config' 0750 seerr seerr -"
       ];
 
       systemd.services.seerr = {
@@ -131,6 +132,8 @@ in
         environment = {
           PORT = toString port;
           HOST = ip;
+          # Seerr/Overseerr schreibt config + logs sonst relativ zum Store-Paket (EROFS).
+          CONFIG_DIRECTORY = "${stateDir}/config";
         };
       };
     })

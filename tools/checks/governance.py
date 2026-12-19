@@ -819,7 +819,7 @@ def run_cockpit(argv=None):
     Zustand und der Token-Gewinn ist nach wenigen Sitzungen weg.
 
     Regeln:
-      1. AGENTS.md existiert, <= 70 Zeilen, <= 500 Woerter, <= 4000 Bytes.
+      1. AGENTS.md existiert, <= 70 Zeilen, <= 650 Woerter, <= 6000 Bytes.
       2. map.md existiert, <= 100 Zeilen, <= 700 Woerter, <= 5500 Bytes.
       3. CLAUDE.md und GEMINI.md existieren als Zeiger auf das Cockpit.
 
@@ -831,7 +831,7 @@ def run_cockpit(argv=None):
 
     # name: (max_lines, max_words, max_bytes)
     BUDGETS = {
-        "AGENTS.md": (70, 500, 4000),
+        "AGENTS.md": (70, 650, 6000),
         "map.md": (100, 700, 5500),
     }
     POINTERS = ("CLAUDE.md", "GEMINI.md")

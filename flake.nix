@@ -207,7 +207,7 @@
             # Rollen-NAMEN im ADR sind bewusst nicht mit den Ordnernamen identisch
             # (Dekade 3 = "Ingestion" vs. Ordner "53-acquisition"), deshalb wird nur
             # die ZAHL geprueft. Slot 0 (Block-ID, kein Daemon) prueft der Contract.
-            decadeOf = n: (n / 10) - (n / 100) * 10;
+            decadeOf = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).decadeOf;
             fileViolations = lib.flatten (
               map (
                 name:
@@ -2146,7 +2146,7 @@
         checks.mediNix-frameband-fremdkonten =
           let
             bandDf = import ./5-medinix-core/lib/framework.nix { inherit lib; };
-            bandLo = bandDf.projectDigit * 1000;
+            bandLo = bandDf.sharedGid;
             bandHi = bandLo + 999;
             ssot = import ./5-medinix-core/lib/framework.nix { inherit lib; };
             foreignOf =

@@ -90,7 +90,7 @@ let
     alerts = lib.optional ntfyEnabled {
       type = "ntfy";
     };
-  }) (lib.filterAttrs (_: m: m.monitoring.type == "tcp") activeServices);
+  }) (lib.filterAttrs (_: m: m.monitoring.type == "tcp" && m.port != null) activeServices);
 
   overlookEndpoints = lib.optionals (svc.overlook.enable or false) [
     {
@@ -218,7 +218,7 @@ let
     # (Go-HTTP-Client, kein UDS) steht deshalb die Loopback-Bruecke unten.
     alerting = lib.optionalAttrs ntfyEnabled {
       ntfy = {
-        url = "http://${ntfyReg.ip}:${toString ntfyReg.port}";
+        url = "http://${ntfyReg.ip}:${toString ntfyReg.derivedPort}";
         topic = svc.observability.ntfy.topic;
         priority = 3;
         default-alert = {

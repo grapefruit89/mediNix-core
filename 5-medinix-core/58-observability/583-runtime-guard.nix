@@ -23,9 +23,7 @@ let
   ntfyUrl = "${ntfy.uds_url}/mediNix-runtime";
 
   registry = import ../lib/framework.nix { inherit lib; };
-  portsList = lib.mapAttrsToList (_: svc: toString svc.port) (
-    lib.filterAttrs (_: svc: svc.port != null) registry.services
-  );
+  portsList = lib.mapAttrsToList (_: svc: toString svc.derivedPort) registry.services;
   portsRegex = lib.concatStringsSep "|" portsList;
 
   hasVpnFilter = cfg.vpn.enable || cfg.usenet-confinement.enable;

@@ -200,7 +200,7 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       SYNC_SEERR = if (manifest.seerr.enable or false) then "1" else "0";
       NTFY_ENABLED = if ntfyEnabled then "1" else "0";
       NTFY_HOST = registry.ntfy.ip;
-      NTFY_PORT = toString registry.ntfy.port;
+      NTFY_PORT = toString registry.ntfy.derivedPort;
       NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
       ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
       SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;

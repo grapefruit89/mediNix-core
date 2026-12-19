@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "scheme": "YY.MM.DD",
+  "tagFormat": "YY.MM.DD",
+  "tagPattern": "^[0-9]{2}\\.[0-9]{2}\\.[0-9]{2}$",
+  "example": "26.12.19",
+  "description": "Kalenderdatum des Releases (Jahr.Monat.Tag, Punkt-getrennt, ohne v-Praefix). Kein SemVer. Die tagende Regel und dieses JSON sind die einzige Quelle; Tooling und CI lesen hier.",
+  "law": "docs/RELEASE-POLICY.md"
+}

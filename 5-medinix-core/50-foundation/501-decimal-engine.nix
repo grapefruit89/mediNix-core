@@ -14,20 +14,31 @@
 }:
 
 let
-  mod = a: b: a - (a / b) * b;
-
   # Eine Ableitungs-Quelle: lib/framework.nix (DRY/SSOT). Engine und Registry nutzen
   # dieselbe Formel — nicht doppelt pflegen.
   df = import ../lib/framework.nix { inherit lib; };
   canonicalDecades = df.decadeNames;
-  inherit (df) derive;
+  inherit (df) derive deriveIdentity deriveService;
+
+  mkSpec =
+    name: meta:
+    let
+      reg = df.services.${name} or { };
+    in
+    df.deriveService {
+      id = name;
+      inherit (meta) num;
+      transport = reg.transport or "tcp";
+      stateMode = reg.stateMode or "stateful";
+      unitName = reg.unitName or name;
+      realization = reg.realization or "module";
+    };
 
   # 2. Hard Invariants Validation (Design by Contract: I1 - I4)
   validate =
     name: num:
     let
-      decadeDigit = mod (num / 10) 10;
-      leafDigit = mod num 10;
+      ident = df.deriveIdentity name num;
     in
     [
       {
@@ -39,15 +50,15 @@ let
         } (Projektziffer ${toString df.projectDigit}). Fix: Assign a valid service ID in the project decade.";
       }
       {
-        assertion = leafDigit != 0;
+        assertion = ident.leafIndex != 0;
         message = "[ADR-0000 I2] What: Service '${name}' uses block ID '${toString num}' (ends in 0). Expected: num % 10 != 0. Fix: Slot HD0 is reserved for foundation/options; move to HD1..HD9.";
       }
       {
-        assertion = decadeDigit != 0;
+        assertion = ident.decadeIndex != 0;
         message = "[ADR-0000 I3] What: Service '${name}' (${toString num}) is placed in foundation decade '_0'. Expected: Decade != 0. Fix: Foundation holds structure/options only, never daemons.";
       }
       {
-        assertion = decadeDigit != 9;
+        assertion = ident.decadeIndex != 9;
         message = "[ADR-0000 I4] What: Service '${name}' (${toString num}) is placed in guardrails decade '_9'. Expected: Decade != 9. Fix: Guardrails hold build-time assertions only, never daemons.";
       }
     ];
@@ -67,7 +78,7 @@ let
   requiresMediaGroup =
     meta:
     let
-      decade = mod (meta.num / 10) 10;
+      decade = df.decadeOf meta.num;
       defaultByDecade = builtins.elem decade [
         3
         4
@@ -95,6 +106,8 @@ in
       default = {
         inherit
           derive
+          deriveIdentity
+          deriveService
           validate
           canonicalDecades
           allowedCapabilities
@@ -146,7 +159,7 @@ in
     // lib.mapAttrs (
       _name: meta:
       let
-        spec = derive _name meta.num;
+        spec = mkSpec _name meta;
       in
       {
         gid = spec.primaryGid;
@@ -158,14 +171,16 @@ in
       lib.mapAttrs (
         name: meta:
         let
-          spec = derive name meta.num;
+          spec = mkSpec name meta;
         in
         {
           inherit (spec) uid;
           group = name; # UPG (GID = UID = num * 10)
           extraGroups = lib.optional (requiresMediaGroup meta) "media" ++ (meta.extraGroups or [ ]);
-          home = spec.stateDir;
           isSystemUser = true;
+        }
+        // lib.optionalAttrs (spec.stateDir != null) {
+          home = spec.stateDir;
         }
       ) daemonServices
       // lib.mapAttrs (n: e: {
@@ -178,13 +193,15 @@ in
     systemd.services = lib.mapAttrs (
       name: meta:
       let
-        spec = derive name meta.num;
+        spec = mkSpec name meta;
       in
       {
         serviceConfig = {
           User = lib.mkOptionDefault name;
           Group = lib.mkOptionDefault name;
           UMask = lib.mkOptionDefault "0002";
+        }
+        // lib.optionalAttrs (spec.stateDir != null) {
           StateDirectory = lib.mkOptionDefault name;
           StateDirectoryMode = lib.mkOptionDefault "0750";
           WorkingDirectory = lib.mkOptionDefault spec.stateDir;

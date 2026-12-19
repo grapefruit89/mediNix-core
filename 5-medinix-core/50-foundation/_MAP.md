@@ -1,6 +1,6 @@
 # _MAP.md — 50-foundation
 
-[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-50-core](../../docs/adr/ADR-50-core.md)
+[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-50-foundation](../../docs/adr/ADR-50-foundation.md)
 
 **Kurzrolle:** Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste.
 
@@ -11,12 +11,12 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1263 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 195 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 212 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 568 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-acquisition/538-provisioning.nix), [541-sabnzbd.nix](../54-processing/541-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 72 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — | — | — |
 | [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1228 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
-| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 159 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
+| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 161 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
 | [507-observability-baseline.nix](507-observability-baseline.nix) | observability-baseline | mod | 360 | Generic observability baseline: journal upload and node exporter | — | — | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 110 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 811 | Headless WLAN-SSH-USB-Installer | — | — | — |
@@ -38,7 +38,7 @@
 
 ## Querverbindungen
 
-- **Dekaden-ADR:** [ADR-50-core.md](../../docs/adr/ADR-50-core.md)
+- **Dekaden-ADR:** [ADR-50-foundation.md](../../docs/adr/ADR-50-foundation.md)
 - **Ausgehende Dekaden:** —
 - **Eingehende Dekaden:** [52-security](../52-security/_MAP.md) · [53-acquisition](../53-acquisition/_MAP.md) · [54-processing](../54-processing/_MAP.md) · [55-core](../55-core/_MAP.md) · [57-maintenance](../57-maintenance/_MAP.md) · [58-observability](../58-observability/_MAP.md)
 - **Genutzte Pakete:** —

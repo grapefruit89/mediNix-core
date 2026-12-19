@@ -52,16 +52,20 @@
         }
         (lib.mkIf (cfg.enable && cfg.navidrome.enable) {
           # Port-Konsistenz: Registry-Port == erwarteter Navidrome-Port
-          assertions = [
-            {
-              assertion = (import ../lib/framework.nix { inherit lib; }).services.navidrome.port == navidromePort;
-              message = "[SMOKE-TEST] Navidrome-Port in Registry != 5530 (Dezimalrahmen verletzt)";
-            }
-            {
-              assertion = (import ../lib/framework.nix { inherit lib; }).services.navidrome.uid == navidromePort;
-              message = "[SMOKE-TEST] Navidrome-UID in Registry != 5530 (Dezimalrahmen verletzt)";
-            }
-          ];
+          assertions =
+            let
+              nav = (import ../lib/framework.nix { inherit lib; }).services.navidrome;
+            in
+            [
+              {
+                assertion = nav.port == null && nav.uds_socket && nav.uds_path == "/run/navidrome/navidrome.sock";
+                message = "[SMOKE-TEST] Navidrome muss UDS-Dienst ohne TCP-Port sein (port = null)";
+              }
+              {
+                assertion = nav.uid == navidromePort;
+                message = "[SMOKE-TEST] Navidrome-UID in Registry != 5530 (Dezimalrahmen verletzt)";
+              }
+            ];
         })
       ];
 
@@ -93,7 +97,9 @@
             ];
             storage.mediaRoot = "/tmp/media";
             storage.downloadDir = "/tmp/downloads";
-            jellyfin.adminPasswordFile = pkgs.writeText "jf-admin.cred" "pass123";
+            # LoadCredentialEncrypted braucht ein systemd-creds-Blob; im VM-Test
+            # ohne TPM/Host-Key wird deshalb SSO aktiviert (erfuellt dieselbe Assertion).
+            jellyfin.sso.enable = true;
             manifest.seerr.allowUnauthenticated = true;
             seerr.enable = true;
             jellyfin.enable = true;

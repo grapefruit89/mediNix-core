@@ -517,6 +517,7 @@ SH
 chmod +x "$STUBS"/*
 
 export MEDINIX_EXTRA_PATH="$STUBS"
+export MEDINIX_SYSTEMCTL="$STUBS/systemctl"
 export MEDINIX_SYSFS_ROOT="$SYS"
 export MEDINIX_RUN_DIR="$RUN"
 export MEDINIX_WPA_CTL_DIR="$TMP/wpactl"

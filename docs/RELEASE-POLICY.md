@@ -1,0 +1,36 @@
+---
+status: active
+type: specification
+tags: [release, versionierung, calver, governance]
+summary: "Release-Gesetz: Tags und Releases tragen das Kalenderdatum YY.MM.DD. Einzige maschinenlesbare SSoT ist release-policy.json."
+anchors: [single-source-of-truth, policy-as-code]
+updated: 2026-12-19
+---
+
+# Release-Policy (Gesetz)
+
+## 1. Regel
+
+- Jeder GitHub-Release und jeder Release-Tag heißt **`YY.MM.DD`** — das Kalenderdatum
+  des Releases, Punkt-getrennt, ohne `v`-Präfix (Beispiel: `26.12.19`).
+- Kein SemVer (`v1.2.3`), keine fortlaufende Nummer, keine willkürlichen Namen.
+- Ein Tag ist unveränderlich: einmal veröffentlicht, wird er nicht verschoben.
+  Korrekturen erscheinen unter dem Datum des neuen Releases.
+- Release Notes folgen `.github/RELEASE_NOTES_TEMPLATE.md`.
+
+## 2. Single Source of Truth
+
+Die einzige maschinenlesbare Quelle ist `release-policy.json` im Repository-Wurzelverzeichnis:
+Schema `schemaVersion`, Schema-Kennung `scheme`/`tagFormat`, Prüfmuster `tagPattern`,
+Beispiel `example`, und der Verweis auf dieses Dokument (`law`).
+
+Regelwerk, Werkzeuge und CI dürfen das Muster nicht kopieren: sie lesen
+`release-policy.json`. Das Muster wird dort geändert, nicht in Workflows oder Skripten.
+
+## 3. Anwendung
+
+- Release anlegen: `gh release create 26.12.19 --title "26.12.19" -F <notes.md>`
+  (Datum des Tages im Format `YY.MM.DD`).
+- Prüfen: `python3 -B tools/checks/release_policy.py --tag 26.12.19`.
+- Die Prüfung validiert zuerst die Policy-Datei selbst (Pflichtfelder, Regex) und
+  danach den Tag gegen das Muster.

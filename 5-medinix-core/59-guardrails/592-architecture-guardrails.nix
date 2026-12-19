@@ -338,14 +338,24 @@ in
           message = "[mediNix/architecture] Jede aktive Manifest-Unit braucht NoNewPrivileges = true, ProtectSystem = \"strict\" und ProtectHome = true (service-factory/503-Profil).";
         }
         {
-          assertion = lib.all (
-            name:
+          assertion =
             let
-              m = config.medinix.manifest.${name};
+              names = lib.attrNames (config.medinix.manifest or { });
+              ids = lib.map (n: config.medinix.manifest.${n}.uid) names;
+              ports = lib.filter (p: p != null) (lib.map (n: config.medinix.manifest.${n}.port) names);
+              ips = lib.map (n: config.medinix.manifest.${n}.ip) names;
             in
-            m.port == m.num * 10 && m.uid == m.num * 10 && m.ip == (framework.derive name m.num).ip
-          ) (lib.attrNames (config.medinix.manifest or { }));
-          message = "[mediNix/architecture] Manifest-Invariante verletzt: port/uid muessen num * 10 und ip muss 127.0.(P·10+D).B entsprechen (UPG, Art. 2).";
+            lib.length ids == lib.length (lib.unique ids)
+            && lib.length ports == lib.length (lib.unique ports)
+            && lib.length ips == lib.length (lib.unique ips)
+            && lib.all (
+              n:
+              let
+                m = config.medinix.manifest.${n};
+              in
+              m.port == null || m.port == m.uid
+            ) names;
+          message = "[mediNix/architecture] Manifest-Invariante verletzt: UID/Port/IP muessen eindeutig sein; TCP-Port == UID (UPG, Art. 2).";
         }
       ];
     }
