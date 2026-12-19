@@ -5,9 +5,34 @@
       "upstream": "https://github.com/caddyserver/caddy",
       "changelog": "https://github.com/caddyserver/caddy/releases",
       "docs": "https://caddyserver.com/docs/",
+      "api": "https://caddyserver.com/docs/api",
+      "security": "https://github.com/caddyserver/caddy/security/advisories",
+      "security_policy": "https://github.com/caddyserver/caddy/security/policy",
       "version_source": "nixpkgs",
       "nixpkgs": {
-        "attribute": "caddy"
+        "attribute": "caddy",
+        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/ca/caddy"
+      },
+      "context7": {
+        "library_id": "/websites/caddyserver",
+        "url": "https://context7.com/websites/caddyserver"
+      }
+    },
+    "pocket-id": {
+      "upstream": "https://github.com/pocket-id/pocket-id",
+      "changelog": "https://github.com/pocket-id/pocket-id/releases",
+      "docs": "https://pocket-id.org/docs/",
+      "api": "https://pocket-id.org/docs/api",
+      "security": "https://github.com/pocket-id/pocket-id/security/advisories",
+      "security_policy": "https://github.com/pocket-id/pocket-id/security/policy",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "pocket-id",
+        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
+      },
+      "context7": {
+        "library_id": "/pocket-id/pocket-id",
+        "url": "https://context7.com/pocket-id/pocket-id"
       }
     }
   }
