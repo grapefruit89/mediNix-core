@@ -176,9 +176,11 @@ nix run .#usb -- join-key /dev/sdX
 
 GitHub kann keinen lokalen USB-Stick flashen. Der Workflow
 `.github/workflows/installer-image.yml` baut das Image auf Knopfdruck und legt
-es als Artefakt bzw. Release-Asset ab; das Schreiben auf den Stick bleibt
-bewusst lokal und wird von `medinix-usb` mit USB-Geräteprüfung und Bestätigung
-ausgeführt.
+es als Artefakt bzw. Release-Asset (`medinix-installer.raw.xz` inklusive
+`.sha256`, wegen des 2-GiB-Limits für Release-Assets xz-komprimiert) ab. Vor
+`medinix-usb flash` lokal entpacken (`xz -dk medinix-installer.raw.xz`); das
+Schreiben auf den Stick bleibt bewusst lokal und wird von `medinix-usb` mit
+USB-Geräteprüfung und Bestätigung ausgeführt.
 
 ## Beweis der Neutralität
 

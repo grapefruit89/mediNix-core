@@ -154,8 +154,10 @@ python3 -B tools/checks/release_policy.py --tag 26.12.19
 gh release create 26.12.19 --title "26.12.19" -F notes.md
 ```
 
-Bei einem veröffentlichten Release baut der Workflow `Installer Image` das `.raw`-Image und
-hängt es samt SHA-256-Prüfsumme an das Release an.
+Bei einem veröffentlichten Release baut der Workflow `Installer Image` das Image und hängt
+es xz-komprimiert als `medinix-installer.raw.xz` samt SHA-256-Prüfsumme an das Release an
+(GitHub-Release-Assets sind auf 2 GiB begrenzt). Vor dem Schreiben mit `medinix-usb flash`
+lokal entpacken: `xz -dk medinix-installer.raw.xz`.
 
 ## Lizenz
 

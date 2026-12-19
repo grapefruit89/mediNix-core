@@ -51,17 +51,25 @@ jobs:
             find -L result -maxdepth 3 -type f -print || true
             exit 1
           fi
-          cp -L "$raw" medinix-installer.raw
-          sha256sum medinix-installer.raw > medinix-installer.raw.sha256
-          ls -lh medinix-installer.raw
-          cat medinix-installer.raw.sha256
+          # GitHub-Release-Assets sind auf 2 GiB begrenzt (HTTP 422 bei
+          # groesseren Dateien). Das Installer-Image liegt darueber, daher
+          # xz-komprimiert veroeffentlichen.
+          xz -T0 -6 -c "$raw" > medinix-installer.raw.xz
+          size="$(stat -c%s medinix-installer.raw.xz)"
+          if [ "$size" -ge 2147483648 ]; then
+            echo "::error::medinix-installer.raw.xz ist ${size} Bytes gross (GitHub-Limit 2 GiB)"
+            exit 1
+          fi
+          sha256sum medinix-installer.raw.xz > medinix-installer.raw.xz.sha256
+          ls -lh medinix-installer.raw.xz
+          cat medinix-installer.raw.xz.sha256
 
       - uses: actions/upload-artifact@v4
         with:
           name: medinix-installer
           path: |
-            medinix-installer.raw
-            medinix-installer.raw.sha256
+            medinix-installer.raw.xz
+            medinix-installer.raw.xz.sha256
           retention-days: 14
           compression-level: 0
 
@@ -73,4 +81,4 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "${GITHUB_EVENT_RELEASE_TAG_NAME}" \
-            medinix-installer.raw medinix-installer.raw.sha256 --clobber
+            medinix-installer.raw.xz medinix-installer.raw.xz.sha256 --clobber
