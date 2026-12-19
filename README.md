@@ -1,148 +1,165 @@
 # mediNix-core
 
-Portable NixOS module set for a mediNix media-stack host.
-Systemd-native, flat, numbered by ADR-0000. No Docker, no hardcoded deployment IPs.
+Host-agnostische NixOS-Engine für einen persönlichen Media-Stack: native systemd-Dienste,
+deklarative Verträge, deterministische Identitäten und fail-closed Architektur — ohne Docker.
 
-A service describes itself. Ingress organs only consume that description.
+Medien, Zugriff und Betrieb sind als wiederverwendbare Module beschrieben. Alles, was einen
+konkreten Host ausmacht (Domains, LAN-Adressen, Hardware, Schlüssel), bleibt außerhalb dieses
+Repositories und wird über Host-Optionen bzw. das private Host-Repository injiziert.
 
-## Architektur-Gesetz (dendritische Struktur)
+> **Verfassung:** [`ADR-0000 — Dezimalrahmen`](docs/adr/ADR-0000-dezimalrahmen-verfassung.md)
+> · **Einstieg:** [`docs/ONBOARDING.md`](docs/ONBOARDING.md)
+> · **Frage → Ort:** [`docs/INDEX.md`](docs/INDEX.md)
+> · **Projektstand:** [`SCRATCHBOARD.md`](SCRATCHBOARD.md)
+> · **Arbeitsregeln:** [`AGENTS.md`](AGENTS.md)
 
-> **Dendritisch > Konsolidierung > Splitterdateien.**
-> *(Fachliche Selbstständigkeit schlägt Dateigrößen-Optimierung; Atomarität schlägt Fragmentierung.)*
+## Leitgedanken
 
-Verfassungstext in [`ADR-0000 §16`](docs/adr/ADR-0000-dezimalrahmen-verfassung.md#16-dendritische-struktur--ein-programm--eine-datei), mechanisch geprüft von `tools/check_dendritic.py`:
+- **Host-agnostischer Core:** Architektur, Identitäten und Kontrakte leben im Flake; Instanzwerte kommen von außen.
+- **Zero Container:** native systemd-Units mit Härtungsprofilen, festen UIDs und Least-Privilege-Sandboxing.
+- **Dezimalrahmen als SSoT:** `5-medinix-core/50-foundation/registry.json` ist die einzige Dienstquelle; abgeleitete Werte kommen ausschließlich aus `5-medinix-core/lib/framework.nix` (`deriveIdentity`/`deriveService`).
+- **Dendritische Struktur:** ein Programm = eine Datei; geteilte Mechanik = explizite `kind: library`, keine Splitterdateien.
+- **Manifest Pub/Sub:** Ingress (Caddy), Monitoring (Gatus), Exporter und Landingpage konsumieren die Dienstbeschreibung, statt einzelne Dienste zu kennen.
+- **Fail-Closed:** NixOS-Assertions brechen fehlerhafte oder unsichere Konfigurationen beim Bau ab.
+- **Host-Grenze:** keine Hostnamen, LAN-IPs, Domains, Gerätepfade oder Secrets im Core; Tests nutzen Dummy-Werte wie `example.invalid`.
 
-1. **Artikel I — `1 Programm = 1 Datei`.** Jedes eigenständige Programm und jeder unabhängige
-   Daemon bildet exakt eine Moduldatei (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer
-   Dienste mit eigenem Lebenszyklus, eigenem State-Verzeichnis oder eigenem Security-Profil
-   in Sammeldateien ist **verboten** — auch wenn einzelne Dateien dadurch unter 10 KiB liegen.
-2. **Artikel II — keine Splitterdateien.** Ein Programm darf nicht ohne technischen Zwang in
-   `*-options.nix`, `*-systemd.nix` oder `*-firewall.nix` zerrissen werden; geteilte Mechanik
-   wandert in eine explizite `kind: library`-Datei (`arr-factory.nix`, `framework.nix`, `503-policies.nix`).
-3. **Artikel III — abschließende Ausnahme.** Gebündelt werden darf nur, was dieselbe
-   Modul-Factory erzeugt **und** fachlich ein untrennbares Pflicht-Trio ohne eigene
-   Einzel-Logik ist: `53-acquisition/531-core-arrs.nix` (Sonarr, Radarr, Prowlarr).
+## Schnellstart (Host-Repository)
 
-## Architektur-Highlights
-
-* **Zero-Container Bare-Metal:** Native systemd-Units statt Docker-Overhead.
-* **Manifest Pub/Sub (`schemaVersion = 1`):** Vollständige Entkopplung. Caddy, Gatus und Exporter generieren sich autonom aus dem Dienst-Manifest.
-* **Dezimalrahmen (SSoT):** Deterministische Zuweisung von Port und UID über `5-medinix-core/lib/framework.nix` (`Port = UID = Modul-ID × 10`).
-* **Kernel-Level VPN-Confinement:** SABnzbd läuft nativ unter UID 5410 mit nftables-Killswitch und getrennter DNS-Auflösung – ohne fragile Network Namespaces (`netns`).
-* **Fail-Closed Assertions:** Compile-Time-Wächter verhindern Host-Anti-Patterns (`logrotate`, unkontrollierte Auto-Reboots, Namespace-Bypässe).
-* **Klare Ablage:** Hilfsbibliotheken liegen unter `5-medinix-core/lib/`, Werkzeuge unter `5-medinix-core/tools/`; der Host-Wrapper (`mediNix-hosts`) enthält nur Daten und nutzt `lib.mkHost`/`lib.mkInstallerSystem`.
-* **Generischer Installer:** `packages.<system>.installer-img` liefert ein USB-Image für beliebige Hosts; Rollen, Hardware-Erkennung und `MEDINIX_CFG` sind im Core, Host-Presets im Host-Repo.
-
-> **Neu im Repository?** Lies unbedingt zuerst [`docs/ONBOARDING.md`](docs/ONBOARDING.md) vor der ersten Code-Änderung!
-> **Projektstand & offene Arbeit:** [`SCRATCHBOARD.md`](SCRATCHBOARD.md) ist Pflicht-Einstieg nach [`AGENTS.md`](AGENTS.md).
-
-## Architecture (decimal framework, ADR-0000)
-
-**[Decimal Framework — die Verfassung (ADR-0000)](docs/adr/ADR-0000-dezimalrahmen-verfassung.md)**
-
-1. **Tri-state boundary.** mediNix does not take over the host (`mkForce` is banned). The host admin chooses `managed`, `external`, or `off`.
-2. **Fail-closed.** No unsafe fallbacks (DNS leaks, silent auth, dead virtual hosts).
-3. **Zero containers.** systemd only.
-4. **Dendritic modules.** Drop a service file; do not edit the edge engine.
-
-| Domain | Role | Modules |
-| --- | --- | --- |
-| `51-ingress` | Reverse proxy, TLS, DNS, Split-DNS, OIDC, landing page | 510 how-to, 511-caddy, 512-pocket-id, 513-cloudflare-dns, 514-acme, 515-blocky, 518-landingpage |
-| `52-security` | Core security, Credentials, VPN | 520-core-security, 521-creds, 525-vpn-interface, 526-vpn-killswitch |
-| `53-acquisition` | *arr indexers | 531-core-arrs (Kern-Trio), 534-readarr, 535-lidarr, 537-recyclarr, 538-provisioning |
-| `54-processing` | Usenet & Tiering | 541-sabnzbd, 543-mover |
-| `55-core` | Kern: Wiedergabe | 551-jellyfin, 552-audiobookshelf, 553-navidrome |
-| `56-exposition` | Anfrage/Frontend | 564-seerr, 565-readmeabook, 566-droppedneedle |
-| `57-maintenance` | Storage, Optimize, sync, backup, provision | 570-storage, 571-sqlite-wal, 576-backup, 577-drift-detection, 578-orphan-cleanup, 579-backup-ssh |
-| `58-observability` | Notifications & Watchdogs | 581-ntfy, 583-runtime-guard, 584-post-boot-watchdog, 587-disk-health, 588-update-notifier |
-| `59-guardrails` | Assertions | 591-cross-domain, 592-architecture-guardrails |
-
-How to attach a new program: [`51-ingress/510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md).
-
-## Service map
-
-| Service | Num | Port | UID | GID | caddyClass | Bind |
-| --- | --- | --- | --- | --- | --- | --- |
-| Caddy | 511 | 5110 | 5110 | 5000 | stream | 127.0.0.1 |
-| Pocket-ID | 512 | 5120 | 5120 | 5000 | public | 127.0.0.1 |
-| Cloudflare-DNS | 513 | – | – | 5000 | none | – |
-| Sonarr | 532 | 5320 | 5320 | 5000 | internal | 127.0.0.1 |
-| Radarr | 533 | 5330 | 5330 | 5000 | internal | 127.0.0.1 |
-| Readarr | 534 | 5340 | 5340 | 5000 | internal | 127.0.0.1 |
-| Lidarr | 535 | 5350 | 5350 | 5000 | internal | 127.0.0.1 |
-| Prowlarr | 536 | 5360 | 5360 | 5000 | internal | 127.0.0.1 |
-| SABnzbd | 541 | 5410 | 5410 | 5000 | internal | 127.0.0.1 |
-| Jellyfin | 551 | 5510 | 5510 | 5000 | stream | 127.0.0.1 |
-| Audiobookshelf | 552 | 5520 | 5520 | 5000 | stream | 127.0.0.1 |
-| Navidrome | 553 | 5530 | 5530 | 5000 | stream | 127.0.0.1 |
-| Seerr | 564 | 5640 | 5640 | 5000 | public | 127.0.0.1 |
-| ReadMeABook | 565 | 5650 | 5650 | 5000 | public | 127.0.0.1 |
-| DroppedNeedle | 566 | 5660 | 5660 | 5000 | public | 127.0.0.1 |
-| ntfy | 581 | 5810 | 5810 | 5000 | internal | 127.0.0.1 |
-**caddyClass / `accessGroup`:** `stream` (media, no auth), `internal` (LAN abort), `public` (forward-auth when on), `idp` (Pocket ID UI), `none` (no vhost). `.local` is always HTTP.
-
-## Quickstart
+Ein Host-Repository importiert dieses Flake, setzt die Rolle und liefert nur die Instanzdaten:
 
 ```nix
 {
   inputs.mediNix-core.url = "github:grapefruit89/mediNix-core";
+  inputs.nixpkgs.follows = "mediNix-core/nixpkgs";
 
-  outputs = { nixpkgs, mediNix-core, ... }: {
-    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+  outputs = { self, nixpkgs, mediNix-core, ... }:
+    let
       system = "x86_64-linux";
-      modules = [
-        mediNix-core.nixosModules.default
-        {
-          medinix = {
-            enable     = true;
-            domain     = "example.com";
-            ingress.tls.acmeHost = "example.com";
-            ingress.tls.acmeCredential = "/path/to/cf.cred";
-            jellyfin.enable       = true;
-            storage.mediaRoot     = "/data/media";
-            storage.metadataDir   = "/data/cache";
-          };
-        }
-      ];
+      myhost = mediNix-core.lib.mkHost {
+        inherit system;
+        modules = [
+          { medinix.role = "server"; }
+          ./hosts/myhost/default.nix
+        ];
+      };
+    in
+    {
+      nixosConfigurations.myhost = myhost;
     };
-  };
 }
 ```
 
-## TLS
-
-`514-acme.nix` issues a wildcard via NixOS ACME / Lego (Cloudflare DNS-01).
-Caddy never talks to Let's Encrypt (`auto_https off`). 511 reads
-`/var/lib/acme/{acmeHost}/fullchain.pem` and `key.pem`.
-
-## Guardrails
-
-Misconfig fails the build (`config.assertions`, ADR-0000 fail-closed).
-Host decisions after import: [`docs/ADMIN-HANDOFF.md`](docs/ADMIN-HANDOFF.md).
-
-## Layout
-
-- `default.nix` — Ein-Zeilen-Wrapper auf `5-medinix-core/` (Abwärtskompatibilität)
-- `5-medinix-core/` — das komplette Modul: `medinix.*`-Optionen, die zehn
-  Dekadenordner, `packages/` und `host-examples/`
-- `5-medinix-core/50-foundation/` — registry, service-factory, Rollen-Presets
-- `5-medinix-core/51-ingress/` — organs + [`510-ingress-SERVICE.md`](5-medinix-core/51-ingress/510-ingress-SERVICE.md)
-- `docs/` — ADRs, [`docs/INDEX.md`](docs/INDEX.md), Host-Profile: [`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md)
-- `flake.nix` — `nixosModules.default`, `.installer`, `.minimal`, `.server`, `.player`, `lib.mkHostTooling`
-
-## Host-Vorlagen und Rollen
-
-Host-spezifische Werte liegen außerhalb des Cores. Als Kopiervorlage und
-synthetische Prüf-Fixtures dienen `5-medinix-core/host-examples/host-template.nix`,
-`server.nix` und `player.nix`; die Rollen `nixosModules.minimal`, `.server`
-und `.player` setzen nur `medinix.role`. Ohne Host-Werte setzt
-`nixosModules.default` nichts (Disks, Boot, sysctl, SSH, zramSwap, chrony).
-Details, Grenze zur lokalen `local.nix` und die 5-Wege-GPU-Erkennung:
+Rollen-Presets sind `nixosModules.default` (kein Effekt), `.minimal`, `.server` und `.player`.
+Ein generisches Installer-Image mit Host-Presets entsteht über
+`mediNix-core.lib.mkInstallerSystem` bzw. `packages.<system>.installer-img`.
+Details zum Zwei-Repo-Modell, zu `medinix.host.*` und zu den Installer-Presets stehen in
 [`docs/HOST-PROFILES.md`](docs/HOST-PROFILES.md).
 
-## License
+## Repository-Struktur
 
-Dieses Projekt steht unter der [MIT-Lizenz](LICENSE) (Copyright (c) 2026 Moritz Baumeister).
+| Ort | Inhalt |
+|---|---|
+| `flake.nix`, `default.nix` | Flake-Outputs: `lib.mkHost`/`mkInstallerSystem`, `nixosModules.*`, `packages.*`, Checks; Root-Wrapper |
+| `5-medinix-core/` | Die zehn Dekaden `50-foundation` … `59-guardrails`, `lib/`, `tools/`, `host-examples/` |
+| `5-medinix-core/lib/` | Wiederverwendbare Bibliotheken: `framework.nix`, `service-contract.nix`, `service-factory.nix`, `arr-factory.nix`, `gpu.nix`, `creds.nix`, `ingress-access.nix`, `router-adapter-speedport.nix` |
+| `5-medinix-core/50-foundation/` | Registry, Host-Baseline, Rollen, Policies, Installer, Smoke-Tests |
+| `packages/` | Host-unabhängige Pakete: `hostctl` (USB/Installer), `arr-provision`, `medinix-cli`, `droppedneedle`, `overlook`, `readmeabook`, `docs` |
+| `tools/` | `verify.sh` (Prüf-Leiter), `checks/` (Gates), `gesetz/` (Dezimalrahmen-Prüfer), `tests/`, `medinix-cli.py`, `gate-policy.json`, `metadata-types.json` |
+| `docs/` | ADRs, Gesetz/Policy, Architektur, Agent-Skills, Runbook, Host-Profile, generierte Karten; Einstieg [`docs/INDEX.md`](docs/INDEX.md) |
+| `.github/workflows/` | CI: `order-lint`, `flake-check`, `installer-image` |
+| Root | `AGENTS.md`, `map.md`, `SCRATCHBOARD.md`, `release-policy.json`, `_MANIFEST.tsv` |
 
-Es handelt sich um ein persönliches Homelab- und Server-Architektur-Setup, das für jedermann frei nutzbar, modifizierbar und weiterverteilbar ist (als Referenz und Vorlage für eigene gehärtete NixOS-Systeme, ohne Anspruch auf kommerziellen Support oder Gewährleistung).
+Generierte Spiegel (`map.md`, `_MANIFEST.tsv`, `_MAP.md`, Ordner-`AGENTS.md`) werden nicht von
+Hand gepflegt, sondern über `python3 -B tools/medinix-cli.py meta generate-docs` bzw.
+`python3 -B tools/gesetz/karte.py --write` erzeugt.
 
+## Domänen (Auszug)
+
+| Dekade | Beispiele |
+|---|---|
+| `50-foundation` | Host-Baseline, Dezimal-Engine, Policies, Rollen, Netz-Recovery, Smoke-Tests, Installer |
+| `51-ingress` | Caddy, Pocket-ID, Cloudflare-DNS, ACME, Blocky, CrowdSec, oauth2-proxy, Landingpage |
+| `52-security` | Credentials, Deploy-Lockdown, WireGuard/Killswitch, Zonen, SSH-Guard, GeoIP |
+| `53-acquisition` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
+| `54-processing` | SABnzbd (Usenet-Confinement) |
+| `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle, Player/Moonlight |
+| `57-maintenance` | Storage-Tiering, SQLite-WAL, Update-Notifier, Backup, Hygiene, Admin-Trigger |
+| `58-observability` | VictoriaMetrics/Logs, ntfy, Gatus, Runtime-Guard, Watchdog, Exporter, VPN-Selftest, Disk-Health, Overlook |
+| `59-guardrails` | Cross-Domain- und Architektur-Invarianten |
+
+Die vollständige, generierte Modul- und Abhängigkeitskarte liegt in
+[`5-medinix-core/_MAP.md`](5-medinix-core/_MAP.md) und je Dekade unter `5-medinix-core/*/AGENTS.md`.
+
+## Architekturgesetze
+
+### Dendritisch
+
+> **Dendritisch > Konsolidierung > Splitterdateien.**
+> Fachliche Selbstständigkeit schlägt Dateigrößen-Optimierung; Atomarität schlägt Fragmentierung.
+
+1. **Ein Programm = eine Datei.** Jede eigenständige Unit bekommt eine Moduldatei `NNN-<programm>.nix`.
+   Sammeldateien sind verboten, außer dem untrennbaren Ausnahmetrio
+   `53-acquisition/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
+2. **Keine Splitterdateien.** `*-options.nix`, `*-systemd.nix`, `*-firewall.nix` und Modul-Importe
+   untereinander sind unzulässig; geteilte Mechanik lebt als `kind: library`.
+3. **Header-Pflicht.** Neue `.nix`-Dateien tragen einen nixmeta-v3-Header mit `kind`
+   (`module`, `library`, `tool`, `data`, `doc`); nur `module` trägt eine `num`.
+
+### Dezimalrahmen und Identität
+
+- Die Registry [`5-medinix-core/50-foundation/registry.json`](5-medinix-core/50-foundation/registry.json)
+  speichert nur Inputs: `num`, `id`, `unitName`, `transport` (`tcp|uds|none`),
+  `stateMode` (`stateful|stateless`), `realization`, `hardeningProfile`, `caddyClass`.
+- `deriveIdentity` und `deriveService` in `5-medinix-core/lib/framework.nix` sind die einzige
+  Quelle für Port, UID, Primär-GID, Loopback-Adresse, StateDir und UDS-Pfade. Module und
+  Guardrails duplizieren keine `num * 10`-Formeln.
+- `transport = "uds" | "none"` ⇒ `port = null`; `stateMode = "stateless"` ⇒ `stateDir = null`.
+- Für TCP-Dienste gilt `Port = UID = Primär-GID = num × 10`; die gemeinsame Gruppe `media`
+  (GID 5000) ist ausschließlich supplementär.
+
+### Host-Vertrag und Secrets
+
+- `medinix.host.domain` und `medinix.host.adminEmail` sind die Pflichtwerte für Außenanbindung;
+  Host-spezifische Daten liegen im Host-Repo.
+- Secrets werden als systemd-Credentials (`LoadCredentialEncrypted`, versiegelte `.cred`-Blobs)
+  eingebunden und nie im Nix-Store oder unter `storage.mediaRoot` abgelegt.
+- Die Grenze zum Host ist tri-state (`managed` / `external` / `off`), fail-closed und ohne
+  unkontrollierte `mkForce`-Übernahmen.
+
+## Prüfung und Entwicklung
+
+```bash
+bash tools/verify.sh --fast      # schnelle lokale Gates (~15 Prüfungen)
+bash tools/verify.sh --eval      # Rollen-/Fixture-Auswertungen
+bash tools/verify.sh --full      # volle Leiter inklusive Builds/Tests
+nix flake check --no-build       # alle Flake-Checks auswerten
+nix flake check                  # Checks inkl. QEMU-Smoke-Test bauen
+nix build .#packages.x86_64-linux.installer-img
+```
+
+- Gate- und Meta-Aufrufe: `python3 -B tools/medinix-cli.py gate …` bzw. `… meta …`.
+- CI führt Order Lint, Flake Check und (manuell oder bei Releases) das Installer-Image aus.
+- Der QEMU-Smoke-Test startet Jellyfin, Seerr und SABnzbd inklusive VPN-Deadswitch-Szenario.
+
+## Releases
+
+Tags und Releases tragen ausschließlich das Kalenderdatum `YY.MM.DD` (Beispiel `26.12.19`),
+kein SemVer und kein `v`-Präfix. Die maschinenlesbare Quelle ist
+[`release-policy.json`](release-policy.json); die Regel steht in
+[`docs/RELEASE-POLICY.md`](docs/RELEASE-POLICY.md), die Notizen folgen
+[`.github/RELEASE_NOTES_TEMPLATE.md`](.github/RELEASE_NOTES_TEMPLATE.md).
+
+```bash
+python3 -B tools/checks/release_policy.py --tag 26.12.19
+gh release create 26.12.19 --title "26.12.19" -F notes.md
+```
+
+Bei einem veröffentlichten Release baut der Workflow `Installer Image` das `.raw`-Image und
+hängt es samt SHA-256-Prüfsumme an das Release an.
+
+## Lizenz
+
+MIT-Lizenz, siehe [`LICENSE`](LICENSE) (Copyright (c) 2026 Moritz Baumeister).
+Dieses Repository ist ein persönliches Homelab- und Architektur-Setup und als Referenz bzw.
+Vorlage für eigene gehärtete NixOS-Systeme gedacht — ohne Anspruch auf kommerziellen Support
+oder Gewährleistung.
