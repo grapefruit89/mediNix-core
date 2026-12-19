@@ -1,6 +1,6 @@
 # _MAP.md — 53-ingestion
 
-[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-53-acquisition](../../docs/adr/ADR-53-acquisition.md)
+[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-53-ingestion](../../docs/adr/ADR-53-ingestion.md)
 
 **Kurzrolle:** Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge.
 
@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 86 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs | [arr-factory](../lib/arr-factory.nix) | — |
+| [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 86 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs, sonarr, radarr, prowlarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [534-readarr.nix](534-readarr.nix) | readarr | mod | 35 | Readarr — Book Management (53-ingestion, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 35 | Lidarr — Music Download Manager (53-ingestion, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 277 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
@@ -30,14 +30,14 @@
 
 ## Querverbindungen
 
-- **Dekaden-ADR:** [ADR-53-acquisition.md](../../docs/adr/ADR-53-acquisition.md)
+- **Dekaden-ADR:** [ADR-53-ingestion.md](../../docs/adr/ADR-53-ingestion.md)
 - **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** [packages/arr-provision](../../packages/arr-provision/default.nix) · [packages/readmeabook](../../packages/readmeabook/default.nix)
 
 ## Begleitdateien
 
-- [AGENTS.md](AGENTS.md) (3.9K)
+- [AGENTS.md](AGENTS.md) (4.0K)
 - [README.md](README.md) (4.9K)
 - [acquisition-snippet.md](acquisition-snippet.md) (7.4K)
 - [data/README.md](data/README.md) (0.5K)

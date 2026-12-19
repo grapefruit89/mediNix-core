@@ -11,7 +11,7 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1263 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 234 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 238 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 568 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-ingestion/538-provisioning.nix), [539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 72 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — | — | — |
@@ -49,8 +49,8 @@
 
 ## Begleitdateien
 
-- [00-gesetz.md](00-gesetz.md) (36K)
-- [05-profil.md](05-profil.md) (21K)
+- [00-gesetz.md](00-gesetz.md) (37K)
+- [05-profil.md](05-profil.md) (22K)
 - [AGENTS.md](AGENTS.md) (5.7K)
 - [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (31K)
 - [README.md](README.md) (1.0K)

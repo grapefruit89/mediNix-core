@@ -71,7 +71,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `sabnzbd` | [`53-ingestion/539-sabnzbd.nix`](53-ingestion/539-sabnzbd.nix) | active | -/5 | - |
+| `sabnzbd` | [`53-ingestion/539-sabnzbd.nix`](../53-ingestion/539-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -122,7 +122,7 @@ Each module is configured according to the mediNix Dezimalrahmen convention:
 
 | ID  | Module / Service | Port/UID | Status | Responsibility |
 | :--- | :--- | :--- | :--- | :--- |
-| **541** | [sabnzbd](53-ingestion/539-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5410` | active | **SABnzbd** — The primary Usenet downloader. Writes strictly to the SSD staging directory. |
+| **541** | [sabnzbd](../53-ingestion/539-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5410` | active | **SABnzbd** — The primary Usenet downloader. Writes strictly to the SSD staging directory. |
 
 *(Hinweis: Der Tier-B → Tier-C Mover wurde im Rahmen der Storage-Konsolidierung in [`570-storage.nix`](../57-maintenance/570-storage.nix) überführt).*
 
@@ -162,13 +162,13 @@ graph TD
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [53-ingestion/539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
+| [53-ingestion/539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) | sabnzbd | mod | 354 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 
 ## Metadaten-Header
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [53-ingestion/539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
+| [53-ingestion/539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
 
 ## Querverbindungen
 

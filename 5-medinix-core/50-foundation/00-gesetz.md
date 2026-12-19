@@ -1,4 +1,5 @@
 ---
+id: "0000"
 status: active
 type: specification
 tags: [dezimalrahmen, gesetz, nixos, normativ, pruefbar]

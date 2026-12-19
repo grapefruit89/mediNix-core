@@ -1554,14 +1554,14 @@
       "wave": 0,
       "effort": "S",
       "acceptance": [
-        "1.1.1.1 nicht mehr hartkodiert in 51-ingress/515-blocky.nix",
+        "1.1.1.1 nicht mehr hartkodiert in 51-access/515-blocky.nix",
         "Option fuer den DoH-Upstream mit Default 1.1.1.1",
         "check_nixos_anchors und nixmeta gruen"
       ],
       "research": [
         {
           "type": "internal",
-          "ref": "5-medinix-core/51-ingress/515-blocky.nix",
+          "ref": "5-medinix-core/51-access/515-blocky.nix",
           "note": "heutiger DoH-Upstream"
         },
         {

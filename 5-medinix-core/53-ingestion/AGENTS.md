@@ -52,6 +52,7 @@ liegt gemeinsam in `531-core-arrs.nix`.
 | `provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | -/5 | - |
 | `readarr` | [`534-readarr.nix`](534-readarr.nix) | active | -/5 | - |
 | `recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | -/5 | - |
+| `sabnzbd` | [`539-sabnzbd.nix`](539-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -69,6 +70,7 @@ graph TD
   provisioning["provisioning"]
   readarr["readarr"] --> arr_factory["arr-factory"]
   recyclarr["recyclarr"] --> framework["framework"]
+  sabnzbd["sabnzbd"]
 ```
 
 

@@ -41,7 +41,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `sabnzbd` | [`539-sabnzbd.nix`](539-sabnzbd.nix) | active | -/5 | - |
+| `sabnzbd` | [`539-sabnzbd.nix`](../53-ingestion/539-sabnzbd.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 

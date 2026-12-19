@@ -34,15 +34,15 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1531 Z)
+- [default.nix](default.nix) (1539 Z)
 - [lib/arr-factory.nix](lib/arr-factory.nix) (326 Z)
 - [lib/creds.nix](lib/creds.nix) (64 Z)
-- [lib/framework.nix](lib/framework.nix) (484 Z)
+- [lib/framework.nix](lib/framework.nix) (436 Z)
 - [lib/gpu.nix](lib/gpu.nix) (266 Z)
 - [lib/ingress-access.nix](lib/ingress-access.nix) (92 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (498 Z)
-- [lib/service-factory.nix](lib/service-factory.nix) (240 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (457 Z)
+- [lib/service-factory.nix](lib/service-factory.nix) (259 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (147 Z)
 - [host-template.nix](host-examples/host-template.nix) (85 Z)

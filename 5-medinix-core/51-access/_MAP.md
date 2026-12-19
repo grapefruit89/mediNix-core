@@ -1,6 +1,6 @@
 # _MAP.md — 51-access
 
-[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-51-ingress](../../docs/adr/ADR-51-ingress.md)
+[← Hauptkarte](../_MAP.md) · [Module & Libs](#module--libs) · [Metadaten-Header](#metadaten-header) · [Querverbindungen](#querverbindungen) · [Begleitdateien](#begleitdateien) · [Upstreams](../_QUELLEN.md) · [ADR-51-access](../../docs/adr/ADR-51-access.md)
 
 **Kurzrolle:** Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze.
 
@@ -36,7 +36,7 @@
 
 ## Querverbindungen
 
-- **Dekaden-ADR:** [ADR-51-ingress.md](../../docs/adr/ADR-51-ingress.md)
+- **Dekaden-ADR:** [ADR-51-access.md](../../docs/adr/ADR-51-access.md)
 - **Ausgehende Dekaden:** —
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** [packages/overlook](../../packages/overlook/default.nix)
