@@ -306,9 +306,10 @@ ein Verstoß, auch wenn sie denselben Namen trägt. Die Wurzel trägt **nur Ordn
 sind Dokumente, deren Namensstamm vor der Endung ausschließlich aus Großbuchstaben besteht
 — sie gehören keiner Dekade. Ebenso zulässig sind **generierte** Dateien: ihr Name beginnt
 mit `_`; die Schreibweise danach ist frei. Sie werden nicht von Hand gepflegt. Zulässig
-ist außerdem der Moduleinstieg `default.nix` sowie die Nicht-Modul-Ordner `lib/` und
-`tools/` (deren `.nix`-Dateien tragen `kind: library` bzw. `kind: tool`). Eine andere
-Datei in der Wurzel ist ein Verstoß.
+ist außerdem der Moduleinstieg `default.nix`, die Nicht-Modul-Ordner `lib/` und `tools/`
+(deren `.nix`-Dateien tragen `kind: library` bzw. `kind: tool`) sowie `host-examples/`
+(Host-Konfigurationsbeispiele, keine Core-Module). Eine andere Datei in der Wurzel ist ein
+Verstoß.
 
 **(5)** Ein Dekadenordner führt Moduldateien unmittelbar. **Unterordner** in einem
 Dekadenordner sind für **Daten und andere Nicht-Moduldateien** zulässig; ob und wie diese
@@ -388,6 +389,10 @@ bleibt genau einer. Ein fremder Erzeuger ist eine **Delegation**, kein zweiter T
 beansprucht, ist das ein Verstoß gegen Absatz 1 — außer die Datei ist im Kopf des Trägers
 nach Absatz 3 als Erzeuger benannt.
 
+**(5)** Ein **Sammelträger** (Factory) darf in `provides` mehrere Dienstidentitäten
+führen; jede Identität wird in genau einer Datei beansprucht, ihre Nummer steht in der
+Registry, und die Datei trägt die Nummer des Sammelträgers (z. B. `531-core-arrs`).
+
 **Klasse:** S.
 **Falsifikator:** zwei Träger; eine Unit ohne passenden Kopf; ein Delegationsziel, das im
 Kopf nicht benannt ist.
@@ -396,8 +401,9 @@ Kopf nicht benannt ist.
 
 ### Artikel 8 — Sektionen haben Form
 
-**(1)** Eine Datei gliedert ihren Inhalt in Sektionen. Jede Sektion beginnt mit genau
-einem Anker.
+**(1)** Eine Datei **kann** ihren Inhalt in Sektionen gliedern. Sektionsanker sind
+optional; wenn sie verwendet werden, beginnt jede Sektion mit genau einem Anker und die
+folgenden Absätze gelten.
 
 **(2)** Ein Anker besteht aus Ziffer und Rollenname. Der Rollenname stammt aus dem Profil.
 Ein anderer Name ist ein Verstoß, auch wenn er dasselbe bedeutet.
@@ -410,7 +416,8 @@ Codezeile.
 
 **(5)** Das Gerüst trägt keinen Anker.
 
-**(6)** Welche Anker für welche Dateikategorie Pflicht sind, steht im Profil.
+**(6)** Das Profil legt fest, welche Anker je Dateikategorie zulässig oder empfohlen sind.
+Derzeit besteht für keine Kategorie ein Pflichtanker.
 
 **(7)** Das Profil ordnet jeder Dateikategorie ein Paar aus Pflichtanker und
 SektionenErlaubt zu. Der Pflichtanker ist ein fester Anker, der symbolische Wert
@@ -435,10 +442,10 @@ steht und weder in einer Zeichenkette noch in einem Blockkommentar liegt. Eine Z
 einer Zeichenkette oder einem Kommentar ist kein Anker.
 
 **Klasse:** S.
-**Falsifikator:** fehlender Pflichtanker; doppelter Anker; falscher Rollenname;
-absteigende oder gleiche Ziffernfolge; leere Sektion; Anker im Gerüst; Sektion in einer
-Kategorie ohne Sektionen; ein `let` im sektionierten Körper; eine Gerüstgrenze aus einer
-Zeile in Zeichenkette oder Kommentar; ein Anker in Zeichenkette oder Blockkommentar.
+**Falsifikator:** doppelter Anker; falscher Rollenname; absteigende oder gleiche
+Ziffernfolge; leere Sektion; Anker im Gerüst; Sektion in einer Kategorie ohne Sektionen;
+ein `let` in einem sektionierten Körper; eine Gerüstgrenze aus einer Zeile in
+Zeichenkette oder Kommentar; ein Anker in Zeichenkette oder Blockkommentar.
 
 ---
 
@@ -574,6 +581,9 @@ sind unzulässig (Abs. 1).
 | `ableitungsfunktion` | Bezeichner | der eine Ort (Art. 2) |
 | `ableitung` | Abbildung `Wert → (Eingaben, Vorschrift)` | welche Werte, mit welchen Eingaben und nach welcher Vorschrift (Art. 2 Abs. 3) |
 | `ableitungseingaben` | Liste von Bezeichnern | erlaubte Eingaben der Ableitungsfunktion (Art. 2 Abs. 2) |
+| `realisierung` | Abbildung `Feld → (Bedingung, Wert)` | transport-/zustandsabhängige Realisierungsfelder (`deriveService`) |
+| `migrationsbeschluesse` | Liste | offene Migrationsfälle (Art. 10 Abs. 6) |
+| `rmesswerte` | Liste | R-Messwerte mit Quelle und Datum (§3 Abs. 5) |
 | `kopffelder` | Liste `(Name, Pflicht)` | Kopfschema (Art. 5); die Form steht in `kopfmuster` |
 | `kopfmuster` | Abbildung `Feld → Muster` | Form der Kopffelder (Art. 5 Abs. 2) |
 | `kopfzahlen` | Abbildung `Feld → (min, max)` | Anzahlbereiche der Kopffelder (Art. 5 Abs. 2) |

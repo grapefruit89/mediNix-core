@@ -913,6 +913,14 @@ in
     };
     # --- Observability (Notifications) ---
     observability = {
+      alertUnit = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = "alert-ntfy@%p.service";
+        description = ''
+          systemd-Unit fuer OnFailure der Service-Factory (Alarmierungskanal).
+          null = kein generisches OnFailure; Host kann eine eigene Unit setzen.
+        '';
+      };
       ntfy = {
         enable = lib.mkEnableOption "ntfy.sh push notifications for Arr stack + Jellyfin";
         baseUrl = lib.mkOption {

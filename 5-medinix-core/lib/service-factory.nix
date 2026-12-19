@@ -13,14 +13,15 @@
 # Generates a systemd service from a descriptor attrset. No docker, no netns.
 # Hardening comes from 50-foundation/503-policies.nix. The profile defaults to
 # `registry.services.<name>.hardeningProfile` (SSoT); the caller may override it
-# with an explicit `profile =` argument (541 needs that for the conditional
-# python/python-confined split).
+# with an explicit `profile =` argument when a deployment mode requires a
+# different hardening profile (e.g. python vs. python-confined).
 { lib, config, ... }:
 
 let
-  profiles = import ../50-foundation/503-policies.nix { inherit lib; };
+  policies = import ../50-foundation/503-policies.nix { inherit lib; };
+  profiles = policies;
+  memoryPolicy = policies;
   registry = (import ./framework.nix { inherit lib; }).services;
-  memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition
   # ohne lib.mkForce gewinnt (BANNED §2, additive Config). Bereits gewrappte
@@ -34,25 +35,23 @@ let
   # Generiere InaccessiblePaths für fremde State-Dirs (außer allowedPeers).
   # Jeder Dienst sieht nur seine eigenen + erlaubte Peer-State-Dirs.
   mkPeerIsolation =
-    selfName: selfStateDir: allowedPeers:
+    _selfName: selfStateDir: allowedPeers:
     let
-      allStateDirs = lib.mapAttrsToList (
-        n: svc:
-        lib.optional (
-          (svc.stateDir or null) != null
-          && n != selfName
-          # The unit name can differ from the registry key (unit "caddy-media"
-          # vs registry "caddy"). Exclude by the actual own stateDir too, so a
-          # unit never makes its OWN StateDirectory inaccessible (H29).
-          && svc.stateDir != selfStateDir
-          && !(lib.elem n allowedPeers)
-        ) svc.stateDir
-      ) registry;
+      foreign = lib.filter (
+        svc:
+        (svc.stateDir or null) != null
+        && svc.stateDir != selfStateDir
+        # The unit name can differ from the registry key (unit "caddy-media"
+        # vs registry "caddy"). Exclude by the actual own stateDir too, so a
+        # unit never makes its OWN StateDirectory inaccessible (H29).
+        && !(lib.elem svc.id allowedPeers)
+      ) (lib.attrValues registry);
+      allStateDirs = lib.unique (map (svc: svc.stateDir) foreign);
     in
     # "-" prefix (systemd.exec): ignore the entry when the path does not exist.
     # A foreign state dir is absent until that service has run at least once;
     # without the prefix systemd aborts the unit with 226/NAMESPACE.
-    map (p: "-${p}") (lib.flatten allStateDirs);
+    map (p: "-${p}") allStateDirs;
 in
 {
   name, # service name (kebab-case)
@@ -77,10 +76,12 @@ let
   # Gruppe des privaten State-Verzeichnisses: bei Fabrik-eigenem Account die UPG
   # (Unit-Name). Vorher stand hier fest "media" (ADR-0000 §4: kein Peer darf ein
   # fremdes /var/lib/<name> lesen).
-  stateDirGroup = if ownsAccount then name else "media";
+  stateDirGroup = name; # UPG: dienstspezifische Gruppe (Engine oder Factory), nie media
 
   # S-07: Präzises SocketBindAllow & UDS-Ratsche
   svc = registry.${name} or { };
+  reg = registry.${name} or null;
+  alertUnit = config.medinix.observability.alertUnit or "alert-ntfy@%p.service";
   isUds = svc.uds_socket or false;
   targetPort = if port != null then port else (svc.port or null);
   socketBindConfig =
@@ -154,14 +155,32 @@ else
     # Store-Pfad waere ein No-Op; einer auf `/run/credentials/...` wuerde bei
     # jedem Boot neu zuenden. Fuer Secret-Rotation ist der bewusste
     # `systemctl restart` der richtige Hebel, nicht ein Timer.
+    assertions = [
+      {
+        assertion = reg == null || uid == null || uid == reg.uid;
+        message = "service-factory [${name}]: uid != registry.uid (${toString (reg.uid or null)}).";
+      }
+      {
+        assertion =
+          reg == null
+          || stateDir == null
+          || (reg.stateDir or null) == null
+          || stateDir == (reg.stateDir or null);
+        message = "service-factory [${name}]: stateDir != registry.stateDir (${
+          toString (reg.stateDir or null)
+        }).";
+      }
+    ];
     systemd.services."${name}" = {
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
       requires = [ "network.target" ];
       unitConfig = {
-        OnFailure = [ "alert-ntfy@%p.service" ];
         StartLimitBurst = lib.mkDefault 5;
         StartLimitIntervalSec = lib.mkDefault 60;
+      }
+      // lib.optionalAttrs (alertUnit != null) {
+        OnFailure = [ alertUnit ];
       };
       serviceConfig = lib.mkMerge [
         # 0) Standard-Logging: alles in Journal (kein /var/log-File, kein stdout-Verlust)
@@ -218,7 +237,7 @@ else
         "d '${stateDir}/MediaCover' 0775 ${name} media -"
         "d '${mediaCoverSource}' 0775 ${name} media -"
       ];
-    medinix.knownStateDirs = [ stateDir ];
+    medinix.knownStateDirs = lib.optional (stateDir != null) stateDir;
     medinix.factoryUnits."${name}" = { inherit uid stateDir; };
   }
   // lib.optionalAttrs ownsAccount {

@@ -18,7 +18,7 @@ let
   # dieselbe Formel — nicht doppelt pflegen.
   df = import ../lib/framework.nix { inherit lib; };
   canonicalDecades = df.decadeNames;
-  inherit (df) derive deriveIdentity deriveService;
+  inherit (df) deriveIdentity deriveService;
 
   mkSpec =
     name:
@@ -80,8 +80,10 @@ let
     _name: meta: (meta.enable or false) && (meta.hasDaemon or true)
   ) manifests;
   allActiveIds = lib.mapAttrsToList (_name: meta: meta.num) activeServices;
-  allManifestIds = lib.mapAttrsToList (_name: meta: meta.num) manifests;
   exporterAccounts = lib.mapAttrs (_n: e: df.deriveExporter _n e.num) exporterIntent;
+  exporterNums = lib.mapAttrsToList (_n: e: e.num) exporterIntent;
+  serviceUids = lib.mapAttrsToList (name: meta: (df.deriveIdentity name meta.num).uid) daemonServices;
+  exporterUids = lib.mapAttrsToList (_n: spec: spec.uid) exporterAccounts;
 
   # Helper: Determines if a service needs the shared storage group (5000 media)
   requiresMediaGroup =
@@ -90,12 +92,7 @@ let
       decade = df.decadeOf meta.num;
       defaultByDecade = builtins.elem decade df.mediaDecades;
     in
-    if meta.needsSharedGroup != null then
-      meta.needsSharedGroup
-    else if meta.needsMediaGroup != null then
-      meta.needsMediaGroup
-    else
-      defaultByDecade;
+    if meta.needsSharedGroup != null then meta.needsSharedGroup else defaultByDecade;
 
   allowedCapabilities = [
     "CAP_NET_BIND_SERVICE"
@@ -109,7 +106,6 @@ in
     lib = lib.mkOption {
       default = {
         inherit
-          derive
           deriveIdentity
           deriveService
           validate
@@ -122,7 +118,7 @@ in
     };
   };
 
-  config = {
+  config = lib.mkIf (config.medinix.enable or true) {
     # 3. Compile-Time Assertions (Uniqueness, Invariants, Role & Capabilities Whitelist)
     assertions =
       lib.concatLists (lib.mapAttrsToList (name: meta: validate name meta.num) daemonServices)
@@ -149,10 +145,6 @@ in
           message = "[ADR-0000 Collision] What: Duplicate service IDs detected among active services. Expected: Strictly injective 3-digit IDs.";
         }
         {
-          assertion = lib.length allManifestIds == lib.length (lib.unique allManifestIds);
-          message = "[ADR-0000 Collision] What: Duplicate service IDs detected among manifest entries. Expected: Strictly injective 3-digit IDs.";
-        }
-        {
           assertion = lib.all (
             name:
             let
@@ -162,6 +154,18 @@ in
             reg != null && reg.num == meta.num
           ) (builtins.attrNames manifests);
           message = "[ADR-0000 SSOT] What: medinix.manifest.<name>.num weicht von registry.json ab (oder Eintrag fehlt). Registry ist die einzige Quelle der Dienstnummer; Header/Manifest sind gepruefter Spiegel.";
+        }
+        {
+          assertion = lib.length exporterNums == lib.length (lib.unique exporterNums);
+          message = "[ADR-040 Exporter] What: Doppelte Exporter-Nummer in medinix.exporters. Expected: jede Exporter-Nummer genau einmal.";
+        }
+        {
+          assertion =
+            lib.length (lib.attrNames exporterAccounts)
+            == lib.length (lib.unique (lib.attrNames exporterAccounts))
+            && lib.intersectLists (lib.attrNames exporterAccounts) (lib.attrNames daemonServices) == [ ]
+            && lib.intersectLists exporterUids serviceUids == [ ];
+          message = "[ADR-040 Exporter] What: Exporter-Konto kollidiert mit Dienstkonto (Name oder UID). Expected: disjunkte Account-Namensraeume und UIDs.";
         }
       ];
 

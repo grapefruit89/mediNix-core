@@ -184,11 +184,11 @@ Die Dekade leitet nicht nur Ort und Sektion ab, sondern auch die **Gruppenmitgli
 |---|---|
 | `D ∈ medien_dekaden` | Dienstkonto erhält `media` (GID `P × 1000`) als **Supplementary**gruppe |
 | sonst | keine gemeinsame Gruppe |
-| `needsSharedGroup` / `needsMediaGroup` im Manifest | überschreibt die Dekadenregel ausdrücklich |
+| `needsSharedGroup` im Manifest | überschreibt die Dekadenregel ausdrücklich |
 
 **Grenze:** Die gemeinsame GID ist **nie** Primärgruppe (UPG bleibt `num × 10`). Die
 Dekadenliste steht als `mediaDecades` in `lib/framework.nix`; die Engine wendet sie in
-`requiresMediaGroup` an (Override-Priorität `needsSharedGroup` vor `needsMediaGroup`).
+`requiresMediaGroup` an (Override `needsSharedGroup`).
 
 ### 4.7 Fünfter Schritt: Dekade → Anker des Identitätsträgers
 
@@ -201,8 +201,11 @@ Der Block, der die Dienstidentität ausmacht (Unit, Konto, Delegationsaufruf), t
 | `5-medinix-core/53-ingestion/539-sabnzbd.nix` | 539 | `_3 ingestion` |
 | `5-medinix-core/55-core/551-jellyfin.nix` | 551 | `_5 core` |
 
-Daraus folgt: Eine Datei hat **genau einen** Anker, der ihre eigene Dekade trägt. Alle
-weiteren Anker sind Querschnitt (§8).
+Daraus folgt: Eine Datei hat höchstens einen Trägeranker, der ihre eigene Dekade trägt.
+Alle weiteren Anker sind Querschnitt (§8). **Sammelträger (Factory):** Eine Datei darf in
+`provides` mehrere Dienstidentitäten führen (z. B. `531-core-arrs` für `sonarr`, `radarr`,
+`prowlarr`); jede Identität wird in genau einer Datei beansprucht, die Nummern kommen aus
+der Registry.
 
 ---
 
@@ -234,18 +237,18 @@ GELB (Art. 10 Abs. 8).
 
 ```yaml
 kopfmuster:
-  id: "^[a-z0-9][a-z0-9-]*$"
-  kind: "^(module|library|tool|data|doc)$"
-  num: "^[1-9][0-9]{2}$"
-  title: "^\S.*$"
-  status: "^(active|draft|archived)$"
-  upstream: "^(intern|github:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|https?://\S+)$"
-  changelog: "^https?://\S+$"
-  version_source: "^(nixpkgs|github-release|pypi|other)$"
-  links: "^https?://\S+$"
-  package: "^[A-Za-z0-9._-]+$"
-  unit_producer: "^[a-z0-9][a-z0-9-]*$"
-  account_producer: "^[a-z0-9][a-z0-9-]*$"
+  id: '^[a-z0-9][a-z0-9-]*$'
+  kind: '^(module|library|tool|data|doc)$'
+  num: '^[1-9][0-9]{2}$'
+  title: '^\S.*$'
+  status: '^(active|draft|archived)$'
+  upstream: '^(intern|github:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|https?://\S+)$'
+  changelog: '^https?://\S+$'
+  version_source: '^(nixpkgs|github-release|pypi|other)$'
+  links: '^https?://\S+$'
+  package: '^[A-Za-z0-9._-]+$'
+  unit_producer: '^[a-z0-9][a-z0-9-]*$'
+  account_producer: '^[a-z0-9][a-z0-9-]*$'
 kopfzahlen:
   anchors: [1, 4]
   links: [0, 8]
@@ -326,21 +329,31 @@ zwei Kategorien und eine Ausschlussklasse:
 
 | Kategorie | Erkennung | Pflichtanker | SektionenErlaubt |
 |---|---|---|:---:|
-| `modul` | Kopf führt `provides` — die Datei trägt eine Identität | **Trägeranker** `_<D>` der eigenen Nummer | ja |
-| `grundlage` | kein `provides`; Nummer in einer Strukturdekade (`0`, `9`) oder Blatt `0` | **keiner** | ja |
+| `modul` | Kopf führt `provides` — die Datei trägt eine oder mehrere Dienstidentitäten | empfohlen: Trägeranker `_<D>` der eigenen Nummer | ja |
+| `factory` | Kopf führt mehrere `provides` (Sammelträger, z. B. 531) | empfohlen: Trägeranker `_<D>` | ja |
+| `grundlage` | kein `provides`; Nummer in Strukturdekade (`0`, `9`) oder Blatt `0` | keiner | ja |
+| `plattformmodul` | technisches Modul ohne Dienstidentität (z. B. Host-, Policy-, Guardrail-Helfer) | keiner | ja |
+| `betriebsjob` | Oneshot/Timer ohne eigene Dienstidentität | keiner | ja |
+| `exporter` | abgeleitete Exporter-Identität (`exportarr-*`) | keiner | ja |
+| `bibliothek` | `kind: library`/`tool`, keine Identität | keiner | nein |
 | `ausserhalb` | liegt nicht im Bestand: Werkzeug, Archiv, Dokumentation | — | nein |
 
 ```yaml
 dateikategorien:                     # Kategorie → (Pflichtanker, SektionenErlaubt)
-  modul:      { pflichtanker: "traeger", sektionen_erlaubt: true }
-  grundlage:  { pflichtanker: null, sektionen_erlaubt: true }
-  ausserhalb: { pflichtanker: null, sektionen_erlaubt: false }
+  modul:          { pflichtanker: null, sektionen_erlaubt: true }
+  factory:        { pflichtanker: null, sektionen_erlaubt: true }
+  grundlage:      { pflichtanker: null, sektionen_erlaubt: true }
+  plattformmodul: { pflichtanker: null, sektionen_erlaubt: true }
+  betriebsjob:    { pflichtanker: null, sektionen_erlaubt: true }
+  exporter:       { pflichtanker: null, sektionen_erlaubt: true }
+  bibliothek:     { pflichtanker: null, sektionen_erlaubt: false }
+  ausserhalb:     { pflichtanker: null, sektionen_erlaubt: false }
 ```
 
 **Regeln:**
 
-1. Ein Pflichtanker, dessen Bedingung nicht zutrifft, entfällt. Fehlt er, obwohl die
-   Bedingung zutrifft, ist das ein Verstoß (Art. 8 Abs. 6).
+1. Sektionsanker sind **optional** (empfohlen). Wenn ein Anker gesetzt ist, gelten
+   Grammatik, Rolle und nichtleere Sektion; ein fehlender Anker ist kein Verstoß.
 2. Eine **leere** Sektion ist immer ein Verstoß (Art. 8 Abs. 4). Eine fehlende ist erlaubt;
    eine vorhandene ist in Kategorien mit `SektionenErlaubt = ja` zulässig, auch in
    `grundlage`, weil dort kein Pflichtanker besteht.
@@ -349,9 +362,9 @@ dateikategorien:                     # Kategorie → (Pflichtanker, SektionenErl
    Bestands liegt.
 5. Die **Wurzel des Bestands** trägt nur Dekadenordner. Ausnahme sind Dokumente mit
    durchgehend groß geschriebenem Namensstamm (`AGENTS.md`, `README.md`, `MAP.md`), der
-   Moduleinstieg `default.nix` sowie die Nicht-Modul-Ordner `lib/` und `tools/`. Deren
-   `.nix`-Dateien tragen `kind: library` beziehungsweise `kind: tool`, kein `num` und
-   keinen Anker. Die Dokumente `00-gesetz.md` und `05-profil.md` in `50-foundation/` sind
+   Moduleinstieg `default.nix` sowie die Nicht-Modul-Ordner `lib/` und `tools/` sowie `host-examples/` (Host-Konfigurationsbeispiele, keine Core-Module).
+   Deren `.nix`-Dateien tragen `kind: library` beziehungsweise `kind: tool`, kein `num`
+   und keinen Anker. Die Dokumente `00-gesetz.md` und `05-profil.md` in `50-foundation/` sind
    Bestandteil der Verfassung (Art. 11) und keine Module.
 
 ## 8. Sektionszuordnung

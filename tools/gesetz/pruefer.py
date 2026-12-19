@@ -136,9 +136,9 @@ def _kopfmuster(text):
     for zeile in text[m.end():].splitlines():
         if zeile.strip() == "```":
             break
-        mm = re.match(r'^\s{2}([a-z_]+):\s*"([^"]*)"\s*$', zeile)
+        mm = re.match(r"""^\s{2}([a-z_]+):\s*(?:"([^"]*)"|'([^']*)')\s*$""", zeile)
         if mm:
-            aus[mm.group(1)] = mm.group(2)
+            aus[mm.group(1)] = mm.group(2) if mm.group(2) is not None else mm.group(3)
         elif zeile.strip() and not zeile.startswith("  "):
             break
     return aus

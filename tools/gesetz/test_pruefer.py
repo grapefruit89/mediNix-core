@@ -657,6 +657,7 @@ def g_a4_unnummerierte_library(w):
     ein Nicht-Modul — kein A3/A4/A5-Fehler."""
     for rel in ("lib/creds.nix", "50-foundation/helper.nix"):
         p = w / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text("{ ... }:\n{\n}\n", encoding="utf-8")
     for aid in ("A3", "A4", "A5"):
         a = status(w, aid)

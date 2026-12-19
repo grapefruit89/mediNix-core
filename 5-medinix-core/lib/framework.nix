@@ -212,6 +212,15 @@ let
     "transport"
     "stateMode"
     "realization"
+    "hardeningProfile"
+    "caddyClass"
+  ];
+  validCaddyClasses = [
+    "none"
+    "internal"
+    "public"
+    "stream"
+    "idp"
   ];
   badService =
     key: e:
@@ -246,6 +255,23 @@ let
       ++ lib.optionals (e ? realization && !(builtins.elem e.realization validRealizations)) [
         "services.${key}: realization ungueltig"
       ]
+      ++
+        lib.optionals
+          (
+            e ? hardeningProfile
+            && !(builtins.isString e.hardeningProfile && builtins.stringLength e.hardeningProfile > 0)
+          )
+          [
+            "services.${key}: hardeningProfile ungueltig"
+          ]
+      ++
+        lib.optionals
+          (
+            e ? caddyClass && !(builtins.isString e.caddyClass && builtins.elem e.caddyClass validCaddyClasses)
+          )
+          [
+            "services.${key}: caddyClass ungueltig"
+          ]
       ++ lib.concatLists (
         map (
           f:
@@ -355,130 +381,56 @@ let
         "downloader"
       ];
 
-      # mkManifestEntry:
-      # Erzeugt einen vollstaendigen, schema-validierten Dienst-Steckbrief fuer config.medinix.manifest.<name>.
-      # Validiert essentielle Invarianten (num 500..599, Slot-0-Schutz, accessGroup) zur Eval-Zeit per Assertion.
-      mkManifestEntry =
-        {
-          name,
-          num,
-          accessGroup,
-          enable ? true,
-          hasDaemon ? true,
-          ui ? { },
-          monitoring ? { },
-          metrics ? { },
-          ops ? { },
-          arr ? { },
-          sources ? { },
-          allowUnauthenticated ? false,
-          unauthenticatedPaths ? [ ],
-          customConfig ? "",
-          role ? null,
-          capabilities ? [ ],
-          extraGroups ? [ ],
-          needsSharedGroup ? null,
-          needsMediaGroup ? null,
-        }:
-        assert (
-          lib.assertMsg (num >= framework.projectDigit * 100 && num < (framework.projectDigit + 1) * 100)
-            "mkManifestEntry [${name}]: num muss zwischen ${toString (framework.projectDigit * 100)} und ${
-              toString (framework.projectDigit * 100 + 99)
-            } liegen (ADR-0000), gegeben: ${toString num}"
-        );
-        assert (
-          lib.assertMsg (framework.leafOf num != 0 || !hasDaemon)
-            "mkManifestEntry [${name}]: Slot 0 (num=${toString num}) ist fuer Ordner/Engines reserviert und darf keinen Daemon tragen (ADR-0000 §2)"
-        );
-        assert (
-          lib.assertMsg (lib.elem accessGroup accessGroups) "mkManifestEntry [${name}]: ungueltige accessGroup '${accessGroup}'! Erlaubt: ${lib.concatStringsSep ", " accessGroups}"
-        );
-        {
-          inherit
-            schemaVersion
-            enable
-            hasDaemon
-            num
-            accessGroup
-            allowUnauthenticated
-            unauthenticatedPaths
-            customConfig
-            role
-            capabilities
-            extraGroups
-            needsSharedGroup
-            needsMediaGroup
-            ;
-
-          ui = {
-            title = name;
-            description = "";
-            icon = name;
-            group = "Media";
-            showOnLanding = true;
-          }
-          // ui;
-
-          monitoring = {
-            inherit enable;
-            type = "http";
-            healthPath = null;
-            expectedStatus = 200;
-          }
-          // monitoring;
-
-          metrics = {
-            inherit enable;
-            type = "none";
-          }
-          // metrics;
-
-          ops = {
-            priority = "medium";
-            ramBudget = "";
-            notes = "";
-          }
-          // ops;
-
-          arr = {
-            role = "none";
-            category = name;
-            apiVersion = "v3";
-          }
-          // arr;
-
-          sources = {
-            upstream = null;
-            repo = null;
-            nixos = null;
-            nixpkgsTest = null;
-            api = null;
-          }
-          // sources;
+      # Einzige Default-Quelle fuer manifest-Optionen (service-contract.nix liest sie).
+      defaults = {
+        enable = true;
+        hasDaemon = true;
+        monitoring = {
+          enable = true;
+          type = "http";
+          healthPath = null;
+          expectedStatus = 200;
         };
+        metrics = {
+          enable = false;
+          type = "none";
+        };
+        ops = {
+          priority = "medium";
+          ramBudget = "";
+          notes = "";
+        };
+        arr = {
+          role = "none";
+          apiVersion = "v3";
+        };
+        ui = {
+          group = "Media";
+          showOnLanding = true;
+        };
+      };
+
     in
     {
       inherit
         schemaVersion
+        defaults
         accessGroups
         monitoringTypes
         metricsTypes
         uiGroups
         opsPriorities
         arrRoles
-        mkManifestEntry
         ;
     };
 in
-assert lib.assertMsg (registryErrors == [ ]) (
-  "[mediNix/registry] " + lib.concatStringsSep "; " registryErrors
-);
-# `framework` (Rahmen) und `registry` (services/ports) liegen flach auf der
-# obersten Ebene — bestehende Aufrufer `(import …).services` und
-# `(import …).sharedGid` funktionieren damit ohne Attribut-Aenderung.
+# `framework` (Rahmen), `manifest` (Schema) und `registry` (services/ports) liegen
+# flach auf der obersten Ebene. Registry-Fehler werden erst beim Zugriff auf
+# `services`/`ports`/`registry` geworfen; reine Ableitungsfunktionen bleiben
+# dadurch auch bei ungueltiger Registry importierbar (ARCH-13).
 framework
-// registry
 // {
   inherit registry manifest;
+  inherit (registry) services ports;
   df = framework;
 }

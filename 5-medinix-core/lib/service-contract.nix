@@ -20,8 +20,8 @@ in
 {
   options.medinix.schemaVersion = lib.mkOption {
     type = lib.types.int;
-    default = 1;
-    description = "Version des mediNix-Manifest-Vertrags (ADR-0010).";
+    default = df.manifest.schemaVersion;
+    description = "Version des mediNix-Manifest-Vertrags (ADR-0010); SSoT in lib/framework.nix.";
   };
 
   options.medinix.manifest = lib.mkOption {
@@ -42,19 +42,19 @@ in
           options = {
             schemaVersion = lib.mkOption {
               type = lib.types.int;
-              default = 1;
-              description = "Version des mediNix-Manifest-Vertrags (ADR-0010).";
+              default = df.manifest.schemaVersion;
+              description = "Version des mediNix-Manifest-Vertrags (ADR-0010); SSoT in lib/framework.nix.";
             };
 
             enable = lib.mkOption {
               type = lib.types.bool;
-              default = true;
+              default = df.manifest.defaults.enable;
               description = "Aktivierungsstatus des Dienstes im Gesamtsystem.";
             };
 
             hasDaemon = lib.mkOption {
               type = lib.types.bool;
-              default = true;
+              default = df.manifest.defaults.hasDaemon;
               description = "Gibt an, ob der Dienst einen eigenen systemd-Daemon besitzt (false für statische SPAs ohne systemd-Daemon).";
             };
 
@@ -66,14 +66,8 @@ in
             };
 
             accessGroup = lib.mkOption {
-              type = lib.types.enum [
-                "stream"
-                "internal"
-                "public"
-                "idp"
-                "none"
-              ];
-              description = "Routing-Klasse im Chameleon-Caddy (511).";
+              type = lib.types.enum df.manifest.accessGroups;
+              description = "Routing-Klasse im Chameleon-Caddy (511); erlaubte Werte aus lib/framework.nix.";
             };
 
             customConfig = lib.mkOption {
@@ -122,17 +116,9 @@ in
               type = lib.types.nullOr lib.types.bool;
               default = null;
               description = ''
-                Expliziter Override der Dekaden-Regel (hat Vorrang vor needsMediaGroup).
-                null = Dekaden-Regel (3/4/5/7 erhalten "media").
-              '';
-            };
-
-            needsMediaGroup = lib.mkOption {
-              type = lib.types.nullOr lib.types.bool;
-              default = null;
-              description = ''
-                Expliziter Override der Dekaden-Regel. null = Dekaden-Regel;
-                true = Dienst braucht die geteilte Gruppe "media" (GID 5000).
+                Einziger expliziter Override der Dekaden-Regel:
+                null = Dekadenregel (mediaDecades in lib/framework.nix),
+                true/false = erzwungene Mitgliedschaft in der geteilten Gruppe "media".
               '';
             };
 
@@ -140,18 +126,13 @@ in
             monitoring = {
               enable = lib.mkOption {
                 type = lib.types.bool;
-                default = true;
+                default = df.manifest.defaults.monitoring.enable;
                 description = "Gatus-Monitoring für diesen Dienst aktivieren.";
               };
 
               type = lib.mkOption {
-                type = lib.types.enum [
-                  "http"
-                  "tcp"
-                  "systemd"
-                  "none"
-                ];
-                default = "http";
+                type = lib.types.enum df.manifest.monitoringTypes;
+                default = df.manifest.defaults.monitoring.type;
                 description = ''
                   Prüfmethode für Gatus:
                   - http: GET-Request auf Port + healthPath.
@@ -163,14 +144,14 @@ in
 
               healthPath = lib.mkOption {
                 type = lib.types.nullOr (lib.types.strMatching "^/.*$");
-                default = null;
+                default = df.manifest.defaults.monitoring.healthPath;
                 example = "/health";
                 description = "HTTP-Pfad für den Healthcheck. Pflicht wenn type == 'http'.";
               };
 
               expectedStatus = lib.mkOption {
                 type = lib.types.int;
-                default = 200;
+                default = df.manifest.defaults.monitoring.expectedStatus;
                 description = "Erwarteter HTTP-Statuscode (z. B. 200 oder 302).";
               };
             };
@@ -179,17 +160,13 @@ in
             metrics = {
               enable = lib.mkOption {
                 type = lib.types.bool;
-                default = false;
+                default = df.manifest.defaults.metrics.enable;
                 description = "Prometheus-Metriken aktivieren.";
               };
 
               type = lib.mkOption {
-                type = lib.types.enum [
-                  "exportarr"
-                  "native"
-                  "none"
-                ];
-                default = "none";
+                type = lib.types.enum df.manifest.metricsTypes;
+                default = df.manifest.defaults.metrics.type;
                 description = "Art des Metriken-Exporters (exportarr, native, none).";
               };
             };
@@ -197,13 +174,8 @@ in
             # --- ARR STACK & PROVISIONING (538) ---
             arr = {
               role = lib.mkOption {
-                type = lib.types.enum [
-                  "none"
-                  "media-manager"
-                  "indexer"
-                  "downloader"
-                ];
-                default = "none";
+                type = lib.types.enum df.manifest.arrRoles;
+                default = df.manifest.defaults.arr.role;
                 description = "Rolle im Arr-Automations-Stack für generisches Provisioning.";
               };
 
@@ -244,20 +216,12 @@ in
                 # Die Fehlermeldung des Typs stammt aus `type.description`
                 # (lib/modules.nix) - deshalb steht der Fix-Pfad direkt in der
                 # Build-Fehlermeldung, nicht nur in der Doku.
-                type =
-                  lib.types.enum [
-                    "Media"
-                    "Acquisition"
-                    "Transfer"
-                    "Observability"
-                    "Security"
-                  ]
-                  // {
-                    description = ''
-                      one of "Media", "Acquisition", "Transfer", "Observability", "Security"
-                      (neue Kategorie? in lib/service-contract.nix unter ui.group ergaenzen)'';
-                  };
-                default = "Media";
+                type = lib.types.enum df.manifest.uiGroups // {
+                  description = ''
+                    one of ${lib.concatStringsSep ", " df.manifest.uiGroups}
+                    (SSoT: lib/framework.nix::manifest.uiGroups)'';
+                };
+                default = df.manifest.defaults.ui.group;
                 description = ''
                   Kategorie auf der Landingpage und in Gatus (Ankreuzbogen:
                   geschlossene Liste). Die Werte stammen aus den bestehenden
@@ -276,18 +240,12 @@ in
             # --- OPERATIONAL METADATA (OPS) ---
             ops = {
               priority = lib.mkOption {
-                type =
-                  lib.types.enum [
-                    "low"
-                    "medium"
-                    "high"
-                  ]
-                  // {
-                    description = ''
-                      one of "low", "medium", "high" (neue Stufe? in
-                      lib/service-contract.nix unter ops.priority ergaenzen)'';
-                  };
-                default = "medium";
+                type = lib.types.enum df.manifest.opsPriorities // {
+                  description = ''
+                    one of ${lib.concatStringsSep ", " df.manifest.opsPriorities}
+                    (SSoT: lib/framework.nix::manifest.opsPriorities)'';
+                };
+                default = df.manifest.defaults.ops.priority;
                 description = "Betriebsprioritaet (Ankreuzbogen: low | medium | high).";
               };
 
@@ -459,16 +417,17 @@ in
           message = "[mediNix/manifest] Dienst '${name}': metrics.enable darf nicht mit metrics.type = 'none' kombiniert werden.";
         }) cfg.manifest)
 
-        # 5. Verdrahtungs-Invariante: die abgeleitete Identitaet muss auch BENUTZT
-        # werden. Die fruehere Pruefung ("port == num * 10") war tautologisch —
-        # port und uid werden readOnly aus num abgeleitet und koennen nie
-        # abweichen. Geprueft wird jetzt, dass die Unit wirklich unter dem
-        # abgeleiteten Benutzer laeuft (UPG).
-        (lib.mapAttrsToList (name: _: {
+        # 5. Verdrahtungs-Invariante: jeder aktive Manifest-Daemon MUSS eine
+        # Unit mit dem deklarierten Registry-Unit-Namen besitzen und unter dem
+        # abgeleiteten Benutzer laufen (UPG, ADR-0000 §4; ARCH-11).
+        (lib.mapAttrsToList (name: m: {
           assertion =
-            (config.systemd.services.${df.services.${name}.unitName} or { }) == { }
-            || (config.systemd.services.${df.services.${name}.unitName}.serviceConfig.User or name) == name;
-          message = "[mediNix/manifest] Dienst '${name}': die Unit laeuft nicht unter dem abgeleiteten Benutzer '${name}' (UPG, ADR-0000 §4).";
+            let
+              unit = df.services.${name}.unitName;
+              svc = config.systemd.services.${unit} or null;
+            in
+            !(m.enable && (m.hasDaemon or true)) || (svc != null && (svc.serviceConfig.User or name) == name);
+          message = "[mediNix/manifest] Dienst '${name}': aktive Daemon-Unit fehlt oder laeuft nicht unter dem abgeleiteten Benutzer '${name}' (UPG, ADR-0000 §4).";
         }) cfg.manifest)
 
         # 6. Leaf-Slot-Invariante (ADR-0000 §2): Slot 0 ist die Block-ID eines

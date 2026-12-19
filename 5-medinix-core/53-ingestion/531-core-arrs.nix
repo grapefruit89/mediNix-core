@@ -6,7 +6,7 @@
 # status: active
 # anchors: ["twelve-factor-app", "least-privilege", "dry"]
 # upstream: "intern"
-# provides: ["core-arrs"]
+# provides: ["core-arrs", "sonarr", "radarr", "prowlarr"]
 # requires: ["arr-factory"]
 # ---
 # 53-ingestion/531-core-arrs.nix — das unverzichtbare Kern-Trio in einer Datei.
