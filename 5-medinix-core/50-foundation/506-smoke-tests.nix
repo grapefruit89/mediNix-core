@@ -134,6 +134,11 @@
           # Im VM-Test ohne systemd-creds-Blob startet SABnzbd ohne verschluesselte
           # Credentials; der Deadswitch-Vertrag wird davon nicht beruehrt.
           systemd.services.sabnzbd.serviceConfig.LoadCredentialEncrypted = lib.mkForce [ ];
+          # Der QEMU-Test teilt /nix/store via virtiofs; das Netzwerkprofil erlaubt
+          # per RestrictFileSystems nur die Produktions-Dateisystemgruppen. Die
+          # BPF-Allowlist kennt den Test-Store-Typ nicht -> Test-Override auf [].
+          systemd.services.caddy-media.serviceConfig.RestrictFileSystems = lib.mkForce [ ];
+          systemd.services.blocky.serviceConfig.RestrictFileSystems = lib.mkForce [ ];
           services.vpnKillSwitch.vpnInterface = "wg0";
           services.vpnKillSwitch.dnsServers = [
             "192.0.2.53"
