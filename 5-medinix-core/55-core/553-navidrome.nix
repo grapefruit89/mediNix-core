@@ -33,7 +33,7 @@ let
 
   package = if cfg.package != null then cfg.package else pkgs.navidrome;
 
-  # RT-2 (first-run race): `stream` = WAN ohne Proxy-Auth, und Navidromes
+  # RT-2 (first-run race): WAN-Exposure (public/stream/idp) und Navidromes
   # erster Aufruf zeigt einen offenen Setup-Screen.
   exposedWan = builtins.elem meta.accessGroup [
     "stream"
@@ -91,7 +91,10 @@ in
       medinix.manifest.navidrome = {
         inherit (cfg) enable;
         inherit (reg) num;
-        accessGroup = "stream";
+        # WAN ueber Caddy forward_auth (Pocket ID) + Navidrome ExtAuth-Header:
+        # 511 strippt Client-Header vor forward_auth und kopiert
+        # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
+        accessGroup = "public";
 
         ui = {
           title = "Navidrome";
@@ -123,9 +126,17 @@ in
           message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
         {
+          assertion = !(meta.allowUnauthenticated or false);
+          message = ''
+            [mediNix/553-navidrome] Navidrome darf nicht allowUnauthenticated sein:
+            WAN laeuft ueber forward_auth (Pocket ID) -> X-Auth-Request-User ->
+            ExtAuth; ein Bypass wuerde die Admin-Uebernahme per Header ermoeglichen.
+          '';
+        }
+        {
           assertion = !exposedWan || adminCred != null || cfg.setupCompleted;
           message = ''
-            [mediNix] navidrome is on the WAN stream vhost (no proxy auth) and its
+            [mediNix] navidrome is on the WAN vhost (ExtAuth via Pocket ID) and its
             first-run setup screen is OPEN — any first visitor would create the
             admin account (wildcard DNS + CT logs make fresh deployments findable).
             Fix A (preferred): medinix.navidrome.adminPasswordCredential = sealed
@@ -219,6 +230,11 @@ in
           ND_DATAFOLDER = stateDir;
           ND_CACHEFOLDER = "/var/cache/navidrome";
           ND_ENABLEUSERSONSIGNUP = "false";
+          # ExtAuth nur ueber den Caddy-Unix-Socket (@, siehe Navidrome-Doku);
+          # Caddy ist Mitglied der Gruppe navidrome und strippt Client-Header
+          # vor forward_auth. oauth2-proxy liefert X-Auth-Request-User.
+          ND_EXTAUTH_TRUSTEDSOURCES = "@";
+          ND_EXTAUTH_USERHEADER = "X-Auth-Request-User";
         };
       };
     })

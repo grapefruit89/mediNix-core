@@ -49,6 +49,10 @@
           medinix.ingress.trustedCidrs = [
             "fd00::/8"
           ];
+          # Navidrome ist public (forward_auth -> Pocket ID + ExtAuth-Header).
+          medinix.ingress.auth.mode = "forward-auth";
+          medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
+          medinix.authProxyPresent = true;
         }
         (lib.mkIf (cfg.enable && cfg.navidrome.enable) {
           # Port-Konsistenz: Registry-Port == erwarteter Navidrome-Port

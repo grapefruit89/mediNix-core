@@ -227,11 +227,12 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
    (`authActiveAuthMethods = ["openid"]`, in der ABS-DB belegt).
    **Navidrome (553) gehört NICHT hierher** — Korrektur 2026-12-01: die App hat
    kein natives OIDC. Upstream ist `navidrome/navidrome#858` als `not_planned`
-   geschlossen (2025-08-06), und `55-core/553-navidrome.nix` deklariert
-   folgerichtig nichts. 553 bleibt `stream`, authentifiziert aber per
-   **App-Passwort im WAN** — das ist keine SSO-Aussage.
-   Eine vorgeschaltete `forward_auth` ist **keine** Alternative: sie bricht die
-   Subsonic-Clients unter `/rest/*`. Befund: `SCRATCHBOARD` `S-120`.
+   geschlossen (2025-08-06). 553 nutzt deshalb den dokumentierten ExtAuth-Weg:
+   `accessGroup = "public"` → Caddy `forward_auth` (Pocket ID) → Header
+   `X-Auth-Request-User` → Navidrome `ExtAuth` mit
+   `ND_EXTAUTH_TRUSTEDSOURCES = "@"` (nur Caddy-Unix-Socket). Subsonic-Clients
+   brauchen einen proxyfaehigen Zugang oder bleiben LAN-only; kein
+   unauthentifizierter `/rest/*`-Bypass. Befund: `SCRATCHBOARD` `S-120`.
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (539),
    ntfy (581), Gatus (582).

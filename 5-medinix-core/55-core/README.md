@@ -36,7 +36,7 @@ three pairs over the three media kinds.
 | 2 | **552** [Audiobookshelf](552-audiobookshelf.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5520` | **555** [ReadMeABook](555-readmeabook.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5550` | Hörbuch |
 | 3 | **553** [Navidrome](553-navidrome.nix) · [ADR-55](../../docs/adr/ADR-55-core.md) · `5530` | **556** [DroppedNeedle](556-droppedneedle.nix) · [ADR-56](../../docs/adr/ADR-56-exposition.md) · `5560` | Musik |
 
-- **Playback** = Registry-Rolle `stream`: WAN-visible without `forward_auth`; the app authenticates itself.
+- **Playback** = Jellyfin/Audiobookshelf `stream` (app-native login); Navidrome is `public` behind Caddy `forward_auth` + ExtAuth header (Pocket ID).
 - **Request** = the only way *into* the core: a user wish becomes an acquisition job in Domain 53.
 - **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das

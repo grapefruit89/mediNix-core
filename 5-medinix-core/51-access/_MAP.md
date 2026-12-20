@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [511-caddy.nix](511-caddy.nix) | caddy | mod | 646 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
+| [511-caddy.nix](511-caddy.nix) | caddy | mod | 648 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
 | [512-pocket-id.nix](512-pocket-id.nix) | pocket-id | mod | 258 | Pocket ID — self-hosted OIDC IdP (native systemd) | pocket-id | [ingress-access](../lib/ingress-access.nix), [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 | [513-cloudflare-dns.nix](513-cloudflare-dns.nix) | cloudflare-dns | mod | 511 | Anchor DDNS — wan A + wildcard/apex CNAME to wan (organ of 511) | ddns | [service-factory](../lib/service-factory.nix), [ingress-access](../lib/ingress-access.nix), [framework](../lib/framework.nix) | [router-adapter-speedport.nix](../lib/router-adapter-speedport.nix) |
 | [514-acme.nix](514-acme.nix) | acme | mod | 150 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |

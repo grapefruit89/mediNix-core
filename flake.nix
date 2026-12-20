@@ -371,6 +371,9 @@
                 inherit system;
                 modules = baseModules {
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.ingress.auth.mode = "forward-auth";
+                  medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
+                  medinix.authProxyPresent = true;
                   medinix.sonarr.enable = true;
                   medinix.radarr.enable = true;
                   medinix.readarr.enable = true;
@@ -400,6 +403,9 @@
         # wuerden unweigerlich auseinanderdriften.
         stackConfig = {
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+          medinix.ingress.auth.mode = "forward-auth";
+          medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
+          medinix.authProxyPresent = true;
           medinix.sonarr.enable = true;
           medinix.radarr.enable = true;
           medinix.readarr.enable = true;
@@ -1178,6 +1184,44 @@
           else
             pkgs.runCommand "blocky-service-records-ok" { } "echo ok > $out";
 
+        checks.mediNix-navidrome-extauth =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.ingress.auth.mode = "forward-auth";
+                  medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
+                  medinix.authProxyPresent = true;
+                  medinix.navidrome.enable = true;
+                  medinix.navidrome.setupCompleted = true;
+                };
+              }).config;
+            env = c.systemd.services.navidrome.environment;
+            caddyfile = pkgs.writeText "navidrome.Caddyfile" c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          if env.ND_EXTAUTH_TRUSTEDSOURCES != "@" then
+            throw "Navidrome ExtAuth.TrustedSources muss @ (Caddy-UDS) sein."
+          else if env.ND_EXTAUTH_USERHEADER != "X-Auth-Request-User" then
+            throw "Navidrome ExtAuth.UserHeader muss X-Auth-Request-User sein."
+          else
+            pkgs.runCommand "navidrome-extauth-ok"
+              {
+                nativeBuildInputs = [
+                  pkgs.gnugrep
+                  pkgs.coreutils
+                ];
+              }
+              ''
+                f=${caddyfile}
+                grep -q 'forward_auth' "$f" || { echo 'FAIL: no forward_auth'; exit 1; }
+                grep -q 'request_header -X-Auth-Request-User' "$f" || { echo 'FAIL: header not stripped'; exit 1; }
+                grep -q 'X-Auth-Request-User' "$f" || { echo 'FAIL: header not copied'; exit 1; }
+                echo 'ok: Navidrome runs behind forward_auth with stripped ExtAuth header' > $out
+              '';
+
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
         # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
         # 513/518 das Manifest direkt: `none` publizierte trotzdem einen
@@ -1711,6 +1755,9 @@
                   medinix.jellyfin.enable = true;
                   medinix.audiobookshelf.enable = true;
                   medinix.navidrome.enable = true;
+                  medinix.ingress.auth.mode = "forward-auth";
+                  medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
+                  medinix.authProxyPresent = true;
                 };
               }).config;
             watched = [

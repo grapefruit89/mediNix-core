@@ -12,7 +12,7 @@
 |---|---|---|---:|---|---|---|---|
 | [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 480 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
 | [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 199 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 226 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 242 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 | [554-seerr.nix](554-seerr.nix) | seerr | mod | 141 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix) | — |
 | [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 236 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 | [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 161 | DroppedNeedle — Music Requests & Library | droppedneedle | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
@@ -42,8 +42,8 @@
 ## Begleitdateien
 
 - [551-jellyfin-tuning-and-spindown.md](551-jellyfin-tuning-and-spindown.md) (23K)
-- [AGENTS.md](AGENTS.md) (6.6K)
-- [README.md](README.md) (4.6K)
+- [AGENTS.md](AGENTS.md) (6.8K)
+- [README.md](README.md) (4.7K)
 - [data/jellyfin-branding.xml](data/jellyfin-branding.xml) (0.4K)
 - [data/jellyfin-dlna.xml](data/jellyfin-dlna.xml) (0.7K)
 - [data/jellyfin-encoding.xml](data/jellyfin-encoding.xml) (2.7K)
