@@ -49,7 +49,7 @@ One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come 
    - `internal` (abort outside `trustedCidrs`), `public` (`encode zstd gzip` + optional `forward_auth`), `idp` (`encode zstd gzip`, no auth, no abort): non-stream routes enforce `transport http` circuit-breaker timeouts (`dial_timeout 5s`, `response_header_timeout 60s`) against hanging backends.
 4. **Names.** `https://{name}.{domain}` and optional `dns.hostnames` alias on the wildcard cert. `http://{name}.{domain}` redirects when TLS is on. `http://{name}.lan` is HTTP only — no TLS, no `forward_auth`, CIDR-gated via `lanAbort`.
 5. **Landing.** 518 writes HTML into `ingress.landing.root`. 511 serves `http://dashboard.lan` (LAN abort) and optionally `https://{domain}` when `ingress.landing.wanPublic = true`.
-6. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf) are **never** wrapped with `forward_auth` because native media players/mobile sync clients break behind OIDC redirects. IdP vhost stays `idp` so login cannot deadlock.
+6. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf, ReadMeABook, DroppedNeedle) are **never** wrapped with `forward_auth` because native OIDC/app auth would break or double-login. IdP vhost stays `idp` so login cannot deadlock.
 7. **TLS files.** `fullchain.pem` + `key.pem` under `/var/lib/acme/{acmeHost}/`. `auto_https off`. Reload target is `caddy.service` or `caddy-media.service`.
 8. **One owner per hostname.** Duplicate site labels fail eval.
 9. **Systemd Pacing & Readiness.** Standalone `caddy-media` runs with `Type = "notify"` (`READY=1` via `NOTIFY_SOCKET`), `Restart = "always"`, `RestartSec = "2s"`, and `LimitNOFILE = 1048576` (global `caddy` inherits upstream `Type = "notify"` and `LimitNOFILE = 1048576` as `mkDefault`).
@@ -222,9 +222,23 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 ### Entscheidung
 
 1. **Dienste MIT nativem OIDC → Pocket ID (app-nativ, kein Proxy):**
-   Audiobookshelf (552). Es bleibt `accessGroup = "stream"` (kein `forward_auth`);
-   die App authentifiziert selbst gegen Pocket ID
-   (`authActiveAuthMethods = ["openid"]`, in der ABS-DB belegt).
+   Audiobookshelf (552), ReadMeABook (555), DroppedNeedle (556) und Jellyfin
+   (551, via SSO-Plugin). Alle bleiben `accessGroup = "stream"` (kein
+   `forward_auth`); die App authentifiziert selbst gegen Pocket ID.
+   - **552:** `authActiveAuthMethods = ["openid"]`, in der ABS-DB belegt.
+   - **555 ReadMeABook:** natives OIDC (Upstream-Doku
+     `documentation/backend/services/auth.md`: „OIDC Authentication … Status:
+     Implemented“, Config-Keys `oidc.*`; Callback
+     `{PUBLIC_URL}/api/auth/oidc/callback`). 555 setzt `PUBLIC_URL` aus der
+     Host-Domain; Issuer/Client/Secret werden in ReadMeABook (Admin > Settings
+     > Auth) gesetzt. **Nicht** `allowUnauthenticated` — die Assertion in 555
+     verbietet es.
+   - **556 DroppedNeedle:** natives OIDC (Upstream-Doku
+     `docs/accounts-and-sign-in.md`: „Any OpenID Connect provider works …
+     Pocket ID“; Settings > Sign-in and access > Single sign-on; Callback
+     `/api/v3/auth/oidc/callback`). 556 setzt `TRUSTED_PROXY_IPS` und
+     `ALLOW_PASSWORD_LOGIN=false` (Break-glass `allowPasswordLogin = true`).
+     **Nicht** `allowUnauthenticated` — die Assertion in 556 verbietet es.
    **Navidrome (553) gehört NICHT hierher** — Korrektur 2026-12-01: die App hat
    kein natives OIDC. Upstream ist `navidrome/navidrome#858` als `not_planned`
    geschlossen (2025-08-06). 553 nutzt deshalb den dokumentierten ExtAuth-Weg:
@@ -236,9 +250,11 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (539),
    ntfy (581), Gatus (582).
-3. **Jellyfin (551) und Seerr (564) bleiben KOMPLETT aus dem Auth-Flow:**
-   551 ist `stream` (kein `forward_auth`), 564 wird `public` **mit**
-   `allowUnauthenticated = true` — beide haben einen eigenen Login.
+3. **Seerr (554) ist die einzige akzeptierte Anfrage-Ausnahme ohne OIDC:**
+   554 bleibt `public` **mit** `allowUnauthenticated = true` und seinem eigenen
+   Mehrbenutzer-Login (Nutzerentscheidung 2026-12-20). Jellyfin (551) ist
+   dagegen `stream` mit nativem OIDC per SSO-Plugin (Punkt 1), kein „eigenes
+   Login“-Sonderfall.
 
 ### Proxy-Wahl: oauth2-proxy (tinyauth geblacklistet, caddy-security verworfen)
 
@@ -268,10 +284,11 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
 - **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true`,
   `medinix.authProxyPresent = true`, `ingress.auth.forwardAuthUpstream` =
   `http://127.0.0.1:5170`, `forwardAuthUri = "/oauth2/auth"`.
-- **564 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login).
-- **551 Jellyfin:** bleibt `stream` — nichts zu tun.
-- **552/553:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt der
-  Host (bzw. eigene Optionen im jeweiligen Modul).
+- **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login;
+  einzige Anfrage-Ausnahme ohne OIDC).
+- **551 Jellyfin:** bleibt `stream` — natives OIDC per SSO-Plugin.
+- **552/555/556:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt
+  der Host (552/555/556 haben natives OIDC; 553 nutzt ExtAuth per Header).
 
 ### Offen
 - Callback-Hostname/Pfad: oauth2-proxy nutzt `proxyPrefix = "/oauth2"` **auf dem
@@ -301,8 +318,9 @@ Beide Teile sind gebaut (Review 51-access, Finding 19):
 **Weiterhin offen:** Punkt 2 dieser ADR (Sonarr/Radarr/Readarr/Lidarr/Prowlarr
 und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv
 `accessGroup = "public"` setzen — die Registry führt diese Dienste als
-`internal`, und 511 rendert `forward_auth` nur für `public`. Ebenso offen bleibt
-Punkt 3 (`564` Seerr auf `allowUnauthenticated = true`).
+`internal`, und 511 rendert `forward_auth` nur für `public`. Punkt 3 ist
+umgesetzt: `554` Seerr bleibt die akzeptierte `public`+`allowUnauthenticated`-
+Ausnahme (kein OIDC); `555`/`556` sind dagegen `stream` mit nativem OIDC.
 
 ---
 

@@ -168,7 +168,7 @@
       "transport": "tcp",
       "stateMode": "stateful",
       "hardeningProfile": "nodejs",
-      "caddyClass": "public",
+      "caddyClass": "stream",
       "realization": "module"
     },
     "droppedneedle": {
@@ -178,7 +178,7 @@
       "transport": "tcp",
       "stateMode": "stateful",
       "hardeningProfile": "network",
-      "caddyClass": "public",
+      "caddyClass": "stream",
       "realization": "module"
     },
     "gatus": {

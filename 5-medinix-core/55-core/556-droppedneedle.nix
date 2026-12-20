@@ -13,6 +13,19 @@
 # 55-core/556-droppedneedle.nix — Anfrage-Portal fuer Musik, Paar zu
 # Navidrome (553). SQLite im StateDir, keine externe Datenbank. Dendritische
 # Struktur: ein Programm, eine Datei.
+#
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║  OIDC-FAKT — NIEMALS WIEDER ALS „KEIN OIDC / EIGENES LOGIN“ ABTUN!        ║
+# ║  DroppedNeedle hat NATIVES OIDC und ist Pocket-ID-faehig.                ║
+# ║  Upstream-Beleg (Doku, Stand v3.2.0):                                    ║
+# ║    docs/accounts-and-sign-in.md: „Any OpenID Connect provider works      ║
+# ║    (Authelia, Keycloak, Authentik, Pocket ID, and others)“               ║
+# ║    docs/configuration.md: Settings > Sign-in and access > Single sign-on ║
+# ║    Redirect URI: https://<host>/api/v3/auth/oidc/callback                ║
+# ║  Deshalb: accessGroup = "stream" (App macht Pocket-ID-OIDC selbst,       ║
+# ║  KEIN Caddy-forward_auth, KEIN allowUnauthenticated).                    ║
+# ║  Nur 554 Seerr hat kein OIDC — diese Ausnahme gilt NICHT fuer 556!       ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
 {
   config,
   lib,
@@ -21,6 +34,7 @@
 let
   cfg = config.medinix.droppedneedle;
   svc = config.medinix;
+  ia = import ../lib/ingress-access.nix { inherit lib; };
   registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.droppedneedle;
   meta = config.medinix.manifest.droppedneedle;
@@ -31,6 +45,10 @@ let
   creds = import ../lib/creds.nix { inherit lib; };
 
   inherit (cfg) package;
+
+  # Effektive Exposure: Vhost-Override gewinnt, LAN-only-Bootstrap loest den
+  # WAN-Guard nicht aus.
+  exposedWan = ia.isWan (ia.accessGroupOf svc "droppedneedle" meta);
 in
 {
   options.medinix.droppedneedle = {
@@ -58,6 +76,34 @@ in
         `${svc.storage.mediaRoot}/music` wie bei Navidrome.
       '';
     };
+
+    allowPasswordLogin = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Lokale Benutzer/Passwort-Anmeldung (`ALLOW_PASSWORD_LOGIN`). Default
+        false: Anmeldung nur ueber Pocket ID (OIDC). Break-glass: true setzen
+        und neu starten, wenn der IdP nicht erreichbar ist oder ein
+        Recovery-Code genutzt wird (Upstream: docs/configuration.md).
+        Der First-Admin-Setup unter /setup funktioniert auch bei false.
+      '';
+    };
+
+    setupCompleted = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Explizite Bestaetigung, dass Setup UND Pocket-ID-OIDC in DroppedNeedle
+        abgeschlossen und geprueft sind. Solange false, darf der WAN-Vhost
+        (stream/public/idp) nicht gerendert werden. Prozedur: Bootstrap per
+        `ingress.vhosts."droppedneedle".accessGroup = "internal"` (LAN-only),
+        Pocket-ID-Client anlegen (Redirect URI
+        `https://droppedneedle.<domain>/api/v3/auth/oidc/callback`), in
+        DroppedNeedle Settings > Sign-in and access > Single sign-on Issuer,
+        Client-ID/Secret und Redirect URI eintragen, Test klicken, SSO
+        aktivieren, Login testen, danach setupCompleted = true und stream oeffnen.
+      '';
+    };
   };
 
   config = lib.mkMerge [
@@ -66,10 +112,12 @@ in
       medinix.manifest.droppedneedle = {
         inherit (cfg) enable;
         num = 556;
-        # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB des forward_auth
-        # (ADR-51). Die Ack ist die Bedingung der 511-Assertion.
-        accessGroup = "public";
-        allowUnauthenticated = true;
+        # ╔══ OIDC-FAKT (siehe Modulkopf): DroppedNeedle hat natives OIDC. ══╗
+        # ║ accessGroup = "stream" = WAN ohne Caddy-forward_auth, weil die  ║
+        # ║ App selbst per Pocket ID (OIDC) authentifiziert.                ║
+        # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
+        # ╚═════════════════════════════════════════════════════════════════╝
+        accessGroup = "stream";
         needsSharedGroup = false;
 
         ui = {
@@ -103,6 +151,35 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
+        {
+          assertion =
+            !(meta.allowUnauthenticated or false)
+            && (config.medinix.ingress.vhosts.droppedneedle.allowUnauthenticated or null) != true;
+          message = ''
+            [mediNix/556-droppedneedle] DroppedNeedle darf NICHT
+            allowUnauthenticated sein: Die App hat natives OIDC gegen Pocket ID
+            (Settings > Sign-in and access > Single sign-on, Callback
+            /api/v3/auth/oidc/callback, Dokumentation nennt Pocket ID explizit).
+            accessGroup = "stream" + App-OIDC ist der richtige Weg; die
+            Seerr-Ausnahme (554, kein OIDC) gilt nicht hier.
+          '';
+        }
+        {
+          assertion = !exposedWan || cfg.setupCompleted;
+          message = ''
+            [mediNix/556-droppedneedle] DroppedNeedle ist WAN-exponiert (stream)
+            und der Setup-/OIDC-Abschluss ist nicht bestaetigt. Ohne Pocket-ID-
+            OIDC ist die App nicht hinter dem IdP; der erste Account unter
+            /setup wird Admin.
+            Fix: vhost waehrend Bootstrap auf accessGroup = "internal"
+            (LAN-only), in DroppedNeedle unter Settings > Sign-in and access >
+            Single sign-on die Pocket-ID-Werte eintragen (Issuer z. B.
+            https://pocketid.<domain>, Redirect URI
+            https://droppedneedle.<domain>/api/v3/auth/oidc/callback, Scopes
+            openid email profile groups), Test + SSO aktivieren, danach
+            setupCompleted = true und stream oeffnen.
+          '';
+        }
         {
           assertion = cfg.package != null;
           message = ''
@@ -154,6 +231,12 @@ in
           CONFIG_DIR = "${stateDir}/config";
           DROPPEDNEEDLE_STATIC_DIR = "${package}/share/droppedneedle/static";
           LOG_FORMAT = "json";
+          # Caddy laeuft auf Loopback; nur dessen X-Forwarded-* sind vertrauens-
+          # wuerdig (Upstream: docs/reverse-proxy-and-security.md).
+          TRUSTED_PROXY_IPS = "127.0.0.1,::1";
+          # Pocket ID ist der einzige regulaere Login (OIDC); lokales Passwort
+          # nur als Break-glass ueber allowPasswordLogin = true.
+          ALLOW_PASSWORD_LOGIN = if cfg.allowPasswordLogin then "true" else "false";
         };
       };
     })

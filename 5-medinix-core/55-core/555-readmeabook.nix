@@ -12,6 +12,20 @@
 # ---
 # 55-core/555-readmeabook.nix — Anfrage-Portal fuer Hoerbuecher, Paar zu
 # Audiobookshelf (552). Dendritische Struktur: ein Programm, eine Datei.
+#
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║  OIDC-FAKT — NIEMALS WIEDER ALS „KEIN OIDC / EIGENES LOGIN“ ABTUN!        ║
+# ║  ReadMeABook hat NATIVES OIDC und ist Pocket-ID-faehig.                  ║
+# ║  Upstream-Beleg (Doku, Stand v1.3.0):                                    ║
+# ║    documentation/backend/services/auth.md                                ║
+# ║    „OIDC Authentication (Audiobookshelf Mode) — Status: Implemented“     ║
+# ║    Provider: issuer_url, client_id, client_secret, scopes                ║
+# ║    Redirect URI: {PUBLIC_URL}/api/auth/oidc/callback                     ║
+# ║    Config-Keys: oidc.enabled, oidc.issuer_url, oidc.client_id, ...       ║
+# ║  Deshalb: accessGroup = "stream" (App macht Pocket-ID-OIDC selbst,       ║
+# ║  KEIN Caddy-forward_auth, KEIN allowUnauthenticated).                    ║
+# ║  Nur 554 Seerr hat kein OIDC — diese Ausnahme gilt NICHT fuer 555!       ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
 {
   config,
   lib,
@@ -19,6 +33,8 @@
 }:
 let
   cfg = config.medinix.readmeabook;
+  svc = config.medinix;
+  ia = import ../lib/ingress-access.nix { inherit lib; };
   registry = (import ../lib/framework.nix { inherit lib; }).services;
   reg = registry.readmeabook;
   meta = config.medinix.manifest.readmeabook;
@@ -27,6 +43,20 @@ let
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
   creds = import ../lib/creds.nix { inherit lib; };
+
+  # Effektive Exposure (Vhost-Override gewinnt): Bootstrap darf per
+  # accessGroup = "internal" LAN-only laufen, ohne den WAN-Guard zu reissen.
+  exposedWan = ia.isWan (ia.accessGroupOf svc "readmeabook" meta);
+
+  # PUBLIC_URL ist Pflicht fuer den OIDC-Redirect (Upstream: environment.md):
+  # {PUBLIC_URL}/api/auth/oidc/callback. Dieselbe Quelle wie Caddy-Hostname.
+  publicUrl =
+    if cfg.publicUrl != null then
+      cfg.publicUrl
+    else if svc.host.domain != null then
+      "https://readmeabook.${svc.host.domain}"
+    else
+      "http://readmeabook.lan";
 
   inherit (cfg) package;
 
@@ -61,6 +91,9 @@ in
         `enable = true`. Die Datenbank selbst aktiviert dieses Modul **nicht**;
         PostgreSQL muss der Host bereitstellen (`After=postgresql.service`).
         Die Datei darf ein `LoadCredential`-Pfad sein, muss aber existieren.
+        Sie ist eine regulaere systemd-EnvironmentFile: zusaetzliche Variablen
+        wie `CONFIG_ENCRYPTION_KEY` (Pflicht fuer verschluesselte OIDC-
+        Client-Secrets) sind erlaubt und werden vom Dienst gelesen.
       '';
     };
 
@@ -73,6 +106,32 @@ in
         null = `${config.medinix.storage.mediaRoot}/audiobooks`.
       '';
     };
+
+    publicUrl = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      defaultText = lib.literalExpression "null";
+      description = ''
+        Oeffentliche Basis-URL fuer `PUBLIC_URL` (OIDC-Redirect
+        `${publicUrl}/api/auth/oidc/callback`). null = aus `medinix.host.domain`
+        abgeleitet (`https://readmeabook.<domain>`, sonst `http://readmeabook.lan`).
+      '';
+    };
+
+    setupCompleted = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Explizite Bestaetigung, dass Setup UND Pocket-ID-OIDC in ReadMeABook
+        abgeschlossen und geprueft sind. Solange false, darf der WAN-Vhost
+        (stream/public/idp) nicht gerendert werden. Prozedur: Bootstrap per
+        `ingress.vhosts."readmeabook".accessGroup = "internal"` (LAN-only),
+        Pocket-ID-Client fuer ReadMeABook anlegen (Redirect URI
+        `https://readmeabook.<domain>/api/auth/oidc/callback`), in ReadMeABook
+        Admin > Settings > Auth (OIDC) Issuer/Client/Secret eintragen, Login
+        testen, danach diesen Schalter setzen und `stream` oeffnen.
+      '';
+    };
   };
 
   config = lib.mkMerge [
@@ -81,10 +140,12 @@ in
       medinix.manifest.readmeabook = {
         inherit (cfg) enable;
         num = 555;
-        # Wie Seerr (554): eigenes Login, bewusst AUSSERHALB von forward_auth
-        # (ADR-51).
-        accessGroup = "public";
-        allowUnauthenticated = true;
+        # ╔══ OIDC-FAKT (siehe Modulkopf): ReadMeABook hat natives OIDC. ══╗
+        # ║ accessGroup = "stream" = WAN ohne Caddy-forward_auth, weil die  ║
+        # ║ App selbst per Pocket ID (OIDC) authentifiziert.                ║
+        # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
+        # ╚═════════════════════════════════════════════════════════════════╝
+        accessGroup = "stream";
         needsSharedGroup = false;
 
         ui = {
@@ -118,6 +179,32 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
+        {
+          assertion =
+            !(meta.allowUnauthenticated or false)
+            && (config.medinix.ingress.vhosts.readmeabook.allowUnauthenticated or null) != true;
+          message = ''
+            [mediNix/555-readmeabook] ReadMeABook darf NICHT allowUnauthenticated
+            sein: Die App hat natives OIDC gegen Pocket ID (Auth-Doku:
+            oidc.enabled/issuer_url/client_id/client_secret, Callback
+            /api/auth/oidc/callback). accessGroup = "stream" + App-OIDC ist der
+            richtige Weg; die Seerr-Ausnahme (554, kein OIDC) gilt nicht hier.
+          '';
+        }
+        {
+          assertion = !exposedWan || cfg.setupCompleted;
+          message = ''
+            [mediNix/555-readmeabook] ReadMeABook ist WAN-exponiert (stream) und
+            der Setup-/OIDC-Abschluss ist nicht bestaetigt. Der erste Besucher
+            des Setup-Wizards kann den Admin anlegen; ohne Pocket-ID-OIDC ist
+            die App nicht hinter dem IdP.
+            Fix: vhost waehrend Bootstrap auf accessGroup = "internal"
+            (LAN-only), in ReadMeABook OIDC gegen Pocket ID konfigurieren
+            (Issuer z. B. https://pocketid.<domain>, Redirect URI
+            ${publicUrl}/api/auth/oidc/callback, Scopes openid profile email
+            groups), Login testen, dann setupCompleted = true und stream oeffnen.
+          '';
+        }
         {
           assertion = cfg.package != null;
           message = ''
@@ -229,6 +316,8 @@ in
           NODE_ENV = "production";
           NEXT_TELEMETRY_DISABLED = "1";
           NODE_OPTIONS = "--max-old-space-size=1536";
+          # OIDC-Callback = ${PUBLIC_URL}/api/auth/oidc/callback (Upstream-Doku).
+          PUBLIC_URL = publicUrl;
         };
       };
     })

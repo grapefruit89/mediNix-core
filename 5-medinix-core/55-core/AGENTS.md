@@ -23,8 +23,8 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 | 2 | `552` Audiobookshelf | `555` ReadMeABook | Hörbuch |
 | 3 | `553` Navidrome | `556` DroppedNeedle | Musik |
 
-- Wiedergaben (`551`/`552`) sind Registry-Rolle `stream`: WAN-sichtbar **ohne** `forward_auth`, die App authentifiziert selbst. `553` Navidrome ist `public` + ExtAuth-Header hinter Caddy-`forward_auth` (Pocket ID).
-- Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition.
+- Wiedergaben (`551`/`552`) sind Registry-Rolle `stream`: WAN-sichtbar **ohne** `forward_auth`, die App authentifiziert selbst (551/552 nativ per OIDC gegen Pocket ID). `553` Navidrome ist `public` + ExtAuth-Header hinter Caddy-`forward_auth` (Pocket ID).
+- Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition. `555` ReadMeABook und `556` DroppedNeedle sind `stream` mit **nativem OIDC gegen Pocket ID**; nur `554` Seerr ist die akzeptierte Ausnahme ohne OIDC (`public` + `allowUnauthenticated`, eigener Seerr-Login).
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
 - **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; GPU-Familie, Decoder-Auswahl und Treiberumgebung kommen generisch aus `medinix.host.gpu.vendor` (`lib/gpu.nix`: VAAPI bei Intel/AMD, NVDEC bei NVIDIA, `copy`-Pfad fuer libmpv), Audio laeuft ueber PipeWire (ALSA/Pulse inkl. HDMI), der User-Manager startet per `linger` vor dem Kiosk.
@@ -43,6 +43,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
   `medinix.readmeabook.*`, `medinix.droppedneedle.*`.
 
 **Bekannte Klemmen:**
+- **OIDC-FAKT (2026-12-20, nie wieder falsch annehmen):** `555` ReadMeABook und `556` DroppedNeedle haben **natives OIDC** und sind **Pocket-ID-faehig**. ReadMeABook: `documentation/backend/services/auth.md` („OIDC Authentication … Status: Implemented“, Config-Keys `oidc.*`, Callback `{PUBLIC_URL}/api/auth/oidc/callback`; 555 setzt `PUBLIC_URL`). DroppedNeedle: `docs/accounts-and-sign-in.md` („Any OpenID Connect provider works … Pocket ID“, Settings > Sign-in and access > Single sign-on, Callback `/api/v3/auth/oidc/callback`). Beide laufen als `stream` (App-OIDC, kein Caddy-`forward_auth`) und **niemals** mit `allowUnauthenticated`; die Assertions in 555/556 verbieten es. Nur `554` Seerr hat kein OIDC (akzeptierter eigener Login).
 - `stream` ist WAN-offen ohne Ingress-Auth. 511 lässt es nur zu, wenn der Manifest-Eintrag `stream` deklariert **oder** der Dienst in `medinix.ingress.streamAck` steht (Review 2026-10-17, Finding 20) — ein Vhost-Override auf `stream` ist kein Freibrief.
 - `idp` ist per Assertion dem IdP selbst vorbehalten.
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur ExtAuth per Header. `553` ist deshalb `public` hinter Caddy-`forward_auth` (Pocket ID); Caddy strippt Client-Identitaetsheader vor `forward_auth` und kopiert `X-Auth-Request-User`; Navidrome vertraut per `ND_EXTAUTH_TRUSTEDSOURCES = "@"` ausschliesslich dem Caddy-Unix-Socket. Subsonic-Clients brauchen weiterhin einen proxyfaehigen Weg oder bleiben LAN-only — kein unauthentifizierter `/rest/*`-Bypass.

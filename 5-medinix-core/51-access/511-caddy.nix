@@ -191,8 +191,10 @@ let
         accessGroupOf name m == "stream" || ((registry.${name} or { }).caddyClass or "") == "stream";
       # Auth-Entflechtung (ADR-51): needsAuth greift AUSSCHLIESSLICH bei
       # accessGroup == "public" (ohne allowUnauthenticated). `stream` (Jellyfin,
-      # Audiobookshelf) wird NIEMALS mit forward_auth gewrappt; Navidrome ist
-      # public + ExtAuth-Header hinter Caddy-forward_auth.
+      # Audiobookshelf, ReadMeABook, DroppedNeedle — native App-Auth/OIDC) wird
+      # NIEMALS mit forward_auth gewrappt; Navidrome ist public + ExtAuth-Header
+      # hinter Caddy-forward_auth. Seerr (554) ist die akzeptierte
+      # public+allowUnauthenticated-Ausnahme (kein OIDC).
       # .lan ist kein Trust-Boundary, wird aber nur per CIDR (lanAbort) gegated.
       # kein localBypass-Schalter mehr (war nie verdrahtet, siehe docs/ingress-security-matrix.md R3).
       needsAuth =

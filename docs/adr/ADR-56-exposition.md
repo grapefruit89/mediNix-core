@@ -113,8 +113,14 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
 - `/app/cache` und `/app/config` sind im App-Code absolut verdrahtet; sie werden
   per `BindPaths` auf `${stateDir}/cache` bzw. `${stateDir}/config` gebunden,
   statt `/app` beschreibbar zu machen.
-- `accessGroup = "public"` mit `allowUnauthenticated = true` — eigenes Login
-  (ADR-517), wie Seerr (564).
+- **Auth:** `accessGroup = "stream"` mit **nativem OIDC gegen Pocket ID** (kein
+  Caddy-`forward_auth`, kein `allowUnauthenticated`). Upstream belegt:
+  `documentation/backend/services/auth.md` („OIDC Authentication … Status:
+  Implemented“, Keys `oidc.enabled`/`oidc.issuer_url`/`oidc.client_id`/
+  `oidc.client_secret`, Callback `{PUBLIC_URL}/api/auth/oidc/callback`).
+  Das Modul setzt `PUBLIC_URL` (`https://readmeabook.<domain>` bzw.
+  `http://readmeabook.lan`) und verlangt `setupCompleted = true` vor
+  WAN-Exposure. Seerr (554) ist die einzige akzeptierte Ausnahme ohne OIDC.
 
 ### Consequences
 - ✅ Paar 2 des Kernmodells ist vollständig (552 Wiedergabe, 565 Anfrage).
@@ -163,8 +169,14 @@ Kommentar im Derivation-Header.
   keinen nixpkgs-Default. Fehlt es, bricht eine Assertion den Build.
 - Backend bindet strikt an `127.0.0.1:5660` (`BIND_HOST`), StateDir ist
   `/var/lib/droppedneedle` (SQLite + Cache), Bibliothek read-only eingehaengt.
-- `accessGroup = "public"` mit `allowUnauthenticated = true` — wie Seerr (564):
-  eigenes Login, bewusst außerhalb von `forward_auth` (ADR-517).
+- **Auth:** `accessGroup = "stream"` mit **nativem OIDC gegen Pocket ID** (kein
+  Caddy-`forward_auth`, kein `allowUnauthenticated`). Upstream belegt:
+  `docs/accounts-and-sign-in.md` („Any OpenID Connect provider works …
+  Pocket ID“; Settings > Sign-in and access > Single sign-on; Callback
+  `/api/v3/auth/oidc/callback`). Das Modul setzt `TRUSTED_PROXY_IPS` für den
+  Caddy-Loopback-Proxy, `ALLOW_PASSWORD_LOGIN=false` (Break-glass
+  `allowPasswordLogin = true`) und verlangt `setupCompleted = true` vor
+  WAN-Exposure. Seerr (554) ist die einzige akzeptierte Ausnahme ohne OIDC.
 
 ### Consequences
 - ✅ Paar 3 des Kernmodells ist vollständig (553 Wiedergabe, 566 Anfrage).

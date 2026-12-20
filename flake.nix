@@ -1222,6 +1222,98 @@
                 echo 'ok: Navidrome runs behind forward_auth with stripped ExtAuth header' > $out
               '';
 
+        # OIDC-native Request-Portale (2026-12-20): ReadMeABook (555) und
+        # DroppedNeedle (556) HABEN natives OIDC und sind Pocket-ID-faehig.
+        # Sie laufen als `stream` (App-OIDC, kein forward_auth, kein
+        # allowUnauthenticated) und tragen die dafuer noetige Laufzeit-Umgebung.
+        checks.mediNix-native-oidc-request-portals =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.readmeabook = {
+                    enable = true;
+                    package = pkgs.hello;
+                    databaseUrlFile = ./flake.nix;
+                    setupCompleted = true;
+                  };
+                  medinix.droppedneedle = {
+                    enable = true;
+                    package = pkgs.hello;
+                    setupCompleted = true;
+                  };
+                };
+              }).config;
+            readmeEnv = c.systemd.services.readmeabook.environment;
+            droppedEnv = c.systemd.services.droppedneedle.environment;
+            caddyfile =
+              pkgs.writeText "oidc-request-portals.Caddyfile"
+                c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          if c.medinix.manifest.readmeabook.accessGroup != "stream" then
+            throw "ReadMeABook muss accessGroup = stream (natives OIDC) sein."
+          else if c.medinix.manifest.readmeabook.allowUnauthenticated then
+            throw "ReadMeABook darf nicht allowUnauthenticated sein (natives OIDC)."
+          else if c.medinix.manifest.droppedneedle.accessGroup != "stream" then
+            throw "DroppedNeedle muss accessGroup = stream (natives OIDC) sein."
+          else if c.medinix.manifest.droppedneedle.allowUnauthenticated then
+            throw "DroppedNeedle darf nicht allowUnauthenticated sein (natives OIDC)."
+          else if (readmeEnv.PUBLIC_URL or "") != "https://readmeabook.example.com" then
+            throw "ReadMeABook PUBLIC_URL muss fuer den OIDC-Callback gesetzt sein."
+          else if (droppedEnv.TRUSTED_PROXY_IPS or "") != "127.0.0.1,::1" then
+            throw "DroppedNeedle TRUSTED_PROXY_IPS muss den Caddy-Loopback-Proxy listen."
+          else if (droppedEnv.ALLOW_PASSWORD_LOGIN or "") != "false" then
+            throw "DroppedNeedle ALLOW_PASSWORD_LOGIN muss standardmaessig false (Pocket ID) sein."
+          else
+            pkgs.runCommand "native-oidc-request-portals-ok"
+              {
+                nativeBuildInputs = [
+                  pkgs.gnugrep
+                  pkgs.coreutils
+                ];
+              }
+              ''
+                f=${caddyfile}
+                grep -q 'readmeabook.example.com' "$f" || { echo 'FAIL: readmeabook vhost missing'; exit 1; }
+                grep -q 'droppedneedle.example.com' "$f" || { echo 'FAIL: droppedneedle vhost missing'; exit 1; }
+                if grep -q 'forward_auth' "$f"; then
+                  echo 'FAIL: native OIDC portals must not be wrapped in forward_auth'; exit 1
+                fi
+                echo 'ok: 555/556 run as stream with native OIDC (Pocket ID), no forward_auth' > $out
+              '';
+
+        # Regressionsschutz gegen die Fehlannahme „555/556 seien wie Seerr“:
+        # allowUnauthenticated auf ReadMeABook/DroppedNeedle bricht den Build.
+        checks.mediNix-negative-readmeabook-oidc-ack =
+          expectAssertion "readmeabook-oidc-ack" "ReadMeABook darf NICHT"
+            {
+              medinix.domain = "example.com";
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.readmeabook = {
+                enable = true;
+                package = pkgs.hello;
+                databaseUrlFile = ./flake.nix;
+                setupCompleted = true;
+              };
+              medinix.manifest.readmeabook.allowUnauthenticated = true;
+            };
+
+        checks.mediNix-negative-droppedneedle-oidc-ack =
+          expectAssertion "droppedneedle-oidc-ack" "DroppedNeedle darf NICHT"
+            {
+              medinix.domain = "example.com";
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.droppedneedle = {
+                enable = true;
+                package = pkgs.hello;
+                setupCompleted = true;
+              };
+              medinix.manifest.droppedneedle.allowUnauthenticated = true;
+            };
+
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
         # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
         # 513/518 das Manifest direkt: `none` publizierte trotzdem einen

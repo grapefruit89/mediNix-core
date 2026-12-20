@@ -58,9 +58,14 @@ in
         inherit (cfg) enable;
         num = 554;
         accessGroup = "public";
-        # ADR-51: Seerr hat einen eigenen Login und bleibt bewusst AUSSERHALB des
-        # Auth-Flows (kein forward_auth). Das ist die ausdrueckliche Ack, die die
-        # 511-Assertion fuer public-ohne-Auth verlangt.
+        # ╔══ EINZIGE ANFRAGE-AUSNAHME (Nutzerentscheidung 2026-12-20) ══════╗
+        # ║ Seerr hat KEIN OIDC. Deshalb bleibt der Seerr-Login (mehrere      ║
+        # ║ Nutzer mit eigenem Passwort) die akzeptierte Ausnahme; Caddy       ║
+        # ║ rendert kein forward_auth. `allowUnauthenticated` ist nur die      ║
+        # ║ Caddy-Ack (kein „Seerr ohne Passwort“ — die App authentifiziert).  ║
+        # ║ NICHT auf 555 ReadMeABook oder 556 DroppedNeedle uebertragen:     ║
+        # ║ beide haben NATIVES OIDC gegen Pocket ID und laufen als `stream`.  ║
+        # ╚═══════════════════════════════════════════════════════════════════╝
         allowUnauthenticated = true;
         needsSharedGroup = false;
 
