@@ -32,6 +32,32 @@ class CliTests(unittest.TestCase):
         args = parser.parse_args(["clients"])
         self.assertEqual(args.subcommand, "clients")
 
+    def test_parser_plan_ready_prune(self) -> None:
+        parser = build_parser()
+        args = parser.parse_args(["plan", "--prune", "--ownership-mode", "ignore"])
+        self.assertEqual(args.subcommand, "plan")
+        self.assertTrue(args.prune)
+        self.assertEqual(args.ownership_mode, "ignore")
+        args = parser.parse_args(["ready", "--timeout", "5"])
+        self.assertEqual(args.subcommand, "ready")
+        self.assertEqual(args.timeout, 5.0)
+
+    @patch("arr_provision.cli._preflight_readiness", return_value=True)
+    def test_main_sets_plan_and_prune_env(self, mock_preflight) -> None:
+        with patch("arr_provision.cli.run_all", return_value=0) as mock_all:
+            with patch("sys.argv", ["arr-provision", "plan", "--prune"]):
+                self.assertEqual(main(["plan", "--prune"]), 0)
+            mock_all.assert_called_once()
+            self.assertEqual(os.environ["ARR_PROVISION_DRY_RUN"], "1")
+            self.assertEqual(os.environ["ARR_PROVISION_PRUNE"], "0")
+
+        with patch("arr_provision.cli.run_all", return_value=0):
+            with patch("sys.argv", ["arr-provision", "all", "--prune", "--ownership-mode", "ignore"]):
+                self.assertEqual(main(["all", "--prune", "--ownership-mode", "ignore"]), 0)
+            self.assertEqual(os.environ["ARR_PROVISION_DRY_RUN"], "0")
+            self.assertEqual(os.environ["ARR_PROVISION_PRUNE"], "1")
+            self.assertEqual(os.environ["ARR_PROVISION_OWNERSHIP_MODE"], "ignore")
+
     def test_collect_readiness_targets_from_env(self) -> None:
         env = {
             "SYNC_SONARR": "1",

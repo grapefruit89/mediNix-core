@@ -3,18 +3,41 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 import sys
-import time
 import urllib.error
 import urllib.request
 from typing import Any, Mapping, MutableMapping, Optional
+
+logger = logging.getLogger(__name__)
 
 _APIKEY_XML = re.compile(r"<ApiKey>([^<]+)</ApiKey>", re.IGNORECASE)
 _APIKEY_INI = re.compile(
     r"^\s*(?:api_key|nzb_key|ApiKey)\s*=\s*([a-zA-Z0-9]+)",
     re.MULTILINE | re.IGNORECASE,
 )
+
+
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "0").strip().lower() in ("1", "true", "yes", "on")
+
+
+def is_dry_run() -> bool:
+    return _env_flag("ARR_PROVISION_DRY_RUN")
+
+
+def prune_enabled() -> bool:
+    return _env_flag("ARR_PROVISION_PRUNE")
+
+
+def _http_attempts() -> int:
+    try:
+        value = int(os.environ.get("ARR_PROVISION_HTTP_ATTEMPTS", "3"))
+    except ValueError:
+        return 3
+    return max(1, min(value, 5))
 
 
 def read_key_file(path: str) -> Optional[str]:
@@ -54,6 +77,12 @@ def http_json(
     body: Any = None,
     timeout: float = 30.0,
 ) -> tuple[int, Any]:
+    method_upper = method.upper()
+    if method_upper not in ("GET", "HEAD", "OPTIONS") and is_dry_run():
+        # Never place query strings or payloads in logs during plan mode.
+        logger.info("[plan] %s %s", method_upper, url.split("?", 1)[0])
+        return 200, {"dryRun": True}
+
     payload = None
     hdrs: MutableMapping[str, str] = {"Accept": "application/json"}
     if headers:
@@ -61,13 +90,24 @@ def http_json(
     if body is not None:
         payload = json.dumps(body).encode("utf-8")
         hdrs.setdefault("Content-Type", "application/json")
-    request = urllib.request.Request(url, data=payload, headers=hdrs, method=method)
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            raw = response.read().decode("utf-8")
-            return response.status, json.loads(raw) if raw else None
-    except urllib.error.HTTPError as exc:
-        return exc.code, {"error": "HTTP request failed (details suppressed)"}
+
+    attempts = _http_attempts()
+    for attempt in range(attempts):
+        request = urllib.request.Request(url, data=payload, headers=hdrs, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read().decode("utf-8")
+                return response.status, json.loads(raw) if raw else None
+        except urllib.error.HTTPError as exc:
+            if exc.code >= 500 and attempt < attempts - 1:
+                continue
+            return exc.code, {"error": "HTTP request failed (details suppressed)"}
+        except (urllib.error.URLError, TimeoutError, OSError):
+            if attempt < attempts - 1:
+                continue
+            return 503, {"error": "HTTP transport failed after bounded retries (details suppressed)"}
+
+    return 503, {"error": "HTTP transport failed after bounded retries (details suppressed)"}
 
 
 def arr_api_base(host: str, port: int, api_version: str) -> str:

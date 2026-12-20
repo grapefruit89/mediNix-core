@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from arr_provision.common import arr_api_base, http_json, read_key_file, title_case_service
+from arr_provision.common import arr_api_base, http_json, is_dry_run, read_key_file, title_case_service
 
 _ARR_SERVICES = ("sonarr", "radarr", "prowlarr")
 
@@ -79,6 +79,9 @@ def _sync_sabnzbd_key(key_file: str) -> None:
         print("SABnzbd: API keys already correct")
         return
 
+    if is_dry_run():
+        print("[plan] SABnzbd: would update API keys in sabnzbd.ini")
+        return
     # ADR-0010 §2.1: Key-Seeding erfolgt im preStart des SABnzbd-Dienstes.
     try:
         sab_ini.write_text(content, encoding="utf-8")

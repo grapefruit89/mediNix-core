@@ -271,6 +271,123 @@ let
     lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") != "none") manifest
   );
 
+  # Zwei Ready-Stufen pro App (Nixflix-Muster): *-api-ready.target nach
+  # erfolgreicher event-driven API-Probe, *-ready.target nach Provisionierung.
+  # Alle App-Namen sind aus dem Manifest abgeleitet, keine Handlisten.
+  readyProbeApps = [
+    "sonarr"
+    "radarr"
+    "prowlarr"
+    "sabnzbd"
+    "jellyfin"
+    "seerr"
+  ];
+  enabledReadyApps = lib.filter (name: manifest.${name}.enable or false) readyProbeApps;
+  coreReadyApps = lib.filter (
+    name:
+    lib.elem name [
+      "sonarr"
+      "radarr"
+      "prowlarr"
+      "sabnzbd"
+    ]
+  ) enabledReadyApps;
+  coreApiReadyTargets = map (name: "medinix-${name}-api-ready.target") coreReadyApps;
+  coreReadyTargets = map (name: "medinix-${name}-ready.target") coreReadyApps;
+
+  readinessHostEnv = {
+    ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+    SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+    SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
+    RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
+    RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
+    PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
+    PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
+    SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
+    SAB_PORT = toString (manifest.sabnzbd.port or registry.sabnzbd.port);
+    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
+    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
+    SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
+    SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
+  };
+
+  readinessEnv =
+    name:
+    readinessHostEnv
+    // {
+      SYNC_SONARR = if name == "sonarr" then "1" else "0";
+      SYNC_RADARR = if name == "radarr" then "1" else "0";
+      SYNC_PROWLARR = if name == "prowlarr" then "1" else "0";
+      SYNC_SABNZBD = if name == "sabnzbd" then "1" else "0";
+      SYNC_JELLYFIN = if name == "jellyfin" then "1" else "0";
+      SYNC_SEERR = if name == "seerr" then "1" else "0";
+    };
+
+  provisionedApps = lib.filter (
+    name:
+    lib.elem name enabledReadyApps
+    && (name != "jellyfin" || hasJellyfin)
+    && (name != "seerr" || hasSeerr)
+  ) readyProbeApps;
+
+  provisionServiceFor =
+    name:
+    if name == "jellyfin" then
+      "mediNix-provision-jellyfin.service"
+    else if name == "seerr" then
+      "mediNix-provision-seerr.service"
+    else
+      "mediNix-provision.service";
+
+  coreProvisionDeps = [
+    "network.target"
+  ]
+  ++ coreApiReadyTargets
+  ++ lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
+  jellyfinProvisionDeps = [
+    "network.target"
+  ]
+  ++ coreReadyTargets
+  ++ lib.optional hasJellyfin "medinix-jellyfin-api-ready.target";
+  seerrProvisionDeps = [
+    "network.target"
+  ]
+  ++ lib.optionals (manifest.sonarr.enable or false) [ "medinix-sonarr-ready.target" ]
+  ++ lib.optionals (manifest.radarr.enable or false) [ "medinix-radarr-ready.target" ]
+  ++ lib.optional hasJellyfin "medinix-jellyfin-ready.target"
+  ++ lib.optional hasSeerr "medinix-seerr-api-ready.target";
+  provisionServiceDeps = {
+    core = coreProvisionDeps;
+    jellyfin = lib.optional hasJellyfin jellyfinProvisionDeps;
+    seerr = lib.optional hasSeerr seerrProvisionDeps;
+  };
+
+  mkApiReadyService = name: {
+    description = "Event-driven API readiness probe for ${name}";
+    wantedBy = [ "multi-user.target" ];
+    before = [ "medinix-${name}-api-ready.target" ];
+    after = [ "${name}.service" ];
+    unitConfig = {
+      StartLimitIntervalSec = "300s";
+      StartLimitBurst = 2;
+    };
+    serviceConfig = lib.mkMerge [
+      (import ../50-foundation/503-policies.nix { inherit lib; }).client
+      {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        TimeoutStartSec = "90s";
+        Restart = "no";
+        User = "media";
+        Group = "media";
+        PrivateUsers = false;
+        SupplementaryGroups = [ "systemd-journal" ];
+        ExecStart = "${arrProv}/bin/arr-provision ready --timeout 60 --debug";
+      }
+    ];
+    environment = readinessEnv name;
+  };
+
   mkProvisionService =
     {
       description,
@@ -290,9 +407,15 @@ let
         requires
         ;
       wantedBy = [ "multi-user.target" ];
-      unitConfig.ConditionPathExists = lib.mkIf (!cfg.maintenance.provisioning.enforce) (
-        if cfg.maintenance.provisioning.force then null else "!${flagFile}"
-      );
+      unitConfig = {
+        StartLimitIntervalSec = "300s";
+        StartLimitBurst = 2;
+      }
+      //
+        lib.optionalAttrs (!cfg.maintenance.provisioning.enforce && !cfg.maintenance.provisioning.force)
+          {
+            ConditionPathExists = "!${flagFile}";
+          };
       serviceConfig = lib.mkMerge [
         (import ../50-foundation/503-policies.nix { inherit lib; }).client
         {
@@ -327,6 +450,12 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
         (cfg.sonarr.enable or false) && (cfg.radarr.enable or false) && (cfg.prowlarr.enable or false);
       message = "[mediNix/53] Provisioning erfordert das Kern-Trio: Sonarr, Radarr und Prowlarr müssen aktiv sein.";
     }
+    {
+      assertion = lib.all (deps: !(lib.any (dep: builtins.elem dep arrServiceNames) deps)) (
+        lib.attrValues provisionServiceDeps
+      );
+      message = "[mediNix/53] Provisioning darf nicht direkt auf App-Services warten; nur auf *-api-ready/*-ready-Targets.";
+    }
   ];
 
   systemd.services = {
@@ -335,7 +464,8 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       exec = "${arrProv}/bin/arr-provision all --debug";
       env = coreEnv;
       creds = coreCredentials;
-      after = [ "network.target" ] ++ arrServiceNames ++ lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
+      after = coreProvisionDeps;
+      requires = coreApiReadyTargets;
       wants = lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
       final = finalProvisionPhase == "core";
     };
@@ -346,12 +476,8 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       exec = "${arrProv}/bin/arr-provision jellyfin --debug";
       env = jellyfinEnv;
       creds = jellyfinAdminCredentialEntries;
-      after = [
-        "network.target"
-        "mediNix-provision.service"
-        "jellyfin.service"
-      ];
-      requires = [ "mediNix-provision.service" ];
+      after = jellyfinProvisionDeps;
+      requires = coreReadyTargets ++ lib.optional hasJellyfin "medinix-jellyfin-api-ready.target";
       final = finalProvisionPhase == "jellyfin";
     };
   }
@@ -361,20 +487,37 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       exec = "${arrProv}/bin/arr-provision seerr --debug";
       env = seerrEnv;
       creds = seerrCredentials;
-      after = [
-        "network.target"
-        "mediNix-provision.service"
-        "seerr.service"
-      ]
-      ++ lib.optional hasJellyfin "mediNix-provision-jellyfin.service"
-      ++ lib.optionals hasJellyfin [ "jellyfin.service" ]
-      ++ lib.optionals (manifest.sonarr.enable or false) [ "sonarr.service" ]
-      ++ lib.optionals (manifest.radarr.enable or false) [ "radarr.service" ];
-      requires = [
-        "mediNix-provision.service"
-      ]
-      ++ lib.optional hasJellyfin "mediNix-provision-jellyfin.service";
+      after = seerrProvisionDeps;
+      requires =
+        lib.optionals (manifest.sonarr.enable or false) [ "medinix-sonarr-ready.target" ]
+        ++ lib.optionals (manifest.radarr.enable or false) [ "medinix-radarr-ready.target" ]
+        ++ lib.optional hasJellyfin "medinix-jellyfin-ready.target"
+        ++ lib.optional hasSeerr "medinix-seerr-api-ready.target";
       final = finalProvisionPhase == "seerr";
     };
-  };
+  }
+  // lib.listToAttrs (
+    map (name: lib.nameValuePair "medinix-${name}-api-ready" (mkApiReadyService name)) enabledReadyApps
+  );
+
+  systemd.targets = lib.listToAttrs (
+    map (
+      name:
+      lib.nameValuePair "medinix-${name}-api-ready" {
+        description = "API readiness target for ${name}";
+        wantedBy = [ "multi-user.target" ];
+        requires = [ "medinix-${name}-api-ready.service" ];
+        after = [ "medinix-${name}-api-ready.service" ];
+      }
+    ) enabledReadyApps
+    ++ map (
+      name:
+      lib.nameValuePair "medinix-${name}-ready" {
+        description = "Provisioning ready target for ${name}";
+        wantedBy = [ "multi-user.target" ];
+        requires = [ (provisionServiceFor name) ];
+        after = [ (provisionServiceFor name) ];
+      }
+    ) provisionedApps
+  );
 }

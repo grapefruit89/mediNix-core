@@ -179,6 +179,14 @@ def _run_with_preflight(args: argparse.Namespace, fn) -> int:
     return fn()
 
 
+def run_ready(args: argparse.Namespace) -> int:
+    """Event-driven API readiness probe used by systemd api-ready targets."""
+    if _preflight_readiness(timeout=args.timeout, use_journal=not args.no_journal):
+        return 0
+    logger.error("Configured service API readiness failed (timeout %.1fs).", args.timeout)
+    return 75
+
+
 def run_keys() -> int:
     from arr_provision.arr_keys_sync import main as fn
     fn()
@@ -308,6 +316,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.environ.get("FLAG_FILE", "/var/lib/mediNix-state/provisioned"),
         help="Path to flag file touched on complete success (default: $FLAG_FILE)",
     )
+    common.add_argument(
+        "--prune",
+        action="store_true",
+        help="Explizit verwaltete, nicht mehr deklarierte Objekte entfernen (Standard: aus)",
+    )
+    common.add_argument(
+        "--ownership-mode",
+        choices=("managed", "adopt", "ignore"),
+        default="managed",
+        help="Prune-Politik fuer fremde API-Objekte (Default: managed nur mit Marker)",
+    )
 
     parser = argparse.ArgumentParser(
         prog="arr-provision",
@@ -318,6 +337,8 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="subcommand", help="Provisioning step")
 
     subparsers.add_parser("all", parents=[common], help="Execute complete provisioning DAG (all 8 steps)")
+    subparsers.add_parser("plan", parents=[common], help="Dry-run: compute provisioning plan without mutations")
+    subparsers.add_parser("ready", parents=[common], help="Wait event-driven until configured service APIs answer")
     subparsers.add_parser("keys", parents=[common], help="Verify declarative API keys across all services")
     subparsers.add_parser("settings", parents=[common], help="Sync root folders, media management, and release profiles")
     subparsers.add_parser("clients", aliases=["download-clients"], parents=[common], help="Register download clients (SABnzbd) in media managers")
@@ -348,8 +369,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     _setup_logging(debug=args.debug, quiet=args.quiet)
 
-    if not args.subcommand or args.subcommand == "all":
+    dry_run = bool(args.dry_run or args.subcommand == "plan")
+    if args.subcommand == "plan":
+        args.dry_run = True
+    os.environ["ARR_PROVISION_DRY_RUN"] = "1" if dry_run else "0"
+    os.environ["ARR_PROVISION_PRUNE"] = "1" if (args.prune and not dry_run) else "0"
+    os.environ["ARR_PROVISION_OWNERSHIP_MODE"] = args.ownership_mode
+
+    if not args.subcommand or args.subcommand in ("all", "plan"):
         return run_all(args)
+    elif args.subcommand == "ready":
+        return run_ready(args)
     elif args.subcommand == "keys":
         return _run_with_preflight(args, run_keys)
     elif args.subcommand == "settings":

@@ -8,7 +8,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from arr_provision.common import read_key_file
+from arr_provision.common import is_dry_run, read_key_file
 
 
 def sync_jellyfin_locale(lang: str, country: str, ui_culture: str) -> None:
@@ -35,6 +35,9 @@ def sync_jellyfin_locale(lang: str, country: str, ui_culture: str) -> None:
             changes += 1
 
     if changes:
+        if is_dry_run():
+            print(f"[plan] Jellyfin system.xml: would update {changes} fields ({lang}/{country}/{ui_culture})")
+            return
         tree.write(path, encoding="utf-8", xml_declaration=True)
         print(f"Jellyfin system.xml: updated {changes} fields ({lang}/{country}/{ui_culture})")
     else:
@@ -87,6 +90,9 @@ def sync_sabnzbd_locale(lang: str, categories_ini: str, sab_key_file: str) -> No
         print("SABnzbd: categories already present")
 
     if changed:
+        if is_dry_run():
+            print("[plan] SABnzbd: would update sabnzbd.ini (language/categories)")
+            return
         # ADR-0010 §2.1 & §2.2:
         # arr-provision läuft als unprivilegierter media-User (ProtectSystem=strict)
         # und darf kein 'systemctl restart' ausführen.

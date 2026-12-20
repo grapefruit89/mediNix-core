@@ -771,6 +771,56 @@
 
         checks.mediNix-stack-eval = stackNixos.config.system.build.toplevel;
 
+        # 538: Provisionierung darf nur auf Ready-/API-Targets warten, nie
+        # direkt auf App-Services (Nixflix-Muster, Eval-Gate).
+        checks.mediNix-provisioning-ready-ordering =
+          let
+            c = stackNixos.config;
+            provisionServices = [
+              "mediNix-provision"
+              "mediNix-provision-jellyfin"
+              "mediNix-provision-seerr"
+            ];
+            appServices = map (name: "${name}.service") [
+              "sonarr"
+              "radarr"
+              "prowlarr"
+              "sabnzbd"
+              "jellyfin"
+              "seerr"
+            ];
+            directDeps = lib.filter (
+              svc:
+              let
+                s = c.systemd.services.${svc};
+                deps = (s.after or [ ]) ++ (s.wants or [ ]) ++ (s.requires or [ ]);
+              in
+              lib.any (dep: lib.elem dep appServices) deps
+            ) provisionServices;
+            requiredTargets =
+              map (name: "medinix-${name}-api-ready") [
+                "sonarr"
+                "radarr"
+                "prowlarr"
+                "sabnzbd"
+                "jellyfin"
+                "seerr"
+              ]
+              ++ map (name: "medinix-${name}-ready") [
+                "sonarr"
+                "radarr"
+                "prowlarr"
+                "sabnzbd"
+                "jellyfin"
+                "seerr"
+              ];
+            missingTargets = lib.filter (name: !(builtins.hasAttr name c.systemd.targets)) requiredTargets;
+          in
+          if directDeps != [ ] || missingTargets != [ ] then
+            throw "mediNix-provisioning-ready-ordering: direkte App-Abhaengigkeiten=${builtins.toJSON directDeps}, fehlende Targets=${builtins.toJSON missingTargets}"
+          else
+            pkgs.writeText "provisioning-ready-ordering.json" (builtins.toJSON { ok = true; });
+
         # 516: Bouncer ohne Host-Verwaltung MUSS abbrechen (fail-closed),
         # nicht stillschweigend nichts tun.
         checks.mediNix-negative-crowdsec-bouncer =
