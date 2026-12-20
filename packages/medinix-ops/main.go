@@ -1,14 +1,12 @@
 // medinix-ops is the single static Go CLI for cross-cutting runtime checks.
-// This foundation commit provides the command scaffold and stable exit-code
-// contract; API probes and systemd integration follow in issue #20.
+// Deliberately one flat package with stdlib-only code: no internal/ tree, no
+// dependencies. API probes and systemd integration follow in issue #20.
 package main
 
 import (
 	"fmt"
 	"io"
 	"os"
-
-	"github.com/grapefruit89/mediNix-core/packages/medinix-ops/internal/exitcode"
 )
 
 var version = "dev"
@@ -37,22 +35,22 @@ Exit codes:
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		usage(stderr)
-		return exitcode.Error
+		return exitError
 	}
 	switch args[0] {
 	case "help", "-h", "--help":
 		usage(stdout)
-		return exitcode.OK
+		return exitOK
 	case "version":
 		fmt.Fprintf(stdout, "medinix-ops %s\n", version)
-		return exitcode.OK
+		return exitOK
 	case "stream-check", "gate", "stream", "baseline", "keys":
 		fmt.Fprintf(stderr, "medinix-ops %s: skeleton only; runtime integration is tracked in issue #20\n", args[0])
-		return exitcode.Error
+		return exitError
 	default:
 		fmt.Fprintf(stderr, "unknown command %q\n", args[0])
 		usage(stderr)
-		return exitcode.Error
+		return exitError
 	}
 }
 

@@ -18,19 +18,20 @@ Umsetzungs-TODO: **[#20](https://github.com/grapefruit89/mediNix-core/issues/20)
 
 ## Grundstein (2026-12-20)
 
-Das Go-Paket liegt unter `packages/medinix-ops/` (`buildGoModule`, stdlib-only,
-`CGO_ENABLED=0`, ein statisches Binary). Der erste Stand enthaelt:
+Das Go-Paket liegt flach unter `packages/medinix-ops/` (`buildGoModule`,
+stdlib-only, `CGO_ENABLED=0`, ein statisches Binary, **keine** `internal/`-
+oder `cmd/`-Verschachtelung, keine Abhaengigkeiten):
 
-- `cmd/medinix-ops` — CLI-Rahmen, `version`, `help`; geplante Subcommands
+- `main.go` — CLI-Rahmen, `version`, `help`; geplante Subcommands
   (`stream-check`, `gate`, `stream`, `baseline`, `keys`) antworten bewusst mit
   Exit `2` (noch nicht verdrahtet).
-- `internal/exitcode` — fester Exit-Vertrag: `0` OK, `10` aktiver Stream,
+- `contract.go` — fester Exit-Vertrag: `0` OK, `10` aktiver Stream,
   `2` Fehler/unbekannt (fail-closed).
-- `internal/streams` — Probe-Interface, parallele Ausfuehrung mit Kontext-Timeout
+- `streams.go` — Probe-Interface, parallele Ausfuehrung mit Kontext-Timeout
   und fail-closed Aggregation (jeder Fehler => `unknown`).
-- `internal/gate` — reine Gate-Policy (`Idle` erlaubt, `Active` blockiert mit `10`,
+- `gate.go` — reine Gate-Policy (`Idle` erlaubt, `Active` blockiert mit `10`,
   `Unknown` blockiert mit `2`, `--force` als dokumentierter Admin-Pfad).
-- `internal/baseline`, `internal/keys` — reservierte Pakete fuer Phase 3/4.
+- Tests in `main_test.go`, `streams_test.go`, `gate_test.go`.
 
 ## Phase 0 — Timer-Triage (Stand 2026-12-20)
 

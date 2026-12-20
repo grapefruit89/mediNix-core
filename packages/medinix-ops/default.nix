@@ -26,7 +26,6 @@ buildGoModule rec {
 
   # Stdlib-only: keine externen Go-Module, kein Vendor-Hash noetig.
   vendorHash = null;
-  subPackages = [ "cmd/medinix-ops" ];
 
   env.CGO_ENABLED = 0;
   flags = [ "-trimpath" ];
