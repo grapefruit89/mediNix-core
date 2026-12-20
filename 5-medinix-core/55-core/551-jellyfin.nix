@@ -259,11 +259,13 @@ in
     (lib.mkIf cfg.enable {
       assertions = [
         {
-          assertion = adminCred != null || cfg.sso.enable;
+          assertion = cfg.sso.enable;
           message = ''
-            [mediNix] jellyfin is on the WAN stream vhost. Set
-            medinix.jellyfin.adminPasswordCredential (or adminPasswordFile)
-            to a systemd-creds blob or enable medinix.jellyfin.sso.enable.
+            [mediNix/551-jellyfin] Jellyfin MUSS das SSO-Auth-OIDC-Plugin gegen
+            Pocket ID nutzen: medinix.jellyfin.sso.enable = true ist Pflicht.
+            Kein Rueckfall auf lokalen Admin-Login/allowUnauthenticated oder
+            Caddy-forward_auth (ADR-51 Stufe 2, OIDC-Plugin). Der Admin-Credential
+            bleibt optionaler Bootstrap, ersetzt aber das OIDC-Plugin nicht.
           '';
         }
         {

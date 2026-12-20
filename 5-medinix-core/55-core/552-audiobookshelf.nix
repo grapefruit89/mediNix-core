@@ -123,6 +123,19 @@ in
           message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
         {
+          assertion =
+            meta.authMode == "oidc-native"
+            && meta.accessGroup == "stream"
+            && !(meta.allowUnauthenticated or false)
+            && (config.medinix.ingress.vhosts.audiobookshelf.allowUnauthenticated or null) != true;
+          message = ''
+            [mediNix/552-audiobookshelf] Audiobookshelf hat natives OIDC gegen
+            Pocket ID (ADR-51 Stufe 1) und bleibt auf accessGroup = "stream"
+            ohne allowUnauthenticated/forward_auth. Kein Rueckfall auf Proxy-
+            oder App-Login.
+          '';
+        }
+        {
           assertion = !exposedWan || cfg.setupCompleted;
           message = ''
             [mediNix] audiobookshelf is on the WAN stream vhost (no proxy auth)

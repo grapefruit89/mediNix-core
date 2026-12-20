@@ -10,8 +10,8 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 483 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
-| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 204 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 485 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
+| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 217 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 | [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 247 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 | [554-seerr.nix](554-seerr.nix) | seerr | mod | 152 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix) | — |
 | [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 327 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix) | — |

@@ -90,7 +90,7 @@
       trustedCidrs = [ "192.0.2.0/24" ];
     };
 
-    # Entweder SSO oder ein systemd-creds-Blob — ohne beides bricht 551.
+    # OIDC-Plugin gegen Pocket ID ist Pflicht; Admin-Credential optional.
     jellyfin = {
       enable = true;
       sso.enable = true;

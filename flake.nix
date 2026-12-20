@@ -381,6 +381,7 @@
                   medinix.prowlarr.enable = true;
                   medinix.sabnzbd.enable = true;
                   medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
                   medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
                   medinix.audiobookshelf.enable = true;
                   medinix.navidrome.enable = true;
@@ -414,6 +415,7 @@
           medinix.prowlarr.enable = true;
           medinix.sabnzbd.enable = true;
           medinix.jellyfin.enable = true;
+          medinix.jellyfin.sso.enable = true;
           medinix.audiobookshelf.enable = true;
           medinix.navidrome.enable = true;
           medinix.gatus.enable = true;
@@ -785,6 +787,18 @@
             "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBnegativtest keytest@host"
           ];
         };
+        # Auch direkte users.users.*.openssh.authorizedKeys.keys sind erfasst
+        # (kein Bypass der Keyformat-Allowlist).
+        checks.mediNix-negative-ssh-key-type-user =
+          expectAssertion "ssh-key-type-user" "[mediNix] SSH-Keyformat"
+            {
+              users.users.other = {
+                isNormalUser = true;
+                openssh.authorizedKeys.keys = [
+                  "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBnegativtest keytest@host"
+                ];
+              };
+            };
 
         # 570/543 Storage & Mover Poka-Yoke Negativtests
         checks.mediNix-negative-storage-half-backends =
@@ -1155,6 +1169,7 @@
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
               medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
               systemd.services.jellyfin.serviceConfig.Group = lib.mkForce "media";
             };
@@ -1490,6 +1505,112 @@
               medinix.manifest.droppedneedle.allowUnauthenticated = true;
             };
 
+        # OIDC-Pin (ADR-51): Jellyfin (SSO-Auth-Plugin), Audiobookshelf,
+        # ReadMeABook und DroppedNeedle bleiben dauerhaft auf Pocket-ID-OIDC.
+        # Kein Rueckfall auf Caddy-forward_auth/allowUnauthenticated/App-Login.
+        checks.mediNix-oidc-pocket-id-pinned =
+          let
+            pinned = {
+              jellyfin = "oidc-plugin";
+              audiobookshelf = "oidc-native";
+              readmeabook = "oidc-native";
+              droppedneedle = "oidc-native";
+            };
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.jellyfin = {
+                    enable = true;
+                    sso.enable = true;
+                  };
+                  medinix.audiobookshelf = {
+                    enable = true;
+                    setupCompleted = true;
+                  };
+                  medinix.readmeabook = {
+                    enable = true;
+                    package = pkgs.hello;
+                    databaseUrlFile = ./flake.nix;
+                    setupCompleted = true;
+                  };
+                  medinix.droppedneedle = {
+                    enable = true;
+                    package = pkgs.hello;
+                    setupCompleted = true;
+                  };
+                };
+              }).config;
+            bad = lib.filter (x: x != null) (
+              lib.mapAttrsToList (
+                name: mode:
+                let
+                  m = c.medinix.manifest.${name};
+                in
+                if m.authMode != mode || m.accessGroup != "stream" || m.allowUnauthenticated then
+                  "${name}: authMode=${m.authMode}, accessGroup=${m.accessGroup}, allowUnauthenticated=${lib.boolToString m.allowUnauthenticated}"
+                else
+                  null
+              ) pinned
+            );
+            caddyfile = pkgs.writeText "oidc-pinned.Caddyfile" c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          if bad != [ ] then
+            throw "OIDC-Pin verletzt: ${lib.concatStringsSep "; " bad}"
+          else if !(lib.any (r: lib.hasInfix "SSO-Auth_5.1.1" r) c.systemd.tmpfiles.rules) then
+            throw "Jellyfin SSO-Auth-Plugin muss im tmpfiles-Plan aktiv sein."
+          else
+            pkgs.runCommand "oidc-pocket-id-pinned-ok"
+              {
+                nativeBuildInputs = [
+                  pkgs.gnugrep
+                  pkgs.coreutils
+                ];
+              }
+              ''
+                f=${caddyfile}
+                for host in jellyfin audiobookshelf readmeabook droppedneedle; do
+                  grep -q "$host.example.com" "$f" || { echo "FAIL: $host vhost missing"; exit 1; }
+                done
+                if grep -q 'forward_auth' "$f"; then
+                  echo 'FAIL: OIDC-pinned apps must not be wrapped in forward_auth'; exit 1
+                fi
+                echo 'ok: OIDC pin active for 551/552/555/556 (Pocket ID, no forward_auth)' > $out
+              '';
+
+        # Regressionsschutz OIDC-Pin: Jellyfin ohne SSO-Plugin,
+        # Audiobookshelf mit allowUnauthenticated und Manifest-Drift brechen den Build.
+        checks.mediNix-negative-oidc-pin-jellyfin-sso =
+          expectAssertion "oidc-pin-jellyfin-sso" "[mediNix/551-jellyfin]"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+            };
+
+        checks.mediNix-negative-oidc-pin-audiobookshelf-unauth =
+          expectAssertion "oidc-pin-audiobookshelf-unauth" "[mediNix/519] OIDC-Pin"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.audiobookshelf = {
+                enable = true;
+                setupCompleted = true;
+              };
+              medinix.manifest.audiobookshelf.allowUnauthenticated = true;
+            };
+
+        checks.mediNix-negative-oidc-pin-manifest-drift =
+          expectAssertion "oidc-pin-manifest-drift" "[mediNix/519] OIDC-Pin"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.audiobookshelf = {
+                enable = true;
+                setupCompleted = true;
+              };
+              medinix.manifest.audiobookshelf.authMode = lib.mkForce "forward-auth";
+            };
+
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
         # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
         # 513/518 das Manifest direkt: `none` publizierte trotzdem einen
@@ -1514,6 +1635,7 @@
                   medinix.dns.ddns.zone = "example.com";
                   medinix.dns.ddns.cloudflareTokenCredential = "/var/lib/credstore.encrypted/cf-ddns.cred";
                   medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
                   medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
                   medinix.ingress.vhosts."jellyfin".accessGroup = lib.mkForce group;
                 };
@@ -2038,6 +2160,7 @@
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.sabnzbd.enable = true;
                   medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
                   medinix.audiobookshelf.enable = true;
                   medinix.navidrome.enable = true;
                   medinix.ingress.auth.mode = "forward-auth";
@@ -2153,6 +2276,7 @@
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.domain = "home.example.com";
                   medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
                   medinix.ingress.vhosts."jellyfin".landing = true;
                   medinix.ingress.vhosts."sonarr" = {
                     accessGroup = "stream";
@@ -2559,6 +2683,7 @@
                   medinix.prowlarr.enable = true;
                   medinix.sabnzbd.enable = true;
                   medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
                   medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
                   medinix.audiobookshelf.enable = true;
                   medinix.navidrome.enable = true;

@@ -84,6 +84,7 @@
     };
 
     jellyfin.enable = true;
+    jellyfin.sso.enable = true;
     sonarr.enable = true;
     radarr.enable = true;
     prowlarr.enable = true;

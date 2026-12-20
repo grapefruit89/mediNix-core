@@ -45,12 +45,12 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [lib/service-factory.nix](lib/service-factory.nix) (259 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (147 Z)
-- [host-template.nix](host-examples/host-template.nix) (88 Z)
-- [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (104 Z)
+- [host-template.nix](host-examples/host-template.nix) (89 Z)
+- [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (105 Z)
 - [player.nix](host-examples/player.nix) (48 Z)
-- [server.nix](host-examples/server.nix) (59 Z)
-- [simple.nix](host-examples/simple.nix) (82 Z)
-- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (127 Z)
+- [server.nix](host-examples/server.nix) (60 Z)
+- [simple.nix](host-examples/simple.nix) (83 Z)
+- [vpn-confinement.nix](host-examples/vpn-confinement.nix) (128 Z)
 
 ## Pakete & Beziehungen
 
@@ -59,14 +59,14 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 | Paket | Referenziert von |
 |---|---|
 | [packages/arr-provision](../packages/arr-provision/default.nix) | [538-provisioning.nix](53-ingestion/538-provisioning.nix), [flake.nix](../flake.nix) |
-| [packages/droppedneedle](../packages/droppedneedle/default.nix) | [556-droppedneedle.nix](55-core/556-droppedneedle.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/droppedneedle](../packages/droppedneedle/default.nix) | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix), [556-droppedneedle.nix](55-core/556-droppedneedle.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 | [packages/geoip-allow](../packages/geoip-allow/default.nix) | [528-geoip.nix](52-security/528-geoip.nix) |
 | [packages/hostctl](../packages/hostctl/default.nix) | [flake.nix](../flake.nix) |
 | [packages/learn-remote](../packages/learn-remote/default.nix) | — |
 | [packages/medinix-cli](../packages/medinix-cli/default.nix) | [default.nix](default.nix), [flake.nix](../flake.nix) |
 | [packages/medinix-ops](../packages/medinix-ops/default.nix) | [flake.nix](../flake.nix) |
 | [packages/overlook](../packages/overlook/default.nix) | [511-caddy.nix](51-access/511-caddy.nix), [521-creds.nix](52-security/521-creds.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
-| [packages/readmeabook](../packages/readmeabook/default.nix) | [538-provisioning.nix](53-ingestion/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/readmeabook](../packages/readmeabook/default.nix) | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix), [538-provisioning.nix](53-ingestion/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 
 ## Agentenführung
 

@@ -142,6 +142,58 @@
       "path": "5-medinix-core/58-observability/580-example.nix",
       "text": "x = ''\nopenssl req -newkey ec -pkeyopt ec_paramgen_curve:P-384 -nodes;\n'';",
       "expect": []
+    },
+    {
+      "name": "crypto-ssh-keygen-rsa2048",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = ''\nssh-keygen -t rsa -b 2048 -f /tmp/test\n'';",
+      "expect": [
+        "crypto-ssh-keygen-rsa2048"
+      ]
+    },
+    {
+      "name": "crypto-ssh-keygen-dsa",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = ''\nssh-keygen -t dsa -f /tmp/test\n'';",
+      "expect": [
+        "crypto-ssh-keygen-dsa"
+      ]
+    },
+    {
+      "name": "oidc-pin-manifest-override",
+      "path": "5-medinix-core/55-core/555-readmeabook.nix",
+      "text": "medinix.manifest.readmeabook.authMode = \"forward-auth\";",
+      "expect": [
+        "oidc-pin-manifest-override"
+      ]
+    },
+    {
+      "name": "oidc-pin-manifest-native-clean",
+      "path": "5-medinix-core/55-core/555-readmeabook.nix",
+      "text": "authMode = \"oidc-native\";\naccessGroup = \"stream\";",
+      "expect": []
+    },
+    {
+      "name": "oidc-pin-jellyfin-sso-disabled",
+      "path": "5-medinix-core/55-core/551-jellyfin.nix",
+      "text": "medinix.jellyfin.sso.enable = false;",
+      "expect": [
+        "oidc-pin-jellyfin-sso-disabled"
+      ]
+    },
+    {
+      "name": "oidc-pin-jellyfin-sso-mkforce-false",
+      "path": "5-medinix-core/55-core/551-jellyfin.nix",
+      "text": "medinix.jellyfin.sso.enable = lib.mkForce false;",
+      "expect": [
+        "oidc-pin-jellyfin-sso-disabled"
+      ]
+    },
+    {
+      "name": "oidc-pin-jellyfin-sso-true-allowed",
+      "path": "5-medinix-core/55-core/551-jellyfin.nix",
+      "text": "medinix.jellyfin.sso.enable = true;",
+      "expect": []
     }
   ]
 }

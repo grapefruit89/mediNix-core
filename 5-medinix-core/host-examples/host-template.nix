@@ -63,11 +63,12 @@
     #   "ssh-ed25519 AAAA…REPLACE-ME benutzer@host"
     # ];
 
-    # Jellyfin braucht ein Passwort als systemd-creds-Blob — ohne Credential
-    # bricht der Build (fail-closed):
+    # Jellyfin nutzt das OIDC-Plugin gegen Pocket ID (Pflicht); ein
+    # Admin-Credential ist optionaler Bootstrap:
     #   systemd-creds encrypt --name=jellyfin-admin --with-key=host+tpm2 …
     jellyfin = {
       enable = true;
+      sso.enable = true;
       adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
     };
     sonarr.enable = true;

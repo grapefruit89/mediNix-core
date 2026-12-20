@@ -50,6 +50,7 @@
 
     jellyfin = {
       enable = true;
+      sso.enable = true;
       adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
     };
     sonarr.enable = true;

@@ -64,7 +64,8 @@
     # Services
     jellyfin = {
       enable = true;
-      # Kein Default-Admin: Jellyfin verlangt ein Passwort als systemd-creds-Blob.
+      # OIDC-Plugin gegen Pocket ID ist Pflicht; Admin-Credential optional.
+      sso.enable = true;
       adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
     };
     sonarr.enable = true;

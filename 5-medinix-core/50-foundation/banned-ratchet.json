@@ -1092,6 +1092,46 @@
       "scope": "nix",
       "reason": "PP-26-4956 sperrt P-256 (nistp256/secp256r1/prime256v1); ec_paramgen_curve:P-256 ist ein weiterer Alias fuer dieselbe Kurve.",
       "replacement": "P-384/P-521 (ec_paramgen_curve:P-384) oder Hybrid-PQC"
+    },
+    {
+      "id": "crypto-ssh-keygen-rsa2048",
+      "category": "sec-crypto-legacy",
+      "docToken": "ssh-keygen -t rsa -b 2048",
+      "pattern": "ssh-keygen.*-t[ \\t]+rsa.*-b[ \\t]+2048|ssh-keygen.*-b[ \\t]+2048.*-t[ \\t]+rsa",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Neue SSH-Keys mit RSA-2048 sind fuer Neu-Deployments obsolet; 2048 Bit war in der Generierungsregel bisher nicht erfasst.",
+      "replacement": "RSA-3072/RSA-4096 als Uebergang oder ssh-ed25519/sk-ssh-ed25519; kein ssh-keygen -t rsa -b 2048"
+    },
+    {
+      "id": "crypto-ssh-keygen-dsa",
+      "category": "sec-crypto-legacy",
+      "docToken": "ssh-keygen -t dsa",
+      "pattern": "ssh-keygen.*-t[ \\t]+(dsa|DSA)([^A-Za-z0-9_-]|$)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "DSA/ssh-dss ist gebrochen; die Generierung via ssh-keygen -t dsa war trotz DSA-Ban bisher nicht als Muster erfasst.",
+      "replacement": "ssh-ed25519/sk-ssh-ed25519 oder P-384/RSA-3072+ als Uebergang"
+    },
+    {
+      "id": "oidc-pin-manifest-override",
+      "category": "auth-oidc-chain",
+      "docToken": "medinix.manifest.<service>.authMode",
+      "pattern": "medinix\\.manifest\\.(jellyfin|audiobookshelf|readmeabook|droppedneedle)\\.(authMode|accessGroup|allowUnauthenticated)[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "OIDC-Pin (ADR-51): Jellyfin (oidc-plugin) sowie Audiobookshelf/ReadMeABook/DroppedNeedle (oidc-native) duerfen nicht per Manifest-Override auf forward_auth/allowUnauthenticated/App-Login umgebogen werden.",
+      "replacement": "Manifestwerte aus den Modulen 551/552/555/556 beibehalten; fuer Bootstrap nur vhost.accessGroup = internal, kein allowUnauthenticated"
+    },
+    {
+      "id": "oidc-pin-jellyfin-sso-disabled",
+      "category": "auth-oidc-chain",
+      "docToken": "jellyfin.sso.enable = false",
+      "pattern": "jellyfin\\.sso\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?false",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Jellyfin bleibt auf dem k0lin-SSO-Auth-OIDC-Plugin gegen Pocket ID (ADR-51 Stufe 2); explizites Deaktivieren ist ein Rueckfall auf lokalen Login/forward_auth.",
+      "replacement": "medinix.jellyfin.sso.enable = true (OIDC-Plugin gegen Pocket ID)"
     }
   ]
 }

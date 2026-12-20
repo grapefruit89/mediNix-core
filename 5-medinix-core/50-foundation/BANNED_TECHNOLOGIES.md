@@ -179,6 +179,8 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | `wheelNeedsPassword` | Interaktive sudo-Passwortabfrage (`security.sudo.wheelNeedsPassword = true`) ist verboten (Zero-Password-Policy). | `security.sudo.wheelNeedsPassword = false` + NOPASSWD-Regeln |
 | `initialPassword` | Interaktive Login-Passwoerter (`initialPassword`, `initialHashedPassword`, `hashedPasswordFile`) sind verboten (Zero-Password-Policy). | Nur SSH-Keys, API-Keys, systemd-creds, TPM2/USB-Keyfile |
 | `PermitEmptyPasswords` | Leere SSH-Passwoerter (`PermitEmptyPasswords = true`) sind strikt verboten. | `PermitEmptyPasswords = false`; reine Key-Authentifizierung |
+| `medinix.manifest.<service>.authMode` | OIDC-Pin (ADR-51): Jellyfin/Audiobookshelf/ReadMeABook/DroppedNeedle duerfen nicht per Manifest-Override auf forward_auth/App-Login/allowUnauthenticated zurueckfallen. | Modulwerte `oidc-plugin` (551) bzw. `oidc-native` (552/555/556), `accessGroup = "stream"` |
+| `jellyfin.sso.enable = false` | Jellyfin bleibt auf dem SSO-Auth-OIDC-Plugin gegen Pocket ID (ADR-51 Stufe 2); kein Rueckfall auf lokalen Login/forward_auth. | `medinix.jellyfin.sso.enable = true` |
 
 ## Kryptographie — NSA PP-26-4956 (Legacy-Ban & PQC-Hygiene)
 
@@ -190,6 +192,8 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | `RSA-2048`, `keyType = "rsa2048"` | Fuer Neu-Deployments obsolet, nur kurzfristige Legacy-Kruecke. | `RSA-3072`/`RSA-4096` oder `P-384`/`P-521`; langfristig `ML-DSA` |
 | `ecdsa-sha2-nistp256` (Software), `secp256r1`, `prime256v1`, `nistp256`, `ec_paramgen_curve:P-256` | P-256 ist fuer ECDH/ECDSA und langlebige Vertrauensanker geflaggt (PP-26-4956). Hardware-FIDO2 (`sk-ecdsa-sha2-nistp256@openssh.com`) bleibt erlaubt. | `P-384`/`P-521` (`secp384r1`/`secp521r1`, `ec_paramgen_curve:P-384`) oder Hybrid-PQC |
 | `AES-128` | Fuer Post-Quantum-Margen (Grover) und CNSA 2.0 unterdimensioniert. | `AES-256-GCM` oder `ChaCha20-Poly1305` |
+| `ssh-keygen -t rsa -b 2048` | Neue SSH-Keys mit RSA-2048 sind fuer Neu-Deployments obsolet. | `RSA-3072`/`RSA-4096` als Uebergang oder `ssh-ed25519`/`sk-ssh-ed25519` |
+| `ssh-keygen -t dsa` | DSA/ssh-dss ist gebrochen; auch die Key-Generierung ist gesperrt. | `ssh-ed25519`/`sk-ssh-ed25519` oder P-384/RSA-3072+ als Uebergang |
 | `SSLv2`, `SSLv3`, `TLSv1.0`, `TLSv1.1` | Veraltete/gebrochene TLS-Protokollversionen und Downgrade-Risiko (PP-26-4956); `TLSv1.2`/`TLSv1.3` bleiben erlaubt. | `TLS 1.3` mit `X25519MLKEM768` oder `SecP384r1MLKEM1024` |
 | TPM2-Sealing/Entsperrung ohne **PCR 14** (Mok/Shim-Schluessel, Kernel-Signatur) | Bindet nicht an die Kernel-/Boot-Signatur; ein manipulierter Kernel koennte das TPM-Geheimnis entsiegeln. | `systemd-cryptenroll --tpm2-pcrs=...+14+15` (bestehende PCRs wie `0+2+7` bleiben erhalten) |
 | TPM2-Sealing/Entsperrung ohne **PCR 15** (Hash der verschluesselten Platte / `/var`/Root) | Verhindert nicht, dass jemand die Platte klont und auf einem anderen Volume/System entsperrt. | `systemd-cryptenroll --tpm2-pcrs=...+14+15` (PCR 14 Mok/Shim, PCR 15 Root-Volume-Hash) |

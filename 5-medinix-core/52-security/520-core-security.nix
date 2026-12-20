@@ -38,8 +38,22 @@ let
     "sk-ecdsa-sha2-nistp256@openssh.com"
   ];
   allowedKeyTypesWithCerts = allowedKeyTypes ++ map (t: "${t}-cert-v01@openssh.com") allowedKeyTypes;
-  keyTypeOf = key: lib.head (lib.splitString " " (lib.trim key));
-  declaredKeys = cfg.security.loginKeys ++ lib.optionals em.enable em.sshKeys;
+  # authorized_keys-Zeilen koennen Optionen vor dem Key-Typ tragen
+  # (z. B. restrict, command="..."). Wir pruefen den ersten Key-Typ-Token,
+  # nicht blind das erste Wort der Zeile.
+  keyTypeOf =
+    key:
+    let
+      tokens = lib.filter (t: t != "") (lib.splitString " " (lib.trim key));
+    in
+    lib.findFirst (t: builtins.match "(ssh-|ecdsa-|sk-).*" t != null) "" tokens;
+  allUserKeys = lib.concatLists (
+    lib.mapAttrsToList (_name: u: u.openssh.authorizedKeys.keys or [ ]) (config.users.users or { })
+  );
+  initrdKeys = config.boot.initrd.network.ssh.authorizedKeys or [ ];
+  declaredKeys = lib.unique (
+    cfg.security.loginKeys ++ lib.optionals em.enable em.sshKeys ++ allUserKeys ++ initrdKeys
+  );
   badKeyTypes = lib.unique (
     map keyTypeOf (
       lib.filter (key: !(builtins.elem (keyTypeOf key) allowedKeyTypesWithCerts)) declaredKeys
@@ -164,6 +178,8 @@ in
 
     # S-82: Keyformat-Politik. Nur ed25519 und die beiden FIDO2-Typen sind
     # erlaubt; Software-ECDSA, RSA und DSA brechen den Build (fail-closed).
+    # Geprueft werden ALLE deklarierten Schluessel: loginKeys, Emergency-Keys,
+    # users.users.*.openssh.authorizedKeys.keys und initrd-SSH-Keys.
     (lib.mkIf cfg.enable {
       assertions = [
         {
@@ -173,7 +189,9 @@ in
             Erlaubt sind ausschliesslich ssh-ed25519, sk-ssh-ed25519@openssh.com
             und sk-ecdsa-sha2-nistp256@openssh.com (jeweils auch als
             -cert-v01@openssh.com). ecdsa-sha2-* (Software), ssh-rsa (jede
-            Laenge) und ssh-dss sind gesperrt. Ref: SCRATCHBOARD S-82.
+            Laenge) und ssh-dss sind gesperrt; geprueft werden alle deklarierten
+            loginKeys, Emergency-Keys, authorizedKeys.keys und initrd-SSH-Keys.
+            Ref: SCRATCHBOARD S-82.
           '';
         }
       ];

@@ -105,7 +105,65 @@ let
         Disable guardrails: medinix.ingress.guardrails.enable = false;
     '';
   }) keepOn;
+
+  # OIDC-Pin (ADR-51): Dienste mit nativem OIDC bzw. OIDC-Plugin bleiben
+  # dauerhaft auf Pocket ID. Kein Rueckfall auf Caddy-forward_auth,
+  # allowUnauthenticated oder App-Login.
+  oidcPinned = {
+    jellyfin = "oidc-plugin";
+    audiobookshelf = "oidc-native";
+    readmeabook = "oidc-native";
+    droppedneedle = "oidc-native";
+  };
+  oidcPinAssertions = lib.mapAttrsToList (
+    name: expectedMode:
+    let
+      m = cfg.manifest.${name} or { };
+      vhost = cfg.ingress.vhosts.${name} or { };
+      forcedGroup = vhost.accessGroup or null;
+      enabled = m.enable or false;
+    in
+    {
+      assertion =
+        !enabled
+        || (
+          (m.authMode or "unspecified") == expectedMode
+          && (m.accessGroup or "") == "stream"
+          && !(m.allowUnauthenticated or false)
+          && (vhost.allowUnauthenticated or null) != true
+          && (
+            forcedGroup == null
+            || lib.elem forcedGroup [
+              "stream"
+              "internal"
+              "none"
+            ]
+          )
+          && (name != "jellyfin" || (cfg.jellyfin.sso.enable or false))
+        );
+      message = ''
+        [mediNix/519] OIDC-Pin verletzt — ${name} muss bei nativem OIDC/OIDC-Plugin
+        gegen Pocket ID bleiben (erwartet authMode = "${expectedMode}",
+        accessGroup = "stream", kein allowUnauthenticated, kein public-/
+        forward_auth-Fallback; Jellyfin zusaetzlich sso.enable = true).
+        Aktuell: authMode="${toString (m.authMode or "unspecified")}",
+        accessGroup="${toString (m.accessGroup or "")}",
+        vhost.accessGroup=${if forcedGroup == null then "null" else forcedGroup},
+        jellyfin.sso.enable=${lib.boolToString (cfg.jellyfin.sso.enable or false)}.
+        ADR-51 Stufe 1/2 ist verbindlich; kein Rueckfall auf forward_auth
+        (Stufe 3) oder allowUnauthenticated/App-Login (Stufe 4).
+        Ref: 5-medinix-core/55-core/AGENTS.md "Auth-Kette".
+      '';
+    }
+  ) oidcPinned;
 in
-lib.mkIf (cfg.enable && cfg.ingress.enable && g.enable) {
-  assertions = legacyAssertions ++ keepAssertions;
-}
+lib.mkMerge [
+  (lib.mkIf (cfg.enable && cfg.ingress.enable && g.enable) {
+    assertions = legacyAssertions ++ keepAssertions;
+  })
+  # Der OIDC-Pin haengt NICHT am Guardrails-Escape-Hatch: er ist eine
+  # Architektur-Invariante der Auth-Kette (ADR-51).
+  (lib.mkIf cfg.enable {
+    assertions = oidcPinAssertions;
+  })
+]
