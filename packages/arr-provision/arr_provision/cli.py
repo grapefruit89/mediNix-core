@@ -170,6 +170,15 @@ def _write_flag_file(flag_path: str) -> None:
     logger.info("Provisioning flag written to %s", p)
 
 
+def _run_with_preflight(args: argparse.Namespace, fn) -> int:
+    """Run one provisioning subcommand behind the same event-driven readiness gate."""
+    if not args.no_preflight:
+        if not _preflight_readiness(timeout=args.timeout, use_journal=not args.no_journal):
+            logger.error("Pre-flight service readiness check failed. Aborting %s.", args.subcommand)
+            return 75
+    return fn()
+
+
 def run_keys() -> int:
     from arr_provision.arr_keys_sync import main as fn
     fn()
@@ -342,21 +351,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not args.subcommand or args.subcommand == "all":
         return run_all(args)
     elif args.subcommand == "keys":
-        return run_keys()
+        return _run_with_preflight(args, run_keys)
     elif args.subcommand == "settings":
-        return run_settings()
+        return _run_with_preflight(args, run_settings)
     elif args.subcommand in ("clients", "download-clients"):
-        return run_clients()
+        return _run_with_preflight(args, run_clients)
     elif args.subcommand == "prowlarr":
-        return run_prowlarr()
+        return _run_with_preflight(args, run_prowlarr)
     elif args.subcommand == "locale":
-        return run_locale()
+        return _run_with_preflight(args, run_locale)
     elif args.subcommand == "profiles":
-        return run_profiles()
+        return _run_with_preflight(args, run_profiles)
     elif args.subcommand == "jellyfin":
-        return run_jellyfin()
+        return _run_with_preflight(args, run_jellyfin)
     elif args.subcommand == "seerr":
-        return run_seerr()
+        return _run_with_preflight(args, run_seerr)
     else:
         parser.print_help()
         return 2

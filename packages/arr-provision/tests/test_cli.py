@@ -47,10 +47,20 @@ class CliTests(unittest.TestCase):
             self.assertIn("prowlarr", names)
             self.assertNotIn("radarr", names)
 
+    @patch("arr_provision.cli._preflight_readiness", return_value=True)
     @patch("arr_provision.cli.run_keys")
-    def test_main_symlink_dispatch(self, mock_run_keys) -> None:
+    def test_main_symlink_dispatch(self, mock_run_keys, mock_preflight) -> None:
         mock_run_keys.return_value = 0
         with patch("sys.argv", ["/nix/store/test/bin/arr-sync-keys"]):
             exit_code = main([])
             self.assertEqual(exit_code, 0)
             mock_run_keys.assert_called_once()
+            mock_preflight.assert_called_once()
+
+    @patch("arr_provision.cli._preflight_readiness", return_value=False)
+    @patch("arr_provision.cli.run_jellyfin")
+    def test_subcommand_preflight_failure_fails_closed(self, mock_run_jellyfin, mock_preflight) -> None:
+        with patch("sys.argv", ["arr-provision", "jellyfin"]):
+            exit_code = main(["jellyfin"])
+            self.assertEqual(exit_code, 75)
+            mock_run_jellyfin.assert_not_called()

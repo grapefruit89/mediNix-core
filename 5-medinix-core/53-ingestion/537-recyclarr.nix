@@ -42,7 +42,14 @@ let
     text = ''
       set -euo pipefail
       umask 077
-      cfg="/var/lib/recyclarr/config.yml"
+      src="/var/lib/recyclarr/config.yml"
+      cfg="/run/recyclarr/config.yml"
+
+      if [ ! -r "$src" ]; then
+        echo "recyclarr-secret-inject: Quellconfig fehlt: $src" >&2
+        exit 1
+      fi
+      install -D -m 0600 "$src" "$cfg"
 
       inject() {
         local name="$1"
@@ -78,7 +85,7 @@ let
         name: ''inject "${name}" "${keyPlaceholder name}"''
       ) enabledArrNames}
 
-      # Der injizierte Key liegt nur in der Recyclarr-State-Datei; Rechte eng halten.
+      # Der injizierte Key liegt nur in der fluechtigen Runtime-Config; Rechte eng halten.
       chmod 0600 "$cfg"
     '';
   };
@@ -272,6 +279,10 @@ lib.mkIf cfg.enable {
         (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
         (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
       ];
+      RuntimeDirectory = "recyclarr";
+      RuntimeDirectoryMode = "0700";
+      ReadWritePaths = lib.mkAfter [ "/run/recyclarr" ];
+      ExecStart = lib.mkForce "${config.services.recyclarr.package}/bin/recyclarr sync --config /run/recyclarr/config.yml";
       # Recyclarr ist ein kurzlebiger Sync-Job (YAML -> API), kein Dauerlaeufer.
       # Er soll bei Speicherdruck zuerst sterben und nie mehr als 512 MB halten:
       # laeuft er aus dem Ruder, ist der Schaden auf einen Timer-Lauf begrenzt.

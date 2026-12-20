@@ -1035,10 +1035,10 @@
           medinix.dns.ddns.cloudflareTokenCredential = "/var/lib/credstore.encrypted/same.cred";
         };
 
-        # Least-Privilege-Matrix (521): API-Keys duerfen nur von erlaubten Units
-        # geladen werden. Positiv: Seerr/Prowlarr bekommen keinen SABnzbd-Key,
-        # der Provisioner schon; negativ: ein widerrechtlicher Credential-Eintrag
-        # bricht den Build.
+        # Least-Privilege-Matrix (521): API-/Admin-Credentials duerfen nur von
+        # den deklarierten Units geladen werden. Die Positive-Pruefung belegt
+        # die echte Aufteilung des Provisioners; negative Pruefungen erzwingen
+        # einen Build-Abbruch bei fremdem Credential.
         checks.mediNix-credential-consumer-matrix =
           let
             c = stackNixos.config;
@@ -1052,28 +1052,86 @@
             seerrCreds = credNamesOf "seerr";
             prowlarrCreds = credNamesOf "prowlarr";
             provisionCreds = credNamesOf "mediNix-provision";
+            provisionJellyfinCreds = credNamesOf "mediNix-provision-jellyfin";
+            provisionSeerrCreds = credNamesOf "mediNix-provision-seerr";
             forbiddenForSeerr = [
               "sabnzbd-api-key"
               "treasuremaps-apikey"
             ];
             forbiddenForProwlarr = [ "sabnzbd-api-key" ];
+            forbiddenForProvision = [
+              "jellyfin-admin-pw"
+              "seerr-apikey"
+              "seerr-api-key"
+            ];
+            forbiddenForProvisionJellyfin = [
+              "sonarr-apikey"
+              "radarr-apikey"
+              "sabnzbd-apikey"
+              "prowlarr-apikey"
+              "seerr-apikey"
+              "treasuremaps-apikey"
+            ];
+            forbiddenForProvisionSeerr = [
+              "sabnzbd-apikey"
+              "prowlarr-apikey"
+              "treasuremaps-apikey"
+              "lidarr-apikey"
+              "readarr-apikey"
+            ];
             requiredForProvision = [
               "sabnzbd-apikey"
               "sonarr-apikey"
               "radarr-apikey"
               "prowlarr-apikey"
+            ];
+            requiredForProvisionJellyfin = [ "jellyfin-admin-pw" ];
+            requiredForProvisionSeerr = [
               "seerr-apikey"
+              "jellyfin-admin-pw"
+              "sonarr-apikey"
+              "radarr-apikey"
             ];
             badSeerr = lib.filter (x: lib.elem x seerrCreds) forbiddenForSeerr;
             badProwlarr = lib.filter (x: lib.elem x prowlarrCreds) forbiddenForProwlarr;
+            badProvision = lib.filter (x: lib.elem x provisionCreds) forbiddenForProvision;
+            badProvisionJellyfin = lib.filter (
+              x: lib.elem x provisionJellyfinCreds
+            ) forbiddenForProvisionJellyfin;
+            badProvisionSeerr = lib.filter (x: lib.elem x provisionSeerrCreds) forbiddenForProvisionSeerr;
             missingProvision = lib.filter (x: !(lib.elem x provisionCreds)) requiredForProvision;
+            missingProvisionJellyfin = lib.filter (
+              x: !(lib.elem x provisionJellyfinCreds)
+            ) requiredForProvisionJellyfin;
+            missingProvisionSeerr = lib.filter (x: !(lib.elem x provisionSeerrCreds)) requiredForProvisionSeerr;
+            failures =
+              lib.optionals (badSeerr != [ ]) [
+                "seerr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badSeerr}"
+              ]
+              ++ lib.optionals (badProwlarr != [ ]) [
+                "prowlarr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badProwlarr}"
+              ]
+              ++ lib.optionals (badProvision != [ ]) [
+                "mediNix-provision laedt fremde Credentials: ${lib.concatStringsSep ", " badProvision}"
+              ]
+              ++ lib.optionals (badProvisionJellyfin != [ ]) [
+                "mediNix-provision-jellyfin laedt fremde Credentials: ${lib.concatStringsSep ", " badProvisionJellyfin}"
+              ]
+              ++ lib.optionals (badProvisionSeerr != [ ]) [
+                "mediNix-provision-seerr laedt fremde Credentials: ${lib.concatStringsSep ", " badProvisionSeerr}"
+              ]
+              ++ lib.optionals (missingProvision != [ ]) [
+                "mediNix-provision fehlen Credentials: ${lib.concatStringsSep ", " missingProvision}"
+              ]
+              ++ lib.optionals (missingProvisionJellyfin != [ ]) [
+                "mediNix-provision-jellyfin fehlen Credentials: ${lib.concatStringsSep ", " missingProvisionJellyfin}"
+              ]
+              ++ lib.optionals (missingProvisionSeerr != [ ]) [
+                "mediNix-provision-seerr fehlen Credentials: ${lib.concatStringsSep ", " missingProvisionSeerr}"
+              ];
           in
-          if badSeerr != [ ] then
-            throw "Least-Privilege verletzt: seerr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badSeerr}"
-          else if badProwlarr != [ ] then
-            throw "Least-Privilege verletzt: prowlarr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badProwlarr}"
-          else if missingProvision != [ ] then
-            throw "Provisioner fehlen benoetigte Credentials: ${lib.concatStringsSep ", " missingProvision}"
+          if failures != [ ] then
+            throw "Least-Privilege verletzt: ${lib.concatStringsSep "; " failures}"
           else
             pkgs.runCommand "credential-consumer-matrix-ok" { } "echo ok > $out";
 

@@ -178,7 +178,6 @@ let
     ];
     "seerr-api-key" = [
       "seerr"
-      "mediNix-provision"
       "overlook"
     ];
     "treasuremaps-apikey" = [
@@ -188,9 +187,11 @@ let
     # Beide Schreibweisen sind auf dieselbe Rolle begrenzt.
     "sonarr-apikey" = [
       "mediNix-provision"
+      "mediNix-provision-seerr"
     ];
     "radarr-apikey" = [
       "mediNix-provision"
+      "mediNix-provision-seerr"
     ];
     "prowlarr-apikey" = [
       "mediNix-provision"
@@ -199,13 +200,18 @@ let
       "mediNix-provision"
     ];
     "seerr-apikey" = [
-      "mediNix-provision"
+      "mediNix-provision-seerr"
     ];
     "lidarr-apikey" = [
       "mediNix-provision"
     ];
     "readarr-apikey" = [
       "mediNix-provision"
+    ];
+    "jellyfin-admin-pw" = [
+      "jellyfin"
+      "mediNix-provision-jellyfin"
+      "mediNix-provision-seerr"
     ];
   };
 
@@ -240,7 +246,12 @@ let
             let
               credName = credentialNameOf entry;
               isApiCred =
-                credName != null && (lib.hasInfix "api-key" credName || lib.hasSuffix "-apikey" credName);
+                credName != null
+                && (
+                  apiCredentialConsumers ? ${credName}
+                  || lib.hasInfix "api-key" credName
+                  || lib.hasSuffix "-apikey" credName
+                );
               allowed = lib.optionals (
                 isApiCred && apiCredentialConsumers ? ${credName}
               ) apiCredentialConsumers.${credName};

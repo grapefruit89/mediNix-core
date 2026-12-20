@@ -126,6 +126,199 @@ let
     dir = special
     newzbin = special
   '';
+
+  hasJellyfin = manifest.jellyfin.enable or false;
+  hasSeerr = manifest.seerr.enable or false;
+  finalProvisionPhase =
+    if hasSeerr then
+      "seerr"
+    else if hasJellyfin then
+      "jellyfin"
+    else
+      "core";
+
+  jellyfinAdminCredentialEntries =
+    lib.optional (hasJellyfin && (cfg.jellyfin.adminPasswordFile or null) != null) (
+      cred "jellyfin-admin-pw" cfg.jellyfin.adminPasswordFile
+    )
+    ++ lib.optional (
+      hasJellyfin
+      && (cfg.jellyfin.adminPasswordFile or null) == null
+      && (cfg.jellyfin.adminPasswordCredential or null) != null
+    ) (cred "jellyfin-admin-pw" cfg.jellyfin.adminPasswordCredential);
+
+  coreCredentials = lib.flatten [
+    (lib.mapAttrsToList (
+      name: _: cred "${name}-apikey" (cfg.secrets."${name}ApiKeyFile" or cfg.secrets.arrApiKeyFile)
+    ) mediaManagers)
+    (lib.optional hasIndexer (cred "prowlarr-apikey" cfg.secrets.prowlarrApiKeyFile))
+    (lib.optional hasIndexer (cred "treasuremaps-apikey" cfg.secrets.treasureMapsApiKeyFile))
+    (lib.optional (hasDownloader && (cfg.secrets.sabnzbdApiKeyFile or null) != null) (
+      cred "sabnzbd-apikey" cfg.secrets.sabnzbdApiKeyFile
+    ))
+  ];
+
+  seerrManagers = lib.filterAttrs (name: _: name == "sonarr" || name == "radarr") mediaManagers;
+  seerrCredentials = lib.flatten [
+    jellyfinAdminCredentialEntries
+    (lib.optional hasSeerr (cred "seerr-apikey" cfg.secrets.seerrApiKeyFile))
+    (lib.mapAttrsToList (
+      name: _: cred "${name}-apikey" (cfg.secrets."${name}ApiKeyFile" or cfg.secrets.arrApiKeyFile)
+    ) seerrManagers)
+  ];
+
+  commonArrEnv = {
+    ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+    SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
+    RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
+    PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
+    SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
+    SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
+    RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
+    PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
+    SAB_PORT = toString (manifest.sabnzbd.port or registry.sabnzbd.port);
+    SONARR_KEY_FILE = credPath "sonarr-apikey";
+    RADARR_KEY_FILE = credPath "radarr-apikey";
+    PROWLARR_KEY_FILE = credPath "prowlarr-apikey";
+    SABNZBD_KEY_FILE =
+      if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
+    SAB_KEY_FILE =
+      if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
+    TARGETS_JSON = builtins.toJSON downloadClientTargets;
+    TARGET_LANG = cfg.locale.language;
+    TARGET_LOCALE = cfg.locale.default;
+    CATEGORIES_INI = sabnzbdCategoriesIni;
+    APPS_JSON = builtins.toJSON prowlarrApps;
+    INDEXERS_JSON = builtins.toJSON prowlarrIndexers;
+  };
+
+  coreEnv =
+    commonArrEnv
+    // {
+      FLAG_FILE = "";
+      SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
+      SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
+      SYNC_PROWLARR = if hasIndexer then "1" else "0";
+      SYNC_SABNZBD = if hasDownloader then "1" else "0";
+      SYNC_JELLYFIN = "0";
+      SYNC_SEERR = "0";
+      NTFY_ENABLED = if ntfyEnabled then "1" else "0";
+      NTFY_HOST = registry.ntfy.ip;
+      NTFY_PORT = toString registry.ntfy.derivedPort;
+      NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
+    }
+    // lib.optionalAttrs (manifest.sonarr.enable or false) {
+      SONARR_ROOT = cfg.sonarr.rootFolder;
+      SONARR_ROOT_FOLDER = cfg.sonarr.rootFolder;
+    }
+    // lib.optionalAttrs (manifest.radarr.enable or false) {
+      RADARR_ROOT = cfg.radarr.rootFolder;
+      RADARR_ROOT_FOLDER = cfg.radarr.rootFolder;
+    };
+
+  jellyfinEnv = {
+    FLAG_FILE = "";
+    SYNC_SONARR = "0";
+    SYNC_RADARR = "0";
+    SYNC_PROWLARR = "0";
+    SYNC_SABNZBD = "0";
+    SYNC_JELLYFIN = "1";
+    SYNC_SEERR = "0";
+    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
+    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
+    JELLYFIN_MOVIES_PATH = "${cfg.storage.mediaRoot}/movies";
+    JELLYFIN_TV_PATH = "${cfg.storage.mediaRoot}/series";
+    JELLYFIN_ADMIN_USER = "admin";
+    JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
+  };
+
+  seerrEnv = commonArrEnv // {
+    FLAG_FILE = "";
+    SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
+    SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
+    SYNC_PROWLARR = "0";
+    SYNC_SABNZBD = "0";
+    SYNC_JELLYFIN = if hasJellyfin then "1" else "0";
+    SYNC_SEERR = "1";
+    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
+    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
+    SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
+    SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
+    SEERR_CONFIG_JSON = builtins.toJSON {
+      jellyfinHost = manifest.jellyfin.ip or registry.jellyfin.ip;
+      jellyfinPort = manifest.jellyfin.port or registry.jellyfin.port;
+      jellyfinUseSsl = false;
+      adminUsername = "admin";
+      adminPasswordFile = credPath "jellyfin-admin-pw";
+      apiKeyFile = credPath "seerr-apikey";
+      locale = "de";
+      sonarr = {
+        enabled = manifest.sonarr.enable or false;
+        host = manifest.sonarr.ip or registry.sonarr.ip;
+        port = manifest.sonarr.port or registry.sonarr.port;
+        apiKeyFile = credPath "sonarr-apikey";
+      };
+      radarr = {
+        enabled = manifest.radarr.enable or false;
+        host = manifest.radarr.ip or registry.radarr.ip;
+        port = manifest.radarr.port or registry.radarr.port;
+        apiKeyFile = credPath "radarr-apikey";
+      };
+    };
+  };
+
+  arrServiceNames = lib.mapAttrsToList (name: _: "${name}.service") (
+    lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") != "none") manifest
+  );
+
+  mkProvisionService =
+    {
+      description,
+      exec,
+      env,
+      creds,
+      after,
+      requires ? [ ],
+      wants ? [ ],
+      final ? false,
+    }:
+    {
+      inherit
+        description
+        after
+        wants
+        requires
+        ;
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.ConditionPathExists = lib.mkIf (!cfg.maintenance.provisioning.enforce) (
+        if cfg.maintenance.provisioning.force then null else "!${flagFile}"
+      );
+      serviceConfig = lib.mkMerge [
+        (import ../50-foundation/503-policies.nix { inherit lib; }).client
+        {
+          Type = "oneshot";
+          TimeoutStartSec = "90s";
+          Restart = "on-failure";
+          RestartSec = "30s";
+          User = "media";
+          Group = "media";
+          UMask = "002";
+          StateDirectory = "mediNix-state";
+          StateDirectoryMode = "0750";
+          ReadWritePaths = [ "/var/lib/mediNix-state" ];
+          # Journald-Stream lesbar machen fuer Kernel-/Journal-Event-Readiness (Zero-Polling)
+          PrivateUsers = false;
+          SupplementaryGroups = [ "systemd-journal" ];
+          LoadCredentialEncrypted = creds;
+          ExecStart = exec;
+        }
+        (lib.mkIf final {
+          ExecStartPost = [ "${pkgs.coreutils}/bin/install -m 0640 /dev/null ${flagFile}" ];
+        })
+      ];
+      environment = env;
+    };
+
 in
 lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
   assertions = [
@@ -136,135 +329,52 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
     }
   ];
 
-  systemd.services.mediNix-provision = {
-    description = "Register download clients / indexers / libraries via API";
-    after = [
-      "network.target"
-    ]
-    ++ lib.mapAttrsToList (name: _: "${name}.service") (
-      lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") != "none") manifest
-    )
-    ++ lib.optional (manifest.jellyfin.enable or false) "jellyfin.service"
-    ++ lib.optional (manifest.seerr.enable or false) "seerr.service"
-    ++ lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
-    wantedBy = [ "multi-user.target" ];
-    wants = lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
-    unitConfig.ConditionPathExists = lib.mkIf (!cfg.maintenance.provisioning.enforce) (
-      if cfg.maintenance.provisioning.force then null else "!${flagFile}"
-    );
-    serviceConfig = lib.mkMerge [
-      (import ../50-foundation/503-policies.nix { inherit lib; }).client
-      {
-        Type = "oneshot";
-        TimeoutStartSec = "90s";
-        Restart = "on-failure";
-        RestartSec = "30s";
-        User = "media";
-        Group = "media";
-        UMask = "002";
-        StateDirectory = "mediNix-state";
-        StateDirectoryMode = "0750";
-        ReadWritePaths = [ "/var/lib/mediNix-state" ];
-        # Journald-Stream lesbar machen fuer Kernel-/Journal-Event-Readiness (Zero-Polling)
-        PrivateUsers = false;
-        SupplementaryGroups = [ "systemd-journal" ];
-        LoadCredentialEncrypted = lib.flatten [
-          (lib.optional (
-            (manifest.jellyfin.enable or false) && (cfg.jellyfin.adminPasswordFile or null) != null
-          ) (cred "jellyfin-admin-pw" cfg.jellyfin.adminPasswordFile))
-          (lib.optional (
-            (manifest.jellyfin.enable or false)
-            && (cfg.jellyfin.adminPasswordFile or null) == null
-            && (cfg.jellyfin.adminPasswordCredential or null) != null
-          ) (cred "jellyfin-admin-pw" cfg.jellyfin.adminPasswordCredential))
-          (lib.mapAttrsToList (
-            name: _: cred "${name}-apikey" (cfg.secrets."${name}ApiKeyFile" or cfg.secrets.arrApiKeyFile)
-          ) mediaManagers)
-          (lib.optional hasIndexer (cred "prowlarr-apikey" cfg.secrets.prowlarrApiKeyFile))
-          (lib.optional hasIndexer (cred "treasuremaps-apikey" cfg.secrets.treasureMapsApiKeyFile))
-          (lib.optional (hasDownloader && (cfg.secrets.sabnzbdApiKeyFile or null) != null) (
-            cred "sabnzbd-apikey" cfg.secrets.sabnzbdApiKeyFile
-          ))
-          (lib.optional (manifest.seerr.enable or false) (cred "seerr-apikey" cfg.secrets.seerrApiKeyFile))
-        ];
-        ExecStart = "${arrProv}/bin/arr-provision all --debug";
-      }
-    ];
-    environment = {
-      FLAG_FILE = flagFile;
-      SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
-      SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
-      SYNC_PROWLARR = if hasIndexer then "1" else "0";
-      SYNC_SABNZBD = if hasDownloader then "1" else "0";
-      SYNC_JELLYFIN = if (manifest.jellyfin.enable or false) then "1" else "0";
-      SYNC_SEERR = if (manifest.seerr.enable or false) then "1" else "0";
-      NTFY_ENABLED = if ntfyEnabled then "1" else "0";
-      NTFY_HOST = registry.ntfy.ip;
-      NTFY_PORT = toString registry.ntfy.derivedPort;
-      NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
-      ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-      SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-      RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
-      PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
-      SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
-      SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
-      RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
-      PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
-      SAB_PORT = toString (manifest.sabnzbd.port or registry.sabnzbd.port);
-      SONARR_KEY_FILE = credPath "sonarr-apikey";
-      RADARR_KEY_FILE = credPath "radarr-apikey";
-      PROWLARR_KEY_FILE = credPath "prowlarr-apikey";
-      SABNZBD_KEY_FILE =
-        if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
-      SAB_KEY_FILE =
-        if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
-      TARGETS_JSON = builtins.toJSON downloadClientTargets;
-      TARGET_LANG = cfg.locale.language;
-      TARGET_LOCALE = cfg.locale.default;
-      CATEGORIES_INI = sabnzbdCategoriesIni;
-      APPS_JSON = builtins.toJSON prowlarrApps;
-      INDEXERS_JSON = builtins.toJSON prowlarrIndexers;
-    }
-    // lib.optionalAttrs (manifest.jellyfin.enable or false) {
-      JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
-      JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
-      JELLYFIN_MOVIES_PATH = "${cfg.storage.mediaRoot}/movies";
-      JELLYFIN_TV_PATH = "${cfg.storage.mediaRoot}/series";
-      JELLYFIN_ADMIN_USER = "admin";
-      JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
-    }
-    // lib.optionalAttrs (manifest.seerr.enable or false) {
-      SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
-      SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
-      SEERR_CONFIG_JSON = builtins.toJSON {
-        jellyfinHost = manifest.jellyfin.ip or registry.jellyfin.ip;
-        jellyfinPort = manifest.jellyfin.port or registry.jellyfin.port;
-        jellyfinUseSsl = false;
-        adminUsername = "admin";
-        adminPasswordFile = credPath "jellyfin-admin-pw";
-        apiKeyFile = credPath "seerr-apikey";
-        locale = "de";
-        sonarr = {
-          enabled = manifest.sonarr.enable or false;
-          host = manifest.sonarr.ip or registry.sonarr.ip;
-          port = manifest.sonarr.port or registry.sonarr.port;
-          apiKeyFile = credPath "sonarr-apikey";
-        };
-        radarr = {
-          enabled = manifest.radarr.enable or false;
-          host = manifest.radarr.ip or registry.radarr.ip;
-          port = manifest.radarr.port or registry.radarr.port;
-          apiKeyFile = credPath "radarr-apikey";
-        };
-      };
-    }
-    // lib.optionalAttrs (manifest.sonarr.enable or false) {
-      SONARR_ROOT = cfg.sonarr.rootFolder;
-      SONARR_ROOT_FOLDER = cfg.sonarr.rootFolder;
-    }
-    // lib.optionalAttrs (manifest.radarr.enable or false) {
-      RADARR_ROOT = cfg.radarr.rootFolder;
-      RADARR_ROOT_FOLDER = cfg.radarr.rootFolder;
+  systemd.services = {
+    mediNix-provision = mkProvisionService {
+      description = "Provision core media services via API";
+      exec = "${arrProv}/bin/arr-provision all --debug";
+      env = coreEnv;
+      creds = coreCredentials;
+      after = [ "network.target" ] ++ arrServiceNames ++ lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
+      wants = lib.optionals ntfyEnabled [ "ntfy-http.socket" ];
+      final = finalProvisionPhase == "core";
+    };
+  }
+  // lib.optionalAttrs hasJellyfin {
+    mediNix-provision-jellyfin = mkProvisionService {
+      description = "Provision Jellyfin libraries, users and options via API";
+      exec = "${arrProv}/bin/arr-provision jellyfin --debug";
+      env = jellyfinEnv;
+      creds = jellyfinAdminCredentialEntries;
+      after = [
+        "network.target"
+        "mediNix-provision.service"
+        "jellyfin.service"
+      ];
+      requires = [ "mediNix-provision.service" ];
+      final = finalProvisionPhase == "jellyfin";
+    };
+  }
+  // lib.optionalAttrs hasSeerr {
+    mediNix-provision-seerr = mkProvisionService {
+      description = "Provision Seerr connections and settings via API";
+      exec = "${arrProv}/bin/arr-provision seerr --debug";
+      env = seerrEnv;
+      creds = seerrCredentials;
+      after = [
+        "network.target"
+        "mediNix-provision.service"
+        "seerr.service"
+      ]
+      ++ lib.optional hasJellyfin "mediNix-provision-jellyfin.service"
+      ++ lib.optionals hasJellyfin [ "jellyfin.service" ]
+      ++ lib.optionals (manifest.sonarr.enable or false) [ "sonarr.service" ]
+      ++ lib.optionals (manifest.radarr.enable or false) [ "radarr.service" ];
+      requires = [
+        "mediNix-provision.service"
+      ]
+      ++ lib.optional hasJellyfin "mediNix-provision-jellyfin.service";
+      final = finalProvisionPhase == "seerr";
     };
   };
 }
