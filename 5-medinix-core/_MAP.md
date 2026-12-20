@@ -34,22 +34,22 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1539 Z)
+- [default.nix](default.nix) (1554 Z)
 - [lib/arr-factory.nix](lib/arr-factory.nix) (326 Z)
 - [lib/creds.nix](lib/creds.nix) (64 Z)
 - [lib/framework.nix](lib/framework.nix) (436 Z)
 - [lib/gpu.nix](lib/gpu.nix) (266 Z)
-- [lib/ingress-access.nix](lib/ingress-access.nix) (122 Z)
+- [lib/ingress-access.nix](lib/ingress-access.nix) (153 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (457 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (487 Z)
 - [lib/service-factory.nix](lib/service-factory.nix) (259 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (147 Z)
-- [host-template.nix](host-examples/host-template.nix) (85 Z)
+- [host-template.nix](host-examples/host-template.nix) (88 Z)
 - [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (104 Z)
 - [player.nix](host-examples/player.nix) (48 Z)
-- [server.nix](host-examples/server.nix) (57 Z)
-- [simple.nix](host-examples/simple.nix) (78 Z)
+- [server.nix](host-examples/server.nix) (59 Z)
+- [simple.nix](host-examples/simple.nix) (82 Z)
 - [vpn-confinement.nix](host-examples/vpn-confinement.nix) (127 Z)
 
 ## Pakete & Beziehungen

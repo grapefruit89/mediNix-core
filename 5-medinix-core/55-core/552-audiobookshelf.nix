@@ -90,6 +90,8 @@ in
         inherit (cfg) enable;
         inherit (reg) num;
         accessGroup = "stream";
+        wanAllowed = true;
+        authMode = "oidc-native";
 
         ui = {
           title = "Audiobookshelf";

@@ -48,7 +48,7 @@
 | observability-baseline | [507-observability-baseline.nix](50-foundation/507-observability-baseline.nix) | Generic observability baseline: journal upload and node exporter |
 | cluster-contract | [508-cluster-contract.nix](50-foundation/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
 | installer | [509-installer.nix](50-foundation/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
-| cloudflare-dns | [513-cloudflare-dns.nix](51-access/513-cloudflare-dns.nix) | Anchor DDNS — wan A + wildcard/apex CNAME to wan (organ of 511) |
+| cloudflare-dns | [513-cloudflare-dns.nix](51-access/513-cloudflare-dns.nix) | Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511) |
 | acme | [514-acme.nix](51-access/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
 | landingpage | [518-landingpage.nix](51-access/518-landingpage.nix) | Family icon page — HTML organ of 511 |
 | ingress-guardrails | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |

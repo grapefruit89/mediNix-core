@@ -45,31 +45,42 @@ let
     if override != null then override else (m.ui.showOnLanding or true);
   groupOf = n: m: ia.accessGroupOf cfg n m;
 
+  routes = ia.routesOf cfg manifest;
   wanTiles = lib.filterAttrs (
-    n: m: showOnLanding n m && lib.elem (groupOf n m) wanGroups && m.enable
-  ) manifest;
+    n: r: showOnLanding n r.meta && lib.elem (groupOf n r.meta) wanGroups && r.meta.enable
+  ) routes;
 
-  lanTiles = lib.filterAttrs (n: m: showOnLanding n m && groupOf n m != "none" && m.enable) manifest;
+  lanTiles = lib.filterAttrs (n: r: showOnLanding n r.meta && groupOf n r.meta != "none") routes;
 
   wanNames = lib.sort builtins.lessThan (lib.attrNames wanTiles);
   lanNames = lib.sort builtins.lessThan (lib.attrNames lanTiles);
 
-  publicHost = n: (cfg.dns.hostnames or { }).${n} or n;
+  publicHost =
+    n: m:
+    let
+      r = ia.routeOf cfg n m;
+    in
+    if r.aliases != [ ] then builtins.head r.aliases else n;
 
   # Definition in lib/ingress-access.nix (Duplikat mit 511 aufgeloest).
   tlsEnabled = ia.tlsEnabledOf cfg.ingress;
+  domain = cfg.host.domain;
 
   # H19: the link scheme follows the actual TLS state, not just `domain != null`.
   wanHrefFor =
-    n:
-    if cfg.domain != null && tlsEnabled then
-      "https://${publicHost n}.${cfg.domain}"
-    else if cfg.domain != null then
-      "http://${publicHost n}.${cfg.domain}"
+    n: m:
+    if domain != null && tlsEnabled then
+      "https://${publicHost n m}.${domain}"
+    else if domain != null then
+      "http://${publicHost n m}.${domain}"
     else
       "http://${n}.lan";
 
-  lanHrefFor = n: "http://${n}.lan";
+  # .lan ist HTTP ohne Secure Context (kein Passkey/OIDC-Cookie). Bei aktivem
+  # TLS+Domain zeigen LAN-Tiles deshalb auf https://<name>.<domain> (Blocky
+  # loest den Namen im LAN auf); sonst bleibt .lan der Fallback.
+  lanHrefFor =
+    n: _m: if domain != null && tlsEnabled then "https://${n}.${domain}" else "http://${n}.lan";
 
   # Sprite-Id: Vhost-Override (iconId) > Manifest (ui.icon) > Service-Name.
   fragment =
@@ -93,13 +104,14 @@ let
     hrefFn: tilesAttr: n:
     let
       m = tilesAttr.${n};
-      id = fragment n m;
-      title = m.ui.title or n;
+      meta = m.meta or m;
+      id = fragment n meta;
+      title = meta.ui.title or n;
       inlineSvg = cfg.ingress.vhosts.${n}.iconSvg or "";
       icon = if inlineSvg != "" then inlineSvg else ''<use href="/icons.svg#${lib.escapeXML id}"></use>'';
     in
     ''
-      <a class="srv" href="${hrefFn n}" aria-label="${lib.escapeXML n}" title="${lib.escapeXML title}">
+      <a class="srv" href="${hrefFn n meta}" aria-label="${lib.escapeXML n}" title="${lib.escapeXML title}">
         <svg class="icon" width="120" height="120" aria-hidden="true">
           ${icon}
         </svg>

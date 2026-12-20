@@ -93,7 +93,7 @@ One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come 
 ---
 
 <a id="adr-513"></a>
-## ADR-513 — DNS & TLS: Direct A-Records, Lego DNS-01 und Token-Isolation
+## ADR-513 — DNS & TLS: explizite WAN-Records, Lego DNS-01 und Token-Isolation
 
 ### Kontext
 Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen (`*.example.com`) sind zwei externe Schnittstellen zu Cloudflare erforderlich:
@@ -102,9 +102,16 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 
 ### Entscheidung
 
-#### 1. Direct A-Records (Gray Cloud / No Proxy) (**`separation-of-concerns`**)
+#### 1. Explizite WAN-Records (Gray Cloud / No Proxy) (**`separation-of-concerns`**)
 - Cloudflare fungiert **ausschließlich als autoritativer DNS-Server** (graue Wolke / Proxy disabled).
-- Alle Subdomains verweisen per A/AAAA-Record direkt auf die Heim-IP.
+- 513 veroeffentlicht nur den DDNS-Anker `wan.<zone>` (A) und explizite CNAMEs
+  fuer die WAN-Allowlist (`routesOf` + `wanAllowed`: 551-556 und pocket-id).
+  **Kein Wildcard-CNAME `*.domain`, kein Apex-CNAME**; LAN-only-Namen und
+  `.lan` bleiben oeffentlich unsichtbar.
+- Alte `managed-by=mediNix-core/513`-A/AAAA/CNAME-Records werden mit Dry-Run-Liste
+  und Loeschlimit (max. 20) aufgeraeumt; `_acme-challenge`-TXT bleiben unberuehrt.
+- Das Wildcard-Zertifikat aus 514 deckt weiterhin alle `<dienst>.<domain>`-VHosts
+  (auch LAN-only) — Zertifikatsdeckung ist unabhaengig von oeffentlicher DNS-Sichtbarkeit.
 - **Vorteile:**
   - Keine Cloudflare-Bandbreitenbeschränkungen oder ToS-Konflikte bei hochbitratigem Video-Streaming (Jellyfin).
   - Maximale LAN-Übertragungsrate ohne Hairpin-Traffic über externe CDN-Knoten.
@@ -142,7 +149,9 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 ### Decision
 - mediNix betreibt **Blocky** als DNS-Resolver im Ingress: `51-access/515-blocky.nix`, Registry `blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky"` (kein TCP-App-Port, Unit vorhanden; HTTP-API auf `127.0.0.1:5150`).
 - DNS lauscht auf `0.0.0.0:53`; Upstream ist DoH (`https://1.1.1.1/dns-query`).
-- `customDNS.mapping` wird aus derselben aktiven Manifest-Basis wie 511 erzeugt: explizite Records fuer `<dienst>.lan` und (bei gesetzter Host-Domain) `<dienst>.<domain>` samt Aliasen, Ziel ist die Host-LAN-IP (`medinix.host.lanIp`, sonst Registry-IP), `customTTL 1h`, `filterUnmappedTypes`. Keine Wildcards; `localRecords` bleibt Override.
+- `customDNS.mapping` wird aus `lib/ingress-access.nix::routesOf` erzeugt (dieselbe Quelle wie 511/513/518): explizite Records fuer `<dienst>.lan`, `<dienst>.<domain>` und Aliasse, Ziel ist die Host-LAN-IP (`medinix.host.lanIp`, sonst Registry-IP), `customTTL 5m`, `filterUnmappedTypes = true`. **Keine Basis-Mappings `"lan"`/`"<domain>"`** (Blockys `customDNS` wuerde sie als Wildcard fuer alle Subdomains beantworten).
+- `medinix.ingress.splitHorizon` (bool, Default `true`) schaltet die generierten Blocky-Service-Records ein/aus; `false` liefert nur `blocky.localRecords`. Ein oeffentlicher Wildcard-Fallback wird nie erzeugt.
+- `blocky.localRecords` werden ergaenzt, eine Kollision mit generierten Namen bricht den Build. Alle generierten Namen stehen zusaetzlich in `networking.extraHosts`, damit Host-Prozesse (OIDC-Issuer, oauth2-proxy) nicht von Blocky/Hairpin abhaengen.
 - mDNS/Avahi und das Modul `515-mdns` entfallen; UDP/5353 wird nicht mehr geoeffnet.
 
 ### Consequences

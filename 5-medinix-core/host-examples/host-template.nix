@@ -80,6 +80,9 @@
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ]; # REPLACE-ME eigenes LAN
       tls.mode = "off";
+      # LAN-only: Jellyfin (Manifest stream) auf internal halten, bis TLS+
+      # Domain (acmeHost) stehen.
+      vhosts."jellyfin".accessGroup = "internal";
     };
   };
 }

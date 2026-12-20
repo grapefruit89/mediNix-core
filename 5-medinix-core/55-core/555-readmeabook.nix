@@ -146,6 +146,8 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
+        wanAllowed = true;
+        authMode = "oidc-native";
         needsSharedGroup = false;
 
         ui = {

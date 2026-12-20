@@ -59,7 +59,9 @@ let
     in
     if override != null then override else (m.allowUnauthenticated or false);
 
-  enabledServices = ia.enabledServicesOf cfg (config.medinix.manifest or { });
+  manifest = config.medinix.manifest or { };
+  routeOf = n: m: ia.routeOf cfg n m;
+  enabledServices = ia.enabledServicesOf cfg manifest;
 
   # Enabled public vhosts that would be WAN-reachable without forward_auth and
   # without an explicit acknowledgement (see assertion below).
@@ -92,6 +94,10 @@ let
   wanNotAllowed = lib.filterAttrs (
     n: m: ia.isWan (accessGroupOf n m) && !(ia.wanAllowedOf cfg n m)
   ) enabledServices;
+
+  wanEnabled = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
+  wanWithoutTls = lib.attrNames wanEnabled;
+  wanWithoutDomain = lib.attrNames wanEnabled;
 
   inherit (ing) trustedCidrs;
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
@@ -282,9 +288,6 @@ let
     body = body + "\n" + accessLogBlock;
   };
 
-  publicNames =
-    n: lib.unique ([ n ] ++ lib.optional (cfg.dns.hostnames ? ${n}) cfg.dns.hostnames.${n});
-
   # 1. Lokale VHosts: JEDER aktive Dienst bekommt unverschlüsseltes http://${name}.lan
   lanSites = lib.mapAttrsToList (
     name: meta: mkSite "http://${name}.lan" (mkServiceBlock name meta { isLocal = true; })
@@ -318,7 +321,7 @@ let
             [
               (mkSite "http://${hostName}.${domain}" (mkServiceBlock n m { isLocal = true; }))
             ]
-        ) (publicNames n)
+        ) (routeOf n m).labels
       ) lanOnlyServices
     )
   );
@@ -342,7 +345,7 @@ let
             [
               (mkSite "http://${hostName}.${domain}" (mkServiceBlock n m { isLocal = false; }))
             ]
-        ) (publicNames n)
+        ) (routeOf n m).labels
       ) wanServices
     )
   );
@@ -507,6 +510,14 @@ lib.mkMerge [
       {
         assertion = wanNotAllowed == { };
         message = "[mediNix/511] WAN exposure is restricted to 55-core services and pocket-id (idp); offending: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
+      }
+      {
+        assertion = (wanEnabled == { }) || tlsEnabled;
+        message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne aktives TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode oder stufe den Dienst auf internal zurueck.";
+      }
+      {
+        assertion = (wanEnabled == { }) || cfg.host.domain != null;
+        message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Ohne Domain gibt es keine WAN-VHosts; setze domain oder accessGroup = internal.";
       }
       {
         assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];

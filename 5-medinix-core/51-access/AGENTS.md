@@ -60,6 +60,18 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
   `.lan` ist **nur** CIDR-gegated (`lanAbort`); WAN-`public` erzwingt `forward_auth`.
 - **Split-DNS statt mDNS:** [`515-blocky.nix`](515-blocky.nix) löst `{name}.lan` und `{name}.{domain}`
   im Heimnetz per DNS (Port 53) auf; mDNS (`.local`/Avahi) ist vollständig ausgemustert.
+  Records kommen aus `routesOf` in `lib/ingress-access.nix`; **keine** Basis-Mappings
+  `"lan"`/`"<domain>"` (Blocky behandelt die als Wildcard). `localRecords`-Kollisionen
+  brechen den Build. `medinix.ingress.splitHorizon` (bool, Default `true`) schaltet die
+  generierten Service-Records ab (nur `localRecords` bleiben).
+- **Cloudflare (513) nur explizite WAN-Records:** `wan.<zone>` A-Anker plus CNAMEs für
+  `routesOf`-Einträge mit `wanAllowed` (551–556, pocket-id). Kein `*.domain`/Apex-CNAME,
+  keine LAN-only-Namen. ACME (514) bleibt separat mit Wildcard-Zertifikat.
+- **WAN braucht TLS+Domain:** `public`/`stream`/`idp` ohne aktives TLS oder ohne
+  `medinix.host.domain` sind Eval-Fehler (511). `wanAllowed` ist ein explizites
+  Manifest-Feld (Default `false`), keine reine Nummernbereichs-Prüfung.
+- **Host-eigene Auflösung:** `networking.extraHosts` (515) enthält alle generierten
+  Namen, damit OIDC-Issuer/oauth2-proxy nicht von Blocky/Hairpin abhängen.
 - **`internal` ist mehr als `.lan`:** seit 2026-10-17 rendert `511` zusätzlich
   `{name}.{domain}` mit TLS + `lanAbort` (nur mit `tlsEnabled`) — ohne das ist der
   Passkey-Bootstrap von 512 nicht möglich (Review Finding 14).

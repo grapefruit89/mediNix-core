@@ -49,6 +49,9 @@
           medinix.ingress.trustedCidrs = [
             "fd00::/8"
           ];
+          # WAN-Klasse (navidrome = public) braucht TLS + Host-Domain.
+          medinix.domain = "example.com";
+          medinix.ingress.tls.mode = "internal";
           # Navidrome ist public (forward_auth -> Pocket ID + ExtAuth-Header).
           medinix.ingress.auth.mode = "forward-auth";
           medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
@@ -104,6 +107,7 @@
             ingress.trustedCidrs = [
               "fd00::/8"
             ];
+            ingress.tls.mode = "internal";
             storage.mediaRoot = "/var/lib/medinix-test/media";
             storage.downloadDir = "/var/lib/medinix-test/downloads";
             # LoadCredentialEncrypted braucht ein systemd-creds-Blob; im VM-Test

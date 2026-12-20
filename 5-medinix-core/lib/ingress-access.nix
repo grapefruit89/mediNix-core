@@ -56,22 +56,53 @@ rec {
     in
     num >= 550 && num <= 559;
 
-  # pocket-id (512) ist die notwendige WAN-Ausnahme fuer den OIDC-Login.
+  # WAN-Zulassung kommt aus dem Manifest-Feld `wanAllowed` (551-556 und 512
+  # setzen es explizit). Nummernbereich und Name sind zusaetzliche Leitplanken,
+  # damit kein Zulieferer versehentlich WAN-freigegeben wird.
   wanAllowedOf =
     cfg: n: m:
-    isWan (accessGroupOf cfg n m) && (isCoreService m || n == "pocket-id");
+    isWan (accessGroupOf cfg n m) && (m.wanAllowed or false);
+
+  # Explizite Labels (ohne Domain) fuer Caddy/Blocky: Name + optionaler Alias.
+  labelsOf =
+    cfg: n: lib.unique ([ n ] ++ lib.optionals (cfg.dns.hostnames ? ${n}) [ cfg.dns.hostnames.${n} ]);
 
   # Explizite Hostnamen fuer Split-DNS und Caddy:
   #   <name>.lan immer; <name>.<domain> + Alias nur wenn Host-Domain gesetzt.
   hostnamesOf =
     cfg: n:
+    let
+      domain = cfg.host.domain;
+    in
     lib.unique (
       [ "${n}.lan" ]
-      ++ lib.optionals (cfg.host.domain != null) (
-        [ "${n}.${cfg.host.domain}" ]
-        ++ lib.optional (cfg.dns.hostnames ? ${n}) "${cfg.dns.hostnames.${n}}.${cfg.host.domain}"
-      )
+      ++ lib.optionals (domain != null) (map (label: "${label}.${domain}") (labelsOf cfg n))
     );
+
+  # Kanonische Route eines aktiven Dienstes — EINE Quelle fuer Caddy (511),
+  # Cloudflare/DDNS (513), Blocky (515) und Landingpage (518).
+  routeOf =
+    cfg: n: m:
+    let
+      domain = cfg.host.domain;
+      group = accessGroupOf cfg n m;
+      aliases = lib.optional (cfg.dns.hostnames ? ${n}) cfg.dns.hostnames.${n};
+      labels = lib.unique ([ n ] ++ aliases);
+      domainHosts = lib.optionals (domain != null) (map (label: "${label}.${domain}") labels);
+    in
+    {
+      name = n;
+      meta = m;
+      inherit group;
+      accessGroup = group;
+      wan = isWan group;
+      wanAllowed = wanAllowedOf cfg n m;
+      inherit aliases labels domainHosts;
+      lanHost = "${n}.lan";
+      hosts = lib.unique ([ "${n}.lan" ] ++ domainHosts);
+    };
+
+  routesOf = cfg: manifest: lib.mapAttrs (n: m: routeOf cfg n m) (enabledServicesOf cfg manifest);
 
   # Laeuft 511 in der Host-Caddy (`global`) oder als eigene `caddy-media`-Unit
   # (`standalone`)? `auto` entscheidet anhand von `services.caddy.enable`.

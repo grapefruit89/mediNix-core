@@ -97,6 +97,15 @@ Caddy URL: `/icons.svg`
 
 The sprite id resolves as **`ingress.vhosts."<name>".iconId` → `manifest.<name>.ui.icon` → the vhost key** (in that order). `logos/sonarr.svg` is the source drawing, not the sprite. Do not `<use>` a jsDelivr URL (CORS). Do not open the GitHub blob page as an image.
 
+## WAN-Allowlist und Split-Horizon
+
+`513` veroeffentlicht oeffentlich nur Dienste mit `manifest.<name>.wanAllowed = true`
+(551–556 und pocket-id), als explizite CNAMEs auf `wan.<zone>`. Es gibt keinen
+Wildcard- oder Apex-CNAME. `511` verlangt fuer jede WAN-Klasse aktives TLS und eine
+Host-Domain. `515` erzeugt explizite Blocky-Records aus derselben Routenquelle; der
+Schalter `medinix.ingress.splitHorizon = false` deaktiviert die generierten
+Service-Records (nur `blocky.localRecords` bleiben).
+
 ## accessGroup detail
 
 | Group | HTTPS `{name}.{domain}` | Auth | LAN (`{name}.lan`) |
@@ -202,7 +211,7 @@ After `nixos-rebuild switch`:
 systemctl status caddy-media          # or caddy.service in global mode
 curl -sI https://seerr.example.tld | head -1     # 200/302, not connection refused
 curl -sI https://seerr.example.tld | grep -i 'strict-transport-security'   # TLS on
-dig +short seerr.example.tld          # wildcard *.{zone} -> wan.{zone} (513)
+dig +short seerr.example.tld          # expliziter WAN-CNAME -> wan.{zone} (513)
 ```
 
 Without TLS (`tls.mode = "off"`) the vhost answers on `http://` only.

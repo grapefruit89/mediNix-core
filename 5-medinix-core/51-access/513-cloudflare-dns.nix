@@ -2,7 +2,7 @@
 # id: "cloudflare-dns"
 # kind: module
 # num: 513
-# title: "Anchor DDNS — wan A + wildcard/apex CNAME to wan (organ of 511)"
+# title: "Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511)"
 # status: active
 # anchors: ["least-privilege", "defense-in-depth", "separation-of-concerns", "design-by-contract"]
 # upstream: "intern"
@@ -39,32 +39,13 @@ let
   ia = import ../lib/ingress-access.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
 
-  wanManifestLabels = lib.attrNames (
-    lib.filterAttrs (n: m: m.enable && ia.isWan (ia.accessGroupOf cfg n m)) manifest
-  );
-  wanVhostLabels = lib.filter (n: ia.isWan (ia.accessGroupOf cfg n (manifest.${n} or { }))) (
-    lib.attrNames (cfg.ingress.vhosts or { })
-  );
-  aliases = cfg.dns.hostnames or { };
-  ownedLabels = lib.unique (wanManifestLabels ++ wanVhostLabels ++ lib.attrValues aliases);
-
-  reservedLabels = [
-    "wan"
-    "lan"
-    "*"
-    "@"
-  ];
-
-  isProtectedLabel =
-    n:
-    n == ""
-    || builtins.elem n reservedLabels
-    || (zone != null && n == zone)
-    || lib.hasPrefix "_acme-challenge" n;
-
-  pruneNames = lib.filter (n: !isProtectedLabel n) ownedLabels;
-  pruneFqdns = lib.optionals (domain != null) (map (n: "${n}.${domain}") pruneNames);
-  pruneNamesStr = builtins.concatStringsSep " " pruneFqdns;
+  # Cloudflare veroeffentlicht NUR die explizite WAN-Allowlist aus derselben
+  # Routenquelle wie 511/515/518: aktive Dienste mit WAN-Klasse UND
+  # wanAllowed. Kein Wildcard-CNAME, kein Apex-CNAME, keine LAN-only-Namen.
+  routes = ia.routesOf cfg manifest;
+  wanRoutes = lib.filterAttrs (_: r: r.wan && r.wanAllowed) routes;
+  wanFqdns = lib.unique (lib.concatMap (r: r.domainHosts) (lib.attrValues wanRoutes));
+  wanFqdnsStr = builtins.concatStringsSep " " wanFqdns;
 
   credPath = ddns.cloudflareTokenCredential or null;
 
@@ -176,7 +157,7 @@ let
 
     # ── 3. Cloudflare-Update ────────────────────────────────────────────────
     ZONE="${zone}"
-    PRUNE_NAMES="${pruneNamesStr}"
+    WAN_NAMES="${wanFqdnsStr}"
     STATE_FILE="${cfStateDir}/state.json"
     SCHEMA="anchor-v1"
 
@@ -266,33 +247,36 @@ let
       fi
     }
 
-    prune_label() {
-      local record_name="$1"
-      local stype id records
-      for stype in A AAAA CNAME; do
-        records=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$stype")
-        if ! echo "$records" | jq -e '.success' > /dev/null; then
-          continue
-        fi
-        for id in $(echo "$records" | jq -r '.result[] | select(.comment == "managed-by=mediNix-core/513") | .id'); do
-          echo "  Pruning leftover $stype $record_name ($id)"
-          cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" > /dev/null
-        done
-        local foreign
-        foreign=$(echo "$records" | jq -r '[.result[] | select(.comment != "managed-by=mediNix-core/513")] | length')
-        if [ "''${foreign:-0}" != "0" ]; then
-          echo "  Kept $foreign foreign $stype record(s) at $record_name - not ours, not touched" >&2
-        fi
-      done
-    }
-
     update_record "wan.$ZONE" "A" "$WAN_IP"
-    update_record "*.$ZONE" "CNAME" "wan.$ZONE"
-    update_record "$ZONE" "CNAME" "wan.$ZONE"
-    for n in $PRUNE_NAMES; do
-      [ -z "$n" ] && continue
-      prune_label "$n"
+    for host in $WAN_NAMES; do
+      [ -z "$host" ] && continue
+      update_record "$host" "CNAME" "wan.$ZONE"
     done
+
+    # Alte managed-by=mediNix-core/513-Records (Wildcard-CNAME, Apex-CNAME,
+    # LAN-only- oder entfernte Dienste) aufraeumen. Nur eigene A/AAAA/CNAME,
+    # nie _acme-challenge-TXT, mit Loeschlimit pro Lauf.
+    DESIRED=" wan.$ZONE $WAN_NAMES "
+    MANAGED=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?per_page=100")
+    echo "$MANAGED" | jq -e '.success' > /dev/null
+    STALE_TSV=$(echo "$MANAGED" | jq -r --arg marker "managed-by=mediNix-core/513" --arg desired "$DESIRED" '
+      ($desired | split(" ") | map(select(length > 0))) as $want
+      | .result[]
+      | select(.comment == $marker)
+      | select(.type == "A" or .type == "AAAA" or .type == "CNAME")
+      | select((.name | startswith("_acme-challenge")) | not)
+      | select(.name as $n | ($want | index($n)) == null)
+      | [.id, .name, .type] | @tsv')
+    STALE_COUNT=$(printf '%s\n' "$STALE_TSV" | grep -c . || true)
+    if [ "$STALE_COUNT" -gt 20 ]; then
+      echo "FATAL: mehr als 20 verwaiste managed DNS-Records ($STALE_COUNT) — Abbruch statt Massenloeschung." >&2
+      exit 1
+    fi
+    while IFS=$'\t' read -r rid rname rtype; do
+      [ -z "''${rid:-}" ] && continue
+      echo "  Pruning stale $rtype $rname ($rid)"
+      cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$rid" | jq -e '.success' > /dev/null
+    done <<< "$STALE_TSV"
 
     jq -n --arg wan "$WAN_IP" --arg schema "$SCHEMA" \
       '{wan:$wan,schema:$schema}' > "$STATE_FILE"

@@ -21,7 +21,6 @@
 
 let
   cfg = config.medinix;
-  domain = cfg.host.domain;
   active = cfg.enable && (cfg.blocky.enable or true);
 
   # Chameleon wie in 511-caddy: mediNix entscheidet, ob es den DNS-Listener
@@ -42,24 +41,37 @@ let
   ia = import ../lib/ingress-access.nix { inherit lib; };
   targetIp = cfg.host.lanIp or reg.ip;
 
-  # Jeder aktive, exponierte Dienst bekommt explizite Records:
-  #   <dienst>.lan und (bei gesetzter Host-Domain) <dienst>.<domain>
-  # Keine Wildcard, damit Tippfehler nicht still auf Caddy landen.
-  enabledServices = ia.enabledServicesOf cfg (config.medinix.manifest or { });
-  autoServiceMapping = lib.listToAttrs (
-    lib.concatMap (n: map (host: lib.nameValuePair host targetIp) (ia.hostnamesOf cfg n)) (
-      lib.attrNames enabledServices
-    )
-  );
+  # Jeder aktive, exponierte Dienst bekommt explizite Records aus derselben
+  # Routenquelle wie Caddy/DDNS/Landingpage:
+  #   <dienst>.lan und (bei gesetzter Host-Domain) <dienst>.<domain> + Alias
+  # Keine Basis-Mappings "lan"/"<domain>" mehr: Blockys customDNS wuerde diese
+  # als Wildcard fuer ALLE Subdomains beantworten (inkl. Tippfehler und
+  # abgeschalteter Dienste). splitHorizon = false liefert keine generierten
+  # Service-Records.
+  manifest = config.medinix.manifest or { };
+  routes = ia.routesOf cfg manifest;
+  routeHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues routes));
+  landingLanHost = lib.optional (cfg.ingress.enable && cfg.ingress.landing.enable) "dashboard.lan";
+  serviceHosts = lib.unique (routeHosts ++ landingLanHost);
 
-  customMapping = {
-    "lan" = targetIp;
-  }
-  // lib.optionalAttrs (domain != null) {
-    "${domain}" = targetIp;
-  }
-  // autoServiceMapping
-  // cfg.blocky.localRecords;
+  generatedMapping =
+    if cfg.ingress.splitHorizon then
+      lib.listToAttrs (map (host: lib.nameValuePair host targetIp) serviceHosts)
+    else
+      { };
+
+  localRecordNames = lib.attrNames cfg.blocky.localRecords;
+  mappingCollisions = lib.intersectLists (lib.attrNames generatedMapping) localRecordNames;
+
+  # localRecords werden ergaenzt, duerfen generierte Namen aber nicht still
+  # ueberschreiben (Assertion unten).
+  customMapping = generatedMapping // cfg.blocky.localRecords;
+
+  customDnsSettings = {
+    customTTL = "5m";
+    filterUnmappedTypes = true;
+    mapping = customMapping;
+  };
 
   defaultDenylists = {
     threats = [
@@ -99,8 +111,8 @@ in
       description = ''
         Zusaetzliche lokale DNS-A-Records (FQDN -> IPv4) fuer Split-DNS,
         z. B. Dienste, die auf einem anderen LAN-Host liegen. Wird mit dem
-        generierten `lan`-/Domain-Mapping zusammengefuehrt; Host-Werte bleiben
-        in der Host-Konfiguration.
+        generierten expliziten Service-Mapping zusammengefuehrt; eine
+        Kollision mit einem generierten Namen bricht den Build (fail-closed).
       '';
     };
     mode = lib.mkOption {
@@ -204,35 +216,40 @@ in
     # Die Allowlist ist Host-Eigentum und muss zur Laufzeit editierbar bleiben.
     # Ein Pfad im Nix-Store waere nach dem naechsten Rebuild unsichtbar (neuer
     # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
-    assertions =
-      lib.optionals (cfg.blocky.allowlistFile != null) [
-        {
-          assertion =
-            lib.hasPrefix "/" cfg.blocky.allowlistFile
-            && !(lib.hasPrefix "/nix/store/" cfg.blocky.allowlistFile);
-          message = ''
-            [mediNix/515-blocky] medinix.blocky.allowlistFile muss ein absoluter
-            Host-Pfad sein und darf nicht im /nix/store liegen (dort ist die Datei
-            nach dem naechsten Rebuild unveraenderbar). Gegeben:
-            "${toString cfg.blocky.allowlistFile}".
-          '';
-        }
-      ]
-      ++ lib.optionals managed [
-        {
-          assertion =
-            cfg.blocky.upstreams != [ ]
-            && lib.all (u: builtins.match "tcp-tls:[^:]+:853" u != null) cfg.blocky.upstreams;
-          message = ''
-            [mediNix/515-blocky] DNS-Policy: Blocky-Upstreams ausschliesslich DoT
-            (tcp-tls:<host>:853), kein Klartext-DNS.
-          '';
-        }
-        {
-          assertion = lib.all (ns: ns == "127.0.0.1" || ns == "::1") (config.networking.nameservers or [ ]);
-          message = "[mediNix/515-blocky] DNS-Policy: Host-Namensserver muessen lokaler Blocky (127.0.0.1/::1) sein.";
-        }
-      ];
+    assertions = [
+      {
+        assertion = mappingCollisions == [ ];
+        message = "[mediNix/515-blocky] blocky.localRecords kollidiert mit generierten Split-DNS-Namen: ${lib.concatStringsSep ", " mappingCollisions}.";
+      }
+    ]
+    ++ lib.optionals (cfg.blocky.allowlistFile != null) [
+      {
+        assertion =
+          lib.hasPrefix "/" cfg.blocky.allowlistFile
+          && !(lib.hasPrefix "/nix/store/" cfg.blocky.allowlistFile);
+        message = ''
+          [mediNix/515-blocky] medinix.blocky.allowlistFile muss ein absoluter
+          Host-Pfad sein und darf nicht im /nix/store liegen (dort ist die Datei
+          nach dem naechsten Rebuild unveraenderbar). Gegeben:
+          "${toString cfg.blocky.allowlistFile}".
+        '';
+      }
+    ]
+    ++ lib.optionals managed [
+      {
+        assertion =
+          cfg.blocky.upstreams != [ ]
+          && lib.all (u: builtins.match "tcp-tls:[^:]+:853" u != null) cfg.blocky.upstreams;
+        message = ''
+          [mediNix/515-blocky] DNS-Policy: Blocky-Upstreams ausschliesslich DoT
+          (tcp-tls:<host>:853), kein Klartext-DNS.
+        '';
+      }
+      {
+        assertion = lib.all (ns: ns == "127.0.0.1" || ns == "::1") (config.networking.nameservers or [ ]);
+        message = "[mediNix/515-blocky] DNS-Policy: Host-Namensserver muessen lokaler Blocky (127.0.0.1/::1) sein.";
+      }
+    ];
 
     medinix.manifest.blocky = {
       enable = true;
@@ -254,7 +271,7 @@ in
       ops = {
         priority = "high";
         ramBudget = "128M";
-        notes = "Split-DNS Proxy für *.lan und *.${toString domain}.";
+        notes = "Split-DNS Proxy mit expliziten <dienst>.lan/<dienst>.<domain>-Records.";
       };
       sources = {
         upstream = "https://0xerr0r.github.io/blocky/";
@@ -286,11 +303,6 @@ in
               "9.9.9.9"
               "149.112.112.112"
             ];
-          };
-          customDNS = {
-            customTTL = "1h";
-            filterUnmappedTypes = true;
-            mapping = customMapping;
           };
           blocking = {
             denylists = effectiveDenylists;
@@ -327,6 +339,9 @@ in
             timestamp = true;
             privacy = false;
           };
+        }
+        // lib.optionalAttrs (customMapping != { }) {
+          customDNS = customDnsSettings;
         };
       })
 
@@ -335,10 +350,8 @@ in
       # Schluessel fuer Schluessel. Port, Upstreams und Blocklisten bleiben
       # unangetastet, weil sie Skalare bzw. konkurrierende Listen sind.
       (lib.mkIf external {
-        settings.customDNS = {
-          customTTL = "1h";
-          filterUnmappedTypes = true;
-          mapping = customMapping;
+        settings = lib.optionalAttrs (customMapping != { }) {
+          customDNS = customDnsSettings;
         };
       })
     ];
@@ -381,6 +394,13 @@ in
         serviceConfig.SystemCallErrorNumber = lib.mkDefault "EPERM";
       })
     ];
+
+    # Host-eigene Namensauflösung (oauth2-proxy, OIDC-Issuer, Healthchecks)
+    # darf nicht von Blocky oder Hairpin-NAT abhängen: alle generierten Namen
+    # landen zusaetzlich in /etc/hosts.
+    networking.extraHosts = lib.mkIf (serviceHosts != [ ]) (
+      lib.concatStringsSep " " ([ targetIp ] ++ serviceHosts)
+    );
 
     # Split-DNS erfordert erreichbaren Port 53 für LAN-Clients bei geführter Firewall
     networking.firewall.allowedTCPPorts = lib.mkIf (

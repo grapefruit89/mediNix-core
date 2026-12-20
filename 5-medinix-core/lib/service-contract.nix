@@ -82,6 +82,36 @@ in
               description = "Erlaubt WAN-Zugriff ohne forward_auth für public-Dienste.";
             };
 
+            wanAllowed = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                Erlaubt diesem Dienst WAN-Exposition (public/stream/idp).
+                Nur 55-core-Dienste (551-556) und pocket-id (512) setzen dies
+                explizit; 511 und 513 leiten daraus ihre WAN-Allowlist ab.
+              '';
+            };
+
+            authMode = lib.mkOption {
+              type = lib.types.enum [
+                "unspecified"
+                "oidc-native"
+                "oidc-plugin"
+                "forward-auth"
+                "app-login"
+                "idp"
+              ];
+              default = "unspecified";
+              description = ''
+                Deklarierte Authentifizierungsklasse (ADR-51):
+                oidc-native = App spricht OIDC selbst (552/555/556);
+                oidc-plugin = OIDC nur per Erweiterung (551 Jellyfin);
+                forward-auth = Caddy forward_auth via oauth2-proxy (553, *arr);
+                app-login = bewusste App-Login-Ausnahme (554 Seerr);
+                idp = Pocket ID selbst (512).
+              '';
+            };
+
             unauthenticatedPaths = lib.mkOption {
               type = lib.types.listOf lib.types.str;
               default = [ ];

@@ -357,16 +357,18 @@ has been fully decommissioned in favor of RFC-compliant unicast DNS resolution.
 Its job is deliberately simple:
 
 ```text
-vhost declarations
+routesOf (lib/ingress-access.nix)
        │
        ▼
-DNS hostname set
+WAN allowlist (wanAllowed) ──► explicit CNAMEs → wan.<zone>
        │
        ▼
-Cloudflare DNS anchor/prune
+Cloudflare DNS anchor + marker-bounded prune
 ```
 
-It must not maintain a second list of applications.
+It must not maintain a second list of applications. There is **no wildcard or
+apex CNAME**; LAN-only names and `.lan` stay private. ACME (514) still issues
+the wildcard certificate `*.domain` independently via DNS-01.
 
 The DNS credential is explicitly scoped to the DDNS operation.
 
@@ -386,13 +388,15 @@ The `domain`/`acmeHost` relationship is validated so that a requested hostname c
 
 515 is the local Split-DNS resolver for the homelab LAN (port 53, uid 5150).
 
-Its purpose is local DNS resolution:
+Its purpose is local DNS resolution from the same `routesOf` source as 511/513/518:
 
 ```text
-service.lan
+service.lan / service.<domain> / aliases
 ```
 
-maps to the LAN ingress path (Caddy).
+maps explicitly to the LAN ingress path (Caddy). No `lan`/`<domain>` wildcard
+base mappings; `localRecords` collisions fail the build, and
+`medinix.ingress.splitHorizon = false` disables the generated records.
 * authorization
 * WAN protection
 

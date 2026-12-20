@@ -62,6 +62,8 @@ in
         inherit (cfg) enable;
         num = 554;
         accessGroup = "public";
+        wanAllowed = true;
+        authMode = "app-login";
         # ╔══ EINZIGE ANFRAGE-AUSNAHME (Nutzerentscheidung 2026-12-20) ══════╗
         # ║ Seerr hat KEIN OIDC. Deshalb bleibt der Seerr-Login (mehrere      ║
         # ║ Nutzer mit eigenem Passwort) die akzeptierte Ausnahme; Caddy       ║

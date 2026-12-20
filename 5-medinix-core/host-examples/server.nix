@@ -44,6 +44,8 @@
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ];
       tls.mode = "off";
+      # LAN-only ohne TLS: Jellyfin (Manifest stream) nicht ins WAN stellen.
+      vhosts."jellyfin".accessGroup = "internal";
     };
 
     jellyfin = {

@@ -134,6 +134,8 @@ in
         enable = active;
         num = 512;
         accessGroup = cfg.pocketId.exposure;
+        wanAllowed = true;
+        authMode = "idp";
         ui = {
           title = "Pocket ID";
           description = "OIDC Identity Provider";

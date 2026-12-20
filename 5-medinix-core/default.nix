@@ -512,6 +512,20 @@ in
         default = true;
         description = "Enable Caddy ingress mapping (reverse proxying).";
       };
+      splitHorizon = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          true (Default): Blocky (515) liefert explizite Split-DNS-Records fuer
+          alle aktiven Dienste (<name>.lan, <name>.<domain>, Aliasse) auf die
+          LAN-IP. Cloudflare (513) veroeffentlicht immer nur explizite
+          WAN-Records (wanAllowed) plus den wan-DDNS-Anker.
+          false: Blocky liefert KEINE generierten Service-Records mehr (nur
+          lokale `blocky.localRecords`); die LAN-Namen muessen dann ueber
+          Router-DNS/hosts-Dateien des Hosts aufgeloest werden. Der Core
+          erzeugt nie einen oeffentlichen Wildcard-CNAME als Fallback.
+        '';
+      };
       trustedCidrs = lib.mkOption {
         # RT-7: values are interpolated verbatim into the Caddyfile
         # `remote_ip` matcher — unvalidated strings could inject Caddyfile
@@ -963,9 +977,10 @@ in
         default = "host";
         description = ''
           host: Modul liefert nur Tier-Listen + vHost-Namen. DDNS/ACME macht Host.
-          standalone: 513 hält den Anker wan (WAN-IP) plus Wildcard/Apex-CNAME
-          auf wan; lan (LAN-IP) nur mit dns.ddns.publishLanRecord = true (RT-4).
-          Keine per-service CNAMEs.
+          standalone: 513 haelt den Anker wan (WAN-IP) und legt ausschliesslich
+          explizite CNAMEs fuer die WAN-Allowlist (wanAllowed) an; kein
+          Wildcard- oder Apex-CNAME. lan (LAN-IP) wird nie oeffentlich
+          veroeffentlicht (publishLanRecord nur Legacy).
         '';
       };
       hostnames = lib.mkOption {

@@ -13,7 +13,7 @@
 # Everything else (services, Caddy, guardrails) comes from mediNix-core.
 #
 # After nixos-rebuild switch:
-#   http://jellyfin.local → Jellyfin (mDNS)
+#   http://jellyfin.lan → Jellyfin (Caddy, LAN-only)
 #   http://jellyfin.<domain> → Jellyfin (Caddy, LAN-only)
 #
 { inputs, ... }:
@@ -73,6 +73,10 @@
       # sonst bricht die Assertion den Build.
       trustedCidrs = [ "192.168.1.0/24" ];
       tls.mode = "off"; # HTTPS erst mit tls.acmeHost (WAN) oder "internal".
+      # Dieses Beispiel ist ausdruecklich LAN-only: stream/public-Dienste
+      # brauchen ohne TLS+Domain ein internal-Override (fail-closed in 511).
+      vhosts."jellyfin".accessGroup = "internal";
+      vhosts."seerr".accessGroup = "internal";
     };
   };
 }

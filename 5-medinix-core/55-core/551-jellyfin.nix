@@ -218,6 +218,8 @@ in
         inherit (cfg) enable;
         num = 551;
         accessGroup = "stream";
+        wanAllowed = true;
+        authMode = "oidc-plugin";
         extraGroups = [
           "video"
           "render"
