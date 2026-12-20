@@ -1034,6 +1034,60 @@
           medinix.dns.ddns.enable = true;
           medinix.dns.ddns.cloudflareTokenCredential = "/var/lib/credstore.encrypted/same.cred";
         };
+
+        # Least-Privilege-Matrix (521): API-Keys duerfen nur von erlaubten Units
+        # geladen werden. Positiv: Seerr/Prowlarr bekommen keinen SABnzbd-Key,
+        # der Provisioner schon; negativ: ein widerrechtlicher Credential-Eintrag
+        # bricht den Build.
+        checks.mediNix-credential-consumer-matrix =
+          let
+            c = stackNixos.config;
+            credNamesOf =
+              svc:
+              let
+                raw = c.systemd.services.${svc}.serviceConfig.LoadCredentialEncrypted or [ ];
+                entries = lib.filter (e: builtins.isString e) (if builtins.isList raw then raw else [ raw ]);
+              in
+              map (e: builtins.head (builtins.split ":" e)) entries;
+            seerrCreds = credNamesOf "seerr";
+            prowlarrCreds = credNamesOf "prowlarr";
+            provisionCreds = credNamesOf "mediNix-provision";
+            forbiddenForSeerr = [
+              "sabnzbd-api-key"
+              "treasuremaps-apikey"
+            ];
+            forbiddenForProwlarr = [ "sabnzbd-api-key" ];
+            requiredForProvision = [
+              "sabnzbd-apikey"
+              "sonarr-apikey"
+              "radarr-apikey"
+              "prowlarr-apikey"
+              "seerr-apikey"
+            ];
+            badSeerr = lib.filter (x: lib.elem x seerrCreds) forbiddenForSeerr;
+            badProwlarr = lib.filter (x: lib.elem x prowlarrCreds) forbiddenForProwlarr;
+            missingProvision = lib.filter (x: !(lib.elem x provisionCreds)) requiredForProvision;
+          in
+          if badSeerr != [ ] then
+            throw "Least-Privilege verletzt: seerr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badSeerr}"
+          else if badProwlarr != [ ] then
+            throw "Least-Privilege verletzt: prowlarr.service laedt fremde Credentials: ${lib.concatStringsSep ", " badProwlarr}"
+          else if missingProvision != [ ] then
+            throw "Provisioner fehlen benoetigte Credentials: ${lib.concatStringsSep ", " missingProvision}"
+          else
+            pkgs.runCommand "credential-consumer-matrix-ok" { } "echo ok > $out";
+
+        checks.mediNix-negative-credential-consumer =
+          expectAssertion "credential-consumer" "Least-Privilege verletzt"
+            {
+              medinix.domain = "example.com";
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.ingress.tls.mode = "internal";
+              medinix.seerr.enable = true;
+              systemd.services.seerr.serviceConfig.LoadCredentialEncrypted = lib.mkForce [
+                "sabnzbd-api-key:/var/lib/medinix/secrets/sabnzbd-apikey.encrypted"
+              ];
+            };
         # F6 (Vollcheck 2026-11-04): UPG — `media` darf nie Primaergruppe sein.
         # Bewusst eine HANDGEBAUTE Unit (551-jellyfin), nicht eine Factory-Unit:
         # nur so greift ausschliesslich die neue Manifest-Daemon-Assertion und

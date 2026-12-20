@@ -86,6 +86,8 @@ let
         pkgs.gnused
       ];
       text = ''
+        set -euo pipefail
+        umask 077
         cred="''${CREDENTIALS_DIRECTORY}/${name}-api-key"
         cfg="''${STATE_DIRECTORY}/config.xml"
 
@@ -122,6 +124,7 @@ let
           sed -i "s|</Config>|  <ApiKey>$key</ApiKey>\n</Config>|" "$cfg"
           echo "arr-key-sync: ApiKey in $cfg eingefuegt"
         fi
+        chmod 0600 "$cfg"
       '';
     };
 

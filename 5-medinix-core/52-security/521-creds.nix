@@ -80,30 +80,32 @@ let
       in
       if m == null then entry else builtins.elemAt m 1;
 
+  # Negative Tests bauen absichtlich ungueltige Configs (null-Secrets bei
+  # aktiviertem oauth2-proxy/vpn); deren serviceConfig interpoliert null.
+  # Die fachlichen Assertions der Module feuern weiterhin; hier nur die
+  # valide Konfiguration scannen statt am fremden Fehler zu scheitern.
+  unscannableService =
+    svc:
+    (
+      svc == "oauth2-proxy"
+      && (cfg.oauth2Proxy.enable or false)
+      && (
+        (cfg.oauth2Proxy.oidcIssuerUrl or "") == ""
+        || (cfg.oauth2Proxy.clientSecretCredential or null) == null
+        || (cfg.oauth2Proxy.cookieSecretCredential or null) == null
+      )
+    )
+    || (
+      lib.hasPrefix "wireguard-" svc
+      && (cfg.vpn.enable or false)
+      && !(cfg.vpn.useExistingInterface or false)
+      && (cfg.vpn.privateKeyCredentialPath or null) == null
+    );
+
   serviceCredentialChecks = lib.concatLists (
     lib.mapAttrsToList (
       svc: unit:
-      # Negative Tests bauen absichtlich ungueltige Configs (null-Secrets bei
-      # aktiviertem oauth2-proxy/vpn); deren serviceConfig interpoliert null.
-      # Die fachlichen Assertions der Module feuern weiterhin; hier nur die
-      # valide Konfiguration scannen statt am fremden Fehler zu scheitern.
-      if
-        (
-          svc == "oauth2-proxy"
-          && (cfg.oauth2Proxy.enable or false)
-          && (
-            (cfg.oauth2Proxy.oidcIssuerUrl or "") == ""
-            || (cfg.oauth2Proxy.clientSecretCredential or null) == null
-            || (cfg.oauth2Proxy.cookieSecretCredential or null) == null
-          )
-        )
-        || (
-          lib.hasPrefix "wireguard-" svc
-          && (cfg.vpn.enable or false)
-          && !(cfg.vpn.useExistingInterface or false)
-          && (cfg.vpn.privateKeyCredentialPath or null) == null
-        )
-      then
+      if unscannableService svc then
         [ ]
       else
         let
@@ -133,6 +135,129 @@ let
     inherit credentialName service;
     path = toString path;
   };
+
+  # Least-Privilege-Matrix fuer API-Keys: Credential-Name -> erlaubte Units.
+  # Die Assertion unten verhindert, dass eine Unit versehentlich fremde
+  # API-Keys geladen bekommt (z. B. Seerr mit dem SABnzbd-Key).
+  apiCredentialConsumers = {
+    "sonarr-api-key" = [
+      "sonarr"
+      "mediNix-provision"
+      "recyclarr"
+      "exportarr-sonarr"
+      "overlook"
+    ];
+    "radarr-api-key" = [
+      "radarr"
+      "mediNix-provision"
+      "recyclarr"
+      "exportarr-radarr"
+      "overlook"
+    ];
+    "prowlarr-api-key" = [
+      "prowlarr"
+      "mediNix-provision"
+      "exportarr-prowlarr"
+      "overlook"
+    ];
+    "lidarr-api-key" = [
+      "lidarr"
+      "exportarr-lidarr"
+      "overlook"
+    ];
+    "readarr-api-key" = [
+      "readarr"
+      "exportarr-readarr"
+      "overlook"
+    ];
+    "sabnzbd-api-key" = [
+      "sabnzbd"
+      "mediNix-provision"
+      "overlook"
+      "exportarr-sabnzbd"
+    ];
+    "seerr-api-key" = [
+      "seerr"
+      "mediNix-provision"
+      "overlook"
+    ];
+    "treasuremaps-apikey" = [
+      "mediNix-provision"
+    ];
+    # Der Provisioner nutzt historisch die Kurzform "<name>-apikey".
+    # Beide Schreibweisen sind auf dieselbe Rolle begrenzt.
+    "sonarr-apikey" = [
+      "mediNix-provision"
+    ];
+    "radarr-apikey" = [
+      "mediNix-provision"
+    ];
+    "prowlarr-apikey" = [
+      "mediNix-provision"
+    ];
+    "sabnzbd-apikey" = [
+      "mediNix-provision"
+    ];
+    "seerr-apikey" = [
+      "mediNix-provision"
+    ];
+    "lidarr-apikey" = [
+      "mediNix-provision"
+    ];
+    "readarr-apikey" = [
+      "mediNix-provision"
+    ];
+  };
+
+  # Prueft, ob eine Unit ein API-Key-Credential laedt, das nicht in ihrer
+  # erlaubten Consumer-Liste steht.
+  credentialNameOf =
+    entry:
+    if builtins.isString entry then
+      let
+        m = builtins.match "([^:]+):(.*)" entry;
+      in
+      if m == null then null else builtins.elemAt m 0
+    else
+      null;
+
+  apiCredentialConsumerChecks = lib.concatLists (
+    lib.mapAttrsToList (
+      svc: unit:
+      if unscannableService svc then
+        [ ]
+      else
+        let
+          sc = unit.serviceConfig or { };
+          rawEntries = sc.LoadCredentialEncrypted or [ ];
+          entries = lib.filter (e: e != null && e != "") (
+            if builtins.isList rawEntries then rawEntries else [ rawEntries ]
+          );
+        in
+        lib.concatLists (
+          lib.map (
+            entry:
+            let
+              credName = credentialNameOf entry;
+              isApiCred =
+                credName != null && (lib.hasInfix "api-key" credName || lib.hasSuffix "-apikey" credName);
+              allowed = lib.optionals (
+                isApiCred && apiCredentialConsumers ? ${credName}
+              ) apiCredentialConsumers.${credName};
+              forbidden = isApiCred && (!(apiCredentialConsumers ? ${credName}) || !(lib.elem svc allowed));
+            in
+            lib.optional forbidden {
+              assertion = false;
+              message =
+                if !(apiCredentialConsumers ? ${credName}) then
+                  "[mediNix/521] Least-Privilege verletzt: API-Credential '${credName}' in systemd.services.${svc} ist nicht in apiCredentialConsumers deklariert."
+                else
+                  "[mediNix/521] Least-Privilege verletzt: systemd.services.${svc} laedt nicht erlaubtes API-Credential '${credName}'. Erlaubte Units: ${lib.concatStringsSep ", " allowed}.";
+            }
+          ) entries
+        )
+    ) (config.systemd.services or { })
+  );
 
   arrNames = [
     "sonarr"
@@ -310,6 +435,7 @@ in
       ++ hostCreds
       ++ lanMeshPeerChecks
       ++ serviceCredentialChecks
+      ++ apiCredentialConsumerChecks
       ++ [
         (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
         {

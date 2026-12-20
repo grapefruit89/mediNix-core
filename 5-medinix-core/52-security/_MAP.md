@@ -11,7 +11,7 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [520-core-security.nix](520-core-security.nix) | core-security | mod | 245 | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 | — | [framework](../lib/framework.nix) | — |
-| [521-creds.nix](521-creds.nix) | creds | mod | 362 | Sealed-only systemd-creds contract | creds | [creds-helper](../lib/creds.nix) | — |
+| [521-creds.nix](521-creds.nix) | creds | mod | 488 | Sealed-only systemd-creds contract | creds | [creds-helper](../lib/creds.nix) | — |
 | [522-deploy-lockdown.nix](522-deploy-lockdown.nix) | deploy-lockdown | mod | 278 | Signierte Einbahnstrassen-Deploy- und Lockdown-Schicht | deploy-lockdown | — | — |
 | [525-vpn.nix](525-vpn.nix) | vpn | mod | 506 | WireGuard Interface, Policy Routing & Killswitch (52-security) | vpn | [framework](../lib/framework.nix) | — |
 | [526-zonen.nix](526-zonen.nix) | zonen | draft | 367 | Interface-gebundene Zonen-Firewall: Default-Deny im INPUT-Pfad | zonen | — | — |
@@ -35,7 +35,7 @@
 - **Dekaden-ADR:** [ADR-52-security.md](../../docs/adr/ADR-52-security.md)
 - **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
-- **Genutzte Pakete:** [packages/geoip-allow](../../packages/geoip-allow/default.nix)
+- **Genutzte Pakete:** [packages/geoip-allow](../../packages/geoip-allow/default.nix) · [packages/overlook](../../packages/overlook/default.nix)
 
 ## Begleitdateien
 

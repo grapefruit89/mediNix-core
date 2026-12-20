@@ -35,7 +35,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 ## Wurzel & Beispiele
 
 - [default.nix](default.nix) (1554 Z)
-- [lib/arr-factory.nix](lib/arr-factory.nix) (326 Z)
+- [lib/arr-factory.nix](lib/arr-factory.nix) (329 Z)
 - [lib/creds.nix](lib/creds.nix) (64 Z)
 - [lib/framework.nix](lib/framework.nix) (436 Z)
 - [lib/gpu.nix](lib/gpu.nix) (266 Z)
@@ -65,7 +65,7 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 | [packages/learn-remote](../packages/learn-remote/default.nix) | — |
 | [packages/medinix-cli](../packages/medinix-cli/default.nix) | [default.nix](default.nix), [flake.nix](../flake.nix) |
 | [packages/medinix-ops](../packages/medinix-ops/default.nix) | [flake.nix](../flake.nix) |
-| [packages/overlook](../packages/overlook/default.nix) | [511-caddy.nix](51-access/511-caddy.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
+| [packages/overlook](../packages/overlook/default.nix) | [511-caddy.nix](51-access/511-caddy.nix), [521-creds.nix](52-security/521-creds.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 | [packages/readmeabook](../packages/readmeabook/default.nix) | [538-provisioning.nix](53-ingestion/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 
 ## Agentenführung

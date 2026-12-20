@@ -13,7 +13,7 @@
 | [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 86 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs, sonarr, radarr, prowlarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [534-readarr.nix](534-readarr.nix) | readarr | mod | 35 | Readarr — Book Management (53-ingestion, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 35 | Lidarr — Music Download Manager (53-ingestion, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
-| [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 277 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
+| [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 282 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
 | [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 270 | Arr API provisioning oneshot | provisioning | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [539-sabnzbd.nix](539-sabnzbd.nix) | sabnzbd | mod | 355 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 

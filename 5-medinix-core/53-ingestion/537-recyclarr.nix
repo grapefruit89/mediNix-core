@@ -40,6 +40,8 @@ let
       pkgs.gnused
     ];
     text = ''
+      set -euo pipefail
+      umask 077
       cfg="/var/lib/recyclarr/config.yml"
 
       inject() {
@@ -75,6 +77,9 @@ let
       ${lib.concatMapStringsSep "\n" (
         name: ''inject "${name}" "${keyPlaceholder name}"''
       ) enabledArrNames}
+
+      # Der injizierte Key liegt nur in der Recyclarr-State-Datei; Rechte eng halten.
+      chmod 0600 "$cfg"
     '';
   };
 
