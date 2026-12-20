@@ -496,6 +496,12 @@
         # Overlook — Homelab-Dashboard (Go, ein Binary; Modul 589)
         packages.overlook = pkgs.callPackage ./packages/overlook { };
 
+        # medinix-ops — statischer Go-Systemkleber (Grundstein, Issue #20)
+        packages.medinix-ops = pkgs.callPackage ./packages/medinix-ops/default.nix { };
+
+        # medinix-ops Unit-Tests (buildGoModule fuehrt go test im Build aus)
+        checks.medinix-ops = pkgs.callPackage ./packages/medinix-ops/default.nix { };
+
         # arr-provision Unittests (verifiziert API-Reactor und Provisioning-Logik)
         checks.arr-provision = (pkgs.callPackage ./packages/arr-provision/default.nix { }).passthru.tests;
 

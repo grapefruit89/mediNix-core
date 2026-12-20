@@ -4,7 +4,7 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 58 Module · 9 Libs · 11 Daten · 31 Docs · 7 Beispiele · 8 Pakete
+**Bestand:** 58 Module · 9 Libs · 11 Daten · 31 Docs · 7 Beispiele · 9 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
@@ -12,7 +12,7 @@ Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
 - [Dekaden](#dekaden) (8)
 - [Wurzel & Beispiele](#wurzel--beispiele) (7 Beispiele)
-- [Pakete & Beziehungen](#pakete--beziehungen) (8 Pakete)
+- [Pakete & Beziehungen](#pakete--beziehungen) (9 Pakete)
 - [Agentenführung](#agentenführung)
 - [Regeln & Invarianten](#regeln--invarianten)
 - [Datenqualität](#datenqualität)
@@ -64,6 +64,7 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 | [packages/hostctl](../packages/hostctl/default.nix) | [flake.nix](../flake.nix) |
 | [packages/learn-remote](../packages/learn-remote/default.nix) | — |
 | [packages/medinix-cli](../packages/medinix-cli/default.nix) | [default.nix](default.nix), [flake.nix](../flake.nix) |
+| [packages/medinix-ops](../packages/medinix-ops/default.nix) | [flake.nix](../flake.nix) |
 | [packages/overlook](../packages/overlook/default.nix) | [511-caddy.nix](51-access/511-caddy.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 | [packages/readmeabook](../packages/readmeabook/default.nix) | [538-provisioning.nix](53-ingestion/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 

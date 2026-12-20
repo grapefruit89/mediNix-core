@@ -7,6 +7,8 @@
   für den generischen USB-Installer.
 - **`arr-provision/`** — Provisioning/Sync der *arr-Dienste inklusive Tests.
 - **`medinix-cli/`** — CLI-/Runbook-Einstieg.
+- **`medinix-ops/`** — statischer Go-Systemkleber (`buildGoModule`, stdlib-only);
+  Grundstein für Stream-Guard, Baseline und Key-Lifecycle (Issue #20).
 - Weitere Pakete: `geoip-allow`, `overlook`, `droppedneedle`, `readmeabook`,
   `learn-remote`.
 
