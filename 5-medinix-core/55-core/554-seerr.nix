@@ -12,6 +12,10 @@
 # ---
 # 55-core/554-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
 #
+# AUTH-KETTE (ADR-51): Seerr hat KEIN OIDC (Stufe 4, akzeptierte App-Login-
+# Ausnahme mit allowUnauthenticated). Das gilt NUR fuer 554 — 555 ReadMeABook
+# und 556 DroppedNeedle haben natives OIDC (Stufe 1) und sind `stream`.
+#
 # Dendritische Struktur: ein Programm, eine Datei. Die Nummer 554 gehoert zur
 # Dekade 55 (core); der Dezimalrahmen (Port = UID = 5540) bleibt unberuehrt.
 {

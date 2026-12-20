@@ -11,6 +11,9 @@
 # provides: ["navidrome"]
 # package: "navidrome"
 # ---
+# AUTH-KETTE (ADR-51): KEIN natives OIDC (Upstream navidrome#858 not_planned).
+# Deshalb Stufe 3: Caddy forward_auth (Pocket ID via 517) + ExtAuth-Header;
+# accessGroup = "public", allowUnauthenticated per Assertion verboten.
 {
   config,
   lib,

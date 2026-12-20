@@ -11,7 +11,8 @@
 # provides: ["jellyfin"]
 # package: "jellyfin"
 # ---
-# WAN stream + app login. 518 tiles this because accessGroup = stream.
+# AUTH-KETTE (ADR-51): OIDC-Plugin (SSO-Auth) gegen Pocket ID — Stufe 2.
+# accessGroup = "stream" ist nur Routing (kein Caddy-forward_auth); 518 tiles it.
 {
   config,
   lib,

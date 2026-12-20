@@ -25,6 +25,17 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 
 - Wiedergaben (`551`/`552`) sind Registry-Rolle `stream`: WAN-sichtbar **ohne** `forward_auth`, die App authentifiziert selbst (551/552 nativ per OIDC gegen Pocket ID). `553` Navidrome ist `public` + ExtAuth-Header hinter Caddy-`forward_auth` (Pocket ID).
 - Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition. `555` ReadMeABook und `556` DroppedNeedle sind `stream` mit **nativem OIDC gegen Pocket ID**; nur `554` Seerr ist die akzeptierte Ausnahme ohne OIDC (`public` + `allowUnauthenticated`, eigener Seerr-Login).
+
+**Auth-Kette (verbindlich, ADR-51) — jeder WAN-Dienst hinter Pocket ID (512):**
+
+| Priorität | Mechanismus | Dienste | `accessGroup` |
+|---|---|---|---|
+| 1 | **Natives OIDC** gegen Pocket ID (kein Proxy) | `552` Audiobookshelf, `555` ReadMeABook, `556` DroppedNeedle | `stream` |
+| 2 | **OIDC-Plugin/Erweiterung** | `551` Jellyfin (SSO-Auth-Plugin) | `stream` |
+| 3 | **`forward_auth`** via oauth2-proxy (517, Notlösung) | *arr/SABnzbd/ntfy/Gatus, `553` Navidrome (ExtAuth-Header) | `public` |
+| 4 | **App-Login-Ausnahme** (nur mit Ack, wenn 1–3 fehlen) | `554` Seerr (kein OIDC) | `public` + `allowUnauthenticated` |
+
+`accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
 - **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; GPU-Familie, Decoder-Auswahl und Treiberumgebung kommen generisch aus `medinix.host.gpu.vendor` (`lib/gpu.nix`: VAAPI bei Intel/AMD, NVDEC bei NVIDIA, `copy`-Pfad fuer libmpv), Audio laeuft ueber PipeWire (ALSA/Pulse inkl. HDMI), der User-Manager startet per `linger` vor dem Kiosk.

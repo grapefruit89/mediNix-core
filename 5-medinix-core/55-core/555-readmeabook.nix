@@ -22,9 +22,9 @@
 # ║    Provider: issuer_url, client_id, client_secret, scopes                ║
 # ║    Redirect URI: {PUBLIC_URL}/api/auth/oidc/callback                     ║
 # ║    Config-Keys: oidc.enabled, oidc.issuer_url, oidc.client_id, ...       ║
-# ║  Deshalb: accessGroup = "stream" (App macht Pocket-ID-OIDC selbst,       ║
-# ║  KEIN Caddy-forward_auth, KEIN allowUnauthenticated).                    ║
-# ║  Nur 554 Seerr hat kein OIDC — diese Ausnahme gilt NICHT fuer 555!       ║
+# ║  AUTH-KETTE Stufe 1: accessGroup = "stream" (App macht Pocket-ID-OIDC    ║
+# ║  selbst, KEIN Caddy-forward_auth, KEIN allowUnauthenticated).            ║
+# ║  Nur 554 Seerr (Stufe 4) hat kein OIDC — gilt NICHT fuer 555!            ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 {
   config,

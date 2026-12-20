@@ -11,6 +11,9 @@
 # provides: ["audiobookshelf"]
 # package: "audiobookshelf"
 # ---
+# AUTH-KETTE (ADR-51): NATIVES OIDC gegen Pocket ID (Stufe 1, bevorzugt).
+# accessGroup = "stream" ist nur Routing (kein Caddy-forward_auth). Die App
+# authentifiziert selbst per OIDC; niemals auf allowUnauthenticated umbauen.
 {
   config,
   lib,

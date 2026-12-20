@@ -22,9 +22,9 @@
 # ║    (Authelia, Keycloak, Authentik, Pocket ID, and others)“               ║
 # ║    docs/configuration.md: Settings > Sign-in and access > Single sign-on ║
 # ║    Redirect URI: https://<host>/api/v3/auth/oidc/callback                ║
-# ║  Deshalb: accessGroup = "stream" (App macht Pocket-ID-OIDC selbst,       ║
-# ║  KEIN Caddy-forward_auth, KEIN allowUnauthenticated).                    ║
-# ║  Nur 554 Seerr hat kein OIDC — diese Ausnahme gilt NICHT fuer 556!       ║
+# ║  AUTH-KETTE Stufe 1: accessGroup = "stream" (App macht Pocket-ID-OIDC    ║
+# ║  selbst, KEIN Caddy-forward_auth, KEIN allowUnauthenticated).            ║
+# ║  Nur 554 Seerr (Stufe 4) hat kein OIDC — gilt NICHT fuer 556!            ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 {
   config,

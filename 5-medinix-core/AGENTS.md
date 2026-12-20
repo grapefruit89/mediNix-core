@@ -18,6 +18,26 @@
 - **`tools/`** — core-integrierte Werkzeuge/Prüfskripte; siehe [`tools/AGENTS.md`](tools/AGENTS.md).
 - **`host-examples/`** — host-unabhängige Beispiel-/Fixture-Konfigurationen; nur Dummy-Werte.
 
+## Auth-Kette (verbindlich, ADR-51) — „Auth-Kette prüfen“ heißt das hier
+
+Jeder WAN-Dienst steht **hinter Pocket ID (512)**. Die Reihenfolge ist verbindlich
+und fail-closed; `accessGroup` (`stream`/`public`) ist nur Routing, **keine**
+Aussage darüber, ob ein Dienst OIDC kann:
+
+1. **Natives OIDC der App gegen Pocket ID** (bevorzugt, kein Caddy-`forward_auth`):
+   `552` Audiobookshelf, `555` ReadMeABook, `556` DroppedNeedle.
+2. **OIDC-Plugin/Erweiterung**: `551` Jellyfin (SSO-Auth-Plugin).
+3. **Caddy `forward_auth` via oauth2-proxy (517)** nur als Notlösung, wenn 1+2
+   technisch fehlen: *arr/SABnzbd/ntfy/Gatus; `553` Navidrome via ExtAuth-Header.
+4. **App-Login-Ausnahme** nur mit ausdrücklicher Ack und wenn 1–3 fehlen:
+   `554` Seerr (kein OIDC).
+
+> **NIEMALS WIEDER FALSCH ANNEHMEN:** `555` ReadMeABook und `556` DroppedNeedle
+> **haben natives OIDC** und sind **Pocket-ID-fähig** (Belege: Upstream-Doku in den
+> Modulköpfen, ADR-51 §ADR-517). Wer sie als „kein OIDC“ führt und auf
+> `allowUnauthenticated` oder blind `forward_auth` umbaut, bricht die Architektur;
+> die Assertions in `555`/`556` verbieten `allowUnauthenticated`.
+
 ## Kurzregeln (Details im Root)
 
 - Registry: `50-foundation/registry.json`; abgeleitete Werte nur in `lib/framework.nix`

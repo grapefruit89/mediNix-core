@@ -221,6 +221,19 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 
 ### Entscheidung
 
+**Verbindliche Auth-Kette für WAN-Dienste (Priorität, fail-closed):**
+1. natives OIDC der App gegen Pocket ID (kein Caddy-`forward_auth`) —
+   `552` Audiobookshelf, `555` ReadMeABook, `556` DroppedNeedle;
+2. OIDC-Plugin/Erweiterung — `551` Jellyfin (SSO-Auth-Plugin);
+3. Caddy-`forward_auth` via oauth2-proxy (517) nur als Notlösung — *arr,
+   SABnzbd, ntfy, Gatus; `553` Navidrome via ExtAuth-Header;
+4. App-Login-Ausnahme nur mit ausdrücklicher Ack, wenn 1–3 fehlen — `554` Seerr.
+
+`accessGroup` (`stream`/`public`) ist Routing, keine Aussage über OIDC-Fähigkeit.
+`555` ReadMeABook und `556` DroppedNeedle **haben natives OIDC** (Upstream-Doku
+in den Modulköpfen); niemals als „kein OIDC“ = `allowUnauthenticated`/blind
+`forward_auth` behandeln.
+
 1. **Dienste MIT nativem OIDC → Pocket ID (app-nativ, kein Proxy):**
    Audiobookshelf (552), ReadMeABook (555), DroppedNeedle (556) und Jellyfin
    (551, via SSO-Plugin). Alle bleiben `accessGroup = "stream"` (kein
