@@ -43,9 +43,8 @@
     ingress = {
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ];
-      tls.mode = "off";
-      # LAN-only ohne TLS: Jellyfin (Manifest stream) nicht ins WAN stellen.
-      vhosts."jellyfin".accessGroup = "internal";
+      # 55-core bleibt WAN: bis ACME steht, TLS internal statt internal-vHost.
+      tls.mode = "internal";
     };
 
     jellyfin = {

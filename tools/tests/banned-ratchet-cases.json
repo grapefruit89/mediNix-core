@@ -194,6 +194,34 @@
       "path": "5-medinix-core/55-core/551-jellyfin.nix",
       "text": "medinix.jellyfin.sso.enable = true;",
       "expect": []
+    },
+    {
+      "name": "core-wan-vhost-internal",
+      "path": "flake.nix",
+      "text": "medinix.ingress.vhosts.\"jellyfin\".accessGroup = \"internal\";",
+      "expect": [
+        "core-wan-vhost-internal"
+      ]
+    },
+    {
+      "name": "core-wan-vhost-stream-clean",
+      "path": "flake.nix",
+      "text": "medinix.ingress.vhosts.\"jellyfin\".accessGroup = \"stream\";",
+      "expect": []
+    },
+    {
+      "name": "core-wan-manifest-override",
+      "path": "5-medinix-core/55-core/553-navidrome.nix",
+      "text": "medinix.manifest.navidrome.wanAllowed = false;",
+      "expect": [
+        "core-wan-manifest-override"
+      ]
+    },
+    {
+      "name": "core-wan-manifest-core-clean",
+      "path": "5-medinix-core/55-core/553-navidrome.nix",
+      "text": "accessGroup = \"public\";\nwanAllowed = true;",
+      "expect": []
     }
   ]
 }

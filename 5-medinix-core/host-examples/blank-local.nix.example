@@ -83,11 +83,12 @@
       backends = { }; # Single-Disk; Tiering bewusst nicht vorausgesetzt
     };
 
-    domain = null;
+    domain = "media.example.com";
     ingress = {
       enable = true;
       mode = "standalone";
       trustedCidrs = [ "192.0.2.0/24" ];
+      tls.mode = "internal"; # Bruecke bis ACME (acmeHost/acmeCredential)
     };
 
     # OIDC-Plugin gegen Pocket ID ist Pflicht; Admin-Credential optional.

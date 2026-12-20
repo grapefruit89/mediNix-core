@@ -75,15 +75,13 @@
     radarr.enable = true;
     prowlarr.enable = true;
 
-    # Ingress: LAN-only, kein ACME. trustedCidrs ist Pflicht — mediNix
+    # Ingress: 55-core bleibt WAN-faehig. trustedCidrs ist Pflicht — mediNix
     # vertraut RFC1918 nicht implizit, und 511 weist Nicht-Privat-Netze ab.
     ingress = {
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ]; # REPLACE-ME eigenes LAN
-      tls.mode = "off";
-      # LAN-only: Jellyfin (Manifest stream) auf internal halten, bis TLS+
-      # Domain (acmeHost) stehen.
-      vhosts."jellyfin".accessGroup = "internal";
+      # TLS internal als Bruecke, bis ACME (acmeHost/acmeCredential) steht.
+      tls.mode = "internal";
     };
   };
 }

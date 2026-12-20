@@ -42,7 +42,7 @@
 ## Begleitdateien
 
 - [551-jellyfin-tuning-and-spindown.md](551-jellyfin-tuning-and-spindown.md) (23K)
-- [AGENTS.md](AGENTS.md) (8.6K)
+- [AGENTS.md](AGENTS.md) (9.1K)
 - [README.md](README.md) (5.5K)
 - [data/jellyfin-branding.xml](data/jellyfin-branding.xml) (0.4K)
 - [data/jellyfin-dlna.xml](data/jellyfin-dlna.xml) (0.7K)

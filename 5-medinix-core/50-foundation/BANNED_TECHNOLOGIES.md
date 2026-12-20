@@ -181,6 +181,8 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | `PermitEmptyPasswords` | Leere SSH-Passwoerter (`PermitEmptyPasswords = true`) sind strikt verboten. | `PermitEmptyPasswords = false`; reine Key-Authentifizierung |
 | `medinix.manifest.<service>.authMode` | OIDC-Pin (ADR-51): Jellyfin/Audiobookshelf/ReadMeABook/DroppedNeedle duerfen nicht per Manifest-Override auf forward_auth/App-Login/allowUnauthenticated zurueckfallen. | Modulwerte `oidc-plugin` (551) bzw. `oidc-native` (552/555/556), `accessGroup = "stream"` |
 | `jellyfin.sso.enable = false` | Jellyfin bleibt auf dem SSO-Auth-OIDC-Plugin gegen Pocket ID (ADR-51 Stufe 2); kein Rueckfall auf lokalen Login/forward_auth. | `medinix.jellyfin.sso.enable = true` |
+| `ingress.vhosts.<55-core>.accessGroup = "internal"` | 55-core ist zu 100 % fuer WAN konzipiert; ein internal-Override nimmt dem Dienst die WAN-Faehigkeit (519). | WAN-accessGroup beibehalten; Domain+TLS konfigurieren; Bootstrap nur ueber `setupCompleted = false` |
+| `medinix.manifest.<55-core>.wanAllowed` | 55-core-Manifeste duerfen `wanAllowed`/WAN-`accessGroup` nicht per Host-Override verlieren. | Manifestwerte aus 551–556 beibehalten (`wanAllowed = true`, WAN-Klasse) |
 
 ## Kryptographie — NSA PP-26-4956 (Legacy-Ban & PQC-Hygiene)
 

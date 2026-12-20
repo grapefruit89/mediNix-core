@@ -100,6 +100,6 @@
       archiveDir = "/mnt/hdd/movies";
     };
 
-    ingress.tls.mode = "off"; # or use acme + acmeCredential for WAN
+    ingress.tls.mode = "internal"; # or acme + acmeCredential for WAN
   };
 }

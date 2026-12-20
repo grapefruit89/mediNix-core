@@ -18,7 +18,7 @@
 | [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 301 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [caddy](511-caddy.nix) | — |
 | [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 203 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../lib/framework.nix) | — |
 | [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 185 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
-| [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 169 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix) | — |
+| [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 211 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
 
 ## Metadaten-Header
 

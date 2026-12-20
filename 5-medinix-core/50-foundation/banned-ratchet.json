@@ -1132,6 +1132,26 @@
       "scope": "all",
       "reason": "Jellyfin bleibt auf dem k0lin-SSO-Auth-OIDC-Plugin gegen Pocket ID (ADR-51 Stufe 2); explizites Deaktivieren ist ein Rueckfall auf lokalen Login/forward_auth.",
       "replacement": "medinix.jellyfin.sso.enable = true (OIDC-Plugin gegen Pocket ID)"
+    },
+    {
+      "id": "core-wan-vhost-internal",
+      "category": "auth-wan-invariant",
+      "docToken": "ingress.vhosts.<55-core>.accessGroup = \"internal\"",
+      "pattern": "ingress\\.vhosts\\.\"?(jellyfin|audiobookshelf|navidrome|seerr|readmeabook|droppedneedle)\"?\\.accessGroup[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?\"internal\"",
+      "rawString": true,
+      "scope": "all",
+      "reason": "55-core ist zu 100 % fuer WAN konzipiert; ein Host-Override auf internal nimmt dem Dienst die WAN-Faehigkeit und bricht die Architektur (519).",
+      "replacement": "WAN-accessGroup aus dem Manifest beibehalten; Domain + TLS (511/514) konfigurieren oder waehrend Bootstrap setupCompleted=false nutzen"
+    },
+    {
+      "id": "core-wan-manifest-override",
+      "category": "auth-wan-invariant",
+      "docToken": "medinix.manifest.<55-core>.wanAllowed",
+      "pattern": "medinix\\.manifest\\.(navidrome|seerr)\\.(accessGroup|wanAllowed)[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "55-core-Manifeste muessen WAN-Klasse und wanAllowed=true behalten; Host-Overrides auf navidrome/seerr duerfen die WAN-Faehigkeit nicht entfernen.",
+      "replacement": "Manifestwerte aus 553/554 beibehalten; WAN-Klasse stream/public + wanAllowed=true"
     }
   ]
 }

@@ -28,6 +28,7 @@
 let
   cfg = config.medinix;
   g = cfg.ingress.guardrails;
+  ia = import ../lib/ingress-access.nix { inherit lib; };
 
   # Generic "standard" stacks we consider legacy on this edge.
   # name -> { enabled, why, instead }
@@ -156,6 +157,47 @@ let
       '';
     }
   ) oidcPinned;
+
+  # 55-core WAN-Invariante: alle Programme der Dekade 55 (551-556) sind zu
+  # 100 % fuer WAN-Zugaenglichkeit konzipiert. Manifest und effektive Route
+  # muessen WAN-Klasse behalten; ein Host-Override auf internal/none ist nur
+  # waehrend eines modul-eigenen First-Run-Bootstraps (setupCompleted = false)
+  # erlaubt. Danach bricht jede Herabstufung den Build.
+  coreServices = lib.filterAttrs (_: m: (m.enable or false) && ia.isCoreService m) (
+    cfg.manifest or { }
+  );
+  coreManifestBad = lib.filterAttrs (
+    _: m: !(m.wanAllowed or false) || !(ia.isWan (m.accessGroup or "none"))
+  ) coreServices;
+  coreEffectiveBad = lib.filterAttrs (
+    name: m:
+    let
+      svcCfg = cfg.${name} or { };
+      bootstrapPending = (svcCfg ? setupCompleted) && !(svcCfg.setupCompleted or false);
+    in
+    !(ia.isWan (ia.accessGroupOf cfg name m)) && !bootstrapPending
+  ) coreServices;
+  coreWanAssertions = [
+    {
+      assertion = coreManifestBad == { };
+      message = ''
+        [mediNix/519] 55-core WAN-Invariante verletzt: ${lib.concatStringsSep ", " (lib.attrNames coreManifestBad)}.
+        55-core (551-556) ist zu 100 % fuer WAN konzipiert: Manifest-accessGroup
+        muss eine WAN-Klasse (public/stream/idp) sein und wanAllowed = true tragen.
+        Kein Rueckbau auf internal/none.
+      '';
+    }
+    {
+      assertion = coreEffectiveBad == { };
+      message = ''
+        [mediNix/519] 55-core WAN-Invariante verletzt: ${lib.concatStringsSep ", " (lib.attrNames coreEffectiveBad)}
+        ist per ingress.vhosts.<name>.accessGroup auf eine Nicht-WAN-Gruppe
+        (internal/none) herabgestuft. 55-core ist zu 100 % WAN-faehig; ein
+        Host-Override darf die WAN-Klasse nicht entfernen. Domain/TLS in
+        511/514 konfigurieren statt Dienst auf LAN-only zu stellen.
+      '';
+    }
+  ];
 in
 lib.mkMerge [
   (lib.mkIf (cfg.enable && cfg.ingress.enable && g.enable) {
@@ -164,6 +206,6 @@ lib.mkMerge [
   # Der OIDC-Pin haengt NICHT am Guardrails-Escape-Hatch: er ist eine
   # Architektur-Invariante der Auth-Kette (ADR-51).
   (lib.mkIf cfg.enable {
-    assertions = oidcPinAssertions;
+    assertions = oidcPinAssertions ++ coreWanAssertions;
   })
 ]

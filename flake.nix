@@ -1611,6 +1611,26 @@
               medinix.manifest.audiobookshelf.authMode = lib.mkForce "forward-auth";
             };
 
+        # 55-core WAN-Invariante: weder Manifest- noch Vhost-Herabstufung auf
+        # LAN-only darf durchgehen.
+        checks.mediNix-negative-core-wan-manifest =
+          expectAssertion "core-wan-manifest" "[mediNix/519] 55-core WAN-Invariante"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.wanAllowed = lib.mkForce false;
+            };
+
+        checks.mediNix-negative-core-wan-override =
+          expectAssertion "core-wan-override" "[mediNix/519] 55-core WAN-Invariante"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.ingress.vhosts."jellyfin".accessGroup = "internal";
+            };
+
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
         # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
         # 513/518 das Manifest direkt: `none` publizierte trotzdem einen

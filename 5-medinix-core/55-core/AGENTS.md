@@ -36,6 +36,8 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 | 4 | **App-Login-Ausnahme** (nur mit Ack, wenn 1–3 fehlen) | `554` Seerr (kein OIDC) | `public` + `allowUnauthenticated` |
 
 `accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
+
+**WAN-Invariante (519, verbindlich):** **Alle** Dienste in `55-core` (551–556) sind zu 100 % für WAN-Zugänglichkeit konzipiert. Manifest `wanAllowed = true` + WAN-`accessGroup` (`stream`/`public`) bleiben Pflicht; ein Host-Override auf `internal`/`none` bricht den Build. Eine LAN-only-Herabstufung ist ausschließlich während des modul-eigenen First-Run-Bootstraps (`setupCompleted = false` bei 552/553/555/556) zulässig — niemals dauerhaft und niemals für 551 Jellyfin oder 554 Seerr.
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
 - **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; GPU-Familie, Decoder-Auswahl und Treiberumgebung kommen generisch aus `medinix.host.gpu.vendor` (`lib/gpu.nix`: VAAPI bei Intel/AMD, NVDEC bei NVIDIA, `copy`-Pfad fuer libmpv), Audio laeuft ueber PipeWire (ALSA/Pulse inkl. HDMI), der User-Manager startet per `linger` vor dem Kiosk.
