@@ -150,11 +150,14 @@ def _status(host_cfg, args, ip):
     return EXIT_DEGRADED if degraded else EXIT_OK
 
 
-def _short_error(proc):
+def _short_error(proc, limit=800):
     raw = proc.stderr or proc.stdout or ""
     if isinstance(raw, bytes):
         raw = raw.decode("utf-8", "replace")
-    return raw.strip()[:500]
+    text = raw.strip()
+    if len(text) <= limit:
+        return text
+    return "…" + text[-limit:]
 
 
 def _decrypt_signing_key(host_cfg):
@@ -301,25 +304,13 @@ def _signed_switch(host_cfg, args, ip, flake_ref):
         f"sudo /run/current-system/sw/bin/medinix-activate {shlex.quote(drv)}",
         check=False,
     )
-    if activate.returncode != 0:
-        detail = _short_error(activate) or _text(activate).strip()
-        data = {
-            "host": host_name,
-            "target": ip,
-            "action": "switch",
-            "signed": True,
-            "system": drv,
-            "activated": False,
-            "confirmed": False,
-            "rc": activate.returncode,
-        }
-        text_lines = [
-            f"signed activation failed on {host_name}: {detail}",
-            "dead-man timer, if armed, remains active",
-        ]
-        emit(data, as_json=as_json, text_lines=text_lines)
-        return EXIT_ERR
+    activation_rc = activate.returncode
+    activation_detail = _short_error(activate) or _text(activate).strip()
 
+    # Der SSH-Rueckgabecode der Aktivierung ist nicht allein massgeblich:
+    # switch-to-configuration kann die Verbindung kappen oder mit rc != 0
+    # enden, obwohl das neue System bereits aktiv ist. Deshalb immer frisch
+    # pruefen und bei passendem System den Dead-Man-Timer bestaetigen.
     fresh = run_ssh(
         host_cfg, ip, "readlink -f /run/current-system", fresh=True, check=False
     )
@@ -342,22 +333,34 @@ def _signed_switch(host_cfg, args, ip, flake_ref):
         "action": "switch",
         "signed": True,
         "system": drv,
-        "activated": True,
+        "activation_rc": activation_rc,
+        "activated": fresh_ok,
         "fresh_ssh_ok": fresh_ok,
         "fresh_system": fresh_system,
         "confirmed": confirmed,
         "degraded": not confirmed,
     }
+    if activation_rc != 0:
+        data["activation_error"] = activation_detail
     if confirmed:
         text_lines = [
             f"signed deploy complete on {host_name}",
             f"system: {drv}",
             "dead-man timer confirmed and disarmed",
         ]
+        if activation_rc != 0:
+            text_lines.insert(
+                1,
+                f"activation command returned rc={activation_rc}; "
+                "fresh system check confirmed the switch",
+            )
     elif not fresh_ok:
         text_lines = [
-            f"signed deploy activated on {host_name} but fresh SSH check failed",
-            "dead-man timer remains armed for automatic rollback",
+            f"signed activation failed on {host_name} (rc={activation_rc}): "
+            f"{activation_detail}",
+            f"fresh system check: rc={fresh.returncode} "
+            f"system={fresh_system or 'unreachable'}",
+            "dead-man timer, if armed, remains active",
         ]
     else:
         text_lines = [

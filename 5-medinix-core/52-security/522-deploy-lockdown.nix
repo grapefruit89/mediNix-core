@@ -41,8 +41,14 @@ let
 
     # Inhaltsintegritaet der gesamten Closure pruefen. Trust wird separat geprueft:
     # nix store verify vertraut auch lokal hinzugefuegten/content-addressed Pfaden.
-    /run/current-system/sw/bin/nix --extra-experimental-features 'nix-command flakes' \
-      store verify --recursive --no-trust "$drv"
+    # Ausgabe erst bei Fehler zeigen, damit der Deploy-Log nicht mit jeder
+    # geprueften Store-Pfad-Zeile ueberflutet wird.
+    if ! verify_out="$(/run/current-system/sw/bin/nix --extra-experimental-features 'nix-command flakes' \
+      store verify --recursive --no-trust "$drv" 2>&1)"; then
+      echo "FATAL: Closure-Integritaetspruefung fehlgeschlagen." >&2
+      printf '%s\n' "$verify_out" | ${pkgs.coreutils}/bin/tail -n 30 >&2
+      exit 1
+    fi
     # Content-addressed Pfade gelten bei nix store verify als vertrauenswuerdig;
     # deshalb zusaetzlich ca == null und Namenspraefix der Signatur pruefen.
     sig_json="$(/run/current-system/sw/bin/nix --extra-experimental-features 'nix-command flakes' \
