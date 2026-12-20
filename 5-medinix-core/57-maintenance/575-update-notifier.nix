@@ -20,6 +20,29 @@ let
   # ntfy topic from observability.ntfy (if ntfy is running)
   ntfyTopic = config.medinix.observability.ntfy.topic or "mediNix-updates";
   ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
+
+  notifier = pkgs.writeShellApplication {
+    name = "mediNix-update-notifier";
+    runtimeInputs = [
+      pkgs.nix
+      pkgs.jq
+      pkgs.curl
+    ];
+    text = ''
+      current=$(nix flake metadata github:grapefruit89/mediNix-core --json 2>/dev/null \
+        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
+      local=$(nix flake metadata . --json 2>/dev/null \
+        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
+
+      if [ "$current" != "$local" ] && [ "$current" != "0" ]; then
+        msg="mediNix-core update available (remote=$current, local=$local) — please run nixos-rebuild"
+        curl -s --unix-socket "${ntfy.uds_path}" -d "$msg" "${ntfy.uds_url}/${ntfyTopic}" || true
+        echo "$msg"
+      else
+        echo "mediNix-core is up to date (local=$local)"
+      fi
+    '';
+  };
 in
 lib.mkIf cfg.enable {
   # Daily check: is a new mediNix-core version available?
@@ -46,25 +69,6 @@ lib.mkIf cfg.enable {
         BindReadOnlyPaths = [ "/nix/var/nix/daemon-socket" ];
       }
     ];
-    path = [
-      pkgs.nix
-      pkgs.jq
-      pkgs.curl
-    ];
-    script = ''
-      set -euo pipefail
-      current=$(nix flake metadata github:grapefruit89/mediNix-core --json 2>/dev/null \
-        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
-      local=$(nix flake metadata . --json 2>/dev/null \
-        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
-
-      if [ "$current" != "$local" ] && [ "$current" != "0" ]; then
-        msg="mediNix-core update available (remote=$current, local=$local) — please run nixos-rebuild"
-        curl -s --unix-socket "${ntfy.uds_path}" -d "$msg" "${ntfy.uds_url}/${ntfyTopic}" || true
-        echo "$msg"
-      else
-        echo "mediNix-core is up to date (local=$local)"
-      fi
-    '';
+    script = lib.getExe notifier;
   };
 }

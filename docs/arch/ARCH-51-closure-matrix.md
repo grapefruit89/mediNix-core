@@ -71,7 +71,7 @@ Notes:
   - Dateien: `57-maintenance/578-orphan-cleanup.nix:94`, `default.nix:483`.
   - Evidence: `medinix.orphanCleanup.enable=true` (578, default) vs
     `medinix.maintenance.orphanCleanup.enable=false` (default.nix, dead);
-    `medinix-orphan-cleanup.timer` active; script curls hardcoded
+    `medinix-orphan-cleanup.path`/service event-driven; script curls hardcoded
     `https://ntfy.sh/medinix-alerts-example`.
   - Gewünschte Semantik: one option under `maintenance.*`, default **off**, no
     hardcoded public endpoint.

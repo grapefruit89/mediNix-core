@@ -949,7 +949,7 @@ in
         };
       };
       runtimeGuard = lib.mkEnableOption "Stündlicher Runtime-Check (nftables/0.0.0.0-bind/VPN-Interface) via ntfy";
-      driftDetection = lib.mkEnableOption "30-Min-Ticker: State-Dir-Permissions + Tier-Mounts via ntfy";
+      driftDetection = lib.mkEnableOption "Ereignisgesteuerte Pruefung (Boot/Systemwechsel/PathChanged): State-Dir-Permissions + Tier-Mounts via ntfy";
       postBootWatchdog = lib.mkEnableOption "Einmalig 180s nach Boot: failed Services neustarten via ntfy";
     };
 

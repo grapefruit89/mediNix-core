@@ -250,6 +250,9 @@ in
           ];
           systemd.services.medinix-collector-resolve = {
             description = "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pruefung";
+            wantedBy = [ "multi-user.target" ];
+            wants = [ "network-online.target" ];
+            after = [ "network-online.target" ];
             serviceConfig = {
               Type = "oneshot";
               ExecStart = "${resolver}/bin/medinix-collector-resolve";
@@ -286,14 +289,19 @@ in
               UMask = "0022";
             };
           };
-          systemd.timers.medinix-collector-resolve = {
-            description = "Periodische Collector-Discovery mit TLS-Pruefung";
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnBootSec = "15s";
-              OnUnitActiveSec = "20s";
-              AccuracySec = "5s";
-              Unit = "medinix-collector-resolve.service";
+          # Kein 20-s-Polling: Discovery laeuft beim Booten und ereignisgesteuert
+          # bei Netzwerkstatus-Wechseln (systemd-networkd).
+          services.networkd-dispatcher = {
+            enable = true;
+            rules."medinix-collector-resolve" = {
+              onState = [
+                "routable"
+                "configured"
+              ];
+              script = ''
+                #!/bin/sh
+                ${pkgs.systemd}/bin/systemctl --no-block restart medinix-collector-resolve.service || true
+              '';
             };
           };
         }

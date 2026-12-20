@@ -346,7 +346,7 @@ verworfen.
 
 ### Decimalrahmen (ADR-0000 §4)
 - Dienstnummer: **578** (57-maintenance, Slot 8)
-- Kein eigener Listener: **Timer** `medinix-orphan-cleanup`
+- Kein eigener Listener: **systemd.path** `medinix-orphan-cleanup` (Boot, Systemwechsel, Aenderung unter `/var/lib/medinix`) statt periodischem Timer
 - Ausführung als `User = root` (Zugriff auf `/var/lib/medinix`)
 
 ### Context
@@ -355,8 +355,9 @@ oder umbenannt, bleiben **verwaiste** Verzeichnisse zurück — sie kosten Platz
 tarnen echten Zustand. Das ist Drift zwischen Repo und Maschine.
 
 ### Decision
-- Ein **Timer** vergleicht die **bekannten** Verzeichnisse (aus Registry/Manifest)
-  gegen den Ist-Bestand unter `/var/lib/medinix` und entfernt Unbekanntes.
+- Eine **ereignisgesteuerte** Pruefung (`systemd.path` + Boot) vergleicht die **bekannten**
+  Verzeichnisse (aus Registry/Manifest) gegen den Ist-Bestand unter `/var/lib/medinix`
+  und meldet Unbekanntes.
 - **Ignorier-Liste** ist explizit: der Secrets-Ordner und die Crowdsec-Hashdatei
   werden **nie** angefasst.
 - Entfernt wird nur, was **nicht** in der Bekannt-Liste steht (Whitelist-Logik,

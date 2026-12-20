@@ -9,8 +9,8 @@
 # provides: ["hygiene"]
 # ---
 # Kanonisches Hygiene-Modul fuer mediNix (ADR-57):
-#   1. Drift Detection (alle 30 Min): State-Dir Permissions (GID 5000), Tier-Mounts & Secrets
-#   2. Orphan Cleanup (nächtlich 03:00): Findet verwaiste Ordner unter /var/lib/medinix
+#   1. Drift Detection (Boot/Systemwechsel/Pfadereignisse): State-Dir Permissions, Tier-Mounts & Secrets
+#   2. Orphan Cleanup (Boot/Systemwechsel/Pfadereignisse): Findet verwaiste Ordner unter /var/lib/medinix
 {
   config,
   lib,
@@ -24,6 +24,32 @@ let
   df = import ../lib/framework.nix { inherit lib; };
   ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
   driftNtfy = "${ntfy.uds_url}/mediNix-drift";
+
+  secretFiles = [
+    cfg.secrets.sabnzbdApiKeyFile
+    cfg.secrets.prowlarrApiKeyFile
+    cfg.secrets.jellyfinAdminPasswordFile
+    cfg.secrets.navidromeOidcFile
+  ];
+
+  # Ereignisquellen: Boot + Systemwechsel + Aenderungen an State-/Medienpfaden.
+  # /var/lib/medinix wird nicht-rekursiv beobachtet, damit Schreiblast in
+  # Unterverzeichnissen keinen PathChanged-Sturm ausloest.
+  driftWatchPaths = lib.unique (
+    [
+      "/run/current-system"
+      "/nix/var/nix/profiles/system"
+      "/var/lib/medinix"
+      (toString cfg.storage.mediaRoot)
+      "${toString cfg.storage.mediaRoot}/downloads"
+    ]
+    ++ lib.filter (p: p != "") (map toString secretFiles)
+  );
+  orphanWatchPaths = [
+    "/run/current-system"
+    "/nix/var/nix/profiles/system"
+    "/var/lib/medinix"
+  ];
 
   # ── Drift Detection Skript ─────────────────────────────────────────────────
   driftScript = pkgs.writeShellApplication {
@@ -75,9 +101,20 @@ let
   };
 
   # ── Orphan Cleanup Skript ──────────────────────────────────────────────────
-  knownDirsArray = lib.concatStringsSep " " (map (dir: "\"${dir}\"") cfg.knownStateDirs);
+  knownDirChecks = lib.concatMapStringsSep "\n" (dir: ''
+    if [ "$dir" = ${lib.escapeShellArg dir} ]; then
+      IS_KNOWN=1
+    fi
+  '') cfg.knownStateDirs;
 
-  orphanScript = pkgs.writeShellScriptBin "medinix-orphan-cleanup" ''
+  orphanScript = pkgs.writeShellApplication {
+    name = "medinix-orphan-cleanup";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+    ];
+    text = ''
+        set -euo pipefail
         echo "[AI/Admin Context] Checking for orphaned app directories in /var/lib/medinix..."
 
         BASE_DIR="/var/lib/medinix"
@@ -86,44 +123,33 @@ let
           exit 0
         fi
 
-        KNOWN_DIRS=(${knownDirsArray})
-        IGNORED=("secrets" "CROWDSEC-HASH.md")
-
         ORPHANS_FOUND=0
         ORPHAN_LIST=""
 
         for dir in "$BASE_DIR"/*; do
           [ -e "$dir" ] || continue
 
-          BASENAME=$(basename "$dir")
-          IS_IGNORED=0
-          for ig in "''${IGNORED[@]}"; do
-            if [ "$BASENAME" = "$ig" ]; then
-              IS_IGNORED=1
-              break
-            fi
-          done
-          [ $IS_IGNORED -eq 1 ] && continue
+          BASENAME="$(basename "$dir")"
+          case "$BASENAME" in
+            secrets|CROWDSEC-HASH.md)
+              continue
+              ;;
+          esac
 
           IS_KNOWN=0
-          for known in "''${KNOWN_DIRS[@]}"; do
-            if [ "$dir" = "$known" ]; then
-              IS_KNOWN=1
-              break
-            fi
-          done
+          ${knownDirChecks}
 
-          if [ $IS_KNOWN -eq 0 ]; then
+          if [ "$IS_KNOWN" -eq 0 ]; then
             echo "WARNING: Orphaned directory found: $dir"
             ORPHANS_FOUND=$((ORPHANS_FOUND + 1))
             ORPHAN_LIST="$ORPHAN_LIST
-    - $dir"
+      - $dir"
           fi
         done
 
-        if [ $ORPHANS_FOUND -gt 0 ]; then
+        if [ "$ORPHANS_FOUND" -gt 0 ]; then
           echo "Found $ORPHANS_FOUND orphans. Sending Ntfy alert..."
-          ${pkgs.curl}/bin/curl --unix-socket "${ntfy.uds_path}" -H "Title: mediNix Orphan Cleanup" \
+          curl --unix-socket "${ntfy.uds_path}" -H "Title: mediNix Orphan Cleanup" \
             -H "Tags: warning,broom" \
             -H "Priority: 3" \
             -d "Found $ORPHANS_FOUND orphaned directories in /var/lib/medinix that are no longer managed by the Nix Flake: $ORPHAN_LIST" \
@@ -131,26 +157,24 @@ let
         else
           echo "No orphans found. System is clean."
         fi
-  '';
+    '';
+  };
 in
 {
   options.medinix.orphanCleanup = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Enable the nightly orphan cleanup dry-run check";
+      description = "Enable the event-driven orphan cleanup check (boot, system switch, path change)";
     };
   };
 
   config = lib.mkMerge [
-    # ── Drift Detection (alle 30 Min) ────────────────────────────────────────
+    # ── Drift Detection (Boot/Systemwechsel/Pfadereignisse) ──────────────────
     (lib.mkIf (cfg.enable && cfg.observability.driftDetection) {
-      systemd.timers.mediNix-drift-detection = {
-        wantedBy = [ "timers.target" ];
-        timerConfig.OnCalendar = "*:0/30";
-      };
-
       systemd.services.mediNix-drift-detection = {
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" ];
         serviceConfig = lib.mkMerge [
           profiles.script
           {
@@ -167,25 +191,36 @@ in
         ];
         script = "${lib.getExe driftScript}";
       };
+
+      systemd.paths.mediNix-drift-detection = {
+        description = "State-/Mount-/Secret-Aenderungen -> Drift-Pruefung";
+        wantedBy = [ "paths.target" ];
+        pathConfig = {
+          PathChanged = driftWatchPaths;
+          Unit = "mediNix-drift-detection.service";
+        };
+      };
     })
 
-    # ── Orphan Cleanup (nächtlich 03:00) ──────────────────────────────────────
+    # ── Orphan Cleanup (Boot/Systemwechsel/Pfadereignisse) ───────────────────
     (lib.mkIf (cfg.enable && cfg.orphanCleanup.enable) {
       systemd.services.medinix-orphan-cleanup = {
         description = "mediNix Orphan Cleanup Check";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${orphanScript}/bin/medinix-orphan-cleanup";
+          ExecStart = lib.getExe orphanScript;
           User = "root";
         };
       };
 
-      systemd.timers.medinix-orphan-cleanup = {
-        description = "Run mediNix Orphan Cleanup Check nightly";
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = "*-*-* 03:00:00";
-          Persistent = true;
+      systemd.paths.medinix-orphan-cleanup = {
+        description = "State-Dir-Aenderungen -> Orphan-Pruefung";
+        wantedBy = [ "paths.target" ];
+        pathConfig = {
+          PathChanged = orphanWatchPaths;
+          Unit = "medinix-orphan-cleanup.service";
         };
       };
     })

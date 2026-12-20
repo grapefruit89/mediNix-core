@@ -12,9 +12,9 @@
 |---|---|---|---:|---|---|---|---|
 | [570-storage.nix](570-storage.nix) | storage | mod | 564 | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) | — | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [571-sqlite-wal.nix](571-sqlite-wal.nix) | sqlite-wal | mod | 169 | SQLite WAL High-Performance Tuning + periodic Checkpoints | sqlite-wal | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
-| [575-update-notifier.nix](575-update-notifier.nix) | update-notifier | mod | 70 | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy | update-notifier | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
+| [575-update-notifier.nix](575-update-notifier.nix) | update-notifier | mod | 74 | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy | update-notifier | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [576-backup.nix](576-backup.nix) | backup | mod | 312 | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) | backup | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
-| [577-hygiene.nix](577-hygiene.nix) | hygiene | mod | 193 | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) | hygiene | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
+| [577-hygiene.nix](577-hygiene.nix) | hygiene | mod | 228 | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) | hygiene | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [578-admin-triggers.nix](578-admin-triggers.nix) | admin-triggers | mod | 87 | Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo) | admin-triggers | — | — |
 
 ## Metadaten-Header
