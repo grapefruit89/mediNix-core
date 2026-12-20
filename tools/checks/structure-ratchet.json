@@ -471,7 +471,6 @@
     "mediNix-mover",
     "mediNix-provision",
     "mediNix-runtime-guard",
-    "mediNix-sqlite-passive",
     "mediNix-sqlite-truncate",
     "mediNix-update-notifier",
     "medinix-disk-power",
@@ -537,6 +536,6 @@
     "user@"
   ],
   "assertions_count": 2275,
-  "fingerprint": "94cff9a2469f971031eeb7e42124245821187d1139a62e1d803b1e1deb7c82fa",
+  "fingerprint": "9bfa90a0f09a3fb8b49e94d2ba32d193b379a8079fe09800b726fd20aed9dcfd",
   "tool_sha256": "cd63cd2bcd00ff72df172a631dc51793e21c7f5808196177379bbcd6018f09c4"
 }

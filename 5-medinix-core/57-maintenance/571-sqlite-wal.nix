@@ -2,7 +2,7 @@
 # id: "sqlite-wal"
 # kind: module
 # num: 571
-# title: "SQLite WAL High-Performance Tuning + periodic Checkpoints"
+# title: "SQLite WAL Tuning + batch TRUNCATE/optimize"
 # status: active
 # anchors: ["defensive-programming", "site-reliability-engineering"]
 # upstream: "intern"
@@ -35,36 +35,6 @@ let
   serviceEntriesLines = lib.concatMapStringsSep "\n" (
     e: "${e.unit} ${e.dir} ${e.owner}"
   ) serviceEntries;
-
-  passiveScript = pkgs.writeShellApplication {
-    name = "sqlite-passive";
-    runtimeInputs = [
-      pkgs.sqlite
-      pkgs.findutils
-      pkgs.systemd
-      pkgs.coreutils
-    ];
-    text = ''
-      set -euo pipefail
-      SERVICE_ENTRIES='${serviceEntriesLines}'
-      while read -r unit dir owner; do
-        [ -d "$dir" ] || continue
-        [ -n "$owner" ] || continue
-        # Non-blocking passive checkpoint while service is running
-        systemctl is-active --quiet "$unit" || continue
-        while IFS= read -r -d $'\0' db; do
-          [ -f "$db" ] || continue
-          ${pkgs.sqlite}/bin/sqlite3 "$db" "
-            PRAGMA busy_timeout=5000;
-            PRAGMA wal_checkpoint(PASSIVE);
-          " || true
-        done < <(find "$dir" -name '*.db' -type f -print0 2>/dev/null)
-        # Restore ownership so root does not leave locked -wal or -shm files
-        chown -R "$owner" "$dir" 2>/dev/null || true
-      done <<< "$SERVICE_ENTRIES"
-      echo "SQLite PASSIVE checkpoint done"
-    '';
-  };
 
   truncateScript = pkgs.writeShellApplication {
     name = "sqlite-truncate";
@@ -120,29 +90,9 @@ let
   };
 in
 lib.mkIf (svc.enable && cfg.enable) {
-  systemd.timers.mediNix-sqlite-passive = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "*:0/45";
-      Persistent = true;
-    };
-  };
-
-  systemd.services.mediNix-sqlite-passive = {
-    description = "Periodic SQLite PASSIVE Checkpoint (45m)";
-    serviceConfig = lib.mkMerge [
-      (import ../50-foundation/503-policies.nix { inherit lib; }).script
-      {
-        Type = "oneshot";
-        User = "root"; # needs write to state dirs
-        UMask = "002";
-        ExecStart = lib.getExe passiveScript;
-        LogRateLimitBurst = 5;
-        LogRateLimitIntervalSec = "30s";
-      }
-    ];
-  };
-
+  # PASSIVE-Checkpoints erledigt SQLite im WAL-Modus automatisch; der fruehere
+  # 45-min-Timer war reines Polling und ist entfernt. Der schwere TRUNCATE/
+  # optimize-Lauf bleibt als geplantes Batch-Wartungsfenster.
   systemd.timers.mediNix-sqlite-truncate = {
     wantedBy = [ "timers.target" ];
     timerConfig = {

@@ -63,7 +63,7 @@
 | provisioning | [538-provisioning.nix](53-ingestion/538-provisioning.nix) | Arr API provisioning oneshot |
 | player | [557-player.nix](55-core/557-player.nix) | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) |
 | storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |
-| sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL High-Performance Tuning + periodic Checkpoints |
+| sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL Tuning + batch TRUNCATE/optimize |
 | update-notifier | [575-update-notifier.nix](57-maintenance/575-update-notifier.nix) | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy |
 | backup | [576-backup.nix](57-maintenance/576-backup.nix) | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) |
 | hygiene | [577-hygiene.nix](57-maintenance/577-hygiene.nix) | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) |
