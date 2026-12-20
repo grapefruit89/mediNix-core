@@ -142,7 +142,7 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 ### Decision
 - mediNix betreibt **Blocky** als DNS-Resolver im Ingress: `51-access/515-blocky.nix`, Registry `blocky = mkNoPortWithUnit "blocky" 515 "network" "none" "blocky"` (kein TCP-App-Port, Unit vorhanden; HTTP-API auf `127.0.0.1:5150`).
 - DNS lauscht auf `0.0.0.0:53`; Upstream ist DoH (`https://1.1.1.1/dns-query`).
-- `customDNS.mapping` ist fuer die Zonen `lan` und `<host.domain>` gesetzt (Wert jeweils `127.0.0.1`, `customTTL 1h`, `filterUnmappedTypes`).
+- `customDNS.mapping` wird aus derselben aktiven Manifest-Basis wie 511 erzeugt: explizite Records fuer `<dienst>.lan` und (bei gesetzter Host-Domain) `<dienst>.<domain>` samt Aliasen, Ziel ist die Host-LAN-IP (`medinix.host.lanIp`, sonst Registry-IP), `customTTL 1h`, `filterUnmappedTypes`. Keine Wildcards; `localRecords` bleibt Override.
 - mDNS/Avahi und das Modul `515-mdns` entfallen; UDP/5353 wird nicht mehr geoeffnet.
 
 ### Consequences
@@ -150,7 +150,7 @@ Für den sicheren Zugriff auf Homelab-Dienste über vollqualifizierte Hostnamen 
 - ✔ Kein mDNS-Broadcast und kein offener UDP/5353 mehr.
 - ⚠ DNS wird zur kritischen Abhaengigkeit: faellt Blocky aus, ist die Namensaufloesung gestoert (Fallback: Router-DNS).
 - ⚠ Clients muessen den Host als Resolver nutzen (DHCP/Router-Konfiguration, Host-Sache).
-- ⚠ **Offen (zu pruefen):** Das `customDNS`-Mapping zeigt auf `127.0.0.1`. Fuer Clients auf anderen Hosts ist `127.0.0.1` der Client selbst, nicht der Server — wirksam ist das Mapping damit nur fuer den Host. Ob hier die LAN-IP des Hosts stehen muss (und woher sie kommt), ist nicht gemessen.
+- ⚠ Das `customDNS`-Mapping muss die LAN-IP des Hosts (`medinix.host.lanIp`) verwenden, nicht `127.0.0.1`; sonst zeigt der Record fuer LAN-Clients auf sie selbst. Die Host-Domain kommt aus `medinix.host.domain` und bleibt Host-Sache.
 
 ### Verification
 - `dig @<host> <service>.<domain>` und `dig @<host> example.org` (Mapping vs. Forward).

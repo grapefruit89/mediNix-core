@@ -9,7 +9,7 @@
 # changelog: "https://github.com/0xERR0R/blocky/releases"
 # version_source: "nixpkgs"
 # provides: ["blocky"]
-# requires: ["framework", "service-factory"]
+# requires: ["framework", "ingress-access", "service-factory"]
 # package: "blocky"
 # ---
 {
@@ -39,13 +39,26 @@ let
   external = active && cfg.blocky.mode == "external";
 
   reg = (import ../lib/framework.nix { inherit lib; }).services.blocky;
+  ia = import ../lib/ingress-access.nix { inherit lib; };
   targetIp = cfg.host.lanIp or reg.ip;
+
+  # Jeder aktive, exponierte Dienst bekommt explizite Records:
+  #   <dienst>.lan und (bei gesetzter Host-Domain) <dienst>.<domain>
+  # Keine Wildcard, damit Tippfehler nicht still auf Caddy landen.
+  enabledServices = ia.enabledServicesOf cfg (config.medinix.manifest or { });
+  autoServiceMapping = lib.listToAttrs (
+    lib.concatMap (n: map (host: lib.nameValuePair host targetIp) (ia.hostnamesOf cfg n)) (
+      lib.attrNames enabledServices
+    )
+  );
+
   customMapping = {
     "lan" = targetIp;
   }
   // lib.optionalAttrs (domain != null) {
     "${domain}" = targetIp;
   }
+  // autoServiceMapping
   // cfg.blocky.localRecords;
 
   defaultDenylists = {

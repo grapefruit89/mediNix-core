@@ -39,7 +39,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [lib/creds.nix](lib/creds.nix) (64 Z)
 - [lib/framework.nix](lib/framework.nix) (436 Z)
 - [lib/gpu.nix](lib/gpu.nix) (266 Z)
-- [lib/ingress-access.nix](lib/ingress-access.nix) (92 Z)
+- [lib/ingress-access.nix](lib/ingress-access.nix) (122 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
 - [lib/service-contract.nix](lib/service-contract.nix) (457 Z)
 - [lib/service-factory.nix](lib/service-factory.nix) (259 Z)
@@ -90,5 +90,5 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
-- Graph-Integrität: 87 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Graph-Integrität: 88 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

@@ -59,9 +59,7 @@ let
     in
     if override != null then override else (m.allowUnauthenticated or false);
 
-  enabledServices = lib.filterAttrs (n: m: m.enable && accessGroupOf n m != "none") (
-    config.medinix.manifest or { }
-  );
+  enabledServices = ia.enabledServicesOf cfg (config.medinix.manifest or { });
 
   # Enabled public vhosts that would be WAN-reachable without forward_auth and
   # without an explicit acknowledgement (see assertion below).
@@ -89,6 +87,11 @@ let
       )
     )
   );
+
+  # WAN ist ausschliesslich fuer den Kern (55x) plus pocket-id (Login) erlaubt.
+  wanNotAllowed = lib.filterAttrs (
+    n: m: ia.isWan (accessGroupOf n m) && !(ia.wanAllowedOf cfg n m)
+  ) enabledServices;
 
   inherit (ing) trustedCidrs;
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
@@ -286,31 +289,33 @@ let
   # 2. Externe WAN-VHosts: public, stream und idp.
   wanServices = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
 
-  # 2b. `internal`: KEIN WAN-Dienst, aber ein TLS-Hostname mit CIDR-Abort.
-  # Vorher blieb `internal` rein auf `.lan` — damit war der dokumentierte
-  # Pocket-ID-Bootstrap unmoeglich: Passkey-Registrierung braucht einen Secure
-  # Context, und `http://pocket-id.lan` ist keiner (510-ingress-SERVICE.md und
-  # 512-pocket-id.nix versprechen beide HTTPS auf {name}.{domain} + Abort).
-  # Der Guard in 512 (setupCompleted) haette den Admin sonst in eine Sackgasse
-  # geschickt. `mkServiceBlock … { isLocal = true; }` liefert genau das:
-  # lanAbort (trustedCidrs) statt forward_auth, kein Strip-Bypass.
-  # Nur mit tlsEnabled — ohne TLS gibt es keinen Secure Context, dann bleibt
-  # `internal` bewusst auf `.lan`. Ref: Review 2026-10-17, Finding 14.
-  internalServices = lib.filterAttrs (n: m: accessGroupOf n m == "internal") enabledServices;
+  # 2b. Alle Nicht-WAN-Dienste bekommen bei gesetzter Host-Domain ebenfalls
+  # ihren <name>.<domain>-Namen, aber nur LAN-only per CIDR-Abort (lanAbort).
+  # Damit ist jeder Dienst unter seiner Domain erreichbar, ohne WAN-Flaeche
+  # ausserhalb von 55-core (plus pocket-id) aufzumachen.
+  lanOnlyServices = lib.filterAttrs (n: m: !(ia.isWan (accessGroupOf n m))) enabledServices;
 
-  internalSites = lib.optionals (domain != null && tlsEnabled) (
+  lanOnlySites = lib.optionals (domain != null) (
     lib.concatLists (
       lib.mapAttrsToList (
         n: m:
-        lib.concatMap (hostName: [
-          (mkSite "http://${hostName}.${domain}" "redir https://{host}{uri} permanent")
-          (mkSite "${hostName}.${domain}" ''
-            ${tlsDirective}
-            ${securityHeaders}
-            ${mkServiceBlock n m { isLocal = true; }}
-          '')
-        ]) (publicNames n)
-      ) internalServices
+        lib.concatMap (
+          hostName:
+          if tlsEnabled then
+            [
+              (mkSite "http://${hostName}.${domain}" "redir https://{host}{uri} permanent")
+              (mkSite "${hostName}.${domain}" ''
+                ${tlsDirective}
+                ${securityHeaders}
+                ${mkServiceBlock n m { isLocal = true; }}
+              '')
+            ]
+          else
+            [
+              (mkSite "http://${hostName}.${domain}" (mkServiceBlock n m { isLocal = true; }))
+            ]
+        ) (publicNames n)
+      ) lanOnlyServices
     )
   );
 
@@ -381,7 +386,7 @@ let
     ]
   );
 
-  allSites = lanSites ++ wanSites ++ internalSites ++ landingSites ++ catchAllSites;
+  allSites = lanSites ++ wanSites ++ lanOnlySites ++ landingSites ++ catchAllSites;
 
   siteNameCounts = lib.foldl' (acc: e: acc // { ${e.name} = (acc.${e.name} or 0) + 1; }) { } allSites;
   duplicateSiteNames = lib.sort builtins.lessThan (
@@ -494,6 +499,10 @@ lib.mkMerge [
       {
         assertion = publicBypassPaths == { };
         message = "[mediNix] public vhost(s) with unauthenticatedPaths (auth bypass): ${lib.concatStringsSep ", " (lib.attrNames publicBypassPaths)}. Remove the paths, switch to accessGroup = \"stream\", or set allowUnauthenticated = true.";
+      }
+      {
+        assertion = wanNotAllowed == { };
+        message = "[mediNix/511] WAN exposure is restricted to 55-core services and pocket-id (idp); offending: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
       }
       {
         assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];

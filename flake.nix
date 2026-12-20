@@ -1147,6 +1147,37 @@
             test "${toString gid}" = "5170" || { echo "FAIL: oauth2-proxy gid != 5170 (${toString gid})"; exit 1; }
             echo "ok: oauth2-proxy conforms to UPG (UID=GID=5170)" > $out
           '';
+        # Blocky erzeugt explizite Service-Records aus derselben Manifest-Basis
+        # wie Caddy: <name>.lan und (bei Host-Domain) <name>.<domain>.
+        checks.mediNix-blocky-service-records =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.host.lanIp = "192.0.2.10";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.sonarr.enable = true;
+                };
+              }).config;
+            mapping = c.services.blocky.settings.customDNS.mapping;
+            expected = [
+              "lan"
+              "example.com"
+              "sonarr.lan"
+              "sonarr.example.com"
+            ];
+            missing = lib.filter (n: !(mapping ? ${n})) expected;
+            wrong = lib.filter (n: mapping.${n} != "192.0.2.10") (lib.filter (n: mapping ? ${n}) expected);
+          in
+          if missing != [ ] then
+            throw "Blocky-Service-Records fehlen: ${lib.concatStringsSep ", " missing}"
+          else if wrong != [ ] then
+            throw "Blocky-Service-Records zeigen auf falsches Ziel: ${lib.concatStringsSep ", " wrong}"
+          else
+            pkgs.runCommand "blocky-service-records-ok" { } "echo ok > $out";
+
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
         # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
         # 513/518 das Manifest direkt: `none` publizierte trotzdem einen
@@ -1423,6 +1454,16 @@
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.ingress.vhosts."seerr".accessGroup = "stream";
+            };
+
+        # WAN ist ausschliesslich fuer 55-core plus pocket-id erlaubt; ein
+        # Vhost-Override darf keinen Zulieferer-Dienst ins WAN heben.
+        checks.mediNix-negative-wan-non-core =
+          expectAssertion "wan-non-core" "WAN exposure is restricted to 55-core services"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.sonarr.enable = true;
+              medinix.ingress.vhosts."sonarr".accessGroup = "public";
             };
 
         # ADR-51: 517 einschalten ohne Issuer bzw. ohne versiegelte Secrets

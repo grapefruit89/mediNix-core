@@ -43,6 +43,36 @@ rec {
 
   isWan = g: lib.elem g wanGroups;
 
+  # Aktive, exponierte Manifest-Dienste — dieselbe Basis fuer 511 (Rendering)
+  # und 515 (Blocky-Records), damit DNS und Caddy nicht auseinanderlaufen.
+  enabledServicesOf =
+    cfg: manifest: lib.filterAttrs (n: m: m.enable && accessGroupOf cfg n m != "none") manifest;
+
+  # Dekade 55 ist der Kern (551-556/558); nur der Kern darf ins WAN.
+  isCoreService =
+    m:
+    let
+      num = m.num or 0;
+    in
+    num >= 550 && num <= 559;
+
+  # pocket-id (512) ist die notwendige WAN-Ausnahme fuer den OIDC-Login.
+  wanAllowedOf =
+    cfg: n: m:
+    isWan (accessGroupOf cfg n m) && (isCoreService m || n == "pocket-id");
+
+  # Explizite Hostnamen fuer Split-DNS und Caddy:
+  #   <name>.lan immer; <name>.<domain> + Alias nur wenn Host-Domain gesetzt.
+  hostnamesOf =
+    cfg: n:
+    lib.unique (
+      [ "${n}.lan" ]
+      ++ lib.optionals (cfg.host.domain != null) (
+        [ "${n}.${cfg.host.domain}" ]
+        ++ lib.optional (cfg.dns.hostnames ? ${n}) "${cfg.dns.hostnames.${n}}.${cfg.host.domain}"
+      )
+    );
+
   # Laeuft 511 in der Host-Caddy (`global`) oder als eigene `caddy-media`-Unit
   # (`standalone`)? `auto` entscheidet anhand von `services.caddy.enable`.
   #

@@ -162,6 +162,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 graph TD
   acme["acme"]
   blocky["blocky"] --> framework["framework"]
+  blocky["blocky"] --> ingress_access["ingress-access"]
   blocky["blocky"] --> service_factory["service-factory"]
   caddy["caddy"] --> framework["framework"]
   caddy["caddy"] --> ingress_access["ingress-access"]
