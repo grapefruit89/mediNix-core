@@ -2,14 +2,20 @@
 # tool: medinix-cli
 # role: gate
 # entry: python3 -B tools/medinix-cli.py
-"""tools/medinix-cli.py — ein Einstieg fuer Gate, Meta, Audit und Bundle.
+"""tools/medinix-cli.py — ein Einstieg fuer Check, Gate, Meta, Audit und Bundle.
 
 Die Pruef-Logik liegt in ``tools/checks/`` (fuenf fachliche Module). Dieses CLI
 startet jeden Check als eigenen Prozess (``python3 -B``), damit Exit-Codes und
 ``sys.exit``-Pfade exakt erhalten bleiben und ein haengender Check nicht den
 gesamten Lauf blockiert.
 
+``check`` ist der neue Werkzeugkasten-Einstieg (Arbeitspaket 1: lesende
+Pruefplanung aus ``tools/gate/registry.json``); ``gate`` bleibt unveraendert
+der bisherige 17-Check-Einstieg.
+
 Beispiele:
+    python3 -B tools/medinix-cli.py check --list
+    python3 -B tools/medinix-cli.py check fast --list --json
     python3 -B tools/medinix-cli.py gate
     python3 -B tools/medinix-cli.py gate nixmeta dendritic --json
     python3 -B tools/medinix-cli.py meta check-docs
@@ -99,6 +105,78 @@ def run_checks(names: list[str]) -> dict[str, tuple[int, str]]:
         return dict(zip(names, pool.map(run_check, names), strict=True))
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    """Lesender Werkzeugkasten-Einstieg (Arbeitspaket 1: Registry + Plan)."""
+    if str(TOOLS) not in sys.path:
+        sys.path.insert(0, str(TOOLS))
+    from gate.planner import (
+        explain_payload,
+        overview_payload,
+        plan_payload,
+        render_explain_text,
+        render_overview_text,
+        render_plan_text,
+        select_checks,
+    )
+    from gate.registry import RegistryError, load_registry
+
+    try:
+        registry = load_registry(REPO)
+    except RegistryError as exc:
+        for error in exc.errors:
+            print(f"FEHLER: {error}", file=sys.stderr)
+        return 2
+
+    if args.explain:
+        payload = explain_payload(registry, args.explain)
+        if payload is None:
+            print(f"Unbekannte Check-ID: {args.explain}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+        else:
+            print(render_explain_text(registry, args.explain))
+        return 0
+
+    if not args.list_only:
+        print(
+            "Arbeitspaket 1 ist lesend: bitte `medinix check --list` verwenden; "
+            "die Ausführung der Checks folgt in Arbeitspaket 2.",
+            file=sys.stderr,
+        )
+        return 2
+
+    if not args.selectors:
+        if args.json:
+            print(
+                json.dumps(
+                    overview_payload(registry, verbose=args.verbose),
+                    indent=2,
+                    ensure_ascii=False,
+                )
+            )
+        else:
+            print(render_overview_text(registry, verbose=args.verbose))
+        return 0
+
+    checks, errors = select_checks(registry, args.selectors)
+    if errors:
+        for error in errors:
+            print(f"FEHLER: {error}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(
+            json.dumps(
+                plan_payload(registry, args.selectors, checks, verbose=args.verbose),
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+    else:
+        print(render_plan_text(registry, args.selectors, checks, verbose=args.verbose))
+    return 0
+
+
 def cmd_gate(args: argparse.Namespace) -> int:
     names = args.checks or ORDER
     unknown = [n for n in names if n not in CHECKS]
@@ -179,9 +257,20 @@ def cmd_bundle(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="medinix-cli",
-        description="mediNix-Werkzeuge: Gate, Meta, Audit, Bundle.",
+        description="mediNix-Werkzeuge: Check, Gate, Meta, Audit, Bundle.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_check = sub.add_parser(
+        "check",
+        help="Werkzeugkasten: lesende Pruefplanung (Arbeitspaket 1: --list)",
+    )
+    p_check.add_argument("selectors", nargs="*", help="Profil, Gruppe oder Check-ID")
+    p_check.add_argument("--list", action="store_true", dest="list_only", help="Pruefplan anzeigen")
+    p_check.add_argument("--json", action="store_true", help="JSON ausgeben")
+    p_check.add_argument("--verbose", action="store_true", help="Details anzeigen")
+    p_check.add_argument("--explain", metavar="CHECK_ID", help="Einzelnen Check erklaeren")
+    p_check.set_defaults(func=cmd_check)
 
     p_gate = sub.add_parser("gate", help="Pruef-Leiter (alle oder einzelne Checks)")
     p_gate.add_argument("checks", nargs="*", help="Check-Namen (Default: alle)")

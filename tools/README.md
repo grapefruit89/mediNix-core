@@ -8,17 +8,26 @@ Ein CLI, Fachmodule unter `tools/checks/` (inkl. zentraler Verbotsratsche), eine
 
 | Datei | Rolle |
 |---|---|
-| [`medinix-cli.py`](medinix-cli.py) | **Das CLI**: `gate`, `meta`, `audit`, `bundle` (alle mit `--json` außer `bundle`) |
+| [`medinix`](medinix) | Dünner Wrapper auf `medinix-cli.py`; neuer Haupteingang `medinix check --list` (Arbeitspaket 1: lesende Prüfplanung) |
+| [`medinix-cli.py`](medinix-cli.py) | **Das CLI**: `check`, `gate`, `meta`, `audit`, `bundle` (alle mit `--json` außer `bundle`) |
 | [`verify.sh`](verify.sh) | Die lokale Leiter (`--fast`, `--eval`, `--full`, `--secrets-only`) |
 | [`setup-dev.sh`](setup-dev.sh) | Einmal-Einrichtung nach dem Clone: `--hooks`, `--skills`, `--dry-run` |
 
 ```bash
+tools/medinix check --list                           # Werkzeugkasten: Profile/Gruppen/Checks
+tools/medinix check full --list --json               # lesbarer Full-Prüfplan
 python3 -B tools/medinix-cli.py gate                 # alle 17 Python-Checks
 python3 -B tools/medinix-cli.py gate nixmeta --json  # einzeln, maschinenlesbar
 python3 -B tools/medinix-cli.py meta generate-docs
 python3 -B tools/medinix-cli.py audit --json         # Gate + Inventar + Cache-Zähler
 bash tools/verify.sh                                 # volle Leiter inkl. nix flake check
 ```
+
+Die zentrale Check-Registry liegt unter [`gate/registry.json`](gate/registry.json);
+Übersicht und Bestandsmatrix: [`../docs/GATE-TOOLBOX.md`](../docs/GATE-TOOLBOX.md)
+und [`../docs/gate-inventory.md`](../docs/gate-inventory.md). Arbeitspaket 1 ist
+ausschließlich lesend; die Ausführung über `medinix check <profil>` folgt in
+Arbeitspaket 2.
 
 ## Die fünf Fachmodule (`tools/checks/`)
 

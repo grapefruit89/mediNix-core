@@ -9,9 +9,11 @@
 - **`gesetz/`** — Dezimalrahmen-Prüfer und Kartengenerator (`karte.py`, `pruefer.py`,
   `test_pruefer.py`).
 - **`tests/`** — Negativ- und Vertragstests der Gates.
-- **`medinix-cli.py`** — gebündelter Gate-/Meta-Einstieg; **`gate-policy.json`** —
-  versionierte SSoT für Ausnahmen/`skills_exclude`; **`metadata-types.json`**;
-  **`setup-dev.sh`** (Hooks/Projekt-Skills).
+- **`medinix`** / **`medinix-cli.py`** — Haupteingang (`check`, `gate`, `meta`, `audit`,
+  `bundle`); **`gate/`** — zentrale Check-Registry, Validierung und lesende
+  Prüfplanung (Arbeitspaket 1); **`gate-policy.json`** — versionierte SSoT für
+  Ausnahmen/`skills_exclude`; **`metadata-types.json`**; **`setup-dev.sh`**
+  (Hooks/Projekt-Skills). Übersicht: [`../docs/GATE-TOOLBOX.md`](../docs/GATE-TOOLBOX.md).
 
 Hier lebt Prüf- und Werkzeuglogik, **keine** Fachlogik der Dienste. Neue Prüfregeln
 brauchen einen Negativtest; rote Gates werden durch Beheben der Ursache grün, nie

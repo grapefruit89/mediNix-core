@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# tool: medinix
+# role: gate
+# entry: tools/medinix check --list
+# ---
+# id: "medinix"
+# title: "Kurzer Haupteingang für den mediNix-Prüfwerkzeugkasten"
+# domain: 50
+# folder: "scripts"
+# status: active
+# kind: tooling
+# complexity: 1
+# last_reviewed: 2026-12-20
+# links:
+#   adr: ADR-0000
+# ---
+# tools/medinix — duenner Wrapper auf tools/medinix-cli.py.
+# Arbeitspaket 1: nur die lesende Pruefplanung (`check --list`) ist aktiv.
+set -euo pipefail
+
+TOOLS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+exec python3 -B "$TOOLS_DIR/medinix-cli.py" "$@"

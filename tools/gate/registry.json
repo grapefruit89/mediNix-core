@@ -1,0 +1,3250 @@
+{
+  "schemaVersion": 1,
+  "description": "Zentrale Check-Registry des mediNix-Werkzeugkastens (Arbeitspaket 1). Sie beschreibt Prüf-IDs, Gruppen, Profile und die Zuordnung zu den bisherigen Einstiegen verify.sh, medinix-cli.py gate und flake.nix. Sie ist keine Service-Registry und ändert kein Prüfverhalten.",
+  "groups": {
+    "security": {
+      "title": "Sicherheit und Hygiene",
+      "description": "Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz."
+    },
+    "architecture": {
+      "title": "Architektur und Verträge",
+      "description": "Registry, Manifest, Dendritik, Korridor, Anker und Vertragsprüfungen."
+    },
+    "law": {
+      "title": "Gesetz, Profil und Nachweise",
+      "description": "Dezimalrahmen, Profil und Übergangsprüfungen des alten Gesetzesprüfers."
+    },
+    "ratchet": {
+      "title": "Verbote und Bestandsschutz",
+      "description": "Verbotsratsche, Struktur-Ratsche, systemd-Sicherheitsbaseline und Löschwächter."
+    },
+    "docs": {
+      "title": "Dokumentation und Karten",
+      "description": "Doku-Sync, Links, generierte Karten und Manifeste."
+    },
+    "governance": {
+      "title": "Aufgaben, ADRs und Projektregeln",
+      "description": "Skills, Tasks, ADRs, Quellen, Nixmap, Cockpit und Scratchboard."
+    },
+    "quality": {
+      "title": "Formatierung, Linter und Quelltext-Hygiene",
+      "description": "Formatierung, statische Linter, Shellcheck, Ruff und Quelltext-Hygiene."
+    },
+    "systemd": {
+      "title": "Units und Härtung",
+      "description": "Statische systemd-Hygiene, direkte systemd-Prüfung und Sicherheitsbaseline."
+    },
+    "tests": {
+      "title": "Werkzeug-, Vertrags- und Regressionstests",
+      "description": "Netzvertrag, Negativtests und Beispiel-/Smoke-Prüfungen."
+    },
+    "nix": {
+      "title": "Nix-Auswertung und Builds",
+      "description": "Flake-Checks, Evaluation und Build-Nachweise."
+    }
+  },
+  "profiles": {
+    "fast": {
+      "kind": "explicit",
+      "title": "Schnelle tägliche Prüfung",
+      "description": "Schnelle Repository-Prüfungen und gezielte lokale Tests (verify.sh --fast, 15 Jobs).",
+      "source": "tools/verify.sh --fast"
+    },
+    "eval": {
+      "kind": "explicit",
+      "title": "Fast plus Kern-Auswertung",
+      "description": "Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).",
+      "source": "tools/verify.sh --eval"
+    },
+    "full": {
+      "kind": "explicit",
+      "title": "Vollständige Repository-Prüfung",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 31 Jobs; baut die Flake-Checks nicht).",
+      "source": "tools/verify.sh --full"
+    },
+    "flake": {
+      "kind": "explicit",
+      "title": "Nix-Prüfungen einschließlich Builds",
+      "description": "Alle 80 Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).",
+      "source": "flake.nix / .github/workflows/flake-check.yml"
+    },
+    "all": {
+      "kind": "union",
+      "title": "Gesamte reguläre Prüfstrecke",
+      "description": "Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.",
+      "members": [
+        "fast",
+        "eval",
+        "full",
+        "flake"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "ratchet.loss-guard",
+      "title": "Löschwächter (loss_guard)",
+      "description": "Verhindert großen, unbemerkten Zeilenverlust in einer Datei.",
+      "groups": [
+        "ratchet",
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/loss_guard.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/loss_guard.py"
+      ]
+    },
+    {
+      "id": "ratchet.banned-tests",
+      "title": "Verbotsratsche: Policy- und Testfälle",
+      "description": "Prüft banned-ratchet.json, Append-only-Lock, Doku-Sync und Referenzfälle (Python; Nix-Parität optional).",
+      "groups": [
+        "ratchet",
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_banned_ratchet_tests"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/test_banned_ratchet.py",
+        "tools/checks/banned_ratchet.py"
+      ]
+    },
+    {
+      "id": "ratchet.structure",
+      "title": "Struktur-Ratsche (Bestand)",
+      "description": "Optionen, Services und Assertions der Stack-Auswertung dürfen nicht unbemerkt schrumpfen.",
+      "groups": [
+        "ratchet",
+        "architecture"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/structure_ratchet.py",
+          "check"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/structure_ratchet.py",
+        "tools/checks/structure-ratchet.json"
+      ]
+    },
+    {
+      "id": "ratchet.systemd-security",
+      "title": "systemd-Sicherheitsbaseline",
+      "description": "Vergleicht die effektive systemd-Härtung der Units mit der Baseline (Ratsche).",
+      "groups": [
+        "ratchet",
+        "systemd",
+        "security"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/systemd_security.py",
+          "check"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/systemd_security.py",
+        "tools/checks/systemd-security-baseline.json"
+      ]
+    },
+    {
+      "id": "systemd.hygiene",
+      "title": "Statische systemd-Hygiene",
+      "description": "Prüft Unit-Hygiene und systemd-Konventionen im Quellbestand (--strict).",
+      "groups": [
+        "systemd",
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/systemd_hygiene.py",
+          "--strict"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/systemd_hygiene.py"
+      ]
+    },
+    {
+      "id": "systemd.verify",
+      "title": "Effektive Units verifizieren",
+      "description": "Lässt die erzeugten systemd-Units mit strict-Prüfung verifizieren.",
+      "groups": [
+        "systemd",
+        "security"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/systemd_security.py",
+          "verify",
+          "--strict"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/systemd_security.py"
+      ]
+    },
+    {
+      "id": "law.legacy-required",
+      "title": "Gesetz: Pflichtartikel A0/A3/A4/A5/A9",
+      "description": "Altprüfer-Gate für die blockierenden Artikel A0/A3/A4/A5/A9; A1/A2/A6/A8/A11 sind nicht blockierend.",
+      "groups": [
+        "law"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": true,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_gesetz_fast"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/gesetz/pruefer.py"
+      ]
+    },
+    {
+      "id": "law.selftest",
+      "title": "Gesetz: Selbsttest des Altprüfers",
+      "description": "Führt die Selbsttest-Suite des alten Gesetzesprüfers aus (check_gesetz).",
+      "groups": [
+        "law",
+        "tests"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": true,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/gesetz/test_pruefer.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/gesetz/test_pruefer.py"
+      ]
+    },
+    {
+      "id": "law.mutations",
+      "title": "Gesetz: Mutationstests (18 Fixtures)",
+      "description": "Führt die 18 festen Fixture-Fälle aus tools/gesetz/ratschen/ERWARTUNG.tsv gegen den Altprüfer aus.",
+      "groups": [
+        "law",
+        "tests"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": true,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/gesetz/ratschen.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/gesetz/ratschen.py",
+        "tools/gesetz/ratschen/ERWARTUNG.tsv"
+      ]
+    },
+    {
+      "id": "security.banned",
+      "title": "Verbotene Technologien",
+      "description": "Prüft den Quellbestand gegen die Denylist (security.py banned).",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "banned"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py",
+        "5-medinix-core/50-foundation/banned-ratchet.json"
+      ]
+    },
+    {
+      "id": "security.corridor",
+      "title": "Architektur-Korridor",
+      "description": "Prüft Korridor-Muster und dokumentierte Ausnahmen (DynamicUser, Group=media, stateDir-Suffix, harte UIDs).",
+      "groups": [
+        "security",
+        "architecture"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "corridor"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py",
+        "tools/gate-policy.json"
+      ]
+    },
+    {
+      "id": "security.polling",
+      "title": "Zero-Polling & Anti-Sleep",
+      "description": "Stellt sicher, dass keine Polling-/Sleep-Muster die Architekturregel verletzen.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "polling"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py"
+      ]
+    },
+    {
+      "id": "security.systemd",
+      "title": "NixOS-/systemd-Sicherheitsprüfung",
+      "description": "Prüft NixOS-Grundfunktionen und systemd-Sicherheitsprofile gegen gate-policy.json.",
+      "groups": [
+        "security",
+        "systemd"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "systemd"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py",
+        "tools/gate-policy.json"
+      ]
+    },
+    {
+      "id": "security.secrets",
+      "title": "Secret-Scan",
+      "description": "Sucht ungeschützte Secrets und Private Keys im Git-Index; verhindert getrackte Secret-Dateien.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_secrets"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "security.host-hygiene",
+      "title": "Host-Hygiene",
+      "description": "Prüft Host-Hygiene-Regeln inklusive Negativ-/Positiv-Fixtures und Nix-Testfällen.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_host_hygiene"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py",
+        "tools/tests/host-hygiene-cases.json"
+      ]
+    },
+    {
+      "id": "governance.scratchboard",
+      "title": "Scratchboard-Vertrag",
+      "description": "Prüft Pflichtabschnitte und Navigation des SCRATCHBOARD.md.",
+      "groups": [
+        "governance"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_scratchboard"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "SCRATCHBOARD.md"
+      ]
+    },
+    {
+      "id": "governance.skills",
+      "title": "Projekt-Skills",
+      "description": "Prüft Front-Matter und MCP-Deklaration der Projekt-Skills unter docs/agents/.",
+      "groups": [
+        "governance"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "skills"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py"
+      ]
+    },
+    {
+      "id": "governance.tasks",
+      "title": "Offene Arbeit / Tasks",
+      "description": "Validiert docs/archive/todo/tasks.json inklusive Quellreferenzen.",
+      "groups": [
+        "governance"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "tasks"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py",
+        "docs/archive/todo/tasks.json"
+      ]
+    },
+    {
+      "id": "governance.adrs",
+      "title": "ADR-Formregel",
+      "description": "Prüft ADR-Namen, Überschriften und llm-index-Registrierung.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "adrs"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/graph.py",
+        "docs/adr"
+      ]
+    },
+    {
+      "id": "governance.sources",
+      "title": "Upstream-Quellen",
+      "description": "Prüft, dass Dienst-Module sources.upstream und sources.repo nennen.",
+      "groups": [
+        "governance"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "sources"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py"
+      ]
+    },
+    {
+      "id": "governance.nixmap",
+      "title": "Nixmap",
+      "description": "Prüft die Nixmap/Navigationskarte gegen den Bestand.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "nixmap"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py"
+      ]
+    },
+    {
+      "id": "governance.cockpit",
+      "title": "AI-Cockpit-Budgets",
+      "description": "Prüft Zeilen-, Wort- und Bytebudgets von AGENTS.md und map.md sowie CLAUDE.md/GEMINI.md-Zeiger.",
+      "groups": [
+        "governance"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "cockpit"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py",
+        "AGENTS.md",
+        "map.md"
+      ]
+    },
+    {
+      "id": "docs.sync",
+      "title": "Doku-/AGENTS-Sync",
+      "description": "Prüft, ob generierte AGENTS.md-Dokumentation aktuell ist (graph docs check-docs).",
+      "groups": [
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "docs"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/graph.py"
+      ]
+    },
+    {
+      "id": "docs.links",
+      "title": "Markdown-Links",
+      "description": "Prüft alle Markdown-Links auf existierende Ziele.",
+      "groups": [
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "links"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/graph.py"
+      ]
+    },
+    {
+      "id": "docs.karte",
+      "title": "Karte / Manifeste aktuell",
+      "description": "Prüft _MAP.md, _QUELLEN.md und _MANIFEST.tsv gegen den Bestand (karte.py --check).",
+      "groups": [
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/gesetz/karte.py",
+          "--check"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/gesetz/karte.py"
+      ]
+    },
+    {
+      "id": "architecture.nixmeta",
+      "title": "NIXMETA-Header",
+      "description": "Prüft YAML-Header, Kernfelder und ableitbare Metadatenregeln der .nix-Dateien.",
+      "groups": [
+        "architecture",
+        "docs"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/nixmeta.py",
+          "nixmeta"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/nixmeta.py",
+        "flake.nix"
+      ]
+    },
+    {
+      "id": "architecture.dendritic",
+      "title": "Dendritische Struktur",
+      "description": "Prüft die Dekaden-/Modulstruktur und die Ein-Programm-eine-Datei-Regel.",
+      "groups": [
+        "architecture"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "dendritic"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/nixmeta.py"
+      ]
+    },
+    {
+      "id": "architecture.manifest",
+      "title": "Registry → Manifest",
+      "description": "Prüft die Kante Service-Registry → medinix.manifest mit dokumentierten Ausnahmen.",
+      "groups": [
+        "architecture"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "manifest"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/graph.py",
+        "tools/gate-policy.json"
+      ]
+    },
+    {
+      "id": "architecture.anchors",
+      "title": "NixOS-Anchors",
+      "description": "Prüft den Anker-Katalog auf Vollständigkeit, Quelle und Durchsetzung.",
+      "groups": [
+        "architecture",
+        "docs"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "anchors"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/governance.py",
+        "tools/gesetz/anchors.json"
+      ]
+    },
+    {
+      "id": "architecture.idioms",
+      "title": "NixOS-Idiome (P0)",
+      "description": "Prüft klassische Distro-Reflexe (P0) im Nix-Bestand.",
+      "groups": [
+        "architecture",
+        "quality"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/medinix-cli.py",
+          "gate",
+          "idioms"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/security.py"
+      ]
+    },
+    {
+      "id": "quality.nixfmt.changed",
+      "title": "nixfmt (geänderte Dateien)",
+      "description": "Prüft nur die in HEAD geänderten/neuen .nix-Dateien.",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_nixfmt_changed"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.nixfmt.repository",
+      "title": "nixfmt (gesamtes Repository)",
+      "description": "Prüft alle getrackten .nix-Dateien außer Archiv/Batches/tools/gesetz.",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_nixfmt_full"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.nix-parse.changed",
+      "title": "Nix-Parse (geänderte Dateien)",
+      "description": "Parst geänderte/neue .nix-Dateien mit nix-instantiate --parse.",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_nix_parse_changed"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.statix",
+      "title": "statix",
+      "description": "Statix-Lint über 5-medinix-core/; fehlendes Werkzeug endet derzeit mit Exit 0 (GATE-06, bewusst dokumentiert).",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_statix"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.deadnix",
+      "title": "deadnix",
+      "description": "Deadnix über 5-medinix-core/; fehlendes Werkzeug endet derzeit mit Exit 0 (GATE-06, bewusst dokumentiert).",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_deadnix"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.ruff",
+      "title": "ruff",
+      "description": "Ruff über tools/ und packages/hostctl/; fehlendes Werkzeug endet derzeit mit Exit 0 (GATE-06, bewusst dokumentiert).",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_ruff"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.shellcheck",
+      "title": "shellcheck",
+      "description": "Shellcheck über tools/*.sh und tools/gesetz/*.sh; fehlendes Werkzeug endet derzeit mit Exit 0 (GATE-06, bewusst dokumentiert).",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "fast",
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_shellcheck"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "quality.no-c-sources",
+      "title": "Keine C/C++-Quellen",
+      "description": "Verhindert C/C++-Quellcode, Header und CMakeLists.txt in 5-medinix-core.",
+      "groups": [
+        "quality"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_no_c_sources"
+      },
+      "sources": [
+        "tools/verify.sh"
+      ]
+    },
+    {
+      "id": "tests.network-contract",
+      "title": "WLAN-Recovery-Vertrag",
+      "description": "Führt den Vertragstest der WLAN-Recovery-Logik aus (tools/tests/wlan-recovery-contract.sh).",
+      "groups": [
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "bash",
+          "tools/tests/wlan-recovery-contract.sh"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/wlan-recovery-contract.sh"
+      ]
+    },
+    {
+      "id": "nix.stack-eval",
+      "title": "Stack-Eval (mediNix-stack-eval)",
+      "description": "Wertet die Derivation mediNix-stack-eval aus (verify.sh --eval).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "eval"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:eval_stack_eval"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "flake.nix"
+      ]
+    },
+    {
+      "id": "nix.flake-eval",
+      "title": "Flake-Checks evaluieren (ohne Build)",
+      "description": "Evaluiert alle 80 Flake-Checks via nix-eval-jobs bzw. nix flake check --no-build. Baut die Checks nicht; ein erfolgreicher Lauf ist kein Buildnachweis (GATE-03).",
+      "groups": [
+        "nix"
+      ],
+      "profiles": [
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_flake_all"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "flake.nix"
+      ]
+    },
+    {
+      "id": "nix.flake.arr-provision",
+      "title": "Flake-Check: arr-provision",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.arr-provision (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.arr-provision"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "arr-provision"
+    },
+    {
+      "id": "nix.flake.deadnix-check",
+      "title": "Flake-Check: deadnix-check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.deadnix-check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "quality"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.deadnix-check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "deadnix-check"
+    },
+    {
+      "id": "nix.flake.decimal-framework",
+      "title": "Flake-Check: decimal-framework",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.decimal-framework (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.decimal-framework"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "decimal-framework"
+    },
+    {
+      "id": "nix.flake.hosts.check",
+      "title": "Flake-Check: hosts/check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.hosts/check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.hosts/check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "hosts/check"
+    },
+    {
+      "id": "nix.flake.medinix-acme-positive",
+      "title": "Flake-Check: mediNix-acme-positive",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-acme-positive (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-acme-positive"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-acme-positive"
+    },
+    {
+      "id": "nix.flake.medinix-arr-auth-method",
+      "title": "Flake-Check: mediNix-arr-auth-method",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-arr-auth-method (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-arr-auth-method"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-arr-auth-method"
+    },
+    {
+      "id": "nix.flake.medinix-caddy-single-owner",
+      "title": "Flake-Check: mediNix-caddy-single-owner",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-caddy-single-owner (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-caddy-single-owner"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-caddy-single-owner"
+    },
+    {
+      "id": "nix.flake.medinix-cluster-sync",
+      "title": "Flake-Check: mediNix-cluster-sync",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-cluster-sync (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-cluster-sync"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-cluster-sync"
+    },
+    {
+      "id": "nix.flake.medinix-ddns-prune-fqdn",
+      "title": "Flake-Check: mediNix-ddns-prune-fqdn",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ddns-prune-fqdn (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ddns-prune-fqdn"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ddns-prune-fqdn"
+    },
+    {
+      "id": "nix.flake.medinix-ddns-speedport-multi-cred",
+      "title": "Flake-Check: mediNix-ddns-speedport-multi-cred",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ddns-speedport-multi-cred (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ddns-speedport-multi-cred"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ddns-speedport-multi-cred"
+    },
+    {
+      "id": "nix.flake.medinix-example-host-template",
+      "title": "Flake-Check: mediNix-example-host-template",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-example-host-template (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-example-host-template"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-example-host-template"
+    },
+    {
+      "id": "nix.flake.medinix-example-player",
+      "title": "Flake-Check: mediNix-example-player",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-example-player (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-example-player"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-example-player"
+    },
+    {
+      "id": "nix.flake.medinix-example-server",
+      "title": "Flake-Check: mediNix-example-server",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-example-server (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-example-server"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-example-server"
+    },
+    {
+      "id": "nix.flake.medinix-example-simple",
+      "title": "Flake-Check: mediNix-example-simple",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-example-simple (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-example-simple"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-example-simple"
+    },
+    {
+      "id": "nix.flake.medinix-example-vpn",
+      "title": "Flake-Check: mediNix-example-vpn",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-example-vpn (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-example-vpn"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-example-vpn"
+    },
+    {
+      "id": "nix.flake.medinix-firewall-managed",
+      "title": "Flake-Check: mediNix-firewall-managed",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-firewall-managed (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-firewall-managed"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-firewall-managed"
+    },
+    {
+      "id": "nix.flake.medinix-frameband-fremdkonten",
+      "title": "Flake-Check: mediNix-frameband-fremdkonten",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-frameband-fremdkonten (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-frameband-fremdkonten"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-frameband-fremdkonten"
+    },
+    {
+      "id": "nix.flake.medinix-gpu-detect",
+      "title": "Flake-Check: mediNix-gpu-detect",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-gpu-detect (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-gpu-detect"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-gpu-detect"
+    },
+    {
+      "id": "nix.flake.medinix-gpu-switch-matrix",
+      "title": "Flake-Check: mediNix-gpu-switch-matrix",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-gpu-switch-matrix (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-gpu-switch-matrix"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-gpu-switch-matrix"
+    },
+    {
+      "id": "nix.flake.medinix-inaccessible-paths-optional",
+      "title": "Flake-Check: mediNix-inaccessible-paths-optional",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-inaccessible-paths-optional (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-inaccessible-paths-optional"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-inaccessible-paths-optional"
+    },
+    {
+      "id": "nix.flake.medinix-ingress-accessgroup-consistency",
+      "title": "Flake-Check: mediNix-ingress-accessgroup-consistency",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ingress-accessgroup-consistency (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ingress-accessgroup-consistency"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ingress-accessgroup-consistency"
+    },
+    {
+      "id": "nix.flake.medinix-ingress-header-strip",
+      "title": "Flake-Check: mediNix-ingress-header-strip",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ingress-header-strip (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ingress-header-strip"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ingress-header-strip"
+    },
+    {
+      "id": "nix.flake.medinix-ingress-header-strip-superset",
+      "title": "Flake-Check: mediNix-ingress-header-strip-superset",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ingress-header-strip-superset (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ingress-header-strip-superset"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ingress-header-strip-superset"
+    },
+    {
+      "id": "nix.flake.medinix-landing-tiles",
+      "title": "Flake-Check: mediNix-landing-tiles",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-landing-tiles (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-landing-tiles"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-landing-tiles"
+    },
+    {
+      "id": "nix.flake.medinix-negative-ack-override-revokes",
+      "title": "Negativtest: ack-override-revokes",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-ack-override-revokes: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-ack-override-revokes"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-ack-override-revokes"
+    },
+    {
+      "id": "nix.flake.medinix-negative-acme-domain",
+      "title": "Negativtest: acme-domain",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-acme-domain: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-acme-domain"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-acme-domain"
+    },
+    {
+      "id": "nix.flake.medinix-negative-ankreuzbogen",
+      "title": "Negativtest: ankreuzbogen",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-ankreuzbogen: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-ankreuzbogen"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-ankreuzbogen"
+    },
+    {
+      "id": "nix.flake.medinix-negative-banned-tech",
+      "title": "Negativtest: banned-tech",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-banned-tech: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-banned-tech"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-banned-tech"
+    },
+    {
+      "id": "nix.flake.medinix-negative-chrony-no-nts",
+      "title": "Negativtest: chrony-no-nts",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-chrony-no-nts: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-chrony-no-nts"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-chrony-no-nts"
+    },
+    {
+      "id": "nix.flake.medinix-negative-cidr-injection",
+      "title": "Negativtest: cidr-injection",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-cidr-injection: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-cidr-injection"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-cidr-injection"
+    },
+    {
+      "id": "nix.flake.medinix-negative-cidr-prefix-too-wide",
+      "title": "Negativtest: cidr-prefix-too-wide",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-cidr-prefix-too-wide: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-cidr-prefix-too-wide"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-cidr-prefix-too-wide"
+    },
+    {
+      "id": "nix.flake.medinix-negative-crowdsec-bouncer",
+      "title": "Negativtest: crowdsec-bouncer",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-crowdsec-bouncer: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-crowdsec-bouncer"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-crowdsec-bouncer"
+    },
+    {
+      "id": "nix.flake.medinix-negative-dns-opportunistic",
+      "title": "Negativtest: dns-opportunistic",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-dns-opportunistic: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-dns-opportunistic"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-dns-opportunistic"
+    },
+    {
+      "id": "nix.flake.medinix-negative-dns-plaintext",
+      "title": "Negativtest: dns-plaintext",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-dns-plaintext: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-dns-plaintext"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-dns-plaintext"
+    },
+    {
+      "id": "nix.flake.medinix-negative-emergency-empty",
+      "title": "Negativtest: emergency-empty",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-emergency-empty: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-emergency-empty"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-emergency-empty"
+    },
+    {
+      "id": "nix.flake.medinix-negative-emergency-unknown",
+      "title": "Negativtest: emergency-unknown",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-emergency-unknown: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-emergency-unknown"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-emergency-unknown"
+    },
+    {
+      "id": "nix.flake.medinix-negative-first-run",
+      "title": "Negativtest: first-run",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-first-run: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-first-run"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-first-run"
+    },
+    {
+      "id": "nix.flake.medinix-negative-forward-auth-upstream",
+      "title": "Negativtest: forward-auth-upstream",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-forward-auth-upstream: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-forward-auth-upstream"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-forward-auth-upstream"
+    },
+    {
+      "id": "nix.flake.medinix-negative-forward-auth-upstream-scheme",
+      "title": "Negativtest: forward-auth-upstream-scheme",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-forward-auth-upstream-scheme: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-forward-auth-upstream-scheme"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-forward-auth-upstream-scheme"
+    },
+    {
+      "id": "nix.flake.medinix-negative-home-arpa",
+      "title": "Negativtest: home-arpa",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-home-arpa: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-home-arpa"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-home-arpa"
+    },
+    {
+      "id": "nix.flake.medinix-negative-identity-wired",
+      "title": "Negativtest: identity-wired",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-identity-wired: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-identity-wired"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-identity-wired"
+    },
+    {
+      "id": "nix.flake.medinix-negative-idp-reserved",
+      "title": "Negativtest: idp-reserved",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-idp-reserved: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-idp-reserved"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-idp-reserved"
+    },
+    {
+      "id": "nix.flake.medinix-negative-landing-cidrs",
+      "title": "Negativtest: landing-cidrs",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-landing-cidrs: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-landing-cidrs"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-landing-cidrs"
+    },
+    {
+      "id": "nix.flake.medinix-negative-media-as-primary",
+      "title": "Negativtest: media-as-primary",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-media-as-primary: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-media-as-primary"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-media-as-primary"
+    },
+    {
+      "id": "nix.flake.medinix-negative-mover-hot-root",
+      "title": "Negativtest: mover-hot-root",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-mover-hot-root: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-mover-hot-root"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-mover-hot-root"
+    },
+    {
+      "id": "nix.flake.medinix-negative-mover-metadata-overlap",
+      "title": "Negativtest: mover-metadata-overlap",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-mover-metadata-overlap: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-mover-metadata-overlap"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-mover-metadata-overlap"
+    },
+    {
+      "id": "nix.flake.medinix-negative-mover-missing-dirs",
+      "title": "Negativtest: mover-missing-dirs",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-mover-missing-dirs: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-mover-missing-dirs"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-mover-missing-dirs"
+    },
+    {
+      "id": "nix.flake.medinix-negative-oauth2-issuer",
+      "title": "Negativtest: oauth2-issuer",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-oauth2-issuer: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-oauth2-issuer"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-oauth2-issuer"
+    },
+    {
+      "id": "nix.flake.medinix-negative-oauth2-secrets",
+      "title": "Negativtest: oauth2-secrets",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-oauth2-secrets: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-oauth2-secrets"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-oauth2-secrets"
+    },
+    {
+      "id": "nix.flake.medinix-negative-password-auth",
+      "title": "Negativtest: password-auth",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-password-auth: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-password-auth"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-password-auth"
+    },
+    {
+      "id": "nix.flake.medinix-negative-pocket-id-setup-vhost-override",
+      "title": "Negativtest: pocket-id-setup-vhost-override",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-pocket-id-setup-vhost-override: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-pocket-id-setup-vhost-override"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-pocket-id-setup-vhost-override"
+    },
+    {
+      "id": "nix.flake.medinix-negative-sabnzbd-unconfined",
+      "title": "Negativtest: sabnzbd-unconfined",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-sabnzbd-unconfined: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-sabnzbd-unconfined"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-sabnzbd-unconfined"
+    },
+    {
+      "id": "nix.flake.medinix-negative-slot0-daemon",
+      "title": "Negativtest: slot0-daemon",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-slot0-daemon: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-slot0-daemon"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-slot0-daemon"
+    },
+    {
+      "id": "nix.flake.medinix-negative-ssh-key-type",
+      "title": "Negativtest: ssh-key-type",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-ssh-key-type: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-ssh-key-type"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-ssh-key-type"
+    },
+    {
+      "id": "nix.flake.medinix-negative-storage-cold-download",
+      "title": "Negativtest: storage-cold-download",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-storage-cold-download: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-storage-cold-download"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-storage-cold-download"
+    },
+    {
+      "id": "nix.flake.medinix-negative-storage-cold-metadata",
+      "title": "Negativtest: storage-cold-metadata",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-storage-cold-metadata: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-storage-cold-metadata"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-storage-cold-metadata"
+    },
+    {
+      "id": "nix.flake.medinix-negative-storage-half-backends",
+      "title": "Negativtest: storage-half-backends",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-storage-half-backends: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-storage-half-backends"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-storage-half-backends"
+    },
+    {
+      "id": "nix.flake.medinix-negative-storage-mode-mismatch",
+      "title": "Negativtest: storage-mode-mismatch",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-storage-mode-mismatch: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-storage-mode-mismatch"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-storage-mode-mismatch"
+    },
+    {
+      "id": "nix.flake.medinix-negative-stream-unacked",
+      "title": "Negativtest: stream-unacked",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-stream-unacked: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-stream-unacked"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-stream-unacked"
+    },
+    {
+      "id": "nix.flake.medinix-negative-timesyncd",
+      "title": "Negativtest: timesyncd",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-timesyncd: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-timesyncd"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-timesyncd"
+    },
+    {
+      "id": "nix.flake.medinix-negative-token-shared",
+      "title": "Negativtest: token-shared",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-token-shared: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-token-shared"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-token-shared"
+    },
+    {
+      "id": "nix.flake.medinix-negative-uid-chain",
+      "title": "Negativtest: uid-chain",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-uid-chain: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-uid-chain"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-uid-chain"
+    },
+    {
+      "id": "nix.flake.medinix-negative-vhost-unresolved",
+      "title": "Negativtest: vhost-unresolved",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-vhost-unresolved: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-vhost-unresolved"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-vhost-unresolved"
+    },
+    {
+      "id": "nix.flake.medinix-negative-vpn",
+      "title": "Negativtest: vpn",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-vpn: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-vpn"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-vpn"
+    },
+    {
+      "id": "nix.flake.medinix-negative-vpn-ipv6",
+      "title": "Negativtest: vpn-ipv6",
+      "description": "Negativtest fuer checks.x86_64-linux.mediNix-negative-vpn-ipv6: erwartet das Scheitern aus dem richtigen Grund (Inventar aus flake.nix).",
+      "groups": [
+        "nix",
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-negative-vpn-ipv6"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-negative-vpn-ipv6"
+    },
+    {
+      "id": "nix.flake.medinix-ntfy-vhost-and-admin-socket",
+      "title": "Flake-Check: mediNix-ntfy-vhost-and-admin-socket",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ntfy-vhost-and-admin-socket (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ntfy-vhost-and-admin-socket"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ntfy-vhost-and-admin-socket"
+    },
+    {
+      "id": "nix.flake.medinix-oauth2-proxy-upg",
+      "title": "Flake-Check: mediNix-oauth2-proxy-upg",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-oauth2-proxy-upg (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "security"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-oauth2-proxy-upg"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-oauth2-proxy-upg"
+    },
+    {
+      "id": "nix.flake.medinix-own-state-not-inaccessible",
+      "title": "Flake-Check: mediNix-own-state-not-inaccessible",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-own-state-not-inaccessible (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-own-state-not-inaccessible"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-own-state-not-inaccessible"
+    },
+    {
+      "id": "nix.flake.medinix-ports-verdrahtet",
+      "title": "Flake-Check: mediNix-ports-verdrahtet",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-ports-verdrahtet (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-ports-verdrahtet"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-ports-verdrahtet"
+    },
+    {
+      "id": "nix.flake.medinix-registry-statedir-consistent",
+      "title": "Flake-Check: mediNix-registry-statedir-consistent",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-registry-statedir-consistent (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-registry-statedir-consistent"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-registry-statedir-consistent"
+    },
+    {
+      "id": "nix.flake.medinix-smoke",
+      "title": "Flake-Check: mediNix-smoke",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-smoke (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-smoke"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-smoke"
+    },
+    {
+      "id": "nix.flake.medinix-stack-eval",
+      "title": "Flake-Check: mediNix-stack-eval",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-stack-eval (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-stack-eval"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-stack-eval"
+    },
+    {
+      "id": "nix.flake.medinix-unit-scripts",
+      "title": "Flake-Check: mediNix-unit-scripts",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-unit-scripts (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-unit-scripts"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-unit-scripts"
+    },
+    {
+      "id": "nix.flake.medinix-zero-side-effects",
+      "title": "Flake-Check: mediNix-zero-side-effects",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.mediNix-zero-side-effects (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.mediNix-zero-side-effects"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "mediNix-zero-side-effects"
+    },
+    {
+      "id": "nix.flake.nixfmt-check",
+      "title": "Flake-Check: nixfmt-check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.nixfmt-check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "quality"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.nixfmt-check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "nixfmt-check"
+    },
+    {
+      "id": "nix.flake.nixmeta-check",
+      "title": "Flake-Check: nixmeta-check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.nixmeta-check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture",
+        "docs"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.nixmeta-check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "nixmeta-check"
+    },
+    {
+      "id": "nix.flake.nixos-check",
+      "title": "Flake-Check: nixos-check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.nixos-check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.nixos-check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "nixos-check"
+    },
+    {
+      "id": "nix.flake.servicecompliancecheck",
+      "title": "Flake-Check: serviceComplianceCheck",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.serviceComplianceCheck (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "architecture"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.serviceComplianceCheck"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "serviceComplianceCheck"
+    },
+    {
+      "id": "nix.flake.smoke-test",
+      "title": "Flake-Check: smoke-test",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.smoke-test (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "tests"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.smoke-test"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "smoke-test"
+    },
+    {
+      "id": "nix.flake.statix-check",
+      "title": "Flake-Check: statix-check",
+      "description": "NixOS-Flake-Check checks.x86_64-linux.statix-check (Inventar aus flake.nix; Build im Profil flake).",
+      "groups": [
+        "nix",
+        "quality"
+      ],
+      "profiles": [
+        "flake"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "nix-flake-check",
+        "attr": "checks.x86_64-linux.statix-check"
+      },
+      "sources": [
+        "flake.nix"
+      ],
+      "flakeName": "statix-check"
+    }
+  ],
+  "inventory": {
+    "verify": {
+      "fast": {
+        "loss_guard": [
+          "ratchet.loss-guard"
+        ],
+        "systemd_hygiene": [
+          "systemd.hygiene"
+        ],
+        "gesetz-fast": [
+          "law.legacy-required"
+        ],
+        "nixmeta-kind": [
+          "architecture.nixmeta"
+        ],
+        "security": [
+          "security.banned",
+          "security.corridor",
+          "security.polling",
+          "security.systemd",
+          "security.secrets"
+        ],
+        "hygiene": [
+          "security.host-hygiene"
+        ],
+        "banned-ratchet-tests": [
+          "ratchet.banned-tests"
+        ],
+        "scratchboard": [
+          "governance.scratchboard"
+        ],
+        "network-contract": [
+          "tests.network-contract"
+        ],
+        "nixfmt-changed": [
+          "quality.nixfmt.changed"
+        ],
+        "nix-parse-changed": [
+          "quality.nix-parse.changed"
+        ],
+        "statix": [
+          "quality.statix"
+        ],
+        "deadnix": [
+          "quality.deadnix"
+        ],
+        "ruff": [
+          "quality.ruff"
+        ],
+        "shellcheck": [
+          "quality.shellcheck"
+        ]
+      },
+      "eval": {
+        "eval mediNix-stack-eval": [
+          "nix.stack-eval"
+        ]
+      },
+      "full": {
+        "loss_guard": [
+          "ratchet.loss-guard"
+        ],
+        "systemd_hygiene": [
+          "systemd.hygiene"
+        ],
+        "scratchboard": [
+          "governance.scratchboard"
+        ],
+        "network-contract": [
+          "tests.network-contract"
+        ],
+        "nixfmt --check": [
+          "quality.nixfmt.repository"
+        ],
+        "gesetz": [
+          "law.selftest",
+          "law.mutations",
+          "law.legacy-required"
+        ],
+        "dendritic": [
+          "architecture.dendritic"
+        ],
+        "skills": [
+          "governance.skills"
+        ],
+        "tasks": [
+          "governance.tasks"
+        ],
+        "adrs": [
+          "governance.adrs"
+        ],
+        "meta check-docs": [
+          "docs.sync"
+        ],
+        "nixmap": [
+          "governance.nixmap"
+        ],
+        "manifest": [
+          "architecture.manifest"
+        ],
+        "sources": [
+          "governance.sources"
+        ],
+        "corridor": [
+          "security.corridor"
+        ],
+        "anchors": [
+          "architecture.anchors"
+        ],
+        "banned": [
+          "security.banned"
+        ],
+        "hygiene": [
+          "security.host-hygiene"
+        ],
+        "banned-ratchet-tests": [
+          "ratchet.banned-tests"
+        ],
+        "no-c-sources": [
+          "quality.no-c-sources"
+        ],
+        "polling": [
+          "security.polling"
+        ],
+        "systemd": [
+          "security.systemd"
+        ],
+        "idioms --p0": [
+          "architecture.idioms"
+        ],
+        "cockpit": [
+          "governance.cockpit"
+        ],
+        "links": [
+          "docs.links"
+        ],
+        "secrets": [
+          "security.secrets"
+        ],
+        "structure_ratchet": [
+          "ratchet.structure"
+        ],
+        "systemd_security": [
+          "ratchet.systemd-security"
+        ],
+        "systemd_verify": [
+          "systemd.verify"
+        ],
+        "karte_check": [
+          "docs.karte"
+        ],
+        "flake-checks": [
+          "nix.flake-eval"
+        ]
+      },
+      "secretsOnly": [
+        "security.secrets"
+      ]
+    },
+    "cliGate": {
+      "nixmeta": "architecture.nixmeta",
+      "dendritic": "architecture.dendritic",
+      "docs": "docs.sync",
+      "manifest": "architecture.manifest",
+      "adrs": "governance.adrs",
+      "links": "docs.links",
+      "banned": "security.banned",
+      "polling": "security.polling",
+      "systemd": "security.systemd",
+      "idioms": "architecture.idioms",
+      "skills": "governance.skills",
+      "tasks": "governance.tasks",
+      "sources": "governance.sources",
+      "corridor": "security.corridor",
+      "nixmap": "governance.nixmap",
+      "anchors": "architecture.anchors",
+      "cockpit": "governance.cockpit"
+    },
+    "flake": {
+      "discoveredFrom": "flake.nix",
+      "count": 80,
+      "negativeCount": 41,
+      "note": "Inventar der 80 Flake-Checks aus flake.nix; Ausführung/Build in Profil flake, Evaluation in Profil full über nix.flake-eval."
+    },
+    "lawFixtures": [
+      {
+        "fixture": "a8-ohne-argliste.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-merge-operator.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-in-davor.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-escape-triple.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-escape-interp.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-interpolation.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-brace-string.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-brace-block.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-mkmerge.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-anker-string.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-anker-block.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-let-kommentar.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-let-string.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-let-geruest.nix",
+        "article": "A8",
+        "expected": "GRUEN"
+      },
+      {
+        "fixture": "a8-let-koerper.nix",
+        "article": "A8",
+        "expected": "ROT"
+      },
+      {
+        "fixture": "a8-anker-absteigend.nix",
+        "article": "A8",
+        "expected": "ROT"
+      },
+      {
+        "fixture": "a8-inhalt-vor-anker.nix",
+        "article": "A8",
+        "expected": "ROT"
+      },
+      {
+        "fixture": "a8-koerper-eingerueckt.nix",
+        "article": "A8",
+        "expected": "GELB"
+      }
+    ],
+    "workflows": [
+      {
+        "file": ".github/workflows/order-lint.yml",
+        "checks": [
+          "governance.skills",
+          "governance.adrs",
+          "architecture.dendritic",
+          "architecture.manifest",
+          "governance.sources",
+          "security.corridor",
+          "architecture.anchors",
+          "docs.sync",
+          "security.banned",
+          "ratchet.banned-tests",
+          "security.polling",
+          "architecture.idioms",
+          "governance.cockpit",
+          "governance.tasks"
+        ],
+        "unmapped": [
+          {
+            "name": "folder-lint",
+            "command": "bash docs/agents/shared/scripts/folder_lint.sh .",
+            "note": "Nur CI-Workflow, nicht in verify.sh; in Arbeitspaket 1 erfasst, aber ohne eigene Check-ID."
+          }
+        ]
+      },
+      {
+        "file": ".github/workflows/flake-check.yml",
+        "checks": [
+          "ratchet.banned-tests",
+          "nix.flake-eval"
+        ],
+        "commands": [
+          "nix flake check --print-build-logs",
+          "Build all flake packages"
+        ],
+        "note": "Baut alle Flake-Checks und alle packages; entspricht dem späteren Profil flake."
+      }
+    ],
+    "hooks": {
+      "pre-push": {
+        "command": "tools/verify.sh --secrets-only",
+        "checks": [
+          "security.secrets"
+        ]
+      }
+    }
+  }
+}
