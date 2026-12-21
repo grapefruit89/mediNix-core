@@ -66,7 +66,7 @@ Store: `/var/lib/medinix/secrets/`.
 - **Key-only.** `boot.initrd.network.ssh.authorizedKeys` uses the normal `medinix` login keys (same public keys as `users.users.medinix.openssh.authorizedKeys.keys`; decision 2026-12-21, no separate emergency client key).
 - **Self-limiting.** The service is killed when stage-1 boot is finished; it does not persist.
 - **Not Dropbear.** NixOS uses OpenSSH here and inherits the configuration from `services.openssh`. `systemd-sshd` does not exist (checked against systemd 259); `systemd-ssh-generator` only binds an already running sshd to AF_VSOCK/AF_UNIX and is useless on bare metal.
-- **Separate initrd host key** (`/etc/secrets/initrd/ssh_host_ed25519_key` from a dedicated store path), because the normal host key lives on the encrypted root and is unavailable before LUKS unlock.
+- **Normal host key:** the initrd maps `/etc/secrets/initrd/ssh_host_ed25519_key` to `/etc/ssh/ssh_host_ed25519_key` on the target at bootloader-install time, so initrd SSH uses the same host identity as the running system (decision 2026-12-21: no separate key material).
 - **Static network:** `boot.kernelParams` supplies `ip=192.168.2.73::192.168.2.1:255.255.255.0:q958:eno1:off`; the `e1000e` module is in `boot.initrd.availableKernelModules`.
 
 Provenance: `docs/archive/todo/blocks/39-notfallzugang-initrd.json`.
