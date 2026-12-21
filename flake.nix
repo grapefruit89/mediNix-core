@@ -1641,6 +1641,35 @@
               medinix.jellyfin.enable = true;
             };
 
+        checks.mediNix-jellyfin-libraries-merge =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
+                  medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
+                  medinix.radarr.enable = true;
+                  medinix.sonarr.enable = true;
+                  medinix.jellyfin.libraries.Anime = {
+                    collectionType = "tvshows";
+                    paths = [ "/srv/media/anime" ];
+                  };
+                  medinix.jellyfin.libraries.Filme.paths = [ "/srv/media/movies-custom" ];
+                };
+              }).config;
+            libs = c.medinix.jellyfin.libraries;
+          in
+          if !(libs ? Filme && libs ? Serien && libs ? Anime && builtins.hasAttr "Hörbücher" libs) then
+            throw "Jellyfin library merge test: Default-Bibliotheken oder explizites Anime fehlen."
+          else if libs.Filme.paths != [ "/srv/media/movies-custom" ] then
+            throw "Jellyfin library merge test: expliziter Pfad-Override hat nicht gewonnen."
+          else
+            pkgs.runCommand "jellyfin-libraries-merge-ok" { }
+              "echo 'ok: Jellyfin-Defaults + explizite Overrides/Ergaenzungen gemerged' > $out";
+
         checks.mediNix-negative-jellyfin-manager-root-folder =
           expectAssertion "jellyfin-manager-root-folder" "[mediNix/551-jellyfin] Aktiver Media-Manager"
             {

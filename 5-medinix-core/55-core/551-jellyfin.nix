@@ -75,6 +75,9 @@ let
   jellyfinMetadataDir = "${metadataDir}/metadata";
 
   gpuLib = import ../lib/gpu.nix { inherit lib pkgs; };
+  mediaRoot = svc.storage.mediaRoot;
+  managerActive = name: lib.attrByPath [ name "enable" ] false (svc.manifest or { });
+  managerRoot = name: fallback: lib.attrByPath [ name "rootFolder" ] fallback svc;
   # "auto" = verbaute GPU erkennen. Zwei Schichten, klar getrennt:
   #   (B) Eval (lib/gpu.nix `detect`): die HOST-DEKLARATION entscheidet —
   #       `services.xserver.videoDrivers`, `hardware.nvidia.*` und
@@ -187,9 +190,10 @@ in
 
     # Deklarative Jellyfin-Bibliotheken (Issue #27). Defaults werden aus den
     # aktiven Media-Managern und deren rootFolder abgeleitet; Hoerbuecher sind
-    # immer eine eigene, strikt getrennte Bibliothek (nie mit Buechern mischen).
-    # Explizite Werte ersetzen die Default-Liste vollstaendig; 538 exportiert
-    # sie als JSON (JELLYFIN_LIBRARIES_FILE) fuer den Pure-Diff-Reconciler.
+    # eine eigene, strikt getrennte Bibliothek (nie mit Buechern mischen).
+    # Explizite Eintraege duerfen Defaults feldweise ueberschreiben oder neue
+    # Bibliotheken ergaenzen (z. B. Anime). 538 exportiert die effektive Liste
+    # als JSON (JELLYFIN_LIBRARIES_FILE) fuer den Pure-Diff-Reconciler.
     libraries = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submodule {
@@ -233,47 +237,13 @@ in
           };
         }
       );
-      default =
-        let
-          root = config.medinix.storage.mediaRoot;
-          active = name: lib.attrByPath [ name "enable" ] false (config.medinix.manifest or { });
-          managerRoot = name: fallback: lib.attrByPath [ name "rootFolder" ] fallback config.medinix;
-        in
-        lib.optionalAttrs (active "radarr") {
-          Filme = {
-            collectionType = "movies";
-            paths = [ (managerRoot "radarr" "${root}/movies") ];
-          };
-        }
-        // lib.optionalAttrs (active "sonarr") {
-          Serien = {
-            collectionType = "tvshows";
-            paths = [ (managerRoot "sonarr" "${root}/series") ];
-          };
-        }
-        // lib.optionalAttrs (active "readarr") {
-          "Bücher" = {
-            collectionType = "books";
-            paths = [ (managerRoot "readarr" "${root}/books") ];
-          };
-        }
-        // lib.optionalAttrs (active "lidarr") {
-          Musik = {
-            collectionType = "music";
-            paths = [ (managerRoot "lidarr" "${root}/music") ];
-          };
-        }
-        // {
-          "Hörbücher" = {
-            collectionType = "books";
-            paths = [ "${root}/audiobooks" ];
-          };
-        };
+      default = { };
       description = ''
         Deklarative Jellyfin-Bibliotheken. Defaults aus aktiven Media-Managern
         (Radarr->Filme, Sonarr->Serien, Readarr->Bücher, Lidarr->Musik) plus
-        immer eine eigene, strikt getrennte Bibliothek "Hörbücher" auf
-        mediaRoot/audiobooks. Explizite Eintraege ersetzen die Default-Liste.
+        eigene, strikt getrennte Bibliothek "Hörbücher" auf mediaRoot/audiobooks.
+        Explizite Eintraege ueberschreiben Defaults feldweise oder ergaenzen
+        neue Bibliotheken.
       '';
     };
 
@@ -397,6 +367,38 @@ in
       };
     }
 
+    # ── 1b. BIBLIOTHEKS-DEFAULTS (mkDefault je Feld: Override/Ergaenzung) ────
+    (lib.mkIf (managerActive "radarr") {
+      medinix.jellyfin.libraries.Filme = {
+        collectionType = lib.mkDefault "movies";
+        paths = lib.mkDefault [ (managerRoot "radarr" "${mediaRoot}/movies") ];
+      };
+    })
+    (lib.mkIf (managerActive "sonarr") {
+      medinix.jellyfin.libraries.Serien = {
+        collectionType = lib.mkDefault "tvshows";
+        paths = lib.mkDefault [ (managerRoot "sonarr" "${mediaRoot}/series") ];
+      };
+    })
+    (lib.mkIf (managerActive "readarr") {
+      medinix.jellyfin.libraries."Bücher" = {
+        collectionType = lib.mkDefault "books";
+        paths = lib.mkDefault [ (managerRoot "readarr" "${mediaRoot}/books") ];
+      };
+    })
+    (lib.mkIf (managerActive "lidarr") {
+      medinix.jellyfin.libraries.Musik = {
+        collectionType = lib.mkDefault "music";
+        paths = lib.mkDefault [ (managerRoot "lidarr" "${mediaRoot}/music") ];
+      };
+    })
+    {
+      medinix.jellyfin.libraries."Hörbücher" = {
+        collectionType = lib.mkDefault "books";
+        paths = lib.mkDefault [ "${mediaRoot}/audiobooks" ];
+      };
+    }
+
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
@@ -439,10 +441,9 @@ in
         {
           assertion =
             let
-              active = name: lib.attrByPath [ name "enable" ] false (config.medinix.manifest or { });
-              rootOf = name: lib.attrByPath [ name "rootFolder" ] "" config.medinix;
+              rootOf = name: lib.attrByPath [ name "rootFolder" ] "" svc;
             in
-            lib.all (name: !(active name) || rootOf name != "") [
+            lib.all (name: !(managerActive name) || rootOf name != "") [
               "radarr"
               "sonarr"
               "readarr"
