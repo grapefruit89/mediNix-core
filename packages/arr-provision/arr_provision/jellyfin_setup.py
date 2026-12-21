@@ -19,8 +19,22 @@ _EMBY_AUTH = (
     'MediaBrowser Client="arr-provision", Device="mediahost", DeviceId="mediahost-arr-provision", Version="1.0.0"'
 )
 
+# TODO(#27, ungetestet): `_DECLARED_LIBRARIES` und die beiden Path-Env-Variablen
+# werden durch `JELLYFIN_LIBRARIES_FILE` (JSON aus 551) ersetzt. Geplanter
+# Reconciler: GET -> normalisieren -> pure plan/diff -> selektives POST -> GET
+# zur Verifikation; Namenskollisionen (`Filme2`) vor POST verhindern; bei
+# fehlendem collectionType-Update-Endpunkt Drift melden/fail-closed; niemals
+# loeschen/prunen. Readarr/Lidarr ohne rootFolder = harte Assertion.
 _DECLARED_LIBRARIES = ("Filme", "Serien")
 _MEDIA_SEGMENT_TASK_KEY = "TaskExtractMediaSegments"
+# BindReadOnlyPaths: Jellyfin darf keine Metadaten/Untertitel/Artwork in die
+# Medienbibliothek schreiben; diese LibraryOptions bleiben zwingend aus.
+_READ_ONLY_LIBRARY_OPTIONS = {
+    "SaveLocalMetadata": False,
+    "SaveSubtitlesWithMedia": False,
+    "SaveLyricsWithMedia": False,
+    "SaveTrickplayWithMedia": False,
+}
 
 
 def _jellyfin_base() -> Optional[str]:
@@ -154,6 +168,9 @@ def _prune_undeclared_libraries(base_url: str, token: str) -> None:
 
 
 def _ensure_libraries(base_url: str, token: str) -> None:
+    # TODO(#27, ungetestet): durch pure `plan_library_changes(desired, existing)`
+    # + `apply_library_plan()` ersetzen; gewuenschte Liste ausschliesslich aus
+    # `JELLYFIN_LIBRARIES_FILE`. Idempotenztest: zweiter Lauf ohne Diff.
     libraries = [
         ("Filme", "movies", os.environ.get("JELLYFIN_MOVIES_PATH", "")),
         ("Serien", "tvshows", os.environ.get("JELLYFIN_TV_PATH", "")),
@@ -211,6 +228,10 @@ def _ensure_libraries(base_url: str, token: str) -> None:
 
 
 def _configure_library_options(base_url: str, token: str) -> None:
+    # TODO(#27, ungetestet): Drift-Erkennung fuer System-/Encoding-/Branding-Werte
+    # ausbauen (API wo belastbar, XML-Seed nur wo noetig; keine Doppelzustaendigkeit).
+    # Die Read-only-Flags unten sind gesetzt; zusaetzlich muessen sich Reconciler
+    # und Nix-Assertion auf dasselbe Set verstaendigen.
     refresh_days = int(os.environ.get("JELLYFIN_LIBRARY_REFRESH_DAYS", "1"))
     enable_chapters = os.environ.get("JELLYFIN_ENABLE_CHAPTER_EXTRACTION", "1") == "1"
     metadata_lang = os.environ.get("JELLYFIN_METADATA_LANGUAGE", "")
@@ -233,6 +254,7 @@ def _configure_library_options(base_url: str, token: str) -> None:
             options["PreferredMetadataLanguage"] = metadata_lang
         if metadata_country:
             options["MetadataCountryCode"] = metadata_country
+        options.update(_READ_ONLY_LIBRARY_OPTIONS)
 
         status, body = http_json(
             "POST",
@@ -291,6 +313,10 @@ def _ensure_intro_pipeline(base_url: str, token: str) -> None:
 
 
 def _ensure_extra_users(base_url: str, token: str) -> None:
+    # TODO(#27, ungetestet): Benutzer-Policies/Preferences/`enabledLibraries`
+    # deklarativ abgleichen (GET -> Diff -> POST Policy), nur fehlende anlegen
+    # bzw. deklarierte Felder mergen; niemals DELETE, kein Passwort-Reset,
+    # OIDC-Rollen nicht mit lokalen Passwoertern mischen, kein `mutable`-Schalter.
     raw = os.environ.get("JELLYFIN_EXTRA_USERS_JSON", "").strip()
     if not raw:
         return
@@ -333,6 +359,16 @@ def _ensure_extra_users(base_url: str, token: str) -> None:
             print(f"Jellyfin user created ({name})")
         else:
             print(f"Jellyfin user create failed ({name}, HTTP {create_status}): {create_body}", file=sys.stderr)
+
+
+# TODO(#27, ungetestet): Grundstein Plugin-Config-Sync. Vorgesehen:
+#   GET /Plugins -> API-Name -> Plugin-ID aufloesen -> GET /Plugins/{id}/Configuration
+#   -> nur deklarierte Felder tief mergen -> POST -> verifizieren.
+# Installation (Nix/tmpfiles) und Konfiguration (REST) bleiben getrennt; Secrets
+# erst zur Laufzeit aus Credential-Dateien; `POST` ersetzt sonst das ganze Objekt.
+def _sync_plugin_configs(base_url: str, token: str) -> None:  # pragma: no cover - TODO(#27)
+    """Platzhalter fuer deklarativen Plugin-Config-Sync (ungetestet, Issue #27)."""
+    return
 
 
 def _post_auth_setup(base_url: str, token: str) -> None:

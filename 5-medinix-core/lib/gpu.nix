@@ -24,6 +24,13 @@
 # (LIBVA_DRIVER_NAME, OCL_ICD_VENDORS, LIBVA_DRIVERS_PATH, VDPAU_DRIVER).
 # 55-core/551-jellyfin.nix uebernimmt sie unveraendert in die Service-Unit —
 # damit gibt es genau EINE Stelle, an der ein Vendor-Wechsel passiert.
+#
+# GRUNDSTEIN (Issue #27, 2026-12-21, UNGETESTET): Spaeter soll dieser Record ein
+# Hardware-Capability-Profil tragen (Render-Device, VAAPI/NVENC, Decoder-Codecs,
+# 10/12-Bit HEVC/VP9, AV1, Enhanced NVDEC, Low-Power/HuC, Tonemapping/VPP-Faehigkeit).
+# Diese Werte duerfen nur aus realer Messung unter dem Zielhost stammen (vainfo/
+# Transcode-Smoke-Test) und werden von 551 fuer Encoding-Seed, Assertions und
+# Transcode-Matrix verwendet; bis dahin bleibt alles konservativ/unveraendert.
 { lib, pkgs }:
 let
   # Paketnamen stabil vergleichen: `pname` bleibt bei Overrides gleich, `name`

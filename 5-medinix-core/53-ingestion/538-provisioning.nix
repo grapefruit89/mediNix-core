@@ -215,6 +215,11 @@ let
       RADARR_ROOT_FOLDER = cfg.radarr.rootFolder;
     };
 
+  # TODO(#27, ungetestet): 551 soll das deklarative Jellyfin-Desired-State-JSON
+  # (libraries, pluginConfigs, userPolicies) per pkgs.writeText erzeugen und hier
+  # als `JELLYFIN_DESIRED_FILE` (oder `JELLYFIN_LIBRARIES_FILE`) uebergeben.
+  # jellyfin_setup.py fuehrt dann GET -> pure plan/diff -> POST -> Verify aus;
+  # die bisherigen JELLYFIN_MOVIES_PATH/JELLYFIN_TV_PATH fallen spaeter weg.
   jellyfinEnv = {
     FLAG_FILE = "";
     SYNC_SONARR = "0";

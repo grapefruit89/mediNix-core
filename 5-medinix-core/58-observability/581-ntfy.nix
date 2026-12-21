@@ -12,6 +12,12 @@
 # package: "ntfy-sh"
 # ---
 # Loopback only. accessGroup=internal. ntfy itself is read-write; Caddy is the wall.
+#
+# TODO(#27 / S-56, ungetestet): Grundstein fuer Arr-/Jellyfin-Benachrichtigungen
+# an ntfy. Nur zwei Zieltypen uebernehmen (`webhook` + `ntfy`), angebunden an den
+# vorhandenen UDS/Socket-proxyd-Pfad; Secrets ausschliesslich als Credential-
+# Referenz, keine Klartext-Webhook-URLs im Store. Test (Alert aus Sonarr/Jellyfin
+# erreicht Topic) und Zieltyp-Sync folgen spaeter in arr-provision.
 {
   config,
   lib,

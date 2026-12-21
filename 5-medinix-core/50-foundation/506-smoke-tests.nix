@@ -18,6 +18,11 @@
 #         inherit pkgs; inputs = { inherit self; }; };
 #   in  st.module   # in die modules-Liste
 #       st.vmTest   # als Check-Derivation
+#
+# TODO(#27 / S-58, ungetestet): eigener Jellyfin-VM-Smoke-Test (Start, HTTP-Health,
+# Manifest-Eintrag, gerenderte Caddy-Route, Loeschtest, Provisioning-Idempotenz)
+# auf einem parametrisierbaren Harness. Kein Bestandteil dieses Grundsteins;
+# Messung/Verifikation bewusst spaeter.
 {
   pkgs,
   inputs,

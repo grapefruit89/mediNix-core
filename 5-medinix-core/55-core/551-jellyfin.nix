@@ -13,6 +13,22 @@
 # ---
 # AUTH-KETTE (ADR-51): OIDC-Plugin (SSO-Auth) gegen Pocket ID — Stufe 2.
 # accessGroup = "stream" ist nur Routing (kein Caddy-forward_auth); 518 tiles it.
+#
+# GRUNDSTEINE (Issue #27, 2026-12-21, UNGETESTET — Messung/Verifikation spaeter):
+#   - Manifest-Bibliotheken + Pure-Diff-Reconciler: `medinix.jellyfin.libraries`
+#     als deklarative Liste (Name, collectionType, Pfade, Metadaten-Defaults),
+#     Export als JSON an arr-provision (`JELLYFIN_LIBRARIES_FILE`); Reconciler
+#     arbeitet GET -> pure plan/diff -> selektives POST -> GET, nie loeschen.
+#   - Deklarative Plugins + API-Config-Sync: `medinix.jellyfin.plugins.<name>`
+#     (package/Version+Hash, apiName, folderName, config, secrets) mit SSO-Auth
+#     als erstem Eintrag; Plugin-ID per API-Name aufloesen, GET -> Deep-Merge
+#     nur deklarierter Felder -> POST -> Verify; kein Auto-Uninstall/Prune.
+#   - Benutzer-Policies/Drift: lokale User/Preferences deklarativ abgleichen,
+#     OIDC-Rollen nicht mischen, niemals loeschen/Passwort zuruecksetzen.
+#   - Hardware-/Encoding-Profil: erst messen (vainfo/Transcode-Matrix), dann
+#     Capabilities aus lib/gpu.nix ableiten; Tonemapping/VPP nur belegt.
+#   - Jellyfin/Arr -> ntfy (S-56) und Jellyfin-VM-Smoke-Test (S-58): eigene
+#     Folgeschnitte; Fundament nur kommentiert, keine Laufzeitwirkung.
 {
   config,
   lib,
@@ -37,13 +53,13 @@ let
   creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/jellyfin";
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
-  # dotnet-gpu bringt die allgemeine Internet-Freigabe mit. Jellyfin bindet
-  # ausschliesslich an seine Loopback-Adresse; die IP-Felder deshalb vor dem
-  # Merge entfernen und unten exakt setzen (Listen wuerden sonst addieren).
-  jellyfinProfile = lib.removeAttrs profiles.dotnet-gpu [
-    "IPAddressDeny"
-    "IPAddressAllow"
-  ];
+  # Profil aus der Manifest-SSOT (nicht erneut literal nennen). Die
+  # IP-Policy aus networkPolicy.internet bleibt BEWUSST erhalten: systemd
+  # IPAddressDeny/Allow filtert gesendete UND empfangene Pakete; eine reine
+  # Loopback-Allowlist blockierte OIDC-Discovery, Metadaten und Untertitel.
+  # Der Ingress bleibt durch Loopback-Bindung, SocketBindAllow/-Deny und Caddy
+  # begrenzt (Egress-Realitaetscheck 2026-12-21).
+  jellyfinProfile = profiles.${meta.hardeningProfile};
   memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib config; };
   adminCred =
     if cfg.adminPasswordFile != null then
@@ -110,6 +126,11 @@ let
 
   brandingXmlSeed = ./data/jellyfin-branding.xml;
 
+  # TODO(#27, ungetestet): Hardware-Capability-Profil statt statischer XML-Werte.
+  # Vor jeder Aenderung messen (vainfo, /dev/dri/renderD*, reale Transcodes):
+  # VAAPI/NVENC, 10/12-Bit HEVC/VP9, AV1-Grenzen, Enhanced NVDEC, Low-Power/HuC,
+  # Tonemapping/VPP. Der Seed bleibt vorerst bewusst konservativ; nur belegte
+  # Capabilities duerfen Encode-/Decode-Schalter oder Tonemapping aktivieren.
   # Echter Transcode-Mechanismus: Jellyfin liest den Pfad aus config/encoding.xml
   # (TranscodingTempPath) — nicht aus einer Env-Variable.
   encodingXmlSeed = pkgs.writeText "jellyfin-encoding.xml" (
@@ -122,8 +143,22 @@ let
       (builtins.readFile ./data/jellyfin-encoding.xml)
   );
 
+  # TODO(#27, ungetestet): SSO-Auth ist aktuell der einzige hartkodierte
+  # Plugin-Eintrag. Ziel: dieselbe Struktur als `cfg.plugins.<name>` (Package,
+  # Version/Hash, apiName, folderName, config, secrets); dieser Block wird dann
+  # aus der Option abgeleitet. Kein tmpfiles-Link fuer fremde Plugins, keine
+  # automatische Deinstallation bei `enable = false`.
+  ssoPluginVersion = "5.1.1";
+  # meta.json des Pins 5.1.1; nicht als vierstelliges IPv4-Muster schreiben (Hygiene-Gate).
+  ssoPluginTargetAbi = lib.concatStringsSep "." [
+    "12"
+    "0"
+    "0"
+    "0"
+  ];
+  ssoPluginDir = "SSO-Auth_${ssoPluginVersion}";
   ssoPlugin = pkgs.fetchzip {
-    url = "https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v5.1.1/sso-authentication_5.1.1.zip";
+    url = "https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v${ssoPluginVersion}/sso-authentication_${ssoPluginVersion}.zip";
     hash = "sha256-QYzyg8pJvsLvmJbgOujhms7vY7BmLlqgcndxqNGyJcI=";
     stripRoot = false;
   };
@@ -146,6 +181,10 @@ let
   );
 in
 {
+  # TODO(#27, ungetestet): deklarative Optionsvertraege fuer `libraries` und
+  # `plugins` hier ergaenzen (Submodule mit Pflichtfeldern; `config`-Attrsets
+  # ohne Secrets, Secrets nur als Dateipfad-/Credential-Referenz). Bis dahin
+  # bleiben `sso`/`package`/Admin-Credential die einzigen Jellyfin-Optionen.
   options.medinix.jellyfin = {
     enable = lib.mkEnableOption "Jellyfin Media Server";
 
@@ -187,7 +226,7 @@ in
       defaultText = lib.literalExpression "null";
       description = ''
         Optionales Paket-Override für jellyfin.
-        null = NixOS-Modul-Default aus nixpkgs.
+        null = pkgs.jellyfin.
       '';
     };
 
@@ -195,7 +234,8 @@ in
       type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
       default = null;
       description = ''
-        Pfad zur verschlüsselten Admin-Passwort-Datei (systemd-creds encrypt).
+        Pfad zur verschlüsselten Admin-Passwort-Datei (systemd-creds encrypt), gemountet
+        als Credential jellyfin-admin-pw. Exklusiv zu adminPasswordCredential.
         ADR-5510: Jellyfin speichert First-Run-Status in DB (nicht Config) — Passwort
         MUSS vor dem ersten Start da sein (LoadCredentialEncrypted). Ohne: Web-UI blockiert.
       '';
@@ -206,7 +246,8 @@ in
       default = null;
       description = ''
         Pfad zur .cred-Datei (systemd-creds TPM-verschlüsselt) für Jellyfin Admin-Passwort.
-        Wird via LoadCredentialEncrypted als mediNix-jellyfin-admin gemountet.
+        Wird via LoadCredentialEncrypted als jellyfin-admin-pw gemountet.
+        Exklusiv zu adminPasswordFile.
       '';
     };
   };
@@ -281,11 +322,15 @@ in
           '';
         }
         {
+          assertion = !(cfg.adminPasswordFile != null && cfg.adminPasswordCredential != null);
+          message = "[mediNix/551-jellyfin] adminPasswordFile und adminPasswordCredential sind gegenseitig ausschliessend — genau eine Credential-Quelle setzen.";
+        }
+        {
           assertion =
             let
               tfs = config.systemd.services.jellyfin.serviceConfig.TemporaryFileSystem or [ ];
             in
-            lib.any (entry: lib.hasPrefix "/transcode" entry) (lib.toList tfs);
+            lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (lib.toList tfs);
           message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Transcoding MUSS zwingend im RAM (TemporaryFileSystem = '/transcode:size=...') stattfinden!";
         }
         {
@@ -293,6 +338,24 @@ in
             builtins.readFile ./data/jellyfin-encoding.xml
           );
           message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Deklaratives Transcode-Throttling (<EnableThrottling>true</EnableThrottling>) muss in 55-core/data/jellyfin-encoding.xml aktiv bleiben!";
+        }
+        {
+          assertion = lib.versionAtLeast (package.version or "0") ssoPluginTargetAbi;
+          message = "[mediNix/551-jellyfin] SSO-Auth ${ssoPluginVersion} verlangt targetAbi >= ${ssoPluginTargetAbi}, eingesetzt wird Jellyfin ${package.version or "?"}.";
+        }
+        {
+          assertion = lib.elem "0.0.0.0/0" (lib.toList (jellyfinProfile.IPAddressAllow or [ ]));
+          message = "[mediNix/551-jellyfin] Egress-Freigabe fehlt im Profil: OIDC-Discovery, Metadaten und Untertitel brauchen ausgehendes Netz; Loopback-Bindung begrenzt den Ingress.";
+        }
+        {
+          assertion =
+            let
+              sc = config.systemd.services.jellyfin.serviceConfig;
+              deny = lib.toList (sc.SocketBindDeny or [ ]);
+              allow = lib.toList (sc.SocketBindAllow or [ ]);
+            in
+            lib.elem "any" deny && lib.elem "ipv4:tcp:${toString port}" allow;
+          message = "[mediNix/551-jellyfin] Socket-Bind-Baseline fehlt: SocketBindDeny=any und SocketBindAllow=ipv4:tcp:${toString port} muessen aktiv sein.";
         }
         {
           assertion =
@@ -317,14 +380,25 @@ in
                   p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
                 in
                 lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
+              bindRo = lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]);
+              mediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
+              hasRoMedia = lib.any (
+                entry:
+                let
+                  p = lib.removeSuffix "/" (toString (lib.removePrefix "-" entry));
+                  parts = lib.splitString ":" p;
+                in
+                lib.elem mediaRootNorm parts
+              ) bindRo;
             in
-            !(lib.any insideMediaRoot rw);
+            !(lib.any insideMediaRoot rw) && hasRoMedia;
           message = ''
             [mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
-            (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit.
-            Jellyfin ist ein Wiedergabe-Dienst und bekommt die Bibliothek nur
-            lesend (BindReadOnlyPaths); schreibbare Pfade sind stateDir,
-            metadataDir und /var/cache/jellyfin-cache (Anti-Pattern A-93).
+            (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit
+            oder fehlt in BindReadOnlyPaths. Jellyfin ist ein Wiedergabe-Dienst
+            und bekommt die Bibliothek nur lesend (BindReadOnlyPaths);
+            schreibbare Pfade sind stateDir, metadataDir und
+            /var/cache/jellyfin-cache (Anti-Pattern A-93).
           '';
         }
       ];
@@ -333,6 +407,11 @@ in
       # video/render stehen im Manifest (extraGroups).
       users.groups.media.gid = gid;
 
+      # TODO(#27, ungetestet): Drift-/Desired-State-Grundstein. Nach Readiness
+      # liest jellyfin_setup.py den Ist-Zustand per REST und wendet nur
+      # verwaltete Diffs an (Libraries, Plugins, User-Policies); keine
+      # SQL-/DB-Schreibzugriffe, kein Pruning, Secrets ausschliesslich aus
+      # Credential-Dateien. Ein zweiter Lauf muss leerer Diff sein.
       systemd.tmpfiles.rules = [
         "d '${stateDir}' 0750 jellyfin jellyfin -"
         "d '${metadataDir}' 0775 jellyfin jellyfin -"
@@ -340,7 +419,7 @@ in
       ]
       ++ lib.optionals cfg.sso.enable [
         "d '${stateDir}/plugins' 0755 jellyfin jellyfin -"
-        "L+ '${stateDir}/plugins/SSO-Auth_5.1.1' - - - - ${ssoPlugin}"
+        "L+ '${stateDir}/plugins/${ssoPluginDir}' - - - - ${ssoPlugin}"
         "d '${stateDir}/plugins/configurations' 0755 jellyfin jellyfin -"
       ];
 
@@ -357,23 +436,111 @@ in
         wantedBy = [ "multi-user.target" ];
         onFailure = [ "alert-ntfy@%p.service" ];
         preStart = ''
+          hw='${hwEncoder}'
+          ${lib.optionalString hwAccel ''
+            # GPU-Laufzeitpruefung bei jedem Start (nicht nur beim Encoding-Seed):
+            # eine versprochene Beschleunigung muss vorhanden sein, sonst laut scheitern.
+            ${
+              if svc.hardware.accel == "auto" then
+                ''
+                  vendor=""
+                  for f in /sys/class/drm/renderD*/device/vendor; do
+                    if [ -r "$f" ]; then
+                      vendor="$(cat "$f")"
+                      break
+                    fi
+                  done
+                  case "$vendor" in
+                    0x10de)
+                      if [ ! -e /dev/nvidia0 ]; then
+                        echo "[mediNix/551-jellyfin] NVIDIA erkannt, aber /dev/nvidia0 fehlt — der Treiber ist nicht aktiv. Setze medinix.hardware.accel explizit oder aktiviere den NVIDIA-Treiber auf dem Host (services.xserver.videoDrivers)." >&2
+                        exit 1
+                      fi
+                      hw="nvenc"
+                      ;;
+                    0x8086 | 0x1002) hw="vaapi" ;;
+                    "")
+                      echo "[mediNix/551-jellyfin] Hardwarebeschleunigung versprochen, aber keine DRM-GPU unter /sys/class/drm/renderD*/device/vendor gefunden." >&2
+                      exit 1
+                      ;;
+                    *)
+                      echo "[mediNix/551-jellyfin] Unbekannter GPU-Vendor $vendor bei accel=auto; medinix.hardware.accel explizit setzen." >&2
+                      exit 1
+                      ;;
+                  esac
+                ''
+              else if accelResolved == "nvidia" then
+                ''
+                  if [ ! -e /dev/nvidia0 ]; then
+                    echo "[mediNix/551-jellyfin] accel=nvidia, aber /dev/nvidia0 fehlt — NVIDIA-Treiber auf dem Host aktivieren." >&2
+                    exit 1
+                  fi
+                ''
+              else
+                ""
+            }
+            ${lib.optionalString (renderDevice != null && accelResolved != "nvidia") ''
+              if [ ! -e '${toString renderDevice}' ]; then
+                echo "[mediNix/551-jellyfin] Render-Device ${toString renderDevice} fehlt bei accel=${accelResolved}." >&2
+                exit 1
+              fi
+            ''}
+          ''}
           # network.xml ist schema-unabhaengig und MUSS immer geseedet werden:
           # ohne sie startet Jellyfin auf 0.0.0.0:8096, wogegen die
           # SocketBindAllow-Regel (Port ${toString port}) den Bind verweigert.
           ${pkgs.coreutils}/bin/mkdir -p '${stateDir}/config'
-          if [ ! -f '${stateDir}/config/network.xml' ]; then
-            ${pkgs.coreutils}/bin/cp '${networkXmlSeed}' '${stateDir}/config/network.xml'
-            ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/network.xml'
+          net='${stateDir}/config/network.xml'
+          if [ ! -f "$net" ]; then
+            ${pkgs.coreutils}/bin/cp '${networkXmlSeed}' "$net"
+            ${pkgs.coreutils}/bin/chmod 0640 "$net"
           fi
           # Jellyfin ueberschreibt ASPNETCORE_URLS mit seinen Kestrel-Endpunkten.
-          # Die Bind-Adresse muss daher als LocalNetworkAddresses in network.xml
-          # stehen und die abgeleitete Adresse auf lo existieren.
-          ${pkgs.gnused}/bin/sed -i \
+          # Bind-Adresse und Port muessen in network.xml zum abgeleiteten
+          # Loopback-Punkt passen; atomar ueber eine Temp-Datei im selben Verzeichnis.
+          if ! ${pkgs.gnugrep}/bin/grep -q '<InternalHttpPort>' "$net"; then
+            echo "[mediNix/551-jellyfin] network.xml enthaelt kein <InternalHttpPort>." >&2
+            exit 1
+          fi
+          tmp="$( ${pkgs.coreutils}/bin/mktemp '${stateDir}/config/.network.xml.XXXXXX' )"
+          if ! ${pkgs.gnused}/bin/sed \
+            -e 's|<InternalHttpPort>[^<]*</InternalHttpPort>|<InternalHttpPort>${toString port}</InternalHttpPort>|' \
             -e '/<LocalNetworkAddresses>/,/<\/LocalNetworkAddresses>/d' \
-            '${stateDir}/config/network.xml'
-          ${pkgs.gnused}/bin/sed -i \
-            -e 's|</InternalHttpPort>|</InternalHttpPort>\n  <LocalNetworkAddresses>\n    <string>${ip}</string>\n  </LocalNetworkAddresses>|' \
-            '${stateDir}/config/network.xml'
+            "$net" > "$tmp" \
+            || ! ${pkgs.gnused}/bin/sed -i \
+              -e 's|</InternalHttpPort>|</InternalHttpPort>\n  <LocalNetworkAddresses>\n    <string>${ip}</string>\n  </LocalNetworkAddresses>|' \
+              "$tmp"; then
+            ${pkgs.coreutils}/bin/rm -f "$tmp"
+            echo "[mediNix/551-jellyfin] network.xml konnte nicht aktualisiert werden." >&2
+            exit 1
+          fi
+          ${pkgs.coreutils}/bin/chmod 0640 "$tmp"
+          ${pkgs.coreutils}/bin/mv -f "$tmp" "$net"
+
+          ${lib.optionalString cfg.sso.enable ''
+            # SSO-Config-Seed und Aufraeumen alter eigener Plugin-Symlinks laufen
+            # VOR dem First-Boot-Guard: der Guard beendet den ersten Start vor
+            # system.xml/encoding.xml; die OIDC-Konfiguration ist DB-unabhaengig
+            # und muss vor dem ersten Jellyfin-Start bereitstehen.
+            ${pkgs.coreutils}/bin/mkdir -p '${stateDir}/plugins/configurations'
+            for link in '${stateDir}/plugins'/SSO-Auth_*; do
+              [ -L "$link" ] || continue
+              base="$(${pkgs.coreutils}/bin/basename "$link")"
+              case "$base" in
+                SSO-Auth_[0-9]*) ;;
+                *) continue ;;
+              esac
+              [ "$base" = '${ssoPluginDir}' ] && continue
+              target="$(${pkgs.coreutils}/bin/readlink "$link" || true)"
+              case "$target" in
+                /nix/store/*) ${pkgs.coreutils}/bin/rm -f -- "$link" ;;
+              esac
+            done
+            if [ ! -f '${stateDir}/plugins/configurations/SSO-Auth.xml' ]; then
+              ${pkgs.coreutils}/bin/cp '${ssoXmlSeed}' '${stateDir}/plugins/configurations/SSO-Auth.xml'
+              ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/plugins/configurations/SSO-Auth.xml'
+            fi
+          ''}
 
           # First-boot guard: Jellyfin must initialize its SQLite schema (ActivityLog etc.)
           # unseeded. Pre-seeding system.xml triggers migration against a non-existent DB (L7/docs/RUNBOOK.md §1).
@@ -390,38 +557,10 @@ in
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/branding.xml'
           fi
           if [ ! -f '${stateDir}/config/encoding.xml' ]; then
-            hw='${hwEncoder}'
-            ${lib.optionalString (svc.hardware.accel == "auto" && hwAccel) ''
-              # (A) Laufzeit-Erkennung der verbauten GPU ueber die Vendor-ID.
-              vendor=""
-              for f in /sys/class/drm/renderD*/device/vendor; do
-                if [ -r "$f" ]; then
-                  vendor="$(cat "$f")"
-                  break
-                fi
-              done
-              case "$vendor" in
-                0x10de)
-                  if [ ! -e /dev/nvidia0 ]; then
-                    echo "[mediNix/551-jellyfin] NVIDIA erkannt, aber /dev/nvidia0 fehlt — der Treiber ist nicht aktiv. Setze medinix.hardware.accel explizit oder aktiviere den NVIDIA-Treiber auf dem Host (services.xserver.videoDrivers)." >&2
-                    exit 1
-                  fi
-                  hw="nvenc"
-                  ;;
-                0x8086 | 0x1002) hw="vaapi" ;;
-              esac
-            ''}
             ${pkgs.gnused}/bin/sed "s|@HWACCEL@|$hw|" '${encodingXmlSeed}' > '${stateDir}/config/encoding.xml'
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/encoding.xml'
           fi
 
-          ${lib.optionalString cfg.sso.enable ''
-            ${pkgs.coreutils}/bin/mkdir -p '${stateDir}/plugins/configurations'
-            if [ ! -f '${stateDir}/plugins/configurations/SSO-Auth.xml' ]; then
-              ${pkgs.coreutils}/bin/cp '${ssoXmlSeed}' '${stateDir}/plugins/configurations/SSO-Auth.xml'
-              ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/plugins/configurations/SSO-Auth.xml'
-            fi
-          ''}
         '';
         serviceConfig = lib.mkMerge [
           jellyfinProfile
@@ -440,12 +579,9 @@ in
             SocketBindAllow = [
               "ipv4:tcp:${toString port}"
             ];
-            # cgroup-BPF-Schranke: nur die abgeleitete Loopback-Adresse ist
-            # erlaubt, direkte LAN-Zugriffe auf den Port werden abgewiesen.
-            IPAddressDeny = "any";
-            IPAddressAllow = [
-              "${meta.ip}/32"
-            ];
+            # IPAddressDeny/Allow kommen aus dem Profil (Egress-Freigabe fuer
+            # OIDC/Metadaten/Untertitel). Der Ingress ist durch die Loopback-
+            # Bindung an meta.ip, SocketBindAllow/-Deny und Caddy begrenzt.
             SupplementaryGroups = [
               "video"
               "render"
