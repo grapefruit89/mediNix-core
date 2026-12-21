@@ -11,8 +11,10 @@
 
 let
   cfg = config.medinix;
-  svcReg = import ../lib/framework.nix { inherit lib; };
   df = import ../lib/framework.nix { inherit lib; };
+  svcReg = {
+    services = df.deriveServices (config.medinix.manifest or { });
+  };
   ks = config.services.vpnKillSwitch or { instances = { }; };
   confined = name: (builtins.hasAttr name ks.instances) && ks.instances.${name}.enable;
 

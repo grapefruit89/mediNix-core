@@ -613,54 +613,39 @@ def run_docs(argv=None):
 
 
 def run_manifest(argv=None):
-    """Kette Registry -> Manifest -> Modul (read-only, CI-tauglich).
+    """Manifest-Katalog pruefen (medinix.manifest ist die einzige Dienstquelle).
 
-    Regel: jeder Registry-Dienst MIT Port muss als `medinix.manifest.<name>` deklariert
-    sein (sonst existiert er fuer Engine/Ingress/Docs nicht). Umgekehrt darf kein
-    Manifest-Key auf einen Dienst zeigen, den die Registry nicht kennt.
-    Ausnahmen stehen mit Begruendung in tools/gate-policy.json.
-
-    Ohne nix-Abhaengigkeit: die Registry wird textuell gelesen (wie gen_service_map.py).
-    Exit 1 = Verstoss.
+    Seit Phase 2 gibt es keine statische registry.json mehr: Jedes Dienstmodul
+    deklariert seine Identitaet selbst in `medinix.manifest.<name>`.
+    Der Gate prueft daher, dass kein Manifest-Key mehrfach deklariert ist und
+    die literalen Bloecke die Identitaetsfelder tragen.
     """
-
     import re
 
     ROOT = _THIS_FILE.parents[2]
-    # Dekadenordner liegen seit 2026-12-11 unter 5-medinix-core/.
     DECADES = ROOT / "5-medinix-core"
-    REGISTRY = DECADES / "50-foundation/registry.json"
-    MANIFEST = re.compile(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=")
     COMMENT = re.compile(r"(?m)^\s*#.*$")
     ARR_FACTORY = DECADES / "lib/arr-factory.nix"
     ARR_FACTORY_MANIFEST = re.compile(r'medinix\.manifest\.(?:\$\{name\}|"\$\{name\}")\s*=')
     ARR_FACTORY_CALL = re.compile(r"(?:\.\./lib/|\./)?arr-factory\.nix\b")
     ARR_NAME = re.compile(r'^\s*name\s*=\s*"([a-zA-Z0-9_-]+)"\s*;', re.M)
+    IDENTITY_FIELDS = ("num", "unitName", "transport", "stateMode", "realization", "hardeningProfile")
 
-
-    def allowlist() -> dict[str, str]:
-        return dict(_policy("manifest_edge_allowlist", {}))
-
-
-    def registry_with_port() -> dict[str, bool]:
-        """{dienst: hat_listener} aus der Registry-SSOT (registry.json)."""
-        data = json.loads(REGISTRY.read_text(encoding="utf-8"))
-        services = data.get("services", {})
-        out = {}
-        for key, entry in services.items():
-            name = entry.get("id", key)
-            # transport=none = kein Listener -> die Manifest-Pflicht gilt nicht.
-            # tcp und uds sind Listener (bei uds ohne numerischen Port).
-            out[name] = entry.get("transport", "tcp") != "none"
-        return out
-
+    def block_of(text: str, start: int) -> str:
+        brace = text.index("{", start)
+        depth = 0
+        for pos in range(brace, len(text)):
+            if text[pos] == "{":
+                depth += 1
+            elif text[pos] == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[brace : pos + 1]
+        return ""
 
     def main_manifest() -> int:
-        allowed = allowlist()
-        registry = registry_with_port()
-        # Nur MODULE zaehlen: Pruefkonfigurationen in flake.nix deklarieren bewusst
-        # synthetische Dienste (medinix.manifest.probe) - die sind kein Registry-Dienst.
-        declared = set()
+        declared: dict[str, list[str]] = {}
+        errors: list[str] = []
         candidates = list(DECADES.glob("*/[0-9][0-9][0-9]-*.nix")) + list((DECADES / "lib").glob("**/*.nix"))
         arr_factory_declares = (
             ARR_FACTORY.is_file()
@@ -668,32 +653,24 @@ def run_manifest(argv=None):
         )
         for nix in sorted(candidates):
             text = COMMENT.sub("", nix.read_text(encoding="utf-8"))
-            declared |= set(MANIFEST.findall(text))
+            rel = str(nix.relative_to(ROOT))
+            for match in re.finditer(r"medinix\.manifest\.([a-zA-Z0-9_-]+)\s*=\s*\{", text):
+                key = match.group(1)
+                declared.setdefault(key, []).append(rel)
+                block = block_of(text, match.start())
+                for field in IDENTITY_FIELDS:
+                    if not re.search(rf"\b{field}\s*=", block) and "inherit" not in block:
+                        errors.append(f"medinix.manifest.{key} ({rel}): Pflichtfeld '{field}' fehlt")
             if arr_factory_declares and ARR_FACTORY_CALL.search(text):
-                # Ein Bundle (531/534) ruft die Factory mehrfach — ALLE Namen zaehlen.
-                declared |= set(ARR_NAME.findall(text))
+                for name in set(ARR_NAME.findall(text)):
+                    declared.setdefault(name, []).append(rel)
 
-        errors, hints, stale = [], [], []
-        for name, has_port in sorted(registry.items()):
-            if not has_port or name in declared:
-                continue
-            if name in allowed:
-                hints.append(f"{name}: kein Manifest-Eintrag (Ausnahme) - {allowed[name]}")
-            else:
-                errors.append(f"Registry-Dienst '{name}' hat einen Port, aber keinen medinix.manifest.{name}-Eintrag")
-        for name in sorted(declared - set(registry)):
-            errors.append(f"medinix.manifest.{name} zeigt auf keinen Registry-Dienst")
-        for name in sorted(set(allowed) - {n for n, p in registry.items() if p and n not in declared}):
-            stale.append(name)
-
-        for hint in hints:
-            print(f"AUSNAHME: {hint}")
+        for key, files in sorted(declared.items()):
+            if len(files) > 1:
+                errors.append(f"medinix.manifest.{key} mehrfach deklariert: {', '.join(files)}")
         for error in errors:
             print(f"FEHLER: {error}")
-        if stale:
-            print(f"HINWEIS: {len(stale)} Allowlist-Eintrag ohne Wirkung -> entfernen: {', '.join(stale)}")
-        print(f"\nRegistry: {sum(1 for v in registry.values() if v)} Dienste mit Port, {len(declared)} Manifest-Keys, "
-              f"{len(errors)} Fehler, {len(hints)} Ausnahmen.")
+        print(f"\nManifest: {len(declared)} Dienste deklariert, {len(errors)} Fehler.")
         return 1 if errors else 0
     return _with_argv("manifest", argv, main_manifest)
 

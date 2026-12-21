@@ -21,7 +21,10 @@ let
   policies = import ../50-foundation/503-policies.nix { inherit lib; };
   profiles = policies;
   memoryPolicy = policies;
-  registry = (import ./framework.nix { inherit lib; }).services;
+  df = import ./framework.nix { inherit lib; };
+  manifest = config.medinix.manifest or { };
+  services = df.deriveServices manifest;
+  profileOf = n: (services.${n} or { }).hardeningProfile or "base";
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition
   # ohne lib.mkForce gewinnt (BANNED §2, additive Config). Bereits gewrappte
@@ -45,7 +48,7 @@ let
         # vs registry "caddy"). Exclude by the actual own stateDir too, so a
         # unit never makes its OWN StateDirectory inaccessible (H29).
         && !(lib.elem svc.id allowedPeers)
-      ) (lib.attrValues registry);
+      ) (lib.attrValues services);
       allStateDirs = lib.unique (map (svc: svc.stateDir) foreign);
     in
     # "-" prefix (systemd.exec): ignore the entry when the path does not exist.
@@ -59,7 +62,7 @@ in
   port ? null, # Port from registry or manifest
   execStart ? null, # the start command as string
   stateDir ? null, # z. B. "/var/lib/jellyfin" (ADR-0000 §4: ohne Port-Suffix)
-  profile ? (registry.${name}.hardeningProfile or "base"), # SSoT: registry; override nur wo bedingt (541)
+  profile ? (profileOf name), # SSoT: Manifest; override nur wo bedingt (541)
   allowedPeers ? [ ], # service names whose stateDir is reachable (e.g. ["sabnzbd" "prowlarr"])
   extraConfig ? { }, # additional serviceConfig fields (service-specific deviations)
   hardeningOnly ? false, # return only serviceConfig for NixOS upstream modules
@@ -79,8 +82,8 @@ let
   stateDirGroup = name; # UPG: dienstspezifische Gruppe (Engine oder Factory), nie media
 
   # S-07: Präzises SocketBindAllow & UDS-Ratsche
-  svc = registry.${name} or { };
-  reg = registry.${name} or null;
+  svc = services.${name} or { };
+  reg = services.${name} or null;
   alertUnit = config.medinix.observability.alertUnit or "alert-ntfy@%p.service";
   isUds = svc.uds_socket or false;
   targetPort = if port != null then port else (svc.port or null);
@@ -158,7 +161,7 @@ else
     assertions = [
       {
         assertion = reg == null || uid == null || uid == reg.uid;
-        message = "service-factory [${name}]: uid != registry.uid (${toString (reg.uid or null)}).";
+        message = "service-factory [${name}]: uid != manifest.uid (${toString (reg.uid or null)}).";
       }
       {
         assertion =
@@ -166,7 +169,7 @@ else
           || stateDir == null
           || (reg.stateDir or null) == null
           || stateDir == (reg.stateDir or null);
-        message = "service-factory [${name}]: stateDir != registry.stateDir (${
+        message = "service-factory [${name}]: stateDir != manifest.stateDir (${
           toString (reg.stateDir or null)
         }).";
       }

@@ -589,65 +589,7 @@ def run_nixmeta(argv=None):
 
 
     def check_registry(files):
-        """Prueft registry.json (SSOT) gegen die Nix-Koepfe (kind/id/num)."""
-        import json as _json
-
-        probleme = []
-        reg_path = Path.cwd() / "5-medinix-core" / "50-foundation" / "registry.json"
-        if not reg_path.is_file():
-            return [f"registry.json fehlt: {reg_path}"]
-        try:
-            reg = _json.loads(reg_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            return [f"registry.json nicht lesbar: {exc}"]
-        if not isinstance(reg, dict):
-            return ["registry.json: Wurzel ist kein Objekt"]
-        if reg.get("schemaVersion") != 1:
-            probleme.append("registry.json: schemaVersion != 1")
-        services = reg.get("services")
-        if not isinstance(services, dict):
-            return probleme + ["registry.json: services fehlt oder ist kein Objekt"]
-
-        erlaubte_transports = {"tcp", "uds", "none"}
-        erlaubte_modes = {"stateful", "stateless"}
-        erlaubte_realizations = {"module", "factory", "external"}
-        pflichtfelder = ("num", "id", "unitName", "transport", "stateMode", "realization")
-        verboten = ("port", "uid", "gid", "primaryGid", "ip", "stateDir", "file", "folder", "path", "kind")
-        seen_nums = {}
-        service_by_num = {}
-        for key, eintrag in services.items():
-            if not isinstance(eintrag, dict):
-                probleme.append(f"registry.json services.{key}: kein Objekt")
-                continue
-            for feld in pflichtfelder:
-                if feld not in eintrag or eintrag.get(feld) in (None, ""):
-                    probleme.append(f"registry.json services.{key}: Pflichtfeld `{feld}` fehlt")
-            for feld in verboten:
-                if feld in eintrag:
-                    probleme.append(f"registry.json services.{key}: verbotenes/abgeleitetes Feld `{feld}`")
-            if eintrag.get("id") != key:
-                probleme.append(f"registry.json services.{key}: id `{eintrag.get('id')}` != Schluessel")
-            transport = eintrag.get("transport")
-            if transport not in erlaubte_transports:
-                probleme.append(f"registry.json services.{key}: transport `{transport}` ungueltig")
-            mode = eintrag.get("stateMode")
-            if mode not in erlaubte_modes:
-                probleme.append(f"registry.json services.{key}: stateMode `{mode}` ungueltig")
-            realization = eintrag.get("realization")
-            if realization not in erlaubte_realizations:
-                probleme.append(f"registry.json services.{key}: realization `{realization}` ungueltig")
-            num = eintrag.get("num")
-            if not isinstance(num, int) or not 500 <= num <= 599:
-                probleme.append(f"registry.json services.{key}: num `{num}` ungueltig")
-            else:
-                if num in seen_nums:
-                    probleme.append(
-                        f"registry.json: num {num} doppelt (`{seen_nums[num]}` und `{key}`)"
-                    )
-                seen_nums[num] = key
-                service_by_num[num] = (key, eintrag)
-
-        # Koepfe aller 5-medinix-core-.nix-Dateien einsammeln
+        """Prueft Modulkoepfe und Manifest-Nummern (keine statische registry.json mehr)."""
         koepfe = {}
         for path in files:
             norm = path.replace("\\", "/")
@@ -663,6 +605,9 @@ def run_nixmeta(argv=None):
             if isinstance(daten, dict):
                 koepfe[norm] = daten
 
+        probleme = []
+        seen_nums = {}
+        seen_ids = {}
         for path, daten in sorted(koepfe.items()):
             kind = str(daten.get("kind") or "").strip()
             if kind not in ("module", "library", "tool", "data", "doc"):
@@ -674,39 +619,45 @@ def run_nixmeta(argv=None):
                 if not isinstance(num, int):
                     probleme.append(f"{path}: kind=module ohne num")
                     continue
-                if num in service_by_num:
-                    dienst_key, dienst = service_by_num[num]
-                    if iid != str(dienst.get("id")):
+                if num in seen_nums:
+                    probleme.append(f"{path}: doppelte Modul-num {num} (auch {seen_nums[num]})")
+                seen_nums[num] = path
+                if iid in seen_ids:
+                    probleme.append(f"{path}: doppelte Modul-id `{iid}` (auch {seen_ids[iid]})")
+                seen_ids[iid] = path
+                text = Path(path).read_text(encoding="utf-8")
+                for match in re.finditer(
+                    r'medinix\.manifest\.(?:"([A-Za-z0-9_-]+)"|([A-Za-z0-9_-]+))\s*=\s*\{', text
+                ):
+                    key = match.group(1) or match.group(2)
+                    brace = text.index("{", match.start())
+                    depth = 0
+                    endpos = None
+                    for pos in range(brace, len(text)):
+                        if text[pos] == "{":
+                            depth += 1
+                        elif text[pos] == "}":
+                            depth -= 1
+                            if depth == 0:
+                                endpos = pos + 1
+                                break
+                    if endpos is None:
+                        continue
+                    block = text[brace:endpos]
+                    num_match = re.search(r"^\s*num\s*=\s*(\d+)\s*;", block, re.M)
+                    if num_match is not None:
+                        manifest_num = int(num_match.group(1))
+                        if manifest_num != num:
+                            probleme.append(
+                                f"{path}: manifest.{key}.num={manifest_num} != Modulkopf num={num}"
+                            )
+                    if key != iid:
                         probleme.append(
-                            f"{path}: Header-id `{iid}` != Registry-id `{dienst.get('id')}` (num {num})"
-                        )
-                    if dienst.get("realization") != "module":
-                        probleme.append(
-                            f"{path}: Modul existiert, Registry-Dienst `{dienst_key}` hat aber realization=`{dienst.get('realization')}`"
+                            f"{path}: manifest-Schluessel `{key}` != Modulkopf id `{iid}`"
                         )
             else:
                 if num not in (None, ""):
                     probleme.append(f"{path}: kind={kind} darf kein `num` tragen")
-
-        # Jeder Registry-Dienst mit realization=module braucht genau ein Modul.
-        for key, eintrag in sorted(services.items()):
-            if not isinstance(eintrag, dict):
-                continue
-            if eintrag.get("realization") != "module":
-                continue
-            num = eintrag.get("num")
-            iid = str(eintrag.get("id"))
-            treffer = [
-                path
-                for path, daten in koepfe.items()
-                if daten.get("kind") == "module"
-                and daten.get("num") == num
-                and str(daten.get("id")) == iid
-            ]
-            if len(treffer) != 1:
-                probleme.append(
-                    f"registry.json services.{key}: realization=module braucht genau 1 Modul mit num={num}/id={iid} (gefunden: {len(treffer)})"
-                )
         return probleme
 
     def main_nixmeta():
@@ -722,7 +673,7 @@ def run_nixmeta(argv=None):
         violations, backlog, stale = [], [], []
         registry_probleme = check_registry(files)
         if registry_probleme:
-            violations.append(("5-medinix-core/50-foundation/registry.json", registry_probleme))
+            violations.append(("5-medinix-core (Manifest/Modulkoepfe)", registry_probleme))
         ohne_upstream = []
         for path in files:
             bad, missing, opt = check(path)

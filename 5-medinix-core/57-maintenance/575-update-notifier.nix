@@ -19,7 +19,11 @@ let
   cfg = config.medinix.maintenance.updateNotifier;
   # ntfy topic from observability.ntfy (if ntfy is running)
   ntfyTopic = config.medinix.observability.ntfy.topic or "mediNix-updates";
-  ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
+  ntfy =
+    config.medinix.manifest.ntfy or {
+      udsPath = "/run/ntfy/ntfy.sock";
+      udsUrl = "http://localhost";
+    };
 
   notifier = pkgs.writeShellApplication {
     name = "mediNix-update-notifier";
@@ -36,7 +40,7 @@ let
 
       if [ "$current" != "$local" ] && [ "$current" != "0" ]; then
         msg="mediNix-core update available (remote=$current, local=$local) — please run nixos-rebuild"
-        curl -s --unix-socket "${ntfy.uds_path}" -d "$msg" "${ntfy.uds_url}/${ntfyTopic}" || true
+        curl -s --unix-socket "${ntfy.udsPath}" -d "$msg" "${ntfy.udsUrl}/${ntfyTopic}" || true
         echo "$msg"
       else
         echo "mediNix-core is up to date (local=$local)"

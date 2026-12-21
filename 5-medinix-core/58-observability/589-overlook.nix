@@ -29,15 +29,16 @@
 let
   svc = config.medinix;
   cfg = svc.overlook;
-  framework = import ../lib/framework.nix { inherit lib; };
-  inherit (framework) services;
-  inherit (services.overlook)
-    num
-    port
+  df = import ../lib/framework.nix { inherit lib; };
+  manifest = config.medinix.manifest or { };
+  services = df.deriveServices manifest;
+  meta = manifest.overlook or (df.deriveIdentity "overlook" 589 // { socketPath = null; });
+  inherit (meta)
     uid
     ip
     stateDir
     ;
+  port = meta.port or 5890;
 
   conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
   overlook = pkgs.callPackage ../../packages/overlook { };
@@ -76,8 +77,8 @@ let
   mkNativeSourceOption =
     name: spec:
     let
-      appEnabled = svc.${name}.enable or false;
-      appPort = services.${name}.port;
+      appSvc = services.${name} or null;
+      appEnabled = (svc.${name}.enable or false) && appSvc != null;
     in
     {
       enable = lib.mkOption {
@@ -87,7 +88,7 @@ let
       };
       url = lib.mkOption {
         type = lib.types.str;
-        default = "http://${services.${name}.ip}:${toString appPort}";
+        default = if appSvc == null then "" else "http://${appSvc.ip}:${toString appSvc.port}";
         description = "API-URL fuer `${name}`.";
       };
       credentialFile = lib.mkOption {
@@ -165,7 +166,7 @@ let
   ]) activeExternalSources;
 
   # Gatus-Quelle synchron zu 582-gatus.nix (failure-threshold = 2, Port 5820)
-  gatusSourceEntry = lib.optionalAttrs (svc.gatus.enable or false) {
+  gatusSourceEntry = lib.optionalAttrs ((svc.gatus.enable or false) && (services ? gatus)) {
     gatus = [
       {
         url = "http://${services.gatus.ip}:${toString services.gatus.port}";
@@ -305,6 +306,12 @@ in
     };
   };
 
+  options.medinix.ports.overlook = lib.mkOption {
+    type = lib.types.port;
+    default = (df.deriveIdentity "overlook" 589).derivedPort;
+    description = "Port für overlook (Num × 10, ADR-50).";
+  };
+
   config = lib.mkIf (svc.enable && cfg.enable) (
     lib.mkMerge [
       {
@@ -317,7 +324,12 @@ in
 
         medinix.manifest.overlook = {
           inherit (cfg) enable;
-          inherit num;
+          num = 589;
+          unitName = "overlook";
+          transport = "tcp";
+          stateMode = "stateful";
+          realization = "module";
+          hardeningProfile = "base";
           accessGroup = "internal";
           ui = {
             title = "Overlook";

@@ -24,12 +24,10 @@
 let
   cfg = config.medinix.navidrome;
   svc = config.medinix;
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  reg = registry.navidrome;
   meta = config.medinix.manifest.navidrome;
+  sockPath = "/run/navidrome/navidrome.sock";
 
-  inherit (meta) stateDir;
-  inherit (reg) sharedGid;
+  inherit (meta) stateDir sharedGid;
   creds = import ../lib/creds.nix { inherit lib; };
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
@@ -93,12 +91,20 @@ in
     {
       medinix.manifest.navidrome = {
         inherit (cfg) enable;
-        inherit (reg) num;
+        num = 553;
+        unitName = "navidrome";
+        transport = "uds";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "nodejs";
         # WAN ueber Caddy forward_auth (Pocket ID) + Navidrome ExtAuth-Header:
         # 511 strippt Client-Header vor forward_auth und kopiert
         # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
         accessGroup = "public";
         wanAllowed = true;
+        transportClass = "stream";
+        upstreamType = "uds";
+        socketPath = sockPath;
         authMode = "forward-auth";
 
         ui = {
@@ -126,10 +132,6 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
-        {
-          assertion = meta.num == reg.num;
-          message = "[mediNix/553-navidrome] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
-        }
         {
           assertion = !(meta.allowUnauthenticated or false);
           message = ''
@@ -230,7 +232,7 @@ in
           )
         ];
         environment = {
-          ND_ADDRESS = "unix:${reg.uds_path}";
+          ND_ADDRESS = "unix:${sockPath}";
           ND_MUSICFOLDER = "${svc.storage.mediaRoot}/music";
           ND_DATAFOLDER = stateDir;
           ND_CACHEFOLDER = "/var/cache/navidrome";

@@ -208,7 +208,7 @@ pkgs.writeShellApplication {
     }
 
     cmd_status() {
-      echo "$SERVICES_JSON" | jq -r 'to_entries[] | select(.value.uid != null) | "\(.key) \(.value.unitName // .key) \(.value.port) \(.value.caddyClass)"' | while read -r name unit port cls; do
+      echo "$SERVICES_JSON" | jq -r 'to_entries[] | select(.value.uid != null) | "\(.key) \(.value.unitName // .key) \(.value.port) \(.value.accessGroup // "none")"' | while read -r name unit port cls; do
         state=$(state_of "$unit")
         case "$cls" in
           stream|public|idp)

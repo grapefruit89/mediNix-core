@@ -40,8 +40,8 @@ Aussage darüber, ob ein Dienst OIDC kann:
 
 ## Kurzregeln (Details im Root)
 
-- Registry: `50-foundation/registry.json`; abgeleitete Werte nur in `lib/framework.nix`
-  (`deriveIdentity`/`deriveService`), nie in Modulen oder Guardrails.
+- Manifest-SSOT: `medinix.manifest.<name>` im jeweiligen Dienstmodul; abgeleitete Werte nur in
+  `lib/framework.nix` (`deriveIdentity`/`deriveService`/`deriveServices`), nie in Modulen oder Guardrails.
 - `kind`-Header (`module|library|tool|data|doc`); nur `kind: module` trägt `num`.
   Helfer nach `lib/`, Werkzeuge nach `tools/`.
 - Keine Hostnamen, LAN-IPs, Domains, Hardware-/Gerätepfade oder Secrets im Core;

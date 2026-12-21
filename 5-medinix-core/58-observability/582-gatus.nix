@@ -21,10 +21,12 @@
 let
   cfg = config.medinix.gatus;
   svc = config.medinix;
-  reg = (import ../lib/framework.nix { inherit lib; }).services.gatus;
+  df = import ../lib/framework.nix { inherit lib; };
+  manifest = config.medinix.manifest or { };
+  meta = manifest.gatus or { };
+  services = df.deriveServices manifest;
 
-  inherit (reg)
-    num
+  inherit (meta)
     port
     uid
     ip
@@ -35,10 +37,9 @@ let
   # Aktive und überwachbare Dienste aus dem Manifest filtern
   activeServices = lib.filterAttrs (
     _: m: m.enable && m.monitoring.enable && m.monitoring.type != "none"
-  ) config.medinix.manifest;
+  ) manifest;
 
-  svcRegistry = (import ../lib/framework.nix { inherit lib; }).services;
-  ntfyReg = svcRegistry.ntfy;
+  ntfyReg = services.ntfy or { };
   # `medinix.ntfy` existiert nicht (die Option liegt unter observability);
   # `svc.ntfy.enable or false` war deshalb immer false und haengte an keinen
   # Endpunkt einen Alarm. Ein Name, eine Quelle.
@@ -48,8 +49,7 @@ let
   httpEndpoints = lib.mapAttrsToList (
     name: m:
     let
-      regEntry = svcRegistry.${name} or { };
-      isUds = regEntry.uds_socket or false;
+      isUds = (m.transport or "tcp") == "uds";
       domain = svc.host.domain;
       hostHeader = if domain != null then "${name}.${domain}" else "${name}.lan";
       url =
@@ -92,11 +92,11 @@ let
     };
   }) (lib.filterAttrs (_: m: m.monitoring.type == "tcp" && m.port != null) activeServices);
 
-  overlookEndpoints = lib.optionals (svc.overlook.enable or false) [
+  overlookEndpoints = lib.optionals ((svc.overlook.enable or false) && (services ? overlook)) [
     {
       name = "Overlook Sources";
       group = "Observability";
-      url = "http://${svcRegistry.overlook.ip}:${toString svcRegistry.overlook.port}/checks/sources";
+      url = "http://${services.overlook.ip}:${toString services.overlook.port}/checks/sources";
       interval = "30s";
       conditions = [
         "[STATUS] == 200"
@@ -279,12 +279,23 @@ in
     };
   };
 
+  options.medinix.ports.gatus = lib.mkOption {
+    type = lib.types.port;
+    default = (df.deriveIdentity "gatus" 582).derivedPort;
+    description = "Port für gatus (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
     {
       medinix.manifest.gatus = {
         inherit (cfg) enable;
-        inherit num;
+        num = 582;
+        unitName = "gatus";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "base";
         accessGroup = "internal";
         extraGroups = [ "media" ];
 

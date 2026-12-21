@@ -82,8 +82,10 @@ def check_path_owners(root, scan_root):
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        # Nur echte Dienstmodule mit Manifest-Bezug pruefen.
-        if "medinix.manifest" not in text:
+        # Nur echte Dienstmodule mit eigener Manifest-Deklaration pruefen
+        # (Konsumenten wie 506-Smoke-Tests lesen manifest.<name>, besitzen aber
+        # keine Dienst-Identitaet und duerfen Test-Tmpfiles als root anlegen).
+        if not re.search(r"medinix\.manifest\.(?:\"[A-Za-z0-9_-]+\"|[A-Za-z0-9_-]+)\s*=", text):
             continue
 
         varmap = {}

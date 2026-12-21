@@ -35,8 +35,6 @@ let
   cfg = config.medinix.droppedneedle;
   svc = config.medinix;
   ia = import ../lib/ingress-access.nix { inherit lib; };
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  reg = registry.droppedneedle;
   meta = config.medinix.manifest.droppedneedle;
 
   inherit (meta) port stateDir ip;
@@ -106,12 +104,24 @@ in
     };
   };
 
+  options.medinix.ports.droppedneedle = lib.mkOption {
+    type = lib.types.port;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "droppedneedle" 556).derivedPort;
+    description = "Port für droppedneedle (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.droppedneedle = {
         inherit (cfg) enable;
         num = 556;
+        unitName = "droppedneedle";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "network";
         # ╔══ OIDC-FAKT (siehe Modulkopf): DroppedNeedle hat natives OIDC. ══╗
         # ║ accessGroup = "stream" = WAN ohne Caddy-forward_auth, weil die  ║
         # ║ App selbst per Pocket ID (OIDC) authentifiziert.                ║
@@ -189,10 +199,6 @@ in
             DroppedNeedle ist nicht in nixpkgs; reiche die Repo-Derivation herein:
             medinix.droppedneedle.package = inputs.mediNix-core.packages.<system>.droppedneedle;
           '';
-        }
-        {
-          assertion = meta.num == reg.num;
-          message = "[mediNix/556-droppedneedle] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

@@ -19,11 +19,16 @@ let
   cfg = config.medinix;
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   # ntfy lauscht nur auf dem Unix-Socket (S-71); einen HTTP-Port gibt es nicht.
-  ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
-  ntfyUrl = "${ntfy.uds_url}/mediNix-runtime";
+  ntfy =
+    config.medinix.manifest.ntfy or {
+      udsPath = "/run/ntfy/ntfy.sock";
+      udsUrl = "http://localhost";
+    };
+  ntfyUrl = "${ntfy.udsUrl}/mediNix-runtime";
 
-  registry = import ../lib/framework.nix { inherit lib; };
-  portsList = lib.mapAttrsToList (_: svc: toString svc.derivedPort) registry.services;
+  df = import ../lib/framework.nix { inherit lib; };
+  services = df.deriveServices (config.medinix.manifest or { });
+  portsList = lib.mapAttrsToList (_: svc: toString svc.derivedPort) services;
   portsRegex = lib.concatStringsSep "|" portsList;
 
   hasVpnFilter = cfg.vpn.enable || cfg.usenet-confinement.enable;
@@ -40,7 +45,7 @@ let
     text = ''
             set -euo pipefail
             NTFY="${ntfyUrl}"
-            NTFY_SOCK="${ntfy.uds_path}"
+            NTFY_SOCK="${ntfy.udsPath}"
 
             alert() {
               local msg="$1"

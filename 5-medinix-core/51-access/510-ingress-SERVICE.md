@@ -83,8 +83,9 @@ field is optional; an unset field lets the service manifest decide.
 | `iconId` | str | sprite id, beats `manifest.<name>.ui.icon` and the service name | 518 |
 | `iconSvg` | lines | inline SVG instead of the sprite (trusted operator input, not escaped) | 518 |
 | `allowUnauthenticated` | bool or `null` | acknowledges a `public` vhost that gets no `forward_auth` | 511 (assertion) |
-| `unauthenticatedPaths` | list of paths | auth bypass paths; a `public` vhost with any entry is a build error | 511 |
-| `customConfig` | lines | raw Caddy directives appended to the site — the owner escape hatch | 511 |
+| `unauthenticatedPaths` | list of paths | auth bypass paths; on a `public` vhost requires `acknowledgePathBypass = true` (or `allowUnauthenticated = true`) | 511 |
+| `acknowledgePathBypass` | bool | explicit acknowledgement for `unauthenticatedPaths` on a `public` vhost; keeps `forward_auth` active for all other paths | 511 |
+| `customConfig` | lines | raw Caddy directives appended to the site; manifest and vhost values are merged — the owner escape hatch | 511 |
 
 ## Sprite
 
@@ -181,14 +182,16 @@ in this order:
 | --- | --- | --- |
 | `trustedCidrs is empty but vhosts/landing are enabled` | no `ingress.trustedCidrs` | set your real LAN CIDR(s) |
 | `public vhost(s) without authentication` | `accessGroup = "public"` while `auth.mode != "forward-auth"` | set `auth.mode = "forward-auth"`, or acknowledge with `allowUnauthenticated = true` |
-| `public vhost(s) with unauthenticatedPaths (auth bypass)` | a path allowlist on a `public` vhost | drop the paths, use `accessGroup = "stream"`, or `allowUnauthenticated = true` |
+| `public vhost(s) with unauthenticatedPaths (auth bypass)` | a path allowlist on a `public` vhost without an ack | drop the paths, use `accessGroup = "stream"`, set `acknowledgePathBypass = true`, or `allowUnauthenticated = true` |
 | `declared but unresolvable` | `ingress.vhosts."foo"` without `medinix.foo.enable` | enable the service or drop the vhost entry |
 | `trustedCidrs enthält Nicht-Private-Netze oder /0` | a public CIDR | private ranges only |
 | `acmeCredential == dns.ddns.cloudflareTokenCredential` | one token for ACME **and** DDNS | issue two separate tokens (ADR-514/R11) |
 
-`unauthenticatedPaths` is deliberately an **authentication bypass** list; it is
-forbidden on `public` unless you also set `allowUnauthenticated = true`. The ack
-is the point — a path allowlist alone is never enough.
+`unauthenticatedPaths` is deliberately an **authentication bypass** list.
+On a `public` vhost it requires an explicit acknowledgement:
+`acknowledgePathBypass = true` keeps `forward_auth` active for every other
+path, while `allowUnauthenticated = true` disables `forward_auth` for the whole
+vhost. Without an ack the build fails.
 
 ## Anti-pattern
 

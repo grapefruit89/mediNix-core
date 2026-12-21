@@ -24,7 +24,8 @@ let
   bkp = cfg.maintenance.backup;
   sshCfg = cfg.security.backupSsh;
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
-  registry = import ../lib/framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
+  services = df.deriveServices (config.medinix.manifest or { });
 
   optEnable =
     name:
@@ -36,7 +37,7 @@ let
       cfg.${name}.enable or false;
 
   # ntfy mountet /var/lib/ntfy als ephemeres 256M-tmpfs (581-ntfy.nix) — kein Backup-State.
-  stateful = lib.filterAttrs (n: s: s.stateDir != null && n != "ntfy") registry.services;
+  stateful = lib.filterAttrs (n: s: s.stateDir != null && n != "ntfy") services;
   enabledStateful = lib.filterAttrs (n: _: optEnable n) stateful;
 
   mediaStateDirs = lib.mapAttrsToList (_: s: s.stateDir) enabledStateful;
@@ -92,8 +93,12 @@ let
   # Das Passwort selbst gehoert nie in dieses Repo, nie in ein Ticket, nie in
   # einen Chat: nur der Speicherort wird dokumentiert.
 
-  ntfy = registry.services.ntfy;
-  ntfyUrl = "${ntfy.uds_url}/${cfg.observability.ntfy.topic or "mediNix-backup"}";
+  ntfy =
+    services.ntfy or {
+      udsPath = "/run/ntfy/ntfy.sock";
+      udsUrl = "http://localhost";
+    };
+  ntfyUrl = "${ntfy.udsUrl}/${cfg.observability.ntfy.topic or "mediNix-backup"}";
   ntfyEnabled = cfg.observability.ntfy.enable or false;
 
   offsiteCopyCmd = pkgs.writeShellApplication {
@@ -109,7 +114,7 @@ let
       if ! restic -r "${bkp.offsite.repository}" --password-file "${offsitePasswordFile}" \
           copy --from-repo "${bkp.repository}" --from-password-file "${primaryPasswordFile}"; then
         ${lib.optionalString ntfyEnabled ''
-          curl -s --unix-socket "${ntfy.uds_path}" \
+          curl -s --unix-socket "${ntfy.udsPath}" \
             -H "Title: mediNix Offsite-Backup FAILED" -H "Tags: warning,cloud" -H "Priority: 4" \
             -d "restic copy to offsite failed. Local snapshot may still be fine." \
             "${ntfyUrl}" || true
@@ -146,7 +151,7 @@ let
       if ! restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" \
            check --read-data-subset=${lib.escapeShellArg bkp.checkDataSubset}; then
         ${lib.optionalString ntfyEnabled ''
-          curl -s --unix-socket "${ntfy.uds_path}" \
+          curl -s --unix-socket "${ntfy.udsPath}" \
             -H "Title: mediNix Backup Integrity FAILED" -H "Tags: skull,database" -H "Priority: 5" \
             -d "Local restic repository check failed (data subset). Investigate immediately." \
             "${ntfyUrl}" || true

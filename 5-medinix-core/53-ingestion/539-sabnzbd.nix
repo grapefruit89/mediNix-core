@@ -87,12 +87,23 @@ in
     };
   };
 
+  options.medinix.ports.sabnzbd = lib.mkOption {
+    type = lib.types.port;
+    default = ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "sabnzbd" 539).derivedPort;
+    description = "Port für sabnzbd (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.sabnzbd = {
         inherit (cfg) enable;
         num = 539;
+        unitName = "sabnzbd";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "python";
         accessGroup = "internal";
         extraGroups = [ "media" ];
 

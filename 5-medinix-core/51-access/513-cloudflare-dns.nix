@@ -298,111 +298,82 @@ in
     '';
   };
 
-  config = lib.mkIf (cfg.enable && cfg.dns.mode == "standalone" && ddns.enable) {
+  config = lib.mkMerge [
+    {
+      medinix.manifest.cloudflare-dns = {
+        enable = cfg.enable && cfg.dns.mode == "standalone" && ddns.enable;
+        num = 513;
+        unitName = "cloudflare-ddns";
+        transport = "none";
+        stateMode = "stateless";
+        realization = "module";
+        hardeningProfile = "network";
+        accessGroup = "none";
+        hasDaemon = false;
+        ui = {
+          title = "Cloudflare DDNS";
+          description = "WAN-A-Anker + explizite WAN-CNAMEs";
+          icon = "cloudflare";
+          group = "Security";
+          showOnLanding = false;
+        };
+        monitoring = {
+          enable = false;
+        };
+        ops = {
+          priority = "high";
+          ramBudget = "64M";
+          notes = "DDNS-Orchestrator fuer Cloudflare (getrennt vom ACME-Token).";
+        };
+        sources = {
+          upstream = "https://developers.cloudflare.com/dns/manage-dns-records/";
+          repo = "https://github.com/cloudflare/cloudflare-go";
+        };
+      };
+    }
+    (lib.mkIf (cfg.enable && cfg.dns.mode == "standalone" && ddns.enable) {
 
-    assertions = [
-      {
-        assertion = credPath != null;
-        message = ''
-          [mediNix/513] DDNS is on but no dedicated Cloudflare credential was set.
-          Set dns.ddns.cloudflareTokenCredential (its OWN token, NOT the ACME one).
-          dns.ddns.tokenFile is not accepted. Ref: ADR-51.
-        '';
-      }
-      {
-        assertion = (ddns.tokenFile or null) == null;
-        message = ''
-          [mediNix/513] dns.ddns.tokenFile is rejected. Seal the token with
-          systemd-creds and point acmeCredential / cloudflareTokenCredential
-          at the .cred blob.
-        '';
-      }
-      {
-        assertion = zone != null;
-        message = ''
-          [mediNix/513] DDNS is enabled but neither dns.ddns.zone nor medinix.domain is set.
-          Ref: ADR-51
-        '';
-      }
-      {
-        assertion = ddns.wanIp.provider != "command" || ddns.wanIp.command != null;
-        message = "[mediNix/513] wanIp.provider = \"command\" requires wanIp.command != null.";
-      }
-      {
-        assertion = ddns.wanIp.provider != "speedport" || hasReconnect;
-        message = ''
-          [mediNix/513] wanIp.provider = "speedport", aber kein Router-Adapter
-          aktiv. Bitte router-adapter-speedport.nix importieren.
-        '';
-      }
-    ];
-
-    # ── Drift-Check (alle ddns.interval) ──────────────────────────────────
-    systemd.services.cloudflare-ddns = lib.mkMerge [
-      ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
-        name = "cloudflare-ddns";
-        uid = cfUid;
-        profile = "network";
-        stateDir = cfStateDir;
-        hardeningOnly = true;
-        extraConfig = {
-          Type = "oneshot";
-          RuntimeDirectoryMode = "0700";
-          NoExecPaths = [ "/" ];
-          ExecPaths = [ "/nix/store" ];
+      assertions = [
+        {
+          assertion = credPath != null;
+          message = ''
+            [mediNix/513] DDNS is on but no dedicated Cloudflare credential was set.
+            Set dns.ddns.cloudflareTokenCredential (its OWN token, NOT the ACME one).
+            dns.ddns.tokenFile is not accepted. Ref: ADR-51.
+          '';
         }
-        //
-          lib.optionalAttrs
-            (
-              (credPath != null)
-              || (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null)
-            )
-            {
-              LoadCredentialEncrypted =
-                (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
-                ++ (lib.optional (
-                  ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null
-                ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-            }
-        //
-          lib.optionalAttrs (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordFile != null)
-            {
-              LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
-            };
-      })
-      {
-        description = "mediNix 513 DDNS — drift check";
-        wantedBy = [ "multi-user.target" ];
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
+        {
+          assertion = (ddns.tokenFile or null) == null;
+          message = ''
+            [mediNix/513] dns.ddns.tokenFile is rejected. Seal the token with
+            systemd-creds and point acmeCredential / cloudflareTokenCredential
+            at the .cred blob.
+          '';
+        }
+        {
+          assertion = zone != null;
+          message = ''
+            [mediNix/513] DDNS is enabled but neither dns.ddns.zone nor medinix.domain is set.
+            Ref: ADR-51
+          '';
+        }
+        {
+          assertion = ddns.wanIp.provider != "command" || ddns.wanIp.command != null;
+          message = "[mediNix/513] wanIp.provider = \"command\" requires wanIp.command != null.";
+        }
+        {
+          assertion = ddns.wanIp.provider != "speedport" || hasReconnect;
+          message = ''
+            [mediNix/513] wanIp.provider = "speedport", aber kein Router-Adapter
+            aktiv. Bitte router-adapter-speedport.nix importieren.
+          '';
+        }
+      ];
 
-        path = [
-          pkgs.curl
-          pkgs.jq
-          pkgs.iproute2
-          pkgs.gawk
-          pkgs.gnugrep
-        ];
-
-        script = mkDdnsScript "check";
-
-        unitConfig = {
-          OnFailure = [ "alert-ntfy@%p.service" ];
-        };
-
-        serviceConfig = {
-          # BEWUSST kein Restart: verhindert Lockout/Retry-Sturm bei Router- oder CF-Ausfall.
-          # Fehlschlag → ntfy (OnFailure). Der naechste Intervall-Timer prueft erneut.
-          Restart = "no";
-        };
-      }
-    ];
-
-    # ── Zwangstrennung (05:00, nur mit Router-Adapter) ────────────────────
-    systemd.services.cloudflare-ddns-reconnect = lib.mkIf hasReconnect (
-      lib.mkMerge [
+      # ── Drift-Check (alle ddns.interval) ──────────────────────────────────
+      systemd.services.cloudflare-ddns = lib.mkMerge [
         ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
-          name = "cloudflare-ddns-reconnect";
+          name = "cloudflare-ddns";
           uid = cfUid;
           profile = "network";
           stateDir = cfStateDir;
@@ -412,23 +383,29 @@ in
             RuntimeDirectoryMode = "0700";
             NoExecPaths = [ "/" ];
             ExecPaths = [ "/nix/store" ];
-            # Kein Parallel-Check — sonst zwei CF-Calls mit evtl. verschiedenen IPs.
-            Conflicts = [ "cloudflare-ddns.service" ];
           }
-          // lib.optionalAttrs ((credPath != null) || (ddns.wanIp.speedportPasswordCredential != null)) {
-            LoadCredentialEncrypted =
-              (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
-              ++ (lib.optional (
-                ddns.wanIp.speedportPasswordCredential != null
-              ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-          }
-          // lib.optionalAttrs (ddns.wanIp.speedportPasswordFile != null) {
-            LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
-          };
+          //
+            lib.optionalAttrs
+              (
+                (credPath != null)
+                || (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null)
+              )
+              {
+                LoadCredentialEncrypted =
+                  (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
+                  ++ (lib.optional (
+                    ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null
+                  ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
+              }
+          //
+            lib.optionalAttrs (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordFile != null)
+              {
+                LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
+              };
         })
         {
-          description = "mediNix 513 DDNS — forced reconnect at 05:00";
-          wantedBy = [ ]; # nur per Timer
+          description = "mediNix 513 DDNS — drift check";
+          wantedBy = [ "multi-user.target" ];
           after = [ "network-online.target" ];
           wants = [ "network-online.target" ];
 
@@ -440,56 +417,113 @@ in
             pkgs.gnugrep
           ];
 
-          script = mkDdnsScript "reconnect";
+          script = mkDdnsScript "check";
 
           unitConfig = {
             OnFailure = [ "alert-ntfy@%p.service" ];
           };
 
           serviceConfig = {
-            # BEWUSST kein Restart: verhindert Doppel-Reconnect bei CF-Fehler.
-            # Fehlschlag → ntfy (OnFailure). 4h-Check zieht IP später nach.
+            # BEWUSST kein Restart: verhindert Lockout/Retry-Sturm bei Router- oder CF-Ausfall.
+            # Fehlschlag → ntfy (OnFailure). Der naechste Intervall-Timer prueft erneut.
             Restart = "no";
-            TimeoutStartSec = "180s";
           };
         }
-      ]
-    );
+      ];
 
-    # ── Timer ─────────────────────────────────────────────────────────────
-    systemd.timers.cloudflare-ddns = {
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnUnitActiveSec = ddns.interval;
-        OnBootSec = "5m";
-        Persistent = true;
+      # ── Zwangstrennung (05:00, nur mit Router-Adapter) ────────────────────
+      systemd.services.cloudflare-ddns-reconnect = lib.mkIf hasReconnect (
+        lib.mkMerge [
+          ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
+            name = "cloudflare-ddns-reconnect";
+            uid = cfUid;
+            profile = "network";
+            stateDir = cfStateDir;
+            hardeningOnly = true;
+            extraConfig = {
+              Type = "oneshot";
+              RuntimeDirectoryMode = "0700";
+              NoExecPaths = [ "/" ];
+              ExecPaths = [ "/nix/store" ];
+              # Kein Parallel-Check — sonst zwei CF-Calls mit evtl. verschiedenen IPs.
+              Conflicts = [ "cloudflare-ddns.service" ];
+            }
+            // lib.optionalAttrs ((credPath != null) || (ddns.wanIp.speedportPasswordCredential != null)) {
+              LoadCredentialEncrypted =
+                (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
+                ++ (lib.optional (
+                  ddns.wanIp.speedportPasswordCredential != null
+                ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
+            }
+            // lib.optionalAttrs (ddns.wanIp.speedportPasswordFile != null) {
+              LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
+            };
+          })
+          {
+            description = "mediNix 513 DDNS — forced reconnect at 05:00";
+            wantedBy = [ ]; # nur per Timer
+            after = [ "network-online.target" ];
+            wants = [ "network-online.target" ];
+
+            path = [
+              pkgs.curl
+              pkgs.jq
+              pkgs.iproute2
+              pkgs.gawk
+              pkgs.gnugrep
+            ];
+
+            script = mkDdnsScript "reconnect";
+
+            unitConfig = {
+              OnFailure = [ "alert-ntfy@%p.service" ];
+            };
+
+            serviceConfig = {
+              # BEWUSST kein Restart: verhindert Doppel-Reconnect bei CF-Fehler.
+              # Fehlschlag → ntfy (OnFailure). 4h-Check zieht IP später nach.
+              Restart = "no";
+              TimeoutStartSec = "180s";
+            };
+          }
+        ]
+      );
+
+      # ── Timer ─────────────────────────────────────────────────────────────
+      systemd.timers.cloudflare-ddns = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnUnitActiveSec = ddns.interval;
+          OnBootSec = "5m";
+          Persistent = true;
+        };
       };
-    };
 
-    systemd.timers.cloudflare-ddns-reconnect = lib.mkIf hasReconnect {
-      wantedBy = [ "timers.target" ];
-      timerConfig = {
-        OnCalendar = ddns.reconnect.time;
-        Persistent = false; # NICHT nachholen
-        AccuracySec = "1s";
+      systemd.timers.cloudflare-ddns-reconnect = lib.mkIf hasReconnect {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = ddns.reconnect.time;
+          Persistent = false; # NICHT nachholen
+          AccuracySec = "1s";
+        };
       };
-    };
 
-    # ── User/Group/StateDir ──────────────────────────────────────────────
-    users.groups.cloudflare-ddns = {
-      gid = cfUid;
-    };
-    users.users.cloudflare-ddns = {
-      uid = cfUid;
-      group = "cloudflare-ddns";
-      isSystemUser = true;
-      home = cfStateDir;
-      createHome = true;
-    };
+      # ── User/Group/StateDir ──────────────────────────────────────────────
+      users.groups.cloudflare-ddns = {
+        gid = cfUid;
+      };
+      users.users.cloudflare-ddns = {
+        uid = cfUid;
+        group = "cloudflare-ddns";
+        isSystemUser = true;
+        home = cfStateDir;
+        createHome = true;
+      };
 
-    medinix.factoryUnits."cloudflare-ddns" = {
-      uid = cfUid;
-      stateDir = cfStateDir;
-    };
-  };
+      medinix.factoryUnits."cloudflare-ddns" = {
+        uid = cfUid;
+        stateDir = cfStateDir;
+      };
+    })
+  ];
 }

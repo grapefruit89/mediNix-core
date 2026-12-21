@@ -35,8 +35,6 @@ let
   cfg = config.medinix.readmeabook;
   svc = config.medinix;
   ia = import ../lib/ingress-access.nix { inherit lib; };
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  reg = registry.readmeabook;
   meta = config.medinix.manifest.readmeabook;
 
   inherit (meta) port stateDir ip;
@@ -134,12 +132,24 @@ in
     };
   };
 
+  options.medinix.ports.readmeabook = lib.mkOption {
+    type = lib.types.port;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "readmeabook" 555).derivedPort;
+    description = "Port für readmeabook (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.readmeabook = {
         inherit (cfg) enable;
         num = 555;
+        unitName = "readmeabook";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "nodejs";
         # ╔══ OIDC-FAKT (siehe Modulkopf): ReadMeABook hat natives OIDC. ══╗
         # ║ accessGroup = "stream" = WAN ohne Caddy-forward_auth, weil die  ║
         # ║ App selbst per Pocket ID (OIDC) authentifiziert.                ║
@@ -229,10 +239,6 @@ in
             [mediNix/555-readmeabook] databaseUrlFile zeigt auf eine nicht
             existierende Datei: ${toString cfg.databaseUrlFile}
           '';
-        }
-        {
-          assertion = meta.num == reg.num;
-          message = "[mediNix/555-readmeabook] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
         }
       ];
 

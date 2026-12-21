@@ -132,10 +132,12 @@ let
   mkArrModule =
     {
       name,
+      num,
       title,
       description,
       icon ? name,
       binaryName,
+      realization ? "module",
       role ? "media-manager",
       category ? null,
       apiVersion ? if name == "sonarr" || name == "radarr" then "v3" else "v1",
@@ -158,12 +160,10 @@ let
       cfg = config.medinix.${name};
       svc = config.medinix;
       keySync = mkKeySync { inherit name; };
-      registry = (import ./framework.nix { inherit lib; }).registry.services;
-      reg = registry.${name};
       meta = config.medinix.manifest.${name};
 
       inherit (meta) port uid stateDir;
-      inherit (reg) sharedGid;
+      inherit ((import ./framework.nix { inherit lib; })) sharedGid;
       mkService = import ./service-factory.nix { inherit lib config; };
       arrSettings = settings;
 
@@ -197,12 +197,23 @@ let
       }
       // extraOptions;
 
+      options.medinix.ports.${name} = lib.mkOption {
+        type = lib.types.port;
+        default = ((import ./framework.nix { inherit lib; }).deriveIdentity name num).derivedPort;
+        description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-50).";
+      };
+
       config = lib.mkMerge [
         # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
         {
           medinix.manifest.${name} = {
             inherit (cfg) enable;
-            inherit (reg) num;
+            inherit num;
+            unitName = name;
+            transport = "tcp";
+            stateMode = "stateful";
+            inherit realization;
+            hardeningProfile = "dotnet";
             accessGroup = "internal";
 
             ui = {
@@ -239,13 +250,6 @@ let
         (lib.mkIf cfg.enable (
           lib.mkMerge [
             {
-              assertions = [
-                {
-                  assertion = meta.num == reg.num;
-                  message = "[mediNix/${toString reg.num}-${name}] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
-                }
-              ];
-
               users.groups.media.gid = sharedGid;
             }
             (mkService {

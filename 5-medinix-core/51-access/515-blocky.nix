@@ -37,9 +37,9 @@ let
   managed = active && cfg.blocky.mode == "managed";
   external = active && cfg.blocky.mode == "external";
 
-  reg = (import ../lib/framework.nix { inherit lib; }).services.blocky;
+  meta = config.medinix.manifest.blocky;
   ia = import ../lib/ingress-access.nix { inherit lib; };
-  targetIp = cfg.host.lanIp or reg.ip;
+  targetIp = cfg.host.lanIp or meta.ip;
 
   # Jeder aktive, exponierte Dienst bekommt explizite Records aus derselben
   # Routenquelle wie Caddy/DDNS/Landingpage:
@@ -254,6 +254,11 @@ in
     medinix.manifest.blocky = {
       enable = true;
       num = 515;
+      unitName = "blocky";
+      transport = "none";
+      stateMode = "stateless";
+      realization = "module";
+      hardeningProfile = "network";
       accessGroup = "none";
       hasDaemon = true;
       role = "split-dns";
@@ -294,7 +299,7 @@ in
                 builtins.head cfg.blocky.listenAddresses
               else
                 cfg.blocky.listenAddresses;
-            http = "${reg.ip}:${toString reg.derivedPort}";
+            http = "${meta.ip}:${toString meta.derivedPort}";
           };
           upstreams.groups.default = cfg.blocky.upstreams;
           bootstrapDns = {
@@ -375,7 +380,7 @@ in
             # Metrik-/HTTP-Endpoint bindet an die abgeleitete Loopback-IP.
             SocketBindAllow = [
               "53"
-              "ipv4:tcp:${toString reg.derivedPort}"
+              "ipv4:tcp:${toString meta.derivedPort}"
             ];
             # Kritische Infrastruktur: DNS darf unter Speicherdruck nie sterben
             Restart = lib.mkDefault "always";

@@ -24,8 +24,8 @@
 
 ## 2. Single Source of Truth
 
-- **Registry:** `5-medinix-core/50-foundation/registry.json` (SSOT der 21 Dienste): nur Inputs `num`, `id`, `unitName`, `transport` (`tcp|uds|none`), `stateMode` (`stateful|stateless`), `realization`, `hardeningProfile`, `caddyClass`. Abgeleitete Felder (`port`, `uid`, `ip`, `stateDir`, Pfade) verboten.
-- **Formel:** ausschließlich `5-medinix-core/lib/framework.nix` (`deriveIdentity` + `deriveService`). Kein `num * 10`/Ziffernlogik außerhalb; Konsumenten lesen `port`, `endpoint`, `udsPath`, `stateDir`. `uds|none` → `port = null`; `stateless` → `stateDir = null`.
+- **Manifest-SSOT:** `medinix.manifest.<name>` im Dienstmodul (keine Registry-Datei): `num`, `unitName`, `transport`, `stateMode`, `realization`, `hardeningProfile`, Routing/Auth. Abgeleitetes (`port`, `uid`, `ip`, `stateDir`, Pfade) nicht duplizieren.
+- **Formel:** ausschließlich `5-medinix-core/lib/framework.nix` (`deriveIdentity` + `deriveService` + `deriveServices`). Kein `num * 10`/Ziffernlogik außerhalb; Konsumenten lesen `port`, `endpoint`, `udsPath`, `stateDir`. `uds|none` → `port = null`; `stateless` → `stateDir = null`.
 - **Datei-Metadaten:** nixmeta-v3-Header; `kind: module|library|tool|data|doc`; nur `module` trägt `num`. Helfer `5-medinix-core/lib/`, Werkzeuge `5-medinix-core/tools/`.
 - **Doku/Policy:** `docs/gesetz/` normativ; ADRs → `docs/adr/llm-index.json`; Quellen → `docs/UPSTREAM-SOURCES.md`; `map.md`, `_MANIFEST.tsv`, Ordner-`AGENTS.md` sind generierte Spiegel.
 

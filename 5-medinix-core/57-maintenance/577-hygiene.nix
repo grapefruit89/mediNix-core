@@ -22,8 +22,12 @@ let
   cfg = config.medinix;
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   df = import ../lib/framework.nix { inherit lib; };
-  ntfy = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
-  driftNtfy = "${ntfy.uds_url}/mediNix-drift";
+  ntfy =
+    config.medinix.manifest.ntfy or {
+      udsPath = "/run/ntfy/ntfy.sock";
+      udsUrl = "http://localhost";
+    };
+  driftNtfy = "${ntfy.udsUrl}/mediNix-drift";
 
   secretFiles = [
     cfg.secrets.sabnzbdApiKeyFile
@@ -63,7 +67,7 @@ let
     text = ''
       set -euo pipefail
       NTFY="${driftNtfy}"
-      NTFY_SOCK="${ntfy.uds_path}"
+      NTFY_SOCK="${ntfy.udsPath}"
 
       # 1. All state dirs must belong to GID 5000 (media)
       find /var/lib -maxdepth 1 -name "*-5[0-9][0-9][0-9]" -type d 2>/dev/null | \
@@ -149,11 +153,11 @@ let
 
         if [ "$ORPHANS_FOUND" -gt 0 ]; then
           echo "Found $ORPHANS_FOUND orphans. Sending Ntfy alert..."
-          curl --unix-socket "${ntfy.uds_path}" -H "Title: mediNix Orphan Cleanup" \
+          curl --unix-socket "${ntfy.udsPath}" -H "Title: mediNix Orphan Cleanup" \
             -H "Tags: warning,broom" \
             -H "Priority: 3" \
             -d "Found $ORPHANS_FOUND orphaned directories in /var/lib/medinix that are no longer managed by the Nix Flake: $ORPHAN_LIST" \
-            "${ntfy.uds_url}/alerts" || true
+            "${ntfy.udsUrl}/alerts" || true
         else
           echo "No orphans found. System is clean."
         fi

@@ -1,6 +1,6 @@
 ---
 name: medinix-core
-description: Projektlokaler Maintainer-Skill fuer das host-agnostische NixOS-Flake mediNix-core im Repository /home/moritz/repos/mediNix-core (Registry, lib/framework.nix, Dienstmodule NNN-*.nix, Gates, tools/verify.sh, Dokumentation). Nur innerhalb von /home/moritz/repos/mediNix-core verwenden; nicht fuer Host-Deployment, SSH, Hardwaretests oder andere Repositories (dafuer mediNix-hosts bzw. globale Skills).
+description: Projektlokaler Maintainer-Skill fuer das host-agnostische NixOS-Flake mediNix-core im Repository /home/moritz/repos/mediNix-core (Manifest, lib/framework.nix, Dienstmodule NNN-*.nix, Gates, tools/verify.sh, Dokumentation). Nur innerhalb von /home/moritz/repos/mediNix-core verwenden; nicht fuer Host-Deployment, SSH, Hardwaretests oder andere Repositories (dafuer mediNix-hosts bzw. globale Skills).
 ---
 
 # mediNix-core — Repo-Maintainer-Skill
@@ -56,13 +56,13 @@ Indexer-API-Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
 
 ## Single Source of Truth
 
-- **Registry:** `5-medinix-core/50-foundation/registry.json` ist die einzige
-  Quelle der Laufzeitidentitaeten (21 Dienste). Erlaubte Eingabefelder:
-  `num`, `id`, `unitName`, `transport` (`tcp|uds|none`), `stateMode`
+- **Manifest-SSOT:** Jedes Dienstmodul deklariert seine Laufzeitidentitaet in
+  `medinix.manifest.<name>` (die fruehere `registry.json` ist entfernt).
+  Eingabefelder: `num`, `unitName`, `transport` (`tcp|uds|none`), `stateMode`
   (`stateful|stateless`), `realization` (`module|factory|external`),
-  `hardeningProfile`, `caddyClass`.
-  **Verboten in der Registry:** `port`, `uid`, `gid`, `primaryGid`, `ip`,
-  `stateDir`, `file`, `folder`, `path`, `kind` oder sonstige abgeleitete Werte.
+  `hardeningProfile` sowie Routing-/Auth-Felder.
+  **Verboten im Manifest:** `port`, `uid`, `gid`, `primaryGid`, `ip`, `stateDir`
+  oder sonstige abgeleitete Werte; diese sind `internal`/`readOnly`.
 - **Formel:** ausschliesslich `5-medinix-core/lib/framework.nix`.
   `deriveIdentity name num` liefert die reine Zahlenidentitaet (`derivedPort`,
   `uid`, `primaryGid`, `ip`, `baseStateDir`, `decadeIndex`, `leafIndex`,
@@ -70,15 +70,16 @@ Indexer-API-Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
   `deriveService entry` interpretiert `transport`/`stateMode`:
   - `transport = "tcp"` → `port = derivedPort`
   - `transport = "uds" | "none"` → `port = null`
-  - `transport = "uds"` → zusaetzlich `uds_path`, `uds_url`, `uds_socket`,
+  - `transport = "uds"` → zusaetzlich `socketPath`, `udsPath`, `udsUrl`,
     `runtimeDir`, `endpoint = { type = "uds"; path = ...; }`
   - `stateMode = "stateless"` → `stateDir = null`
-- **Verbraucher** lesen `port`, `endpoint`, `udsPath`/`uds_path`, `stateDir`
-  aus Registry/Framework. Kein `num * 10`, keine Dekaden-/Blatt-Ziffernlogik in
+  `deriveServices manifests` leitet die Gesamtsicht aus allen Manifesten ab.
+- **Verbraucher** lesen `port`, `endpoint`, `udsPath`, `socketPath`, `stateDir`
+  aus Manifest/Framework. Kein `num * 10`, keine Dekaden-/Blatt-Ziffernlogik in
   Modulen, Guardrails, `flake.nix` oder Tools. Ausnahmen nur im Framework
   selbst und in externen Vertragstests.
-- Die Registry bleibt frei von abgeleiteten Feldern; Validierung erfolgt
-  fail-closed in `framework.nix` (`registryErrors`, `throw`).
+- Die Manifest-Deklaration wird in `lib/service-contract.nix` typisiert und
+  fail-closed geprueft (Pflichtfelder, Kollisionen, Unit-Bezug).
 - **Datei-Metadaten:** NIXMETA-v3-Header (ADR-00). `kind` ist Pflicht:
   `module | library | tool | data | doc`. Nur `kind: module` traegt `num`.
   Helfer liegen in `5-medinix-core/lib/`, Werkzeuge in
@@ -125,7 +126,7 @@ Indexer-API-Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
 1. Auftrag, Scope und betroffene Dateien bestimmen; nur die Aufgabe bearbeiten
    („alle Hosts“ = alle).
 2. Vor Aenderungen die geltenden Vertraege/ADRs lesen; bei neuem Dienst zuerst
-   Registry-Eintrag planen (Felder, freie `num` in passender Dekade,
+   Manifest-Eintrag planen (Felder, freie `num` in passender Dekade,
    `transport`/`stateMode`/`realization`).
 3. Chirurgisch implementieren; bestehenden Stil erhalten; keine
    mitgelieferten Nebenumbauten.

@@ -133,12 +133,7 @@ def split(value: str) -> list[str]:
 def emit(out: str, cidrs: list[str], ports: list[str]) -> None:
     elements = ",\n  ".join(cidrs)
     portset = ", ".join(ports)
-    lines = [
-        f"flush set inet {TABLE} {SET}",
-        f"add element inet {TABLE} {SET} {{\n  {elements}\n}}",
-        # Erst hier, nach erfolgreichem Download: vorher bleibt die Kette im
-        # deklarativen Fail-Open-Zustand (nur interne Freigabe).
-        f"flush chain inet {TABLE} {CHAIN}",
+    rules = [
         # Interne Netze bleiben die erste Regel — inline-Listen durch die
         # vom Modul deklarierten Sets ersetzt.
         f"add rule inet {TABLE} {CHAIN} ip saddr @medinix_internal_v4 counter accept",
@@ -147,6 +142,21 @@ def emit(out: str, cidrs: list[str], ports: list[str]) -> None:
         f'add rule inet {TABLE} {CHAIN} tcp dport {{ {portset} }} limit rate 6/minute log prefix "geoip-drop " level info',
         f"add rule inet {TABLE} {CHAIN} tcp dport {{ {portset} }} counter drop",
     ]
+    # HTTP/3 laeuft auf UDP/443 und wuerde sonst den GeoIP-Filter umgehen,
+    # weil 511 UDP/443 fuer Caddy oeffnet. Nur bei konfiguriertem 443 aktiv.
+    if "443" in ports:
+        rules += [
+            f"add rule inet {TABLE} {CHAIN} udp dport 443 ip saddr @{SET} counter accept",
+            f'add rule inet {TABLE} {CHAIN} udp dport 443 limit rate 6/minute log prefix "geoip-drop " level info',
+            f"add rule inet {TABLE} {CHAIN} udp dport 443 counter drop",
+        ]
+    lines = [
+        f"flush set inet {TABLE} {SET}",
+        f"add element inet {TABLE} {SET} {{\n  {elements}\n}}",
+        # Erst hier, nach erfolgreichem Download: vorher bleibt die Kette im
+        # deklarativen Fail-Open-Zustand (nur interne Freigabe).
+        f"flush chain inet {TABLE} {CHAIN}",
+    ] + rules
     with open(out, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
 

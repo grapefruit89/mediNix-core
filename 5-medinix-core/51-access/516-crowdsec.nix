@@ -76,6 +76,11 @@ in
       medinix.manifest.crowdsec = {
         enable = active;
         num = 516;
+        unitName = "crowdsec";
+        transport = "none";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "network";
         accessGroup = "none";
         hasDaemon = true;
         extraGroups = [ "systemd-journal" ];

@@ -211,12 +211,24 @@ in
     };
   };
 
+  options.medinix.ports.jellyfin = lib.mkOption {
+    type = lib.types.port;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "jellyfin" 551).derivedPort;
+    description = "Port für jellyfin (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.jellyfin = {
         inherit (cfg) enable;
         num = 551;
+        unitName = "jellyfin";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "dotnet-gpu";
         accessGroup = "stream";
         wanAllowed = true;
         authMode = "oidc-plugin";

@@ -57,11 +57,25 @@ rec {
     num >= 550 && num <= 559;
 
   # WAN-Zulassung kommt aus dem Manifest-Feld `wanAllowed` (551-556 und 512
-  # setzen es explizit). Nummernbereich und Name sind zusaetzliche Leitplanken,
-  # damit kein Zulieferer versehentlich WAN-freigegeben wird.
+  # setzen es explizit). Diese Funktion erzwingt zusaetzlich die Leitplanke:
+  # nur 55-core-Dienste und der IdP (authMode = "idp") duerfen WAN-exponiert sein.
   wanAllowedOf =
     cfg: n: m:
-    isWan (accessGroupOf cfg n m) && (m.wanAllowed or false);
+    isWan (accessGroupOf cfg n m)
+    && (isCoreService m || (m.authMode or "unspecified") == "idp")
+    && (m.wanAllowed or false);
+
+  # Einheitlicher customConfig-Pfad: Manifest-Direktiven und der optionale
+  # Host-Override am vhost werden additiv zusammengefuehrt (raw Caddy
+  # escape hatch, bewusst in der Verantwortung des Operators).
+  customConfigOf =
+    cfg: n: m:
+    lib.concatStringsSep "\n" (
+      lib.filter (s: s != "") [
+        (m.customConfig or "")
+        (cfg.ingress.vhosts.${n}.customConfig or "")
+      ]
+    );
 
   # Explizite Labels (ohne Domain) fuer Caddy/Blocky: Name + optionaler Alias.
   labelsOf =
@@ -138,16 +152,48 @@ rec {
   # Semantische CIDR-Validierung (D-14-02):
   # Prueft, ob ein gegebener CIDR-String syntaktisch und semantisch in private
   # IP-Bereiche faellt (RFC 1918, RFC 6598 CGNAT, RFC 4193 ULA, Loopback, Link-Local)
-  # und weder zu weite Praefixe (v4 < /8, v6 < /7) noch fehlerhafte Grenzen enthaelt.
+  # und weder zu weite Prefixe noch fehlerhafte Adressen enthaelt. Die
+  # Prefix-Untergrenze haengt am jeweiligen Bereich (z. B. /12 fuer das
+  # mittlere RFC-1918-Reservat), damit ein zu weiter Prefix keine
+  # oeffentlichen Netze mitfreigibt.
   isPrivateCidr =
     c:
     let
-      prefix = lib.toInt (lib.last (lib.splitString "/" c));
-      minPrefix = if lib.hasInfix ":" c then 7 else 8;
-      maxPrefix = if lib.hasInfix ":" c then 128 else 32;
+      parts = lib.splitString "/" c;
+      hasSingleSlash = builtins.length parts == 2;
+      addr = lib.head parts;
+      prefixStr = lib.last parts;
+      prefixValid = builtins.match "[1-9][0-9]{0,2}" prefixStr != null;
+      prefix = if prefixValid then lib.toInt prefixStr else 0;
+
+      v4 = builtins.match "([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})\\.([0-9]{1,3})" addr;
+      parseOctet = s: if builtins.match "(0|[1-9][0-9]{0,2})" s == null then null else lib.toInt s;
+      v4Octets = if v4 == null then null else map parseOctet v4;
+      v4Valid = v4Octets != null && lib.all (o: o != null && o <= 255) v4Octets;
+
+      ula = builtins.match "[fF][cCdD][0-9A-Fa-f]{2}:.*" addr != null;
+      linkLocal = builtins.match "[fF][eE][89aAbB][0-9A-Fa-f]:.*" addr != null;
+      loopback = addr == "::1";
     in
-    builtins.match "(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|127\\.|169\\.254\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.|[fF][cCdD][0-9A-Fa-f]{2}:|[fF][eE]80:|::1/).*" c
-    != null
-    && prefix >= minPrefix
-    && prefix <= maxPrefix;
+    if !(hasSingleSlash && prefixValid) then
+      false
+    else if v4Octets != null then
+      v4Valid
+      && prefix <= 32
+      && (
+        let
+          o = v4Octets;
+          o1 = lib.elemAt o 0;
+          o2 = lib.elemAt o 1;
+        in
+        (o1 == 10 && prefix >= 8)
+        || (o1 == 172 && o2 >= 16 && o2 <= 31 && prefix >= 12)
+        || (o1 == 192 && o2 == 168 && prefix >= 16)
+        || (o1 == 127 && prefix >= 8)
+        || (o1 == 169 && o2 == 254 && prefix >= 16)
+        || (o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 10)
+      )
+    else
+      prefix <= 128
+      && ((ula && prefix >= 7) || (linkLocal && prefix >= 10) || (loopback && prefix == 128));
 }

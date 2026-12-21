@@ -20,7 +20,6 @@ let
   flagFile = "/var/lib/mediNix-state/provisioned";
   ntfyEnabled = config.medinix.observability.ntfy.enable or false;
   manifest = config.medinix.manifest or { };
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
   # packages/ liegt im Repo-Root (seit 2026-12-16): ein Aufstieg.
   arrProv = pkgs.callPackage ../../packages/arr-provision { };
   cred = name: src: "${name}:${src}";
@@ -168,15 +167,15 @@ let
   ];
 
   commonArrEnv = {
-    ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-    SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-    RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
-    PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
-    SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
-    SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
-    RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
-    PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
-    SAB_PORT = toString (manifest.sabnzbd.port or registry.sabnzbd.port);
+    ARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
+    SONARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
+    RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
+    PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
+    SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
+    SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
+    RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
+    PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
+    SAB_PORT = toString ((manifest.sabnzbd or { }).port or 0);
     SONARR_KEY_FILE = credPath "sonarr-apikey";
     RADARR_KEY_FILE = credPath "radarr-apikey";
     PROWLARR_KEY_FILE = credPath "prowlarr-apikey";
@@ -203,8 +202,8 @@ let
       SYNC_JELLYFIN = "0";
       SYNC_SEERR = "0";
       NTFY_ENABLED = if ntfyEnabled then "1" else "0";
-      NTFY_HOST = registry.ntfy.ip;
-      NTFY_PORT = toString registry.ntfy.derivedPort;
+      NTFY_HOST = (manifest.ntfy or { }).ip or "127.0.0.1";
+      NTFY_PORT = toString ((manifest.ntfy or { }).derivedPort or 5810);
       NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
     }
     // lib.optionalAttrs (manifest.sonarr.enable or false) {
@@ -224,8 +223,8 @@ let
     SYNC_SABNZBD = "0";
     SYNC_JELLYFIN = "1";
     SYNC_SEERR = "0";
-    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
-    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
+    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
     JELLYFIN_MOVIES_PATH = "${cfg.storage.mediaRoot}/movies";
     JELLYFIN_TV_PATH = "${cfg.storage.mediaRoot}/series";
     JELLYFIN_ADMIN_USER = "admin";
@@ -240,13 +239,13 @@ let
     SYNC_SABNZBD = "0";
     SYNC_JELLYFIN = if hasJellyfin then "1" else "0";
     SYNC_SEERR = "1";
-    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
-    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
-    SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
-    SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
+    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
+    SEERR_HOST = (manifest.seerr or { }).ip or "127.0.0.1";
+    SEERR_PORT = toString ((manifest.seerr or { }).port or 0);
     SEERR_CONFIG_JSON = builtins.toJSON {
-      jellyfinHost = manifest.jellyfin.ip or registry.jellyfin.ip;
-      jellyfinPort = manifest.jellyfin.port or registry.jellyfin.port;
+      jellyfinHost = (manifest.jellyfin or { }).ip or "127.0.0.1";
+      jellyfinPort = (manifest.jellyfin or { }).port or 0;
       jellyfinUseSsl = false;
       adminUsername = "admin";
       adminPasswordFile = credPath "jellyfin-admin-pw";
@@ -254,14 +253,14 @@ let
       locale = "de";
       sonarr = {
         enabled = manifest.sonarr.enable or false;
-        host = manifest.sonarr.ip or registry.sonarr.ip;
-        port = manifest.sonarr.port or registry.sonarr.port;
+        host = (manifest.sonarr or { }).ip or "127.0.0.1";
+        port = (manifest.sonarr or { }).port or 0;
         apiKeyFile = credPath "sonarr-apikey";
       };
       radarr = {
         enabled = manifest.radarr.enable or false;
-        host = manifest.radarr.ip or registry.radarr.ip;
-        port = manifest.radarr.port or registry.radarr.port;
+        host = (manifest.radarr or { }).ip or "127.0.0.1";
+        port = (manifest.radarr or { }).port or 0;
         apiKeyFile = credPath "radarr-apikey";
       };
     };
@@ -296,19 +295,19 @@ let
   coreReadyTargets = map (name: "medinix-${name}-ready.target") coreReadyApps;
 
   readinessHostEnv = {
-    ARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-    SONARR_HOST = manifest.sonarr.ip or registry.sonarr.ip;
-    SONARR_PORT = toString (manifest.sonarr.port or registry.sonarr.port);
-    RADARR_HOST = manifest.radarr.ip or registry.radarr.ip;
-    RADARR_PORT = toString (manifest.radarr.port or registry.radarr.port);
-    PROWLARR_HOST = manifest.prowlarr.ip or registry.prowlarr.ip;
-    PROWLARR_PORT = toString (manifest.prowlarr.port or registry.prowlarr.port);
-    SAB_HOST = manifest.sabnzbd.ip or registry.sabnzbd.ip;
-    SAB_PORT = toString (manifest.sabnzbd.port or registry.sabnzbd.port);
-    JELLYFIN_HOST = manifest.jellyfin.ip or registry.jellyfin.ip;
-    JELLYFIN_PORT = toString (manifest.jellyfin.port or registry.jellyfin.port);
-    SEERR_HOST = manifest.seerr.ip or registry.seerr.ip;
-    SEERR_PORT = toString (manifest.seerr.port or registry.seerr.port);
+    ARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
+    SONARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
+    SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
+    RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
+    RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
+    PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
+    PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
+    SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
+    SAB_PORT = toString ((manifest.sabnzbd or { }).port or 0);
+    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
+    SEERR_HOST = (manifest.seerr or { }).ip or "127.0.0.1";
+    SEERR_PORT = toString ((manifest.seerr or { }).port or 0);
   };
 
   readinessEnv =

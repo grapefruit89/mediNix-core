@@ -36,9 +36,10 @@ let
   # instance uid, the registry uid and the uid of the user the unit actually
   # runs as must be the same number — otherwise the killswitch targets the
   # wrong process.
-  registry = import ../lib/framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
+  services = df.deriveServices (config.medinix.manifest or { });
   instUidOf = n: activeInstances.${n}.uid;
-  regUidOf = n: (registry.services.${n} or { }).uid or null;
+  regUidOf = n: (services.${n} or { }).uid or null;
   unitUserOf = n: ((config.systemd.services.${n} or { }).serviceConfig or { }).User or n;
   sysUidOf = n: (config.users.users.${unitUserOf n} or { }).uid or null;
   identityBroken = lib.filter (n: !(regUidOf n == instUidOf n && sysUidOf n == instUidOf n)) (
@@ -50,7 +51,7 @@ let
   localAllowRule =
     port:
     let
-      target = lib.findFirst (s: (s.port or null) == port) null (lib.attrValues registry.services);
+      target = lib.findFirst (s: (s.port or null) == port) null (lib.attrValues services);
       targetIp = if target != null then target.ip else "127.0.0.0/8";
     in
     ''oifname "lo" ip daddr ${targetIp} tcp dport ${toString port} counter accept'';

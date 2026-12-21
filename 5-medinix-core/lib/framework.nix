@@ -8,18 +8,12 @@
 # ---
 # lib/framework.nix — der Dezimalrahmen in EINER Datei.
 #
-# Zusammengelegt am 2026-12-11 (Dekaden-Verdichtung): `derive.nix` (1,5 KiB),
-# `registry.nix` (4 KiB) und `manifest.nix` (3,5 KiB) waren drei Dateien fuer
-# denselben Vertrag. Inhalt unveraendert, nur eine Import-Adresse:
-#
-#   (import ../lib/framework.nix { inherit lib; }).registry.services
-#   (import ../lib/framework.nix { inherit lib; }).sharedGid
-#
 # Die Ableitungsformel bleibt die EINZIGE Quelle: Port = UID = Primaer-GID =
-# num * 10 (ADR-0000 §4). `framework` ist der rec-Block, `registry` und
-# `manifest` haengen daneben; alle Rahmen-Werte (sharedGid, decadeOf, derive, …)
-# liegen zusaetzlich auf der obersten Ebene, damit bestehende Aufrufer
-# `(import …).sharedGid` unveraendert weiterverwenden koennen.
+# num * 10 (ADR-0000 §4). `framework` ist der rec-Block, `manifest` (Schema)
+# haengt daneben; alle Rahmen-Werte (sharedGid, decadeOf, derive, …) liegen
+# zusaetzlich auf der obersten Ebene. Dienst-Identitaeten werden seit Phase 2
+# direkt aus `medinix.manifest` abgeleitet (deriveServices) — Registry-Datei
+# und statische Dienstliste sind entfallen.
 { lib }:
 let
   # ── 1. Dezimalrahmen ─────────────────────────────────────────────────────
@@ -88,7 +82,8 @@ let
         ident = deriveIdentity name entry.num;
         isTcp = entry.transport == "tcp";
         isUds = entry.transport == "uds";
-        sockPath = "/run/${name}/${name}.sock";
+        sockPath =
+          if (entry.socketPath or null) != null then entry.socketPath else "/run/${name}/${name}.sock";
       in
       {
         name = entry.id;
@@ -116,6 +111,7 @@ let
         runtimeDir = if isUds then "/run/${name}" else null;
         udsPath = if isUds then sockPath else null;
         udsUrl = if isUds then "http://localhost" else null;
+        socketPath = if isUds then sockPath else (entry.socketPath or null);
         endpoint =
           if isTcp then
             {
@@ -158,181 +154,37 @@ let
         stateMode = "stateful";
         realization = "module";
       };
-  };
 
-  # ── 2. Registry / SSoT (registry.json) ───────────────────────────────────
-  registryFile = builtins.fromJSON (builtins.readFile ../50-foundation/registry.json);
-  rawServices =
-    if builtins.isAttrs registryFile && registryFile ? services then registryFile.services else { };
-  serviceKeys = builtins.attrNames rawServices;
-  servicesList = builtins.attrValues rawServices;
-  validTransports = [
-    "tcp"
-    "uds"
-    "none"
-  ];
-  validStateModes = [
-    "stateful"
-    "stateless"
-  ];
-  validRealizations = [
-    "module"
-    "factory"
-    "external"
-  ];
-  forbiddenServiceFields = [
-    "port"
-    "uid"
-    "gid"
-    "primaryGid"
-    "ip"
-    "stateDir"
-    "file"
-    "folder"
-    "path"
-    "kind"
-    "derivedPort"
-    "baseStateDir"
-    "sharedGid"
-    "decadeIndex"
-    "leafIndex"
-    "decadeName"
-    "endpoint"
-    "runtimeDir"
-    "udsPath"
-    "udsUrl"
-    "uds_socket"
-    "uds_path"
-    "uds_url"
-  ];
-  requiredServiceFields = [
-    "num"
-    "id"
-    "unitName"
-    "transport"
-    "stateMode"
-    "realization"
-    "hardeningProfile"
-    "caddyClass"
-  ];
-  validCaddyClasses = [
-    "none"
-    "internal"
-    "public"
-    "stream"
-    "idp"
-  ];
-  badService =
-    key: e:
-    if !builtins.isAttrs e then
-      [ "services.${key}: kein Objekt" ]
-    else
-      lib.concatLists (
-        map (
-          f: lib.optionals (!(builtins.hasAttr f e)) [ "services.${key}: Pflichtfeld '${f}' fehlt" ]
-        ) requiredServiceFields
-      )
-      ++ lib.optionals ((e.id or null) != key) [
-        "services.${key}: id '${toString (e.id or "")}' != Schluessel '${key}'"
-      ]
-      ++ lib.optionals (!framework.validServiceId key) [
-        "services.${key}: id ungueltig"
-      ]
-      ++ lib.optionals (e ? unitName && !framework.validUnitName e.unitName) [
-        "services.${key}: unitName ungueltig"
-      ]
-      ++
-        lib.optionals (e ? num && !(builtins.isInt e.num && builtins.elem e.num framework.validServiceNums))
-          [
-            "services.${key}: num ungueltig (erlaubt: Dekaden 1..8, Blaetter 1..9)"
-          ]
-      ++ lib.optionals (e ? transport && !(builtins.elem e.transport validTransports)) [
-        "services.${key}: transport ungueltig"
-      ]
-      ++ lib.optionals (e ? stateMode && !(builtins.elem e.stateMode validStateModes)) [
-        "services.${key}: stateMode ungueltig"
-      ]
-      ++ lib.optionals (e ? realization && !(builtins.elem e.realization validRealizations)) [
-        "services.${key}: realization ungueltig"
-      ]
-      ++
-        lib.optionals
-          (
-            e ? hardeningProfile
-            && !(builtins.isString e.hardeningProfile && builtins.stringLength e.hardeningProfile > 0)
-          )
-          [
-            "services.${key}: hardeningProfile ungueltig"
-          ]
-      ++
-        lib.optionals
-          (
-            e ? caddyClass && !(builtins.isString e.caddyClass && builtins.elem e.caddyClass validCaddyClasses)
-          )
-          [
-            "services.${key}: caddyClass ungueltig"
-          ]
-      ++ lib.concatLists (
-        map (
-          f:
-          lib.optionals (builtins.hasAttr f e) [
-            "services.${key}: abgeleitetes/verbotenes Feld '${f}'"
-          ]
-        ) forbiddenServiceFields
-      );
-  registryErrors =
-    lib.optionals (!(builtins.isAttrs registryFile)) [
-      "registry.json: Wurzel ist kein Objekt"
-    ]
-    ++ lib.optionals (builtins.isAttrs registryFile && !(registryFile ? schemaVersion)) [
-      "registry.json: schemaVersion fehlt"
-    ]
-    ++ lib.optionals (
-      builtins.isAttrs registryFile && registryFile ? schemaVersion && registryFile.schemaVersion != 1
-    ) [ "registry.json: schemaVersion != 1" ]
-    ++ lib.optionals (builtins.isAttrs registryFile && !(registryFile ? services)) [
-      "registry.json: services fehlt"
-    ]
-    ++ lib.concatLists (map (k: badService k rawServices.${k}) serviceKeys)
-    ++ (
-      let
-        entries = lib.filter builtins.isAttrs servicesList;
-        nums = map (e: e.num or null) entries;
-        ids = map (e: if builtins.isString (e.id or null) then e.id else "") entries;
-        units = map (
-          e: framework.normalizeUnitName (if builtins.isString (e.unitName or null) then e.unitName else "")
-        ) entries;
-      in
-      lib.optionals (lib.length nums != lib.length (lib.unique nums)) [
-        "registry.json: doppelte num"
-      ]
-      ++ lib.optionals (lib.length ids != lib.length (lib.unique ids)) [
-        "registry.json: doppelte id"
-      ]
-      ++ lib.optionals (lib.length units != lib.length (lib.unique units)) [
-        "registry.json: doppelte unitName"
-      ]
-    );
-  registryData =
-    if builtins.isAttrs registryFile && registryErrors == [ ] then
-      registryFile
-    else
-      throw ("[mediNix/registry] " + lib.concatStringsSep "; " registryErrors);
-
-  registry =
-    let
-      mkService =
-        _key: entry:
-        framework.deriveService entry
+    # Manifest-getriebene Dienstansicht: EINE Ableitung fuer alle Konsumenten.
+    # Die fruehere statische registry.json ist ersetzt; jedes Modul deklariert
+    # seine Identitaet selbst in medinix.manifest.<name>. Verschwindet das
+    # Modul, verschwindet der Dienst aus dieser Sicht.
+    deriveServices =
+      manifests:
+      lib.mapAttrs (
+        name: meta:
+        deriveService {
+          id = name;
+          inherit (meta) num;
+          unitName = meta.unitName or name;
+          transport = meta.transport or "tcp";
+          stateMode = meta.stateMode or "stateful";
+          realization = meta.realization or "module";
+          socketPath = meta.socketPath or null;
+        }
         // {
-          hardeningProfile = entry.hardeningProfile or "base";
-          caddyClass = entry.caddyClass or "none";
-        };
-    in
-    rec {
-      services = lib.mapAttrs mkService registryData.services;
-      ports = lib.filterAttrs (_: v: v != null) (builtins.mapAttrs (_: svc: svc.port) services);
-    };
+          inherit (meta)
+            enable
+            accessGroup
+            wanAllowed
+            authMode
+            transportClass
+            upstreamType
+            hardeningProfile
+            ;
+        }
+      ) manifests;
+  };
 
   # ── 3. Manifest-Schema (ex manifest.nix) ─────────────────────────────────
   manifest =
@@ -381,6 +233,23 @@ let
         "downloader"
       ];
 
+      transports = [
+        "tcp"
+        "uds"
+        "none"
+      ];
+
+      stateModes = [
+        "stateful"
+        "stateless"
+      ];
+
+      realizations = [
+        "module"
+        "factory"
+        "external"
+      ];
+
       # Einzige Default-Quelle fuer manifest-Optionen (service-contract.nix liest sie).
       defaults = {
         enable = true;
@@ -421,16 +290,17 @@ let
         uiGroups
         opsPriorities
         arrRoles
+        transports
+        stateModes
+        realizations
         ;
     };
 in
-# `framework` (Rahmen), `manifest` (Schema) und `registry` (services/ports) liegen
-# flach auf der obersten Ebene. Registry-Fehler werden erst beim Zugriff auf
-# `services`/`ports`/`registry` geworfen; reine Ableitungsfunktionen bleiben
-# dadurch auch bei ungueltiger Registry importierbar (ARCH-13).
+# `framework` (Rahmen) und `manifest` (Schema) liegen flach auf der obersten
+# Ebene. Dienst-Identitaeten kommen ausschliesslich aus den Manifest-Eintraegen
+# der Module (deriveServices); es gibt keine statische Registry-Datei mehr.
 framework
 // {
-  inherit registry manifest;
-  inherit (registry) services ports;
+  inherit manifest;
   df = framework;
 }

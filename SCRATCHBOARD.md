@@ -6,7 +6,7 @@
 >
 > **Pflicht-Reihenfolge für Agenten:** [AGENTS.md](AGENTS.md) → dieses Board →
 > verlinkte Verträge/Spezifikationen → TODO-/Roadmap-Dokumente → Quellcode.
-> Stand: 2026-12-17.
+> Stand: 2026-12-21.
 
 ## 1. Projektziel
 
@@ -29,6 +29,20 @@ sowie das generische Netzwerkverhalten (Hotplug, Failover, Recovery).
 
 ### Verifiziert (Core)
 
+- **Caddy-/Manifest-Umbau (Phase 2, 2026-12-21):** `5-medinix-core/50-foundation/registry.json`
+  ist entfernt; jedes Dienstmodul deklariert seine Identität selbst in
+  `medinix.manifest.<name>` (`num`, `unitName`, `transport`, `stateMode`,
+  `realization`, `hardeningProfile`, Routing-/Auth-Felder). Caddy (`511`) kennt
+  keine Dienstnamen mehr und rendert ausschließlich aus dem Manifest;
+  `lib/framework.nix` leitet Identitäten (`port`, `uid`, `ip`, `stateDir`,
+  `udsPath`) über `deriveIdentity`/`deriveService`/`deriveServices` ab.
+  UDS-Dienste (u. a. Pocket ID, Navidrome, oauth2-proxy, ntfy) und die
+  Arr-Factory deklarieren ihre Transportdaten selbst. Der Löschtest
+  `checks.mediNix-negative-delete-jellyfin` belegt: Ohne
+  `5-medinix-core/55-core/551-jellyfin.nix` verschwinden Manifest-Eintrag und
+  Jellyfin aus dem gerenderten Caddyfile. Gates/Tools (`graph`, `nixmeta`,
+  `systemd_hygiene`, `hostctl`, `medinix-cli`) und Doku/Karten sind auf die
+  Manifest-SSOT umgestellt.
 - **Netzwerkverfügbarkeit (Vertrag v3, 2026-12-16):** `5-medinix-core/50-foundation/500-host-baseline.nix`
   liefert generisches `systemd-networkd`-Hotplug (`Type=ether`/`Kind=!*` für LAN,
   `Type=wlan` für WLAN, keine festen Interface-Namen), Ethernet-Priorität für IPv4
@@ -88,8 +102,9 @@ sowie das generische Netzwerkverhalten (Hotplug, Failover, Recovery).
   der Vertragstest prüft zusätzlich generierte Netzwerkartefakte und genau eine
   Recovery-Dienst-/Timer-Definition.
 - **Verifikationsleiter:** `bash tools/verify.sh --full` umfasst alle Repo-Gates,
-  `scratchboard`, `network-contract` und Flake-Checks; Stand **29/29 PASS**
-  (2026-12-17, nach Health-/Routing-Änderungen ausgeführt).
+  `scratchboard`, `network-contract` und Flake-Checks; Stand **31/31 PASS**
+  (2026-12-21, nach Caddy-/Manifest-Umbau; für die bewusste Registry-Löschung
+  mit `ALLOW_DELETION=1` ausgeführt).
 - **Unverändert übernommen:** bestehende Recovery-Architektur, systemd-networkd,
   wpa_supplicant, udev, networkd-dispatcher; keine neue Parallelarchitektur.
 

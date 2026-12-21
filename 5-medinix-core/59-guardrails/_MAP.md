@@ -10,8 +10,8 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 396 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
-| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 402 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | [framework](../lib/framework.nix) | — |
+| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 398 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
+| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 395 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | — | — |
 
 ## Metadaten-Header
 

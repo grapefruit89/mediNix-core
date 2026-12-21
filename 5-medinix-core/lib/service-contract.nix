@@ -32,11 +32,19 @@ in
     default = { };
     type = lib.types.attrsOf (
       lib.types.submodule (
-        { name, ... }:
+        { name, config, ... }:
         let
-          regEntry =
-            df.services.${name}
-              or (throw "[mediNix/manifest] Dienst '${name}' fehlt in registry.json (Registry ist SSOT).");
+          derived = df.deriveService {
+            id = name;
+            inherit (config)
+              num
+              unitName
+              transport
+              stateMode
+              realization
+              socketPath
+              ;
+          };
         in
         {
           options = {
@@ -70,10 +78,71 @@ in
               description = "Routing-Klasse im Chameleon-Caddy (511); erlaubte Werte aus lib/framework.nix.";
             };
 
+            # --- DIENST-IDENTITAET (SSoT je Modul; ersetzt die fruehere registry.json) ---
+            unitName = lib.mkOption {
+              type = lib.types.str;
+              default = name;
+              description = "Systemd-Unit-Name (ohne .service); Default = Manifest-Schluessel.";
+            };
+
+            transport = lib.mkOption {
+              type = lib.types.enum df.manifest.transports;
+              default = "tcp";
+              description = "Dienst-Transport: tcp | uds | none.";
+            };
+
+            stateMode = lib.mkOption {
+              type = lib.types.enum df.manifest.stateModes;
+              default = "stateful";
+              description = "stateful = eigener StateDir /var/lib/<name>; stateless = null.";
+            };
+
+            realization = lib.mkOption {
+              type = lib.types.enum df.manifest.realizations;
+              default = "module";
+              description = "Realisierung: module | factory | external.";
+            };
+
+            hardeningProfile = lib.mkOption {
+              type = lib.types.str;
+              default = "base";
+              description = "Hardening-Profil aus 50-foundation/503-policies.nix.";
+            };
+
             customConfig = lib.mkOption {
               type = lib.types.str;
               default = "";
               description = "Optionale Caddyfile-Direktiven für diesen Dienst.";
+            };
+
+            transportClass = lib.mkOption {
+              type = lib.types.nullOr (
+                lib.types.enum [
+                  "http"
+                  "stream"
+                ]
+              );
+              default = null;
+              description = ''
+                Caddy-Transportklasse. null = aus accessGroup ableiten
+                (stream => stream, sonst http). Explizit "stream" setzen für
+                Dienste, die trotz public/internal Streaming-Transport brauchen.
+              '';
+            };
+
+            upstreamType = lib.mkOption {
+              type = lib.types.enum [
+                "tcp"
+                "uds"
+              ];
+              default = "tcp";
+              description = "Upstream-Transport für Caddy: TCP-Loopback oder Unix-Domain-Socket.";
+            };
+
+            socketPath = lib.mkOption {
+              type = lib.types.nullOr (lib.types.strMatching "^/[A-Za-z0-9._/-]+$");
+              default = null;
+              description = "UDS-Socket-Pfad (Pflicht bei upstreamType = \"uds\").";
             };
 
             allowUnauthenticated = lib.mkOption {
@@ -345,16 +414,40 @@ in
               type = lib.types.nullOr lib.types.port;
               internal = true;
               readOnly = true;
-              default = regEntry.port;
+              default = derived.port;
               description = "Abgeleiteter TCP-Port; null bei transport = uds|none.";
+            };
+
+            derivedPort = lib.mkOption {
+              type = lib.types.port;
+              internal = true;
+              readOnly = true;
+              default = derived.derivedPort;
+              description = "Dezimalrahmen-Port num * 10 (auch fuer UDS-Socket-Proxies).";
             };
 
             uid = lib.mkOption {
               type = lib.types.int;
               internal = true;
               readOnly = true;
-              default = regEntry.uid;
+              default = derived.uid;
               description = "Mathematisch abgeleitete Dienst-UID.";
+            };
+
+            primaryGid = lib.mkOption {
+              type = lib.types.int;
+              internal = true;
+              readOnly = true;
+              default = derived.primaryGid;
+              description = "Mathematisch abgeleitete Primaer-GID (UPG = UID).";
+            };
+
+            sharedGid = lib.mkOption {
+              type = lib.types.int;
+              internal = true;
+              readOnly = true;
+              default = derived.sharedGid;
+              description = "Projektweit geteilte Zusatzgruppe (media, GID 5000).";
             };
 
             stateDir = lib.mkOption {
@@ -362,7 +455,7 @@ in
               internal = true;
               readOnly = true;
               # ADR-0000 §4: kein Port-Suffix; null bei stateMode = stateless.
-              default = regEntry.stateDir;
+              default = derived.stateDir;
               description = "Standard-StateDirectory des Dienstes; null bei stateless.";
             };
 
@@ -370,8 +463,32 @@ in
               type = lib.types.str;
               internal = true;
               readOnly = true;
-              default = regEntry.ip;
+              default = derived.ip;
               description = "Mathematisch abgeleitete Loopback-Adresse (127.0.(P·10+D).B).";
+            };
+
+            runtimeDir = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              internal = true;
+              readOnly = true;
+              default = derived.runtimeDir;
+              description = "RuntimeDirectory (/run/<name>) fuer UDS-Dienste.";
+            };
+
+            udsPath = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              internal = true;
+              readOnly = true;
+              default = derived.udsPath;
+              description = "Abgeleiteter Unix-Domain-Socket-Pfad (nur bei transport = uds).";
+            };
+
+            udsUrl = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              internal = true;
+              readOnly = true;
+              default = derived.udsUrl;
+              description = "Basis-URL fuer UDS-Clients (http://localhost) oder null.";
             };
           };
         }
@@ -448,12 +565,12 @@ in
         }) cfg.manifest)
 
         # 5. Verdrahtungs-Invariante: jeder aktive Manifest-Daemon MUSS eine
-        # Unit mit dem deklarierten Registry-Unit-Namen besitzen und unter dem
+        # Unit mit dem deklarierten Manifest-Unit-Namen besitzen und unter dem
         # abgeleiteten Benutzer laufen (UPG, ADR-0000 §4; ARCH-11).
         (lib.mapAttrsToList (name: m: {
           assertion =
             let
-              unit = df.services.${name}.unitName;
+              unit = m.unitName;
               svc = config.systemd.services.${unit} or null;
             in
             !(m.enable && (m.hasDaemon or true)) || (svc != null && (svc.serviceConfig.User or name) == name);

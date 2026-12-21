@@ -26,9 +26,6 @@
   ...
 }:
 let
-  # SSoT: UID nicht hartkodieren, sondern aus der Framework-Registry ableiten.
-  framework = import ../lib/framework.nix { inherit lib; };
-
   # Host-Beispiele duerfen keine eigenen Netzwerk-Hacks definieren.
   collectHostFiles =
     dir:
@@ -63,7 +60,7 @@ let
   # Engine-Hygiene: alle .nix-Dateien in den Dekaden 5[0-8]-* (direkte
   # Geschwisterordner von 5-medinix-core). host-examples/ und 59-guardrails/
   # matchen nicht und bleiben ausgenommen.
-  engineRootEntries = builtins.readDir (../.);
+  engineRootEntries = builtins.readDir ../.;
   engineDirs = lib.concatMap (
     name:
     lib.optional (
@@ -71,9 +68,7 @@ let
     ) (../. + "/${name}")
   ) (builtins.attrNames engineRootEntries);
   hygieneFiles =
-    lib.concatMap collectCoreFiles engineDirs
-    ++ collectCoreFiles (../lib)
-    ++ collectCoreFiles (../tools);
+    lib.concatMap collectCoreFiles engineDirs ++ collectCoreFiles ../lib ++ collectCoreFiles ../tools;
   # 1-SSoT-Ratsche: maschinenlesbare Verbotsliste aus 50-foundation/banned-ratchet.json.
   # Dieselbe Wrapper-Semantik (Scope, rawString, Kommentar-/String-Blinding) wie
   # tools/checks/banned_ratchet.py; Muster werden nicht in 592 dupliziert.
@@ -82,16 +77,16 @@ let
   hygieneFileBad =
     file:
     let
-      rel = lib.removePrefix (toString (../.) + "/") (toString file);
+      rel = lib.removePrefix (toString ../. + "/") (toString file);
     in
     bannedEval.evaluateText ("5-medinix-core/" + rel) (builtins.readFile file) != [ ];
   hygieneOffenders = lib.concatMap (
-    file: lib.optional (hygieneFileBad file) (lib.removePrefix (toString (../.) + "/") (toString file))
+    file: lib.optional (hygieneFileBad file) (lib.removePrefix (toString ../. + "/") (toString file))
   ) hygieneFiles;
   hostHygieneHits = lib.concatMap (
     file:
     let
-      rel = lib.removePrefix (toString (../.) + "/") (toString file);
+      rel = lib.removePrefix (toString ../. + "/") (toString file);
       hits = hostHygieneEval.evaluateText ("5-medinix-core/" + rel) (builtins.readFile file);
     in
     map (hit: "${rel}:${toString hit.line}:${hit.id}") hits
@@ -235,11 +230,11 @@ in
               name:
               let
                 inst = ksInst.${name};
-                reg = framework.services.${name} or null;
+                meta = config.medinix.manifest.${name} or null;
               in
-              reg != null && (inst.uid or null) == reg.uid
+              meta != null && (inst.uid or null) == meta.uid
             ) active;
-          message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Framework-Registry-UID (oder unbekannter Dienst).";
+          message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Manifest-UID (oder unbekannter Dienst).";
         }
         {
           assertion =
@@ -320,15 +315,13 @@ in
         {
           assertion =
             let
-              activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) (
-                config.medinix.manifest or { }
-              );
-              reg = (import ../lib/framework.nix { inherit lib; }).services;
+              manifest = config.medinix.manifest or { };
+              activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) manifest;
             in
             lib.all (
               name:
               let
-                unit = reg.${name}.unitName or name;
+                unit = manifest.${name}.unitName or name;
                 svc = config.systemd.services.${unit} or null;
                 sc = if svc == null then { } else svc.serviceConfig or { };
               in

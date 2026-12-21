@@ -421,7 +421,7 @@ in
           message = "[mediNix/570-storage] mover: criticalFreeGb muss >= 0 und strikt < minFreeGb sein.";
         }
         {
-          assertion = !moverActive || mv.moveAudiobooks || (builtins.baseNameOf stagingStr != "audiobooks");
+          assertion = !moverActive || mv.moveAudiobooks || (baseNameOf stagingStr != "audiobooks");
           message = "[mediNix/570-storage] mover: Audiobooks verbleiben standardmaessig auf Tier-B (SSD). Setze moveAudiobooks = true fuer Tier-C.";
         }
       ];
@@ -543,7 +543,7 @@ in
             lib.optionals (mv.stagingDir != null) [ stagingStr ]
             ++ lib.optionals (mv.archiveDir != null) [
               archiveStr
-              (builtins.dirOf archiveStr)
+              (dirOf archiveStr)
             ]
             ++ lib.optional (st.backends ? cold) st.backends.cold
           );

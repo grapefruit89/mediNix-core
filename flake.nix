@@ -34,10 +34,6 @@
     }:
     let
       overlay = _: _: { }; # Zukünftige Pakete hier
-      # Registry als JSON für Build-Zeit-Embedding (CLI-Tool)
-      registryJson =
-        builtins.toJSON
-          (import ./5-medinix-core/lib/framework.nix { inherit (nixpkgs) lib; }).services;
 
     in
     {
@@ -473,10 +469,17 @@
         };
       in
       {
-        # mediNIX Health CLI (Build-Zeit aus Registry generiert)
-        packages.medinix = pkgs.callPackage ./packages/medinix-cli {
-          inherit lib registryJson;
-        };
+        # mediNIX Health CLI (Build-Zeit aus dem Manifest generiert)
+        packages.medinix =
+          let
+            derivedServices = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).deriveServices (
+              stackNixos.config.medinix.manifest or { }
+            );
+          in
+          pkgs.callPackage ./packages/medinix-cli {
+            inherit lib;
+            registryJson = builtins.toJSON derivedServices;
+          };
 
         # Generisches Installer-Image (USB-Stick; Rolle/Host waehlt das Menue).
         packages.installer-img = installerSystem.config.system.build.image;
@@ -973,9 +976,8 @@
             filePorts = lib.filterAttrs (_: v: v != null) {
               gatus = c.environment.etc."gatus/config.yaml".source or null;
             };
-            # UDS-Dienst: Pfad aus der Registry (SSoT), nicht als Literal gepflegt.
-            # mkUdsService setzt uds_path = "/run/<name>/<name>.sock".
-            ntfyUds = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).services.ntfy.uds_path;
+            # UDS-Dienst: Pfad aus dem Manifest (SSoT), nicht als Literal gepflegt.
+            ntfyUds = (c.medinix.manifest.ntfy or { udsPath = "/run/ntfy/ntfy.sock"; }).udsPath;
             ntfyConfig = c.environment.etc."ntfy/server.yml".source or null;
             uncovered = builtins.filter (name: wiredOf name == [ ] && !(filePorts ? ${name})) names;
             covered = builtins.filter (name: wiredOf name != [ ]) names;
@@ -2084,9 +2086,14 @@
 
         # (1) ADR-0000 §2: Slot 0 ist die Block-ID eines Ordners - nie ein Daemon.
         checks.mediNix-negative-slot0-daemon = expectAssertion "slot0-daemon" "Slot 0 ist reserviert" {
-          medinix.manifest."cloudflare-dns" = {
+          medinix.manifest.slotprobe = {
             enable = true;
             num = 550;
+            unitName = "slotprobe";
+            transport = "tcp";
+            stateMode = "stateless";
+            realization = "module";
+            hardeningProfile = "base";
             accessGroup = "internal";
             monitoring.enable = false;
           };
@@ -2111,20 +2118,21 @@
               # trustedCidrs ist Pflicht (eigener Negativtest): ohne ihn bricht
               # jede Konfiguration - dann bewiese der Testpaar-Vergleich nichts.
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              medinix.manifest."cloudflare-dns" = {
+              # Synthetischer Manifest-Dienst (kein Konflikt mit echten Modulen;
+              # hasDaemon = false braucht keine Unit/kein Konto).
+              medinix.manifest.probe = {
                 enable = true;
-                num = 513;
+                num = 549;
+                unitName = "probe";
+                transport = "tcp";
+                stateMode = "stateless";
+                realization = "module";
+                hardeningProfile = "base";
                 accessGroup = "internal";
+                hasDaemon = false;
                 monitoring.enable = false;
               }
               // extra;
-              # Der Probe-Manifest-Dienst durchlaeuft die
-              # Service-Factory und muss daher das Basis-Hardening-Profil tragen.
-              systemd.services."cloudflare-ddns".serviceConfig = {
-                NoNewPrivileges = true;
-                ProtectSystem = "strict";
-                ProtectHome = true;
-              };
             };
             evaluates =
               extra:
@@ -2308,7 +2316,9 @@
                   medinix.sabnzbd.enable = true;
                 };
               }).config;
-            registry = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).services;
+            registry = (import ./5-medinix-core/lib/framework.nix { inherit lib; }).deriveServices (
+              c.medinix.manifest or { }
+            );
             wantOf = u: if (u.stateDir or null) == null then null else lib.removePrefix "/var/lib/" u.stateDir;
             badFactory = lib.flatten (
               lib.mapAttrsToList (
@@ -2406,6 +2416,29 @@
             ];
           }).config.system.build.toplevel;
 
+        # ── Phase-2-Loeschtest: 551-jellyfin.nix entfernt den Dienst restlos ──
+        checks.mediNix-negative-delete-jellyfin =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  disabledModules = [ "${self}/5-medinix-core/55-core/551-jellyfin.nix" ];
+                  medinix.ingress.mode = "standalone";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                };
+              }).config;
+            caddyText = c.environment.etc."caddy-media/Caddyfile".text or "";
+          in
+          if c.medinix.manifest ? jellyfin then
+            throw "Loeschtest 551-jellyfin: Manifest-Eintrag existiert weiterhin."
+          else if lib.hasInfix "jellyfin" caddyText then
+            throw "Loeschtest 551-jellyfin: gerendertes Caddyfile enthaelt weiterhin jellyfin."
+          else
+            pkgs.runCommand "negative-delete-jellyfin-ok" { } ''
+              echo 'ok: 551-jellyfin entfernt Manifest + Caddyfile restlos' > $out
+            '';
+
         # ── Dezimalrahmen-Enforcer (Priorität 1, neben der Ratsche) ─────────
         checks.decimal-framework = decimalFrameworkCheck;
 
@@ -2436,7 +2469,7 @@
             wc = withCore.config;
             bc = bare.config;
             coreOptionFiles =
-              opt: map (f: toString f) ((lib.filter (f: lib.hasInfix "5-medinix-core" (toString f)) opt.files));
+              opt: map (f: toString f) (lib.filter (f: lib.hasInfix "5-medinix-core" (toString f)) opt.files);
             provenanceViolations =
               lib.concatMap
                 (
@@ -2715,13 +2748,11 @@
             bandDf = import ./5-medinix-core/lib/framework.nix { inherit lib; };
             bandLo = bandDf.sharedGid;
             bandHi = bandLo + 999;
-            ssot = import ./5-medinix-core/lib/framework.nix { inherit lib; };
             foreignOf =
               c:
               let
                 legit =
-                  lib.attrNames ssot.services
-                  ++ lib.attrNames (c.medinix.factoryUnits or { })
+                  lib.attrNames (c.medinix.factoryUnits or { })
                   ++ lib.attrNames (c.medinix.exporters or { })
                   ++ lib.attrNames (c.medinix.manifest or { });
               in

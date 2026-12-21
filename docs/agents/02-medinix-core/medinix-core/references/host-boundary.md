@@ -4,7 +4,7 @@
 
 - Architektur, Vertraege, Optionen, Assertions, Guardrails.
 - Dekaden- und Module, `lib/`-Bibliotheken, `tools/`-Werkzeuge.
-- Laufzeit-Identitaeten in `5-medinix-core/50-foundation/registry.json` und
+- Laufzeit-Identitaeten in `medinix.manifest.<name>` der Dienstmodule und
   deren Ableitung in `lib/framework.nix`.
 - Generische Installer-/Host-Helfer: `lib.mkHost`, `lib.mkInstallerSystem`,
   `packages.<system>.installer-img`, medinix-usb-Werkzeuge.

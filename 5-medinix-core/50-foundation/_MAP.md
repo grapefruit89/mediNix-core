@@ -11,12 +11,12 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1263 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 238 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 227 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 486 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-ingestion/538-provisioning.nix), [539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 72 | Rollen-Preset: medinix.role (none\|minimal\|server\|player) | — | — | — |
 | [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1234 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
-| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 198 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
+| [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 199 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
 | [507-observability-baseline.nix](507-observability-baseline.nix) | observability-baseline | mod | 368 | Generic observability baseline: journal upload and node exporter | — | — | — |
 | [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 110 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 811 | Headless WLAN-SSH-USB-Installer | — | — | — |
@@ -57,4 +57,3 @@
 - [banned-ratchet.json](banned-ratchet.json) (51K)
 - [banned-ratchet.lock.json](banned-ratchet.lock.json) (8.1K)
 - [host-hygiene-rules.json](host-hygiene-rules.json) (3.7K)
-- [registry.json](registry.json) (5.2K)

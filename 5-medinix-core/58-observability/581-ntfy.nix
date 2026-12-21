@@ -22,10 +22,9 @@
 let
   cfg = config.medinix.observability.ntfy;
   svc = config.medinix;
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  reg = registry.ntfy;
-  inherit (reg) uid;
-  inherit (reg) stateDir;
+  meta = config.medinix.manifest.ntfy;
+  sockPath = "/run/ntfy/ntfy.sock";
+  inherit (meta) uid stateDir;
   conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
   # EIN Produzent (Vhost-Override gewinnt). Vorher stand hier das MANIFEST
   # zuerst — also die umgekehrte Prioritaet zum restlichen Ingress.
@@ -40,7 +39,7 @@ let
       -H "Priority: high" \
       -H "Tags: warning,skull" \
       -d "Dienst $UNIT_NAME ist auf Host unerwartet abgestürzt!" \
-      --unix-socket "${reg.uds_path}" \
+      --unix-socket "${sockPath}" \
       "http://localhost/alerts" || true
   '';
 in
@@ -94,7 +93,7 @@ lib.mkMerge [
     environment.etc."ntfy/server.yml".source = (pkgs.formats.yaml { }).generate "ntfy-server.yml" {
       base-url = cfg.baseUrl;
       listen-http = "-";
-      listen-unix = reg.uds_path;
+      listen-unix = sockPath;
       cache-file = "${stateDir}/cache.db";
       attachment-cache-dir = "${stateDir}/attachments";
       auth-default-access = "read-write";
@@ -105,8 +104,15 @@ lib.mkMerge [
 
     medinix.manifest.ntfy = {
       inherit (cfg) enable;
-      inherit (reg) num;
+      num = 581;
+      unitName = "ntfy";
+      transport = "uds";
+      stateMode = "stateful";
+      realization = "module";
+      hardeningProfile = "network";
       accessGroup = "internal";
+      upstreamType = "uds";
+      socketPath = sockPath;
       extraGroups = [ "media" ];
 
       ui = {
@@ -136,17 +142,17 @@ lib.mkMerge [
       description = "Loopback-HTTP-Bruecke zu ntfy (Gatus & *arr-Alerts)";
       wantedBy = [ "sockets.target" ];
       socketConfig = {
-        ListenStream = "${reg.ip}:${toString reg.derivedPort}";
+        ListenStream = "${meta.ip}:${toString meta.derivedPort}";
         Accept = false;
       };
     };
 
     systemd.services."ntfy-http" = {
-      description = "socket-proxyd: ${reg.ip}:${toString reg.derivedPort} -> ${reg.uds_path}";
+      description = "socket-proxyd: ${meta.ip}:${toString meta.derivedPort} -> ${sockPath}";
       requires = [ "ntfy-http.socket" ];
       after = [ "ntfy.service" ];
       serviceConfig = {
-        ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${reg.uds_path}";
+        ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min ${sockPath}";
         User = "ntfy";
         Group = "ntfy";
         SupplementaryGroups = [ "ntfy" ];

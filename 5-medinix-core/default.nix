@@ -25,6 +25,7 @@
 
 let
   cfg = config.medinix;
+  df = import ./lib/framework.nix { inherit lib; };
 
   # Helper: optional package override (null = nixpkgs default)
   mkPackageOption =
@@ -586,8 +587,9 @@ in
                 description = ''
                   Explicitly acknowledge an intentionally unauthenticated public
                   vhost. Without it, `accessGroup = "public"` while
-                  ingress.auth.mode != "forward-auth" is a build error, and a
-                  public vhost carrying unauthenticatedPaths needs it too.
+                  ingress.auth.mode != "forward-auth" is a build error. A public
+                  vhost carrying `unauthenticatedPaths` requires a separate
+                  `acknowledgePathBypass = true` (or this full ack).
 
                   `null` (default) = the manifest's `allowUnauthenticated`
                   decides. `true`/`false` set here wins over the manifest —
@@ -606,6 +608,19 @@ in
                   This is an AUTHENTICATION BYPASS list — the name is deliberate.
                   Each entry must start with `/`, use `*` for prefixes, and carry
                   no whitespace/quotes/braces. Merged with the global option.
+                  On a `public` vhost this additionally requires
+                  `acknowledgePathBypass = true` (or `allowUnauthenticated = true`).
+                '';
+              };
+              acknowledgePathBypass = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = ''
+                  Explicit acknowledgement for `unauthenticatedPaths` on a
+                  `public` vhost. Without it a public vhost carrying bypass
+                  paths is a build error. Unlike `allowUnauthenticated`, this
+                  keeps `forward_auth` active for every path not listed in
+                  `unauthenticatedPaths`.
                 '';
               };
               landing = lib.mkOption {
@@ -1109,15 +1124,8 @@ in
       };
     };
 
-    # --- Declarative Ports (SSoT from registry) ---
-    ports = lib.mapAttrs (
-      name: default:
-      lib.mkOption {
-        type = lib.types.port;
-        inherit default;
-        description = "Port für ${name}. Abgeleitet: Num × 10 (ADR-50).";
-      }
-    ) (import ./lib/framework.nix { inherit lib; }).ports;
+    # --- Declarative Ports (SSoT: jedes Dienstmodul deklariert seinen eigenen Port) ---
+    ports = { };
 
     # --- Hardware ---
     hardware = {
@@ -1544,7 +1552,7 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ../packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (import ./lib/framework.nix { inherit lib; }).services;
+        registryJson = builtins.toJSON (df.deriveServices (cfg.manifest or { }));
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

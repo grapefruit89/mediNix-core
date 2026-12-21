@@ -36,8 +36,7 @@
 let
   cfg = config.medinix;
   oa = cfg.oauth2Proxy;
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  svc = registry.oauth2-proxy;
+  sockPath = "/run/oauth2-proxy/oauth2-proxy.sock";
 in
 {
   options.medinix.oauth2Proxy = {
@@ -116,7 +115,7 @@ in
       enable = true;
       provider = "oidc";
       inherit (oa) clientID oidcIssuerUrl;
-      httpAddress = "unix://${svc.uds_path}";
+      httpAddress = "unix://${sockPath}";
       # 511 setzt die X-Forwarded-*-Header; ohne reverseProxy verwirft der
       # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
       reverseProxy = true;
@@ -169,7 +168,14 @@ in
     medinix.manifest.oauth2-proxy = {
       inherit (oa) enable;
       num = 517;
+      unitName = "oauth2-proxy";
+      transport = "uds";
+      stateMode = "stateful";
+      realization = "module";
+      hardeningProfile = "network";
       accessGroup = "none";
+      upstreamType = "uds";
+      socketPath = sockPath;
       hasDaemon = true;
       role = "auth-proxy";
       ui = {
@@ -198,6 +204,6 @@ in
     # Auth-Proxy, und 511 zeigt automatisch auf ihn - beides mkDefault, der Host
     # kann (z. B. auf einen externen Proxy) ueberschreiben.
     medinix.authProxyPresent = lib.mkDefault true;
-    medinix.ingress.auth.forwardAuthUpstream = lib.mkDefault "unix/${svc.uds_path}";
+    medinix.ingress.auth.forwardAuthUpstream = lib.mkDefault "unix/${sockPath}";
   };
 }

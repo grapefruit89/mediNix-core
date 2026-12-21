@@ -61,16 +61,17 @@
           # Port-Konsistenz: Registry-Port == erwarteter Navidrome-Port
           assertions =
             let
-              nav = (import ../lib/framework.nix { inherit lib; }).services.navidrome;
+              nav = config.medinix.manifest.navidrome;
             in
             [
               {
-                assertion = nav.port == null && nav.uds_socket && nav.uds_path == "/run/navidrome/navidrome.sock";
+                assertion =
+                  nav.port == null && nav.transport == "uds" && nav.udsPath == "/run/navidrome/navidrome.sock";
                 message = "[SMOKE-TEST] Navidrome muss UDS-Dienst ohne TCP-Port sein (port = null)";
               }
               {
                 assertion = nav.uid == navidromePort;
-                message = "[SMOKE-TEST] Navidrome-UID in Registry != 5530 (Dezimalrahmen verletzt)";
+                message = "[SMOKE-TEST] Navidrome-UID im Manifest != 5530 (Dezimalrahmen verletzt)";
               }
             ];
         })
@@ -178,8 +179,8 @@
         # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540).
         # Beide Dienste binden an ihre abgeleitete Loopback-Adresse aus der Registry,
         # nicht an 127.0.0.1.
-        server.wait_until_succeeds("curl -s -f http://${core.services.jellyfin.ip}:${toString core.services.jellyfin.port}/System/Info/Public", timeout=60)
-        server.wait_until_succeeds("curl -s -f http://${core.services.seerr.ip}:${toString core.services.seerr.port}/api/v1/status", timeout=60)
+        server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "jellyfin" 551).ip}:${toString (core.deriveIdentity "jellyfin" 551).derivedPort}/System/Info/Public", timeout=60)
+        server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "seerr" 554).ip}:${toString (core.deriveIdentity "seerr" 554).derivedPort}/api/v1/status", timeout=60)
         uid = server.succeed("id -u jellyfin").strip()
         assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 

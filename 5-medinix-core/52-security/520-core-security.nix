@@ -20,7 +20,8 @@ let
       enable = false;
       rootUuid = null;
     };
-  registry = import ../lib/framework.nix { inherit lib; };
+  df = import ../lib/framework.nix { inherit lib; };
+  manifest = config.medinix.manifest or { };
 
   # ── Keyformat-Politik (SCRATCHBOARD S-82) ─────────────────────────────────
   # Erlaubt sind genau drei Typen: ed25519 und die beiden FIDO2-Varianten.
@@ -92,7 +93,7 @@ in
   config = lib.mkMerge [
 
     (lib.mkIf cfg.enable {
-      users.groups.media.gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
+      users.groups.media.gid = df.sharedGid;
       users.users.media = {
         isSystemUser = true;
         group = "media";
@@ -154,7 +155,9 @@ in
       networking.firewall.logRefusedConnections = true;
     })
 
-    # D-27-03: Kernel-nahes Rate-Limiting auf Port 80 (Ersatz fuer caddy-ratelimit)
+    # D-27-03: Kernel-nahes Rate-Limiting auf Port 80 (Ersatz fuer caddy-ratelimit).
+    # Zaehlt nur neue TCP-Verbindungen (ct state new), getrennt fuer IPv4/IPv6;
+    # ACKs etablierter Verbindungen und IPv6-Verkehr werden nicht mehr umgangen.
     (lib.mkIf (cfg.enable && cfg.firewall.rateLimitPort80 && cfg.hostIntegration.nftables == "managed")
       {
         networking.nftables.tables.medinix_ratelimit = {
@@ -162,7 +165,8 @@ in
           content = ''
             chain ingress_limit {
               type filter hook input priority filter - 1; policy accept;
-              tcp dport 80 meter flood-http { ip saddr limit rate over 25/minute burst 50 packets } drop
+              meta nfproto ipv4 tcp dport 80 ct state new meter flood_http_v4 { ip saddr limit rate over 25/minute burst 50 packets } drop
+              meta nfproto ipv6 tcp dport 80 ct state new meter flood_http_v6 { ip6 saddr limit rate over 25/minute burst 50 packets } drop
             }
           '';
         };
@@ -209,7 +213,7 @@ in
       security.sudo.extraConfig =
         let
           allowed = em.allowedServices;
-          unitOf = n: (registry.services.${n} or { }).unitName or n;
+          unitOf = n: (manifest.${n} or { }).unitName or n;
           restartCmds = map (n: "/run/current-system/sw/bin/systemctl restart ${unitOf n}.service") allowed;
           cmdString = lib.concatStringsSep ", \\\n                                           " restartCmds;
         in
@@ -232,10 +236,10 @@ in
         }
         # C4+C5: every allowlist entry must be a known registry service.
         {
-          assertion = lib.all (n: registry.services ? ${n}) em.allowedServices;
+          assertion = lib.all (n: manifest ? ${n}) em.allowedServices;
           message = ''
             [mediNix] security.emergencyUser.allowedServices has unknown service(s):
-            ${lib.concatStringsSep ", " (lib.filter (n: !(registry.services ? ${n})) em.allowedServices)}
+            ${lib.concatStringsSep ", " (lib.filter (n: !(manifest ? ${n})) em.allowedServices)}
             Ref: ADR-52.
           '';
         }

@@ -55,12 +55,23 @@ in
     };
   };
 
+  options.medinix.ports.seerr = lib.mkOption {
+    type = lib.types.port;
+    default = ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "seerr" 554).derivedPort;
+    description = "Port für seerr (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.seerr = {
         inherit (cfg) enable;
         num = 554;
+        unitName = "seerr";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "nodejs";
         accessGroup = "public";
         wanAllowed = true;
         authMode = "app-login";

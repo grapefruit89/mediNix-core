@@ -36,25 +36,26 @@ Beide Änderungen einzeln waren grün (`822a0d2` = 50 ✅).
 ## Entscheidung
 
 1. **Zwei Klassen von Werten:**
-   - **Quellen** (Absicht/Deklaration): `5-medinix-core/50-foundation/registry.json` (statisch), `medinix.manifest`
-     (Deklaration der Dienste), Absichts-Optionen (`medinix.<bereich>.<dienst>.*`,
-     `medinix.factoryUnits` als deklarierte Fabrik-Absicht).
+   - **Quellen** (Absicht/Deklaration): `medinix.manifest`
+     (Deklaration der Dienste, einzige Dienstquelle), Absichts-Optionen
+     (`medinix.<bereich>.<dienst>.*`, `medinix.factoryUnits` als deklarierte
+     Fabrik-Absicht).
    - **Ableitungen** (berechnet): `5-medinix-core/lib/framework.nix`-Werte, `users.users`/`users.groups`,
      `systemd.services`, `medinix.knownStateDirs`.
 2. **Kanten zeigen nur `Quelle → Ableitung`.** Kein Modul darf von einer Ableitung
    auf eine Quelle **zurücklesen**, die es (oder ein Modul mit derselben Ableitung)
    selbst verbraucht.
 3. **Guardrails/Checks prüfen das Abgeleitete, lesen aber nur Quellen.**
-   `591` liest deshalb die statische SSoT (`svcReg.services`) und die Absichten
-   (`medinix.manifest`, `medinix.factoryUnits`) — nicht die daraus berechneten
-   Werte.
+   `591` liest deshalb die deklarierte Manifest-Sicht (`deriveServices`) und die
+   Absichten (`medinix.manifest`, `medinix.factoryUnits`) — nicht die daraus
+   berechneten Systemd-/User-Werte.
    Fehlt für eine Prüfung eine Absicht, wird sie als **Option** deklariert
    (z. B. `reservedAccounts`), nicht aus dem Ergebnis erraten.
 
    **Ausnahme — Vollzugs-Prüfungen.** Ein Guardrail, der nicht die Quelle prüft,
    sondern ob die Engine die Quelle korrekt **umgesetzt** hat, muss die Ableitung
    lesen. Er prüft dann den Vollzug, nicht die Quelle. Beispiel: `591` prüft, ob
-   die Fabrik `User`/`Group`/`StateDirectory`/UID aus der Registry korrekt in die
+   die Fabrik `User`/`Group`/`StateDirectory`/UID aus dem Manifest korrekt in die
    Units schreibt — dafür liest sie `config.systemd.services.*` und
    `config.users.users.*`, weil genau das der Prüfgegenstand ist.
 

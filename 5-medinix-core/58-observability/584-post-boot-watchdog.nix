@@ -18,12 +18,17 @@
 let
   cfg = config.medinix;
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
-  ntfySvc = (import ../lib/framework.nix { inherit lib; }).services.ntfy;
-  ntfy = "${ntfySvc.uds_url}/mediNix-boot";
+  ntfySvc =
+    config.medinix.manifest.ntfy or {
+      udsPath = "/run/ntfy/ntfy.sock";
+      udsUrl = "http://localhost";
+    };
+  ntfy = "${ntfySvc.udsUrl}/mediNix-boot";
 
-  registry = import ../lib/framework.nix { inherit lib; };
-  # All services from Registry with a systemd unit (excluding static SPAs)
-  allUnits = lib.filter (u: u != null) (lib.mapAttrsToList (_: svc: svc.unitName) registry.services);
+  df = import ../lib/framework.nix { inherit lib; };
+  services = df.deriveServices (config.medinix.manifest or { });
+  # All manifest services with a systemd unit (excluding static SPAs)
+  allUnits = lib.filter (u: u != null) (lib.mapAttrsToList (_: svc: svc.unitName) services);
   unitList = lib.concatStringsSep " " allUnits;
 
   script = pkgs.writeShellApplication {
@@ -35,7 +40,7 @@ let
     text = ''
       set -euo pipefail
       NTFY="${ntfy}"
-      NTFY_SOCK="${ntfySvc.uds_path}"
+      NTFY_SOCK="${ntfySvc.udsPath}"
       REPORT=""
 
       # Check all known mediNix services

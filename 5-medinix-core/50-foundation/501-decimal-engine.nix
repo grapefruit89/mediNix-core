@@ -23,21 +23,21 @@ let
   mkSpec =
     name:
     let
-      # Registry ist SSOT (Entscheidung 2026-12-19): keine Defaults, num und
-      # Realisierung kommen ausschliesslich aus registry.json. Diskrepanzen
-      # meldet die Assertion unten (fail-closed).
-      reg =
-        df.services.${name}
-          or (throw "[mediNix/501] Dienst '${name}' fehlt in registry.json (Registry ist SSOT, kein Fallback).");
+      # Manifest ist SSOT (Phase 2): die Identitaet kommt aus dem Eintrag des
+      # Dienstmoduls selbst, nicht mehr aus einer statischen registry.json.
+      meta =
+        config.medinix.manifest.${name}
+          or (throw "[mediNix/501] Dienst '${name}' fehlt in medinix.manifest (Manifest ist SSOT, kein Fallback).");
     in
     df.deriveService {
       id = name;
-      inherit (reg)
+      inherit (meta)
         num
         transport
         stateMode
         unitName
         realization
+        socketPath
         ;
     };
 
@@ -143,17 +143,6 @@ in
         {
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);
           message = "[ADR-0000 Collision] What: Duplicate service IDs detected among active services. Expected: Strictly injective 3-digit IDs.";
-        }
-        {
-          assertion = lib.all (
-            name:
-            let
-              meta = manifests.${name};
-              reg = df.services.${name} or null;
-            in
-            reg != null && reg.num == meta.num
-          ) (builtins.attrNames manifests);
-          message = "[ADR-0000 SSOT] What: medinix.manifest.<name>.num weicht von registry.json ab (oder Eintrag fehlt). Registry ist die einzige Quelle der Dienstnummer; Header/Manifest sind gepruefter Spiegel.";
         }
         {
           assertion = lib.length exporterNums == lib.length (lib.unique exporterNums);

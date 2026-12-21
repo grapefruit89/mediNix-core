@@ -52,7 +52,8 @@
 let
   cfg = config.medinix;
   ing = cfg.ingress;
-  svc = (import ../lib/framework.nix { inherit lib; }).services."pocket-id";
+  meta = config.medinix.manifest.pocket-id;
+  sockPath = "/run/pocket-id/pocket-id.sock";
   ia = import ../lib/ingress-access.nix { inherit lib; };
 
   externalAuth = (cfg.authProxyPresent or false) && ((ing.auth.forwardAuthUpstream or "") != "");
@@ -79,7 +80,7 @@ let
     )
   );
   upstreamIsPocketId =
-    lib.hasInfix svc.uds_path ing.auth.forwardAuthUpstream || upstreamPort == toString svc.derivedPort;
+    lib.hasInfix meta.udsPath ing.auth.forwardAuthUpstream || upstreamPort == toString meta.derivedPort;
 
   # No more implicit enable from auth.mode. Fail-closed, matches 511.
   active = cfg.pocketId.enable;
@@ -133,8 +134,15 @@ in
       medinix.manifest.pocket-id = {
         enable = active;
         num = 512;
+        unitName = "pocket-id";
+        transport = "uds";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "network";
         accessGroup = cfg.pocketId.exposure;
         wanAllowed = true;
+        upstreamType = "uds";
+        socketPath = sockPath;
         authMode = "idp";
         ui = {
           title = "Pocket ID";
@@ -178,7 +186,7 @@ in
             !(ing.auth.mode == "forward-auth" && externalAuth && cfg.pocketId.enable && upstreamIsPocketId);
           message = ''
             [mediNix] Pocket-ID is enabled and authProxyPresent points forwardAuthUpstream
-            (${ing.auth.forwardAuthUpstream}) back at ${svc.uds_path}. Pick one owner:
+            (${ing.auth.forwardAuthUpstream}) back at ${meta.udsPath}. Pick one owner:
             local Pocket-ID (no local forward-auth proxy) or an external proxy
             (different upstream port). Scheme/trailing slash are tolerated here.
             Ref: ADR-51 / 51-access contracts.authentication
@@ -219,7 +227,7 @@ in
       services.pocket-id = {
         enable = true;
         settings = {
-          UNIX_SOCKET = svc.uds_path;
+          UNIX_SOCKET = sockPath;
           UNIX_SOCKET_MODE = "0660";
           TRUST_PROXY = true;
         };
@@ -230,7 +238,7 @@ in
       systemd.services.pocket-id = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "pocket-id";
         ownsAccount = false; # users.users.pocket-id besitzt die Engine (UPG)
-        inherit (svc) stateDir;
+        inherit (meta) stateDir;
         profile = "network";
         hardeningOnly = true;
         extraConfig = {
@@ -240,7 +248,7 @@ in
           # Den Socket gibt UNIX_SOCKET_MODE = "0660" fuer Gruppe caddy frei.
           StateDirectoryMode = "0700";
           RestrictNetworkInterfaces = [ "lo" ];
-          ReadWritePaths = [ svc.stateDir ];
+          ReadWritePaths = [ meta.stateDir ];
           LoadCredentialEncrypted = lib.optional encCredSet "encryption-key:${encCred}";
           Environment = lib.optional encCredSet "ENCRYPTION_KEY_FILE=%d/encryption-key";
         };

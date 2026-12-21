@@ -21,7 +21,7 @@
 let
   cfg = config.medinix.diskHealth;
   svc = config.medinix;
-  ntfySock = (import ../lib/framework.nix { inherit lib; }).services.ntfy.uds_path;
+  ntfySock = (config.medinix.manifest.ntfy or { udsPath = "/run/ntfy/ntfy.sock"; }).udsPath;
 
   # Alert script executed by smartd on failure (-M exec ...)
   smartdAlertScript = pkgs.writeShellScript "smartd-ntfy-alert" ''

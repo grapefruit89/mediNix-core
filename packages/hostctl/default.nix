@@ -30,7 +30,8 @@ let
         users = sysCfg.users.users;
         groups = sysCfg.users.groups;
         unitsCfg = sysCfg.systemd.services;
-        svcList = lib.attrValues framework.registry.services;
+        svcSet = framework.deriveServices (mCfg.manifest or { });
+        svcList = lib.attrValues svcSet;
         expectedUids =
           map
             (s: {
@@ -87,7 +88,7 @@ let
           enable = vpnCfg.enable or false;
           interface = vpnCfg.interfaceName or (vpnCfg.interface or "wg-medinix");
           testUser = "sabnzbd";
-          testUid = framework.registry.services.sabnzbd.uid;
+          testUid = (svcSet.sabnzbd or { uid = (framework.deriveIdentity "sabnzbd" 539).uid; }).uid;
           routingTable = 51820;
           nftTable = "medinix_vpn_filter";
         };

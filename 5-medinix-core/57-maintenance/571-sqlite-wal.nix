@@ -18,12 +18,13 @@
 let
   cfg = config.medinix.maintenance.sqliteOptimize;
   svc = config.medinix;
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
+  df = import ../lib/framework.nix { inherit lib; };
+  services = df.deriveServices (config.medinix.manifest or { });
 
   # Only grab active services that have a state directory and systemd unit
   activeServices = lib.filterAttrs (
     n: s: s.stateDir != null && s.unitName != null && (svc.${n}.enable or false)
-  ) registry;
+  ) services;
 
   # Derive (systemd unit, StateDirectory, uid:gid) triples from Registry
   serviceEntries = lib.mapAttrsToList (_n: s: {

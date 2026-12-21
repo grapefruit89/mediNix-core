@@ -30,7 +30,6 @@ let
   domain = cfg.host.domain;
   df = import ../lib/framework.nix { inherit lib; };
   ia = import ../lib/ingress-access.nix { inherit lib; };
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
 
   # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
   # lib/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
@@ -78,7 +77,10 @@ let
   # Enabled public vhosts that carry an auth-bypass path list.
   publicBypassPaths = lib.filterAttrs (
     n: m:
-    accessGroupOf n m == "public" && (vhostBypassPathsOf n m) != [ ] && !allowUnauthenticatedOf n m
+    accessGroupOf n m == "public"
+    && (vhostBypassPathsOf n m) != [ ]
+    && !allowUnauthenticatedOf n m
+    && !(ing.vhosts.${n}.acknowledgePathBypass or false)
   ) enabledServices;
 
   # Declared-but-unresolvable vhosts in ingress.vhosts (RT-5/F7 loud instead of silently dead)
@@ -194,7 +196,10 @@ let
     }:
     let
       isStream =
-        accessGroupOf name m == "stream" || ((registry.${name} or { }).caddyClass or "") == "stream";
+        let
+          explicit = m.transportClass or null;
+        in
+        if explicit != null then explicit == "stream" else accessGroupOf name m == "stream";
       # Auth-Entflechtung (ADR-51): needsAuth greift AUSSCHLIESSLICH bei
       # accessGroup == "public" (ohne allowUnauthenticated). `stream` (Jellyfin,
       # Audiobookshelf, ReadMeABook, DroppedNeedle — native App-Auth/OIDC) wird
@@ -226,13 +231,6 @@ let
       # (Deadlock: ohne Login kein /oauth2/*, ohne /oauth2/* kein Login).
       # Caddy sortiert `handle` vor `route` ein; der Pfad wird NICHT gestrippt -
       # oauth2-proxy erwartet seinen eigenen `proxyPrefix` (/oauth2).
-      # Overlook: /apple-touch-icon.png ohne Auth fuer iOS-Homescreen-Bookmarks;
-      # alle anderen Pfade bleiben strikt hinter route { lanAbort; authBlock; }.
-      overlookIconBlock = lib.optionalString (name == "overlook") ''
-        handle /apple-touch-icon.png {
-          reverse_proxy ${upstream}
-        }
-      '';
       oauth2Block = lib.optionalString (needsAuth && ing.auth.forwardAuthUpstream != "") ''
         handle /oauth2/* {
           reverse_proxy ${ing.auth.forwardAuthUpstream}
@@ -257,18 +255,16 @@ let
               response_header_timeout 60s
             }
           '';
-      customConfig = m.customConfig or "";
-      svc = registry.${name} or { };
+      customConfig = ia.customConfigOf cfg name m;
       upstream =
-        if (svc.uds_socket or false) then
-          "unix/${svc.uds_path}"
+        if (m.upstreamType or "tcp") == "uds" then
+          "unix/${m.socketPath}"
         else
-          "http://${svc.ip or m.ip}:${toString m.port}";
+          "http://${m.ip}:${toString m.port}";
     in
     ''
       ${lib.optionalString (!isStream) "encode zstd gzip"}
       ${oauth2Block}
-      ${overlookIconBlock}
       handle {
         route {
           ${lib.optionalString isLocal lanAbort}
@@ -445,217 +441,260 @@ let
       };
     };
 in
-lib.mkMerge [
-  (lib.mkIf ingressActive {
-    assertions = [
-      {
-        assertion = lib.versionAtLeast pkgs.caddy.version "2.11.1";
-        message = "[mediNix/511] Caddy >= 2.11.1 required (CVE-2026-27586 mTLS fail-open, CVE-2026-27585 glob matcher bypass); found ${pkgs.caddy.version}.";
-      }
-      {
-        assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
-        message = "[mediNix] Do not set both acmeHost and certFile.";
-      }
-      {
-        assertion =
-          cfg.ingress.tls.mode != "custom"
-          || (cfg.ingress.tls.certFile != null && cfg.ingress.tls.keyFile != null);
-        message = "[mediNix] Custom TLS needs certFile and keyFile.";
-      }
-      {
-        assertion =
-          cfg.ingress.auth.mode != "forward-auth"
-          || (cfg.authProxyPresent && cfg.ingress.auth.forwardAuthUpstream != "");
-        message = ''
-          [mediNix] auth.mode = "forward-auth" needs an explicit forward-auth
-          upstream (oauth2-proxy, ADR-51) via
-          authProxyPresent = true + ingress.auth.forwardAuthUpstream.
-          Pocket-ID is an OIDC provider and has NO forward-auth endpoint, so it
-          is NOT a valid upstream.
-        '';
-      }
-      {
-        assertion = ing.mode != "global" || config.services.caddy.enable;
-        message = "[mediNix] ingress.mode = global requires services.caddy.enable.";
-      }
-      {
-        assertion = duplicateSiteNames == [ ];
-        message = "[mediNix] Duplicate Caddy site hostnames: ${lib.concatStringsSep ", " duplicateSiteNames}";
-      }
-      {
-        assertion = unresolvedVhosts == [ ];
-        message = ''
-          [mediNix] ingress.vhosts declares hostnames whose service enable
-          flag cannot be resolved: ${lib.concatStringsSep ", " unresolvedVhosts}.
-        '';
-      }
-      {
-        # Den Zeichensatz + `/0` + fuehrende Nullen erzwingt bereits der Optionstyp
-        # (default.nix). Hier bleibt die SEMANTIK: privates Netz UND sinnvolle
-        # Prefix-Grenzen. Vorher pruefte nur ein Praefix-Match (`10\.` …) plus
-        # `hasSuffix "/0"` — ein zu weites /1 kam damit durch, und `lanAbort`
-        # (`not remote_ip …`) haette halb IPv4 in Richtung WAN geoeffnet.
-        # Ref: Review 2026-10-17, Finding 4; ausgelagert nach lib/ingress-access.nix (D-14-02).
-        assertion = lib.all ia.isPrivateCidr trustedCidrs;
-        message = "[mediNix/511] trustedCidrs enthält Nicht-Private-Netze oder einen zu weiten Prefix (z. B. /1) — Gefahr der WAN-Freischaltung.";
-      }
-      {
-        assertion = cfg.ingress.auth.mode == "forward-auth" || publicWithoutAuth == { };
-        message = "[mediNix] public vhost(s) without authentication: ${lib.concatStringsSep ", " (lib.attrNames publicWithoutAuth)}. Set ingress.auth.mode = \"forward-auth\", or acknowledge each with allowUnauthenticated = true.";
-      }
-      {
-        assertion = publicBypassPaths == { };
-        message = "[mediNix] public vhost(s) with unauthenticatedPaths (auth bypass): ${lib.concatStringsSep ", " (lib.attrNames publicBypassPaths)}. Remove the paths, switch to accessGroup = \"stream\", or set allowUnauthenticated = true.";
-      }
-      {
-        assertion = wanNotAllowed == { };
-        message = "[mediNix/511] WAN exposure is restricted to 55-core services and pocket-id (idp); offending: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
-      }
-      {
-        assertion = (wanEnabled == { }) || tlsEnabled;
-        message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne aktives TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode oder stufe den Dienst auf internal zurueck.";
-      }
-      {
-        assertion = (wanEnabled == { }) || cfg.host.domain != null;
-        message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Ohne Domain gibt es keine WAN-VHosts; setze domain oder accessGroup = internal.";
-      }
-      {
-        assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];
-        message = "[mediNix] ingress.trustedCidrs is empty but vhosts/landing are enabled. Set your real LAN CIDR(s) — no implicit trust of RFC1918/CGNAT.";
-      }
-      {
-        # S-05 Superset-Invariante: Jeder deklarierte vHost-Bypass in ingress.vhosts.<n> muss in der wirksamen skipPaths-Menge enthalten sein
-        assertion = lib.all (
-          n:
-          let
-            vhostBypass = ing.vhosts.${n}.unauthenticatedPaths or [ ];
-            m = config.medinix.manifest.${n} or { };
-          in
-          lib.all (p: lib.elem p (unauthenticatedPathsOf n m)) vhostBypass
-        ) (lib.attrNames (ing.vhosts or { }));
-        message = "[mediNix/511] S-05 Superset-Invariante verletzt: Ein deklarierter Pfad in ingress.vhosts.<n>.unauthenticatedPaths ist nicht in den wirksamen SkipPaths enthalten!";
-      }
-      {
-        # UDS-Ratsche: Kein Dienst mit uds_socket = true darf jemals über TCP geroutet werden!
-        assertion = lib.all (
-          n:
-          let
-            m = enabledServices.${n};
-            svcEntry = registry.${n} or { };
-            up =
-              if (svcEntry.uds_socket or false) then
-                "unix/${svcEntry.uds_path}"
-              else
-                "http://${svcEntry.ip}:${toString m.port}";
-          in
-          !(svcEntry.uds_socket or false) || lib.hasPrefix "unix/" up
-        ) (lib.attrNames enabledServices);
-        message = "[mediNix/511] UDS-Ratsche verletzt: Ein als reiner Unix-Domain-Socket deklarierter Dienst (uds_socket = true) wird über TCP geroutet!";
-      }
-    ]
-    ++ (
-      let
-        # Finding 20 (Review 2026-10-17): `idp` und `stream` sind WAN-offen OHNE
-        # Ingress-Auth. `idp` gehoert dem IdP selbst; `stream` nur Diensten, deren
-        # Manifest-Eintrag stream deklariert - jede Abweichung braucht die
-        # ausdrueckliche Ack `ingress.streamAck`. Geprueft wird die WIRKSAME
-        # Zugriffsgruppe (Vhost-Override gewinnt), ueber Manifest UND vhosts.
-        names = lib.unique (
-          lib.attrNames (config.medinix.manifest or { }) ++ lib.attrNames (cfg.ingress.vhosts or { })
-        );
-        groupOf = n: accessGroupOf n (config.medinix.manifest.${n} or { });
-        declaredOf = n: config.medinix.manifest.${n}.accessGroup or "none";
-        idpNames = lib.filter (n: groupOf n == "idp") names;
-        unackedStream = lib.filter (
-          n: groupOf n == "stream" && declaredOf n != "stream" && !(lib.elem n ing.streamAck)
-        ) names;
-      in
-      [
+{
+  options.medinix.ports.caddy = lib.mkOption {
+    type = lib.types.port;
+    default = (df.deriveIdentity "caddy" 511).derivedPort;
+    description = "Port für caddy (Num × 10, ADR-50).";
+  };
+
+  config = lib.mkMerge [
+    # Katalog-Eintrag des Ingress-Kerns selbst. hasDaemon = false: Caddy bleibt
+    # ausserhalb der Engine-Konten/Systemd-Defaults (Host-Caddy bzw. caddy-media
+    # via service-factory), aber Backup/Guardrails/Watchdog sehen den Dienst.
+    {
+      medinix.manifest.caddy = {
+        enable = true;
+        num = 511;
+        unitName = "caddy";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "network";
+        accessGroup = "none";
+        hasDaemon = false;
+        role = "reverse-proxy";
+        ui = {
+          title = "Caddy";
+          description = "Zentraler Ingress-/Reverse-Proxy";
+          icon = "caddy";
+          group = "Security";
+          showOnLanding = false;
+        };
+        monitoring = {
+          enable = false;
+        };
+        ops = {
+          priority = "high";
+          ramBudget = "128M";
+          notes = "Rendert ausschliesslich das medinix.manifest (manifest-only); keine Dienstnamen im Renderer.";
+        };
+        sources = {
+          upstream = "https://caddyserver.com/docs/";
+          repo = "https://github.com/caddyserver/caddy";
+          nixos = "https://search.nixos.org/options?query=services.caddy";
+        };
+      };
+    }
+    (lib.mkIf ingressActive {
+      assertions = [
         {
-          assertion = lib.all (n: n == "pocket-id") idpNames;
-          message = "[mediNix] accessGroup = \"idp\" is reserved for the IdP itself: ${lib.concatStringsSep ", " idpNames}. Use \"stream\" (app login) or \"public\" + forward_auth.";
+          assertion = lib.versionAtLeast pkgs.caddy.version "2.11.1";
+          message = "[mediNix/511] Caddy >= 2.11.1 required (CVE-2026-27586 mTLS fail-open, CVE-2026-27585 glob matcher bypass); found ${pkgs.caddy.version}.";
         }
         {
-          assertion = unackedStream == [ ];
-          message = "[mediNix] accessGroup = \"stream\" deviates from the manifest declaration for: ${lib.concatStringsSep ", " unackedStream}. stream is WAN-visible without ingress auth - acknowledge with medinix.ingress.streamAck = [ \"<service>\" ].";
+          assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
+          message = "[mediNix] Do not set both acmeHost and certFile.";
+        }
+        {
+          assertion =
+            cfg.ingress.tls.mode != "custom"
+            || (cfg.ingress.tls.certFile != null && cfg.ingress.tls.keyFile != null);
+          message = "[mediNix] Custom TLS needs certFile and keyFile.";
+        }
+        {
+          assertion =
+            cfg.ingress.auth.mode != "forward-auth"
+            || (cfg.authProxyPresent && cfg.ingress.auth.forwardAuthUpstream != "");
+          message = ''
+            [mediNix] auth.mode = "forward-auth" needs an explicit forward-auth
+            upstream (oauth2-proxy, ADR-51) via
+            authProxyPresent = true + ingress.auth.forwardAuthUpstream.
+            Pocket-ID is an OIDC provider and has NO forward-auth endpoint, so it
+            is NOT a valid upstream.
+          '';
+        }
+        {
+          assertion = ing.mode != "global" || config.services.caddy.enable;
+          message = "[mediNix] ingress.mode = global requires services.caddy.enable.";
+        }
+        {
+          assertion = duplicateSiteNames == [ ];
+          message = "[mediNix] Duplicate Caddy site hostnames: ${lib.concatStringsSep ", " duplicateSiteNames}";
+        }
+        {
+          assertion = unresolvedVhosts == [ ];
+          message = ''
+            [mediNix] ingress.vhosts declares hostnames whose service enable
+            flag cannot be resolved: ${lib.concatStringsSep ", " unresolvedVhosts}.
+          '';
+        }
+        {
+          # Den Zeichensatz + `/0` + fuehrende Nullen erzwingt bereits der Optionstyp
+          # (default.nix). Hier bleibt die SEMANTIK: privates Netz UND sinnvolle
+          # Prefix-Grenzen. Vorher pruefte nur ein Praefix-Match (`10\.` …) plus
+          # `hasSuffix "/0"` — ein zu weites /1 kam damit durch, und `lanAbort`
+          # (`not remote_ip …`) haette halb IPv4 in Richtung WAN geoeffnet.
+          # Ref: Review 2026-10-17, Finding 4; ausgelagert nach lib/ingress-access.nix (D-14-02).
+          assertion = lib.all ia.isPrivateCidr trustedCidrs;
+          message = "[mediNix/511] trustedCidrs enthält Nicht-Private-Netze oder einen zu weiten Prefix (z. B. /1) — Gefahr der WAN-Freischaltung.";
+        }
+        {
+          assertion = cfg.ingress.auth.mode == "forward-auth" || publicWithoutAuth == { };
+          message = "[mediNix] public vhost(s) without authentication: ${lib.concatStringsSep ", " (lib.attrNames publicWithoutAuth)}. Set ingress.auth.mode = \"forward-auth\", or acknowledge each with allowUnauthenticated = true.";
+        }
+        {
+          assertion = publicBypassPaths == { };
+          message = "[mediNix] public vhost(s) with unauthenticatedPaths (auth bypass): ${lib.concatStringsSep ", " (lib.attrNames publicBypassPaths)}. Remove the paths, switch to accessGroup = \"stream\", set allowUnauthenticated = true, or acknowledge with ingress.vhosts.<name>.acknowledgePathBypass = true.";
+        }
+        {
+          assertion = wanNotAllowed == { };
+          message = "[mediNix/511] WAN exposure is restricted to 55-core services and pocket-id (idp); offending: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
+        }
+        {
+          assertion = (wanEnabled == { }) || tlsEnabled;
+          message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne aktives TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode oder stufe den Dienst auf internal zurueck.";
+        }
+        {
+          assertion = (wanEnabled == { }) || cfg.host.domain != null;
+          message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Ohne Domain gibt es keine WAN-VHosts; setze domain oder accessGroup = internal.";
+        }
+        {
+          assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];
+          message = "[mediNix] ingress.trustedCidrs is empty but vhosts/landing are enabled. Set your real LAN CIDR(s) — no implicit trust of RFC1918/CGNAT.";
+        }
+        {
+          # UDS-Ratsche: Ein Dienst mit uds_socket = true darf im tatsaechlich
+          # gerenderten Caddyfile nur ueber seinen Unix-Socket geroutet werden,
+          # niemals zusaetzlich/ersatzweise ueber TCP (prueft das Render-Ergebnis
+          # statt einer Kopie der Render-Bedingung).
+          assertion = lib.all (
+            n:
+            let
+              m = enabledServices.${n};
+            in
+            (m.upstreamType or "tcp") != "uds"
+            || (
+              let
+                udsPath = m.socketPath or null;
+                ip = m.ip or null;
+              in
+              udsPath != null
+              && lib.hasInfix "reverse_proxy unix/${udsPath}" caddyConfigStr
+              && ip != null
+              && !(lib.hasInfix "reverse_proxy http://${ip}:" caddyConfigStr)
+            )
+          ) (lib.attrNames enabledServices);
+          message = "[mediNix/511] UDS-Ratsche verletzt: Ein Dienst mit upstreamType = \"uds\" wird im Caddyfile nicht ausschliesslich ueber unix/ geroutet oder socketPath fehlt!";
         }
       ]
-    );
+      ++ (
+        let
+          # Finding 20 (Review 2026-10-17): `idp` und `stream` sind WAN-offen OHNE
+          # Ingress-Auth. `idp` gehoert dem IdP selbst; `stream` nur Diensten, deren
+          # Manifest-Eintrag stream deklariert - jede Abweichung braucht die
+          # ausdrueckliche Ack `ingress.streamAck`. Geprueft wird die WIRKSAME
+          # Zugriffsgruppe (Vhost-Override gewinnt), ueber Manifest UND vhosts.
+          names = lib.unique (
+            lib.attrNames (config.medinix.manifest or { }) ++ lib.attrNames (cfg.ingress.vhosts or { })
+          );
+          groupOf = n: accessGroupOf n (config.medinix.manifest.${n} or { });
+          declaredOf = n: config.medinix.manifest.${n}.accessGroup or "none";
+          idpNames = lib.filter (n: groupOf n == "idp") names;
+          idpBad = lib.filter (n: (config.medinix.manifest.${n}.authMode or "unspecified") != "idp") idpNames;
+          unackedStream = lib.filter (
+            n: groupOf n == "stream" && declaredOf n != "stream" && !(lib.elem n ing.streamAck)
+          ) names;
+        in
+        [
+          {
+            assertion = idpBad == [ ];
+            message = "[mediNix] accessGroup = \"idp\" is reserved for the IdP itself (manifest authMode = \"idp\"); offending: ${lib.concatStringsSep ", " idpBad}. Use \"stream\" (app login) or \"public\" + forward_auth.";
+          }
+          {
+            assertion = unackedStream == [ ];
+            message = "[mediNix] accessGroup = \"stream\" deviates from the manifest declaration for: ${lib.concatStringsSep ", " unackedStream}. stream is WAN-visible without ingress auth - acknowledge with medinix.ingress.streamAck = [ \"<service>\" ].";
+          }
+        ]
+      );
 
-    services.caddy.globalConfig = lib.mkIf useGlobal globalOptions;
+      services.caddy.globalConfig = lib.mkIf useGlobal globalOptions;
 
-    services.caddy.virtualHosts = lib.mkIf useGlobal (
-      lib.listToAttrs (
-        map (e: {
-          inherit (e) name;
-          value = {
-            extraConfig = e.body;
-          };
-        }) allSites
-      )
-    );
+      services.caddy.virtualHosts = lib.mkIf useGlobal (
+        lib.listToAttrs (
+          map (e: {
+            inherit (e) name;
+            value = {
+              extraConfig = e.body;
+            };
+          }) allSites
+        )
+      );
 
-    # Finding 7 (Review 2026-10-17): im Global-Modus haengen wir uns an die
-    # HOST-Caddy. Was der Host ueberschreiben koennen muss, steht auf mkDefault.
-    # `RuntimeDirectory` bleibt hart: unser Admin-Endpoint zeigt auf
-    # `unix//run/caddy/admin.sock` (siehe `adminEndpoint` oben) - biegt der Host
-    # das um, laeuft der Socket ins Leere. `auto_https off` in der globalConfig
-    # ist ebenfalls funktional (TLS kommt aus 514/ACME), siehe `ingress.mode`.
-    systemd.services.caddy = lib.mkIf useGlobal {
-      serviceConfig = {
-        Type = lib.mkDefault "notify";
-        LimitNOFILE = lib.mkDefault 1048576;
-        OOMScoreAdjust = lib.mkDefault (-900);
-        RuntimeDirectory = "caddy";
-        RuntimeDirectoryMode = lib.mkDefault "0700";
+      # Finding 7 (Review 2026-10-17): im Global-Modus haengen wir uns an die
+      # HOST-Caddy. Was der Host ueberschreiben koennen muss, steht auf mkDefault.
+      # `RuntimeDirectory` bleibt hart: unser Admin-Endpoint zeigt auf
+      # `unix//run/caddy/admin.sock` (siehe `adminEndpoint` oben) - biegt der Host
+      # das um, laeuft der Socket ins Leere. `auto_https off` in der globalConfig
+      # ist ebenfalls funktional (TLS kommt aus 514/ACME), siehe `ingress.mode`.
+      systemd.services.caddy = lib.mkIf useGlobal {
+        serviceConfig = {
+          Type = lib.mkDefault "notify";
+          LimitNOFILE = lib.mkDefault 1048576;
+          OOMScoreAdjust = lib.mkDefault (-900);
+          RuntimeDirectory = "caddy";
+          RuntimeDirectoryMode = lib.mkDefault "0700";
+        };
       };
-    };
 
-    environment.etc."caddy-media/Caddyfile" = lib.mkIf (!useGlobal) {
-      text = caddyConfigStr;
-    };
+      environment.etc."caddy-media/Caddyfile" = lib.mkIf (!useGlobal) {
+        text = caddyConfigStr;
+      };
 
-    networking.firewall.allowedTCPPorts =
-      lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")
-        (
-          if tlsEnabled then
-            [
-              80
-              443
-            ]
-          else
-            [ 80 ]
-        );
-    networking.firewall.allowedUDPPorts = lib.mkIf (
-      !useGlobal && cfg.hostIntegration.firewall == "managed" && tlsEnabled
-    ) [ 443 ];
-  })
+      networking.firewall.allowedTCPPorts =
+        lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")
+          (
+            if tlsEnabled then
+              [
+                80
+                443
+              ]
+            else
+              [ 80 ]
+          );
+      networking.firewall.allowedUDPPorts = lib.mkIf (
+        !useGlobal && cfg.hostIntegration.firewall == "managed" && tlsEnabled
+      ) [ 443 ];
+    })
 
-  (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
-  (lib.mkIf (ingressActive && !useGlobal) {
-    systemd.services.caddy-media.reloadTriggers = [
-      config.environment.etc."caddy-media/Caddyfile".source
-    ];
-  })
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
+    (lib.mkIf (ingressActive && !useGlobal) {
+      systemd.services.caddy-media.reloadTriggers = [
+        config.environment.etc."caddy-media/Caddyfile".source
+      ];
+    })
 
-  (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
-    users.groups.caddy = { };
-    security.acme.certs.${ing.tls.acmeHost}.reloadServices =
-      if useGlobal then [ "caddy.service" ] else [ "caddy-media.service" ];
-  })
+    (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
+      users.groups.caddy = { };
+      security.acme.certs.${ing.tls.acmeHost}.reloadServices =
+        if useGlobal then [ "caddy.service" ] else [ "caddy-media.service" ];
+    })
 
-  (lib.mkIf (ingressActive && !useGlobal && ing.tls.acmeHost != null) {
-    users.users.caddy-media.extraGroups = [ "caddy" ];
-  })
+    (lib.mkIf (ingressActive && !useGlobal && ing.tls.acmeHost != null) {
+      users.users.caddy-media.extraGroups = [ "caddy" ];
+    })
 
-  # Caddy-User (global = caddy, standalone = caddy-media) in alle UDS-Service-Gruppen
-  (lib.mkIf ingressActive (
-    let
-      caddyUser = if useGlobal then "caddy" else "caddy-media";
-      udsServices = lib.filterAttrs (_: svc: svc.uds_socket or false) registry;
-    in
-    {
-      users.users.${caddyUser}.extraGroups = lib.mkAfter (lib.attrNames udsServices);
-    }
-  ))
-]
+    # Caddy-User (global = caddy, standalone = caddy-media) in alle UDS-Service-Gruppen
+    (lib.mkIf ingressActive (
+      let
+        caddyUser = if useGlobal then "caddy" else "caddy-media";
+        udsServices = lib.filterAttrs (
+          _: m: (m.enable or false) && (m.upstreamType or "tcp") == "uds"
+        ) manifest;
+      in
+      {
+        users.users.${caddyUser}.extraGroups = lib.mkAfter (lib.attrNames udsServices);
+      }
+    ))
+  ];
+}

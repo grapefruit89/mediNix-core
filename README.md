@@ -17,7 +17,7 @@ Repositories und wird über Host-Optionen bzw. das private Host-Repository injiz
 
 - **Host-agnostischer Core:** Architektur, Identitäten und Kontrakte leben im Flake; Instanzwerte kommen von außen.
 - **Zero Container:** native systemd-Units mit Härtungsprofilen, festen UIDs und Least-Privilege-Sandboxing.
-- **Dezimalrahmen als SSoT:** `5-medinix-core/50-foundation/registry.json` ist die einzige Dienstquelle; abgeleitete Werte kommen ausschließlich aus `5-medinix-core/lib/framework.nix` (`deriveIdentity`/`deriveService`).
+- **Dezimalrahmen als SSoT:** Jedes Dienstmodul deklariert seine Identität selbst in `medinix.manifest.<name>`; abgeleitete Werte kommen ausschließlich aus `5-medinix-core/lib/framework.nix` (`deriveIdentity`/`deriveService`/`deriveServices`).
 - **Dendritische Struktur:** ein Programm = eine Datei; geteilte Mechanik = explizite `kind: library`, keine Splitterdateien.
 - **Manifest Pub/Sub:** Ingress (Caddy), Monitoring (Gatus), Exporter und Landingpage konsumieren die Dienstbeschreibung, statt einzelne Dienste zu kennen.
 - **Fail-Closed:** NixOS-Assertions brechen fehlerhafte oder unsichere Konfigurationen beim Bau ab.
@@ -107,12 +107,13 @@ Die vollständige, generierte Modul- und Abhängigkeitskarte liegt in
 
 ### Dezimalrahmen und Identität
 
-- Die Registry [`5-medinix-core/50-foundation/registry.json`](5-medinix-core/50-foundation/registry.json)
-  speichert nur Inputs: `num`, `id`, `unitName`, `transport` (`tcp|uds|none`),
-  `stateMode` (`stateful|stateless`), `realization`, `hardeningProfile`, `caddyClass`.
-- `deriveIdentity` und `deriveService` in `5-medinix-core/lib/framework.nix` sind die einzige
-  Quelle für Port, UID, Primär-GID, Loopback-Adresse, StateDir und UDS-Pfade. Module und
-  Guardrails duplizieren keine `num * 10`-Formeln.
+- Das Manifest (`medinix.manifest.<name>`) ist die einzige Dienstquelle; jedes Modul deklariert
+  dort seine Inputs: `num`, `unitName`, `transport` (`tcp|uds|none`), `stateMode`
+  (`stateful|stateless`), `realization`, `hardeningProfile` sowie Routing-/Auth-Felder.
+  Eine separate Registry-Datei gibt es nicht mehr.
+- `deriveIdentity`, `deriveService` und `deriveServices` in `5-medinix-core/lib/framework.nix`
+  sind die einzige Quelle für Port, UID, Primär-GID, Loopback-Adresse, StateDir und UDS-Pfade.
+  Module und Guardrails duplizieren keine `num * 10`-Formeln.
 - `transport = "uds" | "none"` ⇒ `port = null`; `stateMode = "stateless"` ⇒ `stateDir = null`.
 - Für TCP-Dienste gilt `Port = UID = Primär-GID = num × 10`; die gemeinsame Gruppe `media`
   (GID 5000) ist ausschließlich supplementär.

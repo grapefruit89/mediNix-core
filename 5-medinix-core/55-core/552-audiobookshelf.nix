@@ -24,12 +24,14 @@
 let
   cfg = config.medinix.audiobookshelf;
   svc = config.medinix;
-  registry = (import ../lib/framework.nix { inherit lib; }).services;
-  reg = registry.audiobookshelf;
   meta = config.medinix.manifest.audiobookshelf;
 
-  inherit (meta) port stateDir ip;
-  inherit (reg) sharedGid;
+  inherit (meta)
+    port
+    stateDir
+    ip
+    sharedGid
+    ;
   creds = import ../lib/creds.nix { inherit lib; };
   metadataDir = "${svc.storage.metadataDir}/audiobookshelf";
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
@@ -83,12 +85,24 @@ in
     };
   };
 
+  options.medinix.ports.audiobookshelf = lib.mkOption {
+    type = lib.types.port;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "audiobookshelf" 552).derivedPort;
+    description = "Port für audiobookshelf (Num × 10, ADR-50).";
+  };
+
   config = lib.mkMerge [
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.audiobookshelf = {
         inherit (cfg) enable;
-        inherit (reg) num;
+        num = 552;
+        unitName = "audiobookshelf";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "nodejs";
         accessGroup = "stream";
         wanAllowed = true;
         authMode = "oidc-native";
@@ -118,10 +132,6 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
-        {
-          assertion = meta.num == reg.num;
-          message = "[mediNix/552-audiobookshelf] Manifest-Nummer (${toString meta.num}) stimmt nicht mit lib/framework.nix (${toString reg.num}) überein!";
-        }
         {
           assertion =
             meta.authMode == "oidc-native"
