@@ -4,14 +4,14 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 58 Module · 9 Libs · 11 Daten · 31 Docs · 7 Beispiele · 9 Pakete
+**Bestand:** 58 Module · 9 Libs · 11 Daten · 31 Docs · 8 Beispiele · 9 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
 ## Inhalt
 
 - [Dekaden](#dekaden) (8)
-- [Wurzel & Beispiele](#wurzel--beispiele) (7 Beispiele)
+- [Wurzel & Beispiele](#wurzel--beispiele) (8 Beispiele)
 - [Pakete & Beziehungen](#pakete--beziehungen) (9 Pakete)
 - [Agentenführung](#agentenführung)
 - [Regeln & Invarianten](#regeln--invarianten)
@@ -34,7 +34,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1562 Z)
+- [default.nix](default.nix) (1601 Z)
 - [lib/arr-factory.nix](lib/arr-factory.nix) (333 Z)
 - [lib/creds.nix](lib/creds.nix) (64 Z)
 - [lib/framework.nix](lib/framework.nix) (306 Z)
@@ -47,6 +47,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (148 Z)
 - [host-template.nix](host-examples/host-template.nix) (87 Z)
 - [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (105 Z)
+- [observer.nix](host-examples/observer.nix) (44 Z)
 - [player.nix](host-examples/player.nix) (48 Z)
 - [server.nix](host-examples/server.nix) (59 Z)
 - [simple.nix](host-examples/simple.nix) (80 Z)

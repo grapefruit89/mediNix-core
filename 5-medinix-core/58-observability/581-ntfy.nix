@@ -28,6 +28,7 @@
 let
   cfg = config.medinix.observability.ntfy;
   svc = config.medinix;
+  active = svc.observability.central.active && cfg.enable;
   meta = config.medinix.manifest.ntfy;
   sockPath = "/run/ntfy/ntfy.sock";
   inherit (meta) uid stateDir;
@@ -55,7 +56,7 @@ lib.mkMerge [
   # diesem Modul. Ohne ntfy scheiterte sie mit "Failed to determine
   # supplementary groups: No such process" (DynamicUser + fehlende Gruppe) und
   # hinterliess bei JEDEM Dienstausfall eine zusaetzliche failed Unit.
-  (lib.mkIf cfg.enable {
+  (lib.mkIf active {
     systemd.services."alert-ntfy@" = {
       description = "mediNix Failure Notifier für %i";
       serviceConfig = {
@@ -68,7 +69,7 @@ lib.mkMerge [
     };
   })
 
-  (lib.mkIf cfg.enable {
+  (lib.mkIf active {
     assertions = [
       {
         assertion =
@@ -201,7 +202,7 @@ lib.mkMerge [
   # Unit nativ ueber die Factory: UPG (User = ntfy), media als Zusatzgruppe,
   # Profil network. Unit-Name ist jetzt "ntfy" statt "ntfy-sh", damit Unit,
   # Manifest-Schluessel und Systembenutzer identisch heissen.
-  (lib.mkIf cfg.enable (conn {
+  (lib.mkIf active (conn {
     name = "ntfy";
     ownsAccount = false;
     inherit uid stateDir;

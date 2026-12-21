@@ -2,7 +2,7 @@
 # id: "cluster-contract"
 # kind: module
 # num: 508
-# title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host"
+# title: "Cluster-Vertrag: gemeinsame Host-Werte fuer Server-, Player- und Observer-Host"
 # status: active
 # anchors: ["ssot-principle", "separation-of-concerns"]
 # upstream: "intern"
@@ -18,9 +18,14 @@
 # (Punkt-zu-Punkt-WireGuard mit Endpoint `<server>.local:51820` und festen Tunnel-IPs)
 # aktivieren; die Schluessel werden hostlokal deklariert (kein Enrollment-Dienst
 # im 80/20-Pfad).
-# 50-foundation/508-cluster-contract.nix — gemeinsamer Vertrag zwischen Server- und
-# Player-Host. Die konkreten Werte kommen aus den jeweiligen host-examples/*/
-# local.nix; hier stehen nur Schema und generische Defaults.
+#
+# Externer Collector: `medinix.cluster.collectorHost` leer lassen = Server-Rolle
+# bleibt lokaler Collector (bisheriges Verhalten). Gesetzt = Server/Player senden
+# an den genannten Host; der Server startet dann keine zentrale Victoria-Instanz
+# mehr. Die observer-Rolle ist selbst der Collector.
+# 50-foundation/508-cluster-contract.nix — gemeinsamer Vertrag zwischen Server-,
+# Player- und Observer-Host. Die konkreten Werte kommen aus den jeweiligen
+# host-examples/*/local.nix; hier stehen nur Schema und generische Defaults.
 { config, lib, ... }:
 {
   options.medinix.cluster = {
@@ -64,15 +69,30 @@
       default = "_medinix-collector._tcp";
       description = "DNS-SD-Servicetyp der Collector-Faehigkeit (Rolle/Faehigkeit, kein Hostname).";
     };
+    collectorHost = lib.mkOption {
+      type = lib.types.str;
+      default = "";
+      description = ''
+        Optionaler expliziter Hostname/IP des Observability-Collectors (z. B.
+        observer-/VPS-Rolle). Leer = Server-Rolle bleibt lokaler Collector.
+        Gesetzt = Server/Player senden an diesen Host (HTTPS, Vertrauensanker
+        ueber collectorTrustAnchorPem oder trustedCertificateFile).
+      '';
+    };
     collectorTrustAnchorPem = lib.mkOption {
       type = lib.types.str;
       default = "";
-      description = "Oeffentliches Collector-Zertifikat (PEM) als deklarativer Vertrauensanker fuer HTTPS-Pinning auf dem Player.";
+      description = "Oeffentliches Collector-Zertifikat (PEM) als deklarativer Vertrauensanker fuer HTTPS-Pinning auf Server/Player/Observer.";
+    };
+    collectorScrapeTargets = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Explizite Prometheus-Scrape-Ziele (host:port) fuer die observer-Rolle, z. B. Server-/Player-node_exporter.";
     };
   };
 
   config = lib.mkMerge [
-    (lib.mkIf (config.medinix.role == "server") {
+    (lib.mkIf (config.medinix.role == "server" && config.medinix.cluster.collectorHost == "") {
       medinix.victoria.logs.ingestAllowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
       medinix.victoria.metrics.extraScrapeTargets = lib.mkDefault [
         "${config.medinix.cluster.playerHost}:${toString config.medinix.observability.nodeExporter.port}"
@@ -89,12 +109,18 @@
         lib.mkIf (config.medinix.victoria.logs.tls.enable or false)
           (lib.mkDefault "/var/lib/medinix/tls/collector.crt");
     })
+    (lib.mkIf (config.medinix.role == "server" && config.medinix.cluster.collectorHost != "") {
+      medinix.observability.journalUpload.url = lib.mkDefault "https://${config.medinix.cluster.collectorHost}:${toString config.medinix.victoria.logs.ingestPort}/insert/journald";
+      medinix.observability.journalUpload.trustAnchorPem = lib.mkDefault config.medinix.cluster.collectorTrustAnchorPem;
+    })
     (lib.mkIf (config.medinix.role == "player") {
       medinix.observability.journalUpload.discovery.enable = lib.mkDefault (
-        config.medinix.cluster.collectorTrustAnchorPem != ""
+        config.medinix.cluster.collectorHost == "" && config.medinix.cluster.collectorTrustAnchorPem != ""
       );
       medinix.observability.journalUpload.url = lib.mkDefault (
-        if config.medinix.observability.journalUpload.discovery.enable then
+        if config.medinix.cluster.collectorHost != "" then
+          "https://${config.medinix.cluster.collectorHost}:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"
+        else if config.medinix.observability.journalUpload.discovery.enable then
           ""
         else if config.medinix.cluster.collectorTrustAnchorPem != "" then
           "https://${config.medinix.cluster.serverHost}:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"
@@ -105,6 +131,21 @@
       medinix.observability.journalUpload.discovery.serviceType =
         lib.mkDefault config.medinix.cluster.collectorServiceType;
       medinix.observability.nodeExporter.allowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
+    })
+    (lib.mkIf (config.medinix.role == "observer") {
+      medinix.victoria.logs.ingestAllowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
+      medinix.victoria.metrics.extraScrapeTargets = lib.mkDefault config.medinix.cluster.collectorScrapeTargets;
+      medinix.network.lanDiscovery.serviceType = lib.mkDefault config.medinix.cluster.collectorServiceType;
+      medinix.network.lanDiscovery.servicePort = lib.mkDefault config.medinix.victoria.logs.ingestPort;
+      medinix.observability.journalUpload.url = lib.mkDefault (
+        if (config.medinix.victoria.logs.tls.enable or false) then
+          "https://127.0.0.1:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"
+        else
+          "http://127.0.0.1:${toString config.medinix.victoria.logs.port}/insert/journald"
+      );
+      medinix.observability.journalUpload.trustedCertificateFile =
+        lib.mkIf (config.medinix.victoria.logs.tls.enable or false)
+          (lib.mkDefault "/var/lib/medinix/tls/collector.crt");
     })
   ];
 }

@@ -2,19 +2,22 @@
 # id: "roles"
 # kind: module
 # num: 504
-# title: "Rollen-Preset: medinix.role (none|minimal|server|player)"
+# title: "Rollen-Preset: medinix.role (none|minimal|server|player|observer)"
 # status: active
 # anchors: ["ssot-principle", "least-privilege", "defense-in-depth"]
 # upstream: "intern"
 # ---
 # 50-foundation/504-roles.nix — Rollen-Engine fuer mediNix-Hosts.
 #
-# `medinix.role` ist ein deklarativer Schalter mit vier Werten:
-#   - "none"    (Default): kein Effekt, bestehende Hosts bleiben unveraendert.
-#   - "minimal": mediNix-Grundmodul bleibt aus.
-#   - "server":  Server-Preset, mediNix-Grundmodul per mkDefault aktiv.
-#   - "player":  Player-Preset, mediNix-Grundmodul bleibt aus,
-#                medinix.player.enable per mkDefault aktiv.
+# `medinix.role` ist ein deklarativer Schalter mit fuenf Werten:
+#   - "none"     (Default): kein Effekt, bestehende Hosts bleiben unveraendert.
+#   - "minimal":  mediNix-Grundmodul bleibt aus.
+#   - "server":   Server-Preset, mediNix-Grundmodul per mkDefault aktiv.
+#   - "player":   Player-Preset, mediNix-Grundmodul bleibt aus,
+#                 medinix.player.enable per mkDefault aktiv.
+#   - "observer": Observability-Preset, kein Medien-Stack; zentrale
+#                 Observability (VictoriaLogs/Metrics, ntfy, Gatus) per
+#                 mkDefault im Tier "lite" aktiv.
 #
 # Alle gesetzten Werte sind `lib.mkDefault` — ein Host-Wrapper gewinnt immer.
 # Fuer jede Rolle ausser "none" werden die Host-Baseline und das generische
@@ -35,15 +38,17 @@ in
       "minimal"
       "server"
       "player"
+      "observer"
     ];
     default = "none";
     description = ''
-      Deklarative Host-Rolle als Preset-Schalter.
+      Deklarativer Host-Rolle als Preset-Schalter.
 
-      - "none":    kein Effekt (Default, rueckwaertskompatibel)
-      - "minimal": minimale mediNix-Basis ohne Dienst-Stack
-      - "server":  Server-Preset (mediNix-Stack aktiv)
-      - "player":  Player-Preset (Wiedergabe-Client)
+      - "none":     kein Effekt (Default, rueckwaertskompatibel)
+      - "minimal":  minimale mediNix-Basis ohne Dienst-Stack
+      - "server":   Server-Preset (mediNix-Stack aktiv, lokaler Collector-Fallback)
+      - "player":   Player-Preset (Wiedergabe-Client)
+      - "observer": Observability-Preset (kein Medien-Stack, zentraler Collector lite)
     '';
   };
 
@@ -62,11 +67,39 @@ in
 
     (lib.mkIf (cfg.role == "server") {
       medinix.enable = lib.mkDefault true;
+      medinix.observability.tier = lib.mkDefault "full";
     })
 
     (lib.mkIf (cfg.role == "player") {
       medinix.enable = lib.mkDefault false;
       medinix.player.enable = lib.mkDefault true;
+    })
+
+    (lib.mkIf (cfg.role == "observer") {
+      medinix.enable = lib.mkDefault false;
+      medinix.observability.central.enable = lib.mkDefault true;
+      medinix.observability.tier = lib.mkDefault "lite";
+      # Der lite-Stack ist der sinnvolle Default; Hosts koennen einzelne
+      # Dienste explizit abwaehlen. Overlook bleibt im lite-Tier verboten.
+      medinix.victoria.enable = lib.mkDefault true;
+      medinix.observability.ntfy.enable = lib.mkDefault true;
+      medinix.gatus.enable = lib.mkDefault true;
+    })
+
+    (lib.mkIf (cfg.observability.tier == "lite") {
+      medinix.victoria.retention = lib.mkDefault "7d";
+      medinix.victoria.metrics.scrapeInterval = lib.mkDefault "60s";
+      assertions = [
+        {
+          assertion = !(config.medinix.overlook.enable or false);
+          message = "[mediNix/observability] tier = \"lite\" verbietet Overlook (RAM-Budget 1 GB); bitte tier \"standard\"/\"full\" waehlen oder Overlook deaktivieren.";
+        }
+      ];
+    })
+
+    (lib.mkIf (cfg.observability.tier == "standard") {
+      medinix.victoria.retention = lib.mkDefault "14d";
+      medinix.victoria.metrics.scrapeInterval = lib.mkDefault "30s";
     })
   ];
 }

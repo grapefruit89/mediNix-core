@@ -128,7 +128,7 @@ let
       exec ${pkgs.python3}/bin/python3 -m hostctl "\$@"
       EOF
 
-      for subcmd in deploy secrets diag control usb; do
+      for subcmd in deploy secrets diag control usb onboard; do
         cat > "$out/bin/medinix-$subcmd" <<EOF
       #!/bin/sh
       exec "$out/bin/medinix-hostctl" "$subcmd" "\$@"
@@ -137,7 +137,7 @@ let
 
       chmod +x "$out/bin/medinix-hostctl" "$out/bin/medinix-deploy" \
         "$out/bin/medinix-secrets" "$out/bin/medinix-diag" "$out/bin/medinix-control" \
-        "$out/bin/medinix-usb"
+        "$out/bin/medinix-usb" "$out/bin/medinix-onboard"
       runHook postInstall
     '';
   };
@@ -165,6 +165,10 @@ in
     usb = {
       type = "app";
       program = "${package}/bin/medinix-usb";
+    };
+    onboard = {
+      type = "app";
+      program = "${package}/bin/medinix-onboard";
     };
   };
 }

@@ -62,6 +62,29 @@ Die Observability-Domäne (`58-observability`) stellt die Überwachung, Metriker
 - **Keine Spindown-Unterbrechung:** Weder Metriken noch SMART-Polling wecken ruhende Festplatten.
 - **Autonomie:** Volle Alarmierungsfähigkeit auch bei getrennter Internetverbindung.
 
+### Nachtrag 2026-12-21 — Observer-Rolle und Leistungsstufen
+
+- `medinix.role = "observer"` ist ein reines Observability-Preset ohne
+  Medien-Stack. Es aktiviert VictoriaLogs/VictoriaMetrics, ntfy und Gatus per
+  `mkDefault` und setzt `medinix.observability.tier = "lite"`.
+- `medinix.observability.tier` staffelt die zentrale Observability:
+  `lite` (7 Tage Retention, 60 s Scrape-Intervall, Victoria-Speicherlimits,
+  kein Overlook), `standard` (14 Tage, 30 s, Overlook erlaubt) und `full`
+  (unveränderter Vollausbau). Die einzelnen Dienste bleiben opt-in; ein Host
+  kann die Stufe explizit überschreiben.
+- Zentrale Dienste hängen nicht mehr allein an `medinix.enable`, sondern an
+  `medinix.observability.central.active`. Ohne
+  `medinix.cluster.collectorHost` bleibt die Server-Rolle wie bisher lokaler
+  Collector; mit gesetztem `collectorHost` senden Server und Player ihre Logs
+  per HTTPS an den externen Collector, und der Server startet keine zentrale
+  Victoria-Instanz mehr.
+- Lokale Guards (`runtimeGuard`, `vpnSelftest`, `postBootWatchdog`,
+  `diskHealth`, `auditPolicy`) bleiben Host-lokal; sie prüfen die laufende
+  Maschine und werden nicht auf den zentralen Observer verschoben.
+- Ein externer Collector ist nur über VPN oder ein eng begrenztes
+  Firewall-/TLS-Profil erreichbar; Dashboards und Ingest-Ports bleiben
+  intern/loopback-nah und werden nicht öffentlich exponiert.
+
 ---
 
 <a id="adr-589"></a>

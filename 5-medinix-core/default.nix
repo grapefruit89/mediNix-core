@@ -950,6 +950,45 @@ in
           null = kein generisches OnFailure; Host kann eine eigene Unit setzen.
         '';
       };
+      central = {
+        enable = lib.mkEnableOption ''
+          Zentrale Observability-Dienste (VictoriaLogs/VictoriaMetrics, Gatus,
+          ntfy, Overlook) ohne Medien-Stack betreiben (z. B. fuer die
+          observer-Rolle). Die einzelnen Dienste bleiben opt-in.
+        '';
+        active = lib.mkOption {
+          type = lib.types.bool;
+          readOnly = true;
+          default =
+            config.medinix.observability.central.enable
+            || (
+              config.medinix.enable
+              && !(config.medinix.role == "server" && config.medinix.cluster.collectorHost != "")
+            );
+          description = ''
+            Effektiver Schalter der zentralen Observability-Dienste.
+            Bestehendes Verhalten bleibt erhalten: Auf der Server-Rolle mit
+            `medinix.enable = true` ist der Collector lokal aktiv, solange kein
+            externer `medinix.cluster.collectorHost` konfiguriert ist. Die
+            observer-Rolle aktiviert ihn ueber `central.enable`.
+          '';
+        };
+      };
+      tier = lib.mkOption {
+        type = lib.types.enum [
+          "lite"
+          "standard"
+          "full"
+        ];
+        default = "full";
+        description = ''
+          Leistungsstufe der zentralen Observability:
+          - lite:     kleine Hosts (z. B. 1 vCPU / 1 GB), kurze Retention,
+                       laengeres Scrape-Intervall, kein Overlook;
+          - standard: mittlere Instanz, laengere Retention, Overlook erlaubt;
+          - full:     unveraenderter Vollausbau (Default, rueckwaertskompatibel).
+        '';
+      };
       ntfy = {
         enable = lib.mkEnableOption "ntfy.sh push notifications for Arr stack + Jellyfin";
         baseUrl = lib.mkOption {

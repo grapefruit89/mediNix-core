@@ -6,7 +6,9 @@ sections: [durchsetzung-verifikation-2026-10-16, quellennachweise-inspirationen,
 Zentrales Verzeichnis aller Upstream-Repositories, Bibliotheken, Standards und Dokumentationen, die als architektonische Grundlage oder Inspiration für Module in mediNix dienen.
 
 > [!TIP]
-> **Eiserne Regel für Agenten:** Wenn Code, Logiken oder Architekturen aus externen Repositories, NixOS-Modulen oder Dokus übernommen oder adaptiert werden, muss die Quelle zwingend mit Upstream-URL und Zweck in diese Tabelle eingetragen werden.
+> **Eiserne Regel für Agenten:** Wenn Code, Logik oder Architekturen aus externen Repositories, NixOS-Modulen oder Dokus übernommen oder adaptiert werden, muss die Quelle zwingend mit Upstream-URL und Zweck in diese Tabelle eingetragen werden.
+>
+> **Ablauf beim Software-Onboarding:** Zuerst NixOS-/systemd-Optionen ausreizen, erst danach Upstream-Doku/Releases/Security prüfen und in `tools/upstream-sources.json` sowie im Dienstmodul (`sources.upstream`/`sources.repo`) erfassen — vollständige Reihenfolge in [`RUNBOOK.md`](RUNBOOK.md) §8.
 
 ---
 

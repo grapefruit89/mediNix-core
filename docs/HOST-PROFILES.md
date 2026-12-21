@@ -8,17 +8,40 @@ Datei.
 
 ## Rollen (`medinix.role`)
 
-`medinix.role` ist ein deklarativer Schalter mit vier Werten:
+`medinix.role` ist ein deklarativer Schalter mit fünf Werten:
 
 | Rolle | Flake-Modul | Wirkung (alles `lib.mkDefault`) |
 |---|---|---|
 | `none` (Default) | `nixosModules.default` | kein Effekt; bestehende Hosts bleiben unverändert |
 | `minimal` | `nixosModules.minimal` | Host-Baseline + Netzwerk-Hotplug an, `medinix.enable = false` |
-| `server` | `nixosModules.server` | Host-Baseline + Netzwerk-Hotplug + `medinix.enable = true` |
-| `player` | `nixosModules.player` | Host-Baseline + Netzwerk-Hotplug + `medinix.player.enable = true` |
+| `server` | `nixosModules.server` | Host-Baseline + Netzwerk-Hotplug + `medinix.enable = true`; lokaler Collector-Fallback |
+| `player` | `nixosModules.player` | Host-Baseline + Netzwerk-Hotplug + `medinix.player.enable = true`; Telemetrie-Client |
+| `observer` | `nixosModules.observer` | Host-Baseline + Netzwerk-Hotplug, kein Medien-Stack, zentrale Observability im Tier `lite` |
 
 Ein expliziter Wert im Host-Wrapper gewinnt immer gegen das Rollen-Preset.
 Die Rollen-Engine liegt in `5-medinix-core/50-foundation/504-roles.nix`.
+
+### Observability-Stufen und Collector-Vertrag
+
+`medinix.observability.tier` wählt die Leistungsstufe der zentralen
+Observability (`lite`, `standard`, `full`):
+
+- `lite` (Default der `observer`-Rolle, Ziel z. B. 1 vCPU / 1 GB RAM):
+  kurze Retention (7 Tage), Scrape-Intervall 60 s, Victoria-Speicherlimits,
+  kein Overlook.
+- `standard`: 14 Tage Retention, 30 s Scrape-Intervall, Overlook erlaubt.
+- `full`: unveränderter Vollausbau (Default, rückwärtskompatibel).
+
+Die `observer`-Rolle aktiviert VictoriaLogs/VictoriaMetrics, ntfy und Gatus per
+`mkDefault`; Medien-Dienste bleiben aus. Der Server bleibt ohne konfigurierten
+Collector lokaler Collector (`medinix.cluster.collectorHost = ""`). Ist
+`medinix.cluster.collectorHost` gesetzt, senden Server und Player ihre Logs per
+HTTPS an diesen Collector (Vertrauensanker über
+`medinix.cluster.collectorTrustAnchorPem`); der Server startet dann keine
+zentrale Victoria-Instanz. `medinix.cluster.collectorScrapeTargets` liefert der
+Observer-Rolle die Metrik-Ziele. Ein externer Collector gehört hinter ein VPN
+oder ein eng begrenztes Firewall-/TLS-Profil; keine öffentlichen
+Dashboard-/Ingest-Ports.
 
 ## Zwei-Repo-Trennung
 
@@ -44,8 +67,8 @@ mediNix-hosts/
 `cluster.nix` hält den gemeinsamen Vertrag (siehe
 `5-medinix-core/50-foundation/508-cluster-contract.nix`: `medinix.cluster.*`).
 Jeder Host unter `hosts/<name>/` importiert genau eine Rolle
-(`nixosModules.server`, `nixosModules.player` oder `nixosModules.minimal`)
-und setzt die gerätespezifischen Werte.
+(`nixosModules.server`, `nixosModules.player`, `nixosModules.observer` oder
+`nixosModules.minimal`) und setzt die gerätespezifischen Werte.
 
 Die Deploy-Härtung (`medinix.deployLockdown`) bleibt als flaches Root-Modul
 `deploy-lockdown.nix` im Host-Repo; sie ist kein Rollen-Preset und wird nicht in
@@ -191,6 +214,9 @@ USB-Geräteprüfung und Bestätigung ausgeführt.
 | `mediNix-example-host-template` | vollständiger Build der Vorlage (`vendor = "none"`) |
 | `mediNix-example-server` | vollständiger Build des anonymen Server-Fixtures |
 | `mediNix-example-player` | vollständiger Build des anonymen Player-Fixtures |
+| `mediNix-example-observer` | vollständiger Build des anonymen Observer-Fixtures (Tier `lite`, kein Medien-Stack) |
+| `mediNix-observer-collector-contract` | Observer-Tier/Collector-Vertrag sowie Server-Fallback ohne `collectorHost` |
+| `mediNix-negative-observer-lite-overlook` | `lite` lehnt Overlook fail-closed ab |
 | `mediNix-cluster-sync` | Server- und Player-Fixture deklarieren denselben Cluster-Vertrag |
 | `mediNix-gpu-switch-matrix` | alle fünf Vendor-Zweige werden evaluiert |
 | `mediNix-gpu-detect` | reine 5-Wege-Erkennung aus Host-Deklarationen |

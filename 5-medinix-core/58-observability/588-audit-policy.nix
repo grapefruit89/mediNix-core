@@ -23,7 +23,6 @@
 }:
 
 let
-  svc = config.medinix;
   cfg = config.medinix.auditPolicy;
 in
 {
@@ -64,7 +63,7 @@ in
     };
   };
 
-  config = lib.mkIf (svc.enable && cfg.enable) {
+  config = lib.mkIf cfg.enable {
     security.auditd.enable = true;
     security.audit.rules = cfg.rules;
 

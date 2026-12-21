@@ -39,6 +39,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Warum ist Dienst X so gebaut und nicht anders? | [`MODULE-PAGES.md`](MODULE-PAGES.md) + `58-observability/README.md` | Mensch |
 | Wie baue ich ein Modul / eine Unit? | `../lib/service-factory.nix` | Code |
 | Wie debugge ich einen Dienst? | [`RUNBOOK.md`](RUNBOOK.md) §5 + `medinix triage <symptom>` | generiert aus `runbook.json` |
+| Wie onboarde ich neue Software? | [`RUNBOOK.md`](RUNBOOK.md) §8 — NixOS/systemd zuerst, dann Upstream-Recherche + `tools/upstream-sources.json` | Mensch |
 | Wie mache ich X mit Nix? (Fremdwissen) | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) (Denkrahmen + Vokabular) · nixpkgs-Optionen via `nixos`-MCP | Mensch |
 | **Warum ist Muster X nicht im Code?** (aus fremden Repos geerntet) | [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md) — `G1`–`G11` mit Status + Begründung; Fehlmuster in [`meta/antipatterns.md`](meta/antipatterns.md) | Mensch |
 

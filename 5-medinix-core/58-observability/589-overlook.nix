@@ -312,7 +312,7 @@ in
     description = "Port für overlook (Num × 10, ADR-50).";
   };
 
-  config = lib.mkIf (svc.enable && cfg.enable) (
+  config = lib.mkIf (svc.observability.central.active && cfg.enable) (
     lib.mkMerge [
       {
         assertions = [

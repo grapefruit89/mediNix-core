@@ -21,6 +21,7 @@
 let
   cfg = config.medinix.gatus;
   svc = config.medinix;
+  active = svc.observability.central.active && cfg.enable;
   df = import ../lib/framework.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
   meta = manifest.gatus or { };
@@ -43,7 +44,7 @@ let
   # `medinix.ntfy` existiert nicht (die Option liegt unter observability);
   # `svc.ntfy.enable or false` war deshalb immer false und haengte an keinen
   # Endpunkt einen Alarm. Ein Name, eine Quelle.
-  ntfyEnabled = svc.observability.ntfy.enable or false;
+  ntfyEnabled = active && (svc.observability.ntfy.enable or false);
 
   # 1. HTTP-Endpunkte generieren (S-13: UDS-Dienste wie Navidrome über Caddy-vHost mit Host-Header abfragen)
   httpEndpoints = lib.mapAttrsToList (
@@ -289,7 +290,7 @@ in
     # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
     {
       medinix.manifest.gatus = {
-        inherit (cfg) enable;
+        enable = active;
         num = 582;
         unitName = "gatus";
         transport = "tcp";
@@ -320,7 +321,7 @@ in
     }
 
     # ── 2. Laufzeit-Konfiguration ──────────────────────────────────────────
-    (lib.mkIf cfg.enable {
+    (lib.mkIf active {
       users.groups.media.gid = sharedGid;
 
       # ── Pool-Health: ein Oneshot je Lauf, ein Push je Pool ─────────────
@@ -409,7 +410,7 @@ in
     # deshalb wird sie als eigener Block in mkMerge gemergt, nicht zugewiesen.
     # Hinweis: ICMP-Pruefungen wuerden CAP_NET_RAW brauchen (AmbientCapabilities
     # + CapabilityBoundingSet); die generierten Endpunkte sind HTTP/TCP.
-    (lib.mkIf cfg.enable (conn {
+    (lib.mkIf active (conn {
       name = "gatus";
       ownsAccount = false;
       inherit uid stateDir;
@@ -421,7 +422,7 @@ in
     }))
 
     # Gatus erreicht ntfy ueber die Loopback-Bruecke (ntfy-http.socket).
-    (lib.mkIf (cfg.enable && ntfyEnabled) {
+    (lib.mkIf (active && ntfyEnabled) {
       systemd.services.gatus.wants = [ "ntfy-http.socket" ];
       systemd.services.gatus.after = [ "ntfy-http.socket" ];
     })

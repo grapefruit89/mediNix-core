@@ -7,6 +7,7 @@ from .common import EXIT_USAGE, HostctlError, emit, load_manifest
 from .control import run_control
 from .deploy import run_deploy
 from .diag import run_diag
+from .onboard import run_onboard
 from .secrets import run_secrets
 from .usb import run_usb
 
@@ -47,6 +48,11 @@ def _build_parser() -> argparse.ArgumentParser:
     control = sub.add_parser("control", parents=[common])
     control.add_argument("action", nargs="?", choices=("install-desktop",))
 
+    onboard = sub.add_parser("onboard", parents=[common])
+    onboard.add_argument("--inventory", default=None)
+    onboard.add_argument("--check", action="store_true")
+    onboard.add_argument("--no-nix-check", action="store_true")
+
     usb = sub.add_parser("usb")
     usb.add_argument(
         "action",
@@ -79,6 +85,8 @@ def main(argv=None) -> int:
             return run_diag(manifest, args)
         if args.command == "control":
             return run_control(manifest, args)
+        if args.command == "onboard":
+            return run_onboard(manifest, args)
         if args.command == "usb":
             return run_usb(manifest, args)
         parser.print_usage(sys.stderr)

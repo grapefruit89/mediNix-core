@@ -70,6 +70,36 @@ let
 
   medinix-motd = pkgs.writeShellScriptBin "medinix-motd" motdScript;
 
+  onboardGuide = ''
+    mediNix Onboarding (nicht-geheime Schritte)
+
+    1. Host-Modul im privaten Host-Repo anlegen:
+       hosts/<name>/default.nix, hardware-configuration.nix, disko.nix
+    2. Host-Daten im privaten Inventar pflegen (Workstation):
+       im privaten mediNix-hosts-Repo: `nix run .#onboard`
+       -> Schritt-fuer-Schritt-TUI fuer Rolle, Tier, Hardware, Netzwerk, Deploy.
+    3. Falls der Host im USB-Installer erscheinen soll:
+       Installer-Preset im Inventar setzen und `medinix-usb build` ausfuehren.
+    4. Nach der Installation per SSH pruefen:
+       ssh medinix@<host-ip>
+    5. Secrets erst NACH dem Erstboot versiegeln:
+       medinix-onboard -> "Secret nach Erstboot versiegeln"
+       oder: medinix-secrets <host> seal <key> --cred-name <name>
+       Der Wert wird verborgen per stdin uebertragen und mit systemd-creds
+       auf dem Ziel versiegelt.
+
+    WICHTIG: Keine Tokens, Passwoerter oder privaten Schluessel auf den
+    USB-Stick (MEDINIX_CFG), in Git, inventory.json oder den Nix-Store legen.
+    Auf MEDINIX_CFG gehoeren nur nicht-geheime Werte wie Public Keys oder
+    WLAN-Zugangsdaten fuer den Installer.
+  '';
+
+  medinix-onboard-guide = pkgs.writeShellScriptBin "medinix-onboard-guide" ''
+    cat <<'GUIDEEOF'
+    ${onboardGuide}
+    GUIDEEOF
+  '';
+
   medinix-wifi = pkgs.writeShellScriptBin "medinix-wifi" ''
     set -eu
     mapfile -t wdevs < <(iw dev 2>/dev/null | awk '$1=="Interface"{print $2}')
@@ -231,6 +261,7 @@ let
             echo "  1) Server"
             echo "  2) Player"
             echo "  3) Generisches NixOS (Netz-Bootstrap: WLAN + SSH + mDNS + MOTD)"
+            echo "  4) Onboarding-Hinweise (keine Secrets)"
             echo "  w) WLAN einrichten / Schluessel aendern (speichert auf MEDINIX_CFG)"
             echo "  r) Netzwerk-/IP-Status aktualisieren"
             echo "  s) Shell oeffnen"
@@ -242,6 +273,12 @@ let
                 role="default"
                 host="medinix-bootstrap"
                 break
+                ;;
+              4)
+                ${medinix-onboard-guide}/bin/medinix-onboard-guide || true
+                echo ""
+                read -r -p "Enter fuer Hauptmenue ... " _ || true
+                continue
                 ;;
               w|W)
                 medinix-wifi || true
@@ -526,6 +563,12 @@ let
             sudo install -m 0400 -o root -g root /run/medinix/cluster-join.key /mnt/var/lib/medinix/cluster-join.key
           fi
         fi
+
+        sudo install -d -m 0755 /mnt/var/lib/medinix
+        ${medinix-onboard-guide}/bin/medinix-onboard-guide | sudo tee /mnt/var/lib/medinix/onboarding-checklist.txt >/dev/null
+        sudo chmod 0644 /mnt/var/lib/medinix/onboarding-checklist.txt
+        echo ""
+        echo "Fertig. Onboarding-Hinweise (keine Secrets): /var/lib/medinix/onboarding-checklist.txt"
   '';
 in
 {
@@ -708,6 +751,7 @@ in
         medinix-detect-gpu
         medinix-motd
         medinix-wifi
+        medinix-onboard-guide
         pkgs.disko
         pkgs.gptfdisk
         pkgs.parted

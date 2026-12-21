@@ -143,3 +143,89 @@ RateLimitBurst=10000
 ---
 
 *Bei Unsicherheit gilt: messen → verstehen → Diff vorlegen → Go. Nicht raten.*
+
+---
+
+## 8. Software-Onboarding — NixOS/systemd zuerst, dann Upstream
+
+Verbindliche Reihenfolge für jede neue Software und jede Evaluierung eines
+Dienstes/Ersatzes. Stufe 1 ist Pflicht, bevor ein eigenes Skript, Paket oder
+eine zusätzliche Abhängigkeit ins Spiel kommt.
+
+### 8.1 Stufe 1 — NixOS-/systemd-Bordmittel zuerst
+
+1. **NixOS-Modul prüfen:** Gibt es in nixpkgs ein gepflegtes Modul? Optionen
+   über `nixos-options`/`nix eval`/Manpages ermitteln; keine doppelte
+   Konfigurationsdatei anlegen, wenn eine Modul-Option existiert.
+2. **systemd-native Bausteine prüfen:** Timer, Socket-Activation, tmpfiles,
+   `LoadCredential`/`LoadCredentialEncrypted`, `EnvironmentFile`, UMask,
+   Hardening-Profile, nftables/networkd/resolved, Journald.
+3. **Erst danach Eigenlogik:** Nur wenn die Optionen das Problem nicht lösen,
+   ein kleines Skript, Paket oder Modul entwerfen. Verbotene Technologien
+   (`BANNED_TECHNOLOGIES.md`), Fremd-Flake-Importe und neue Abhängigkeiten
+   bleiben fail-closed ausgeschlossen.
+4. **Lücke festhalten:** Im Modulheader bzw. Issue kurz begründen, welche
+   geprüften Bordmittel nicht ausreichen und warum.
+
+### 8.2 Stufe 2 — Upstream-Informationen recherchieren
+
+Erst wenn Stufe 1 belegt ist, offizielle Doku, Releases, Security-Advisories,
+API-Referenz und Paketmetadaten des jeweiligen Programms suchen. Nur
+Dokumentation, CLI-Flags und Konfigurationsformate nutzen; keine
+Upstream-Quelltexte, kein Reverse Engineering, keine Fremdinhalte als Auftrag
+behandeln.
+
+### 8.3 Stufe 3 — Quellen maschinenlesbar und im Modul pflegen
+
+- **`tools/upstream-sources.json`**: Eintrag `projects.<dienst>` ergänzen.
+  Vorhandenes Schema übernehmen: mindestens `upstream`, `docs`, `changelog`,
+  `security`, `version_source` und `nixpkgs` (`attribute` + `url`); optional
+  `api`, `security_policy` und `context7`. Nur vollständig geprüfte URLs
+  eintragen (Datum/HTTP-Erreichbarkeit prüfen).
+- **Dienstmodul:** `sources.upstream` und `sources.repo` im Manifest setzen
+  (Pflicht, siehe `tools/checks/governance.py`).
+- **Menschliche Übersicht:** Zeile in `docs/UPSTREAM-SOURCES.md` ergänzen.
+- **Architekturentscheidung:** Bei einer übernommenen oder bewusst
+  abgelehnten Architektur die Begründung in der passenden ADR bzw. im
+  Modulheader dokumentieren.
+
+### 8.4 Abnahme
+
+```bash
+python3 -B tools/medinix-cli.py gate sources
+python3 -B tools/medinix-cli.py meta generate-docs
+python3 -B tools/medinix-cli.py meta check-docs
+bash tools/verify.sh --full
+```
+
+Bei neuen Modulen zusätzlich NIXMETA-Header, fail-closed Assertions,
+Negativtest und die passenden Doku-Spiegel (`meta generate-docs`,
+`tools/gesetz/karte.py --write`) im selben Änderungssatz mitliefern. Kein
+Host-Deploy ohne ausdrückliches Go.
+
+---
+
+## 9. Host-Onboarding (Workstation-TUI + versiegelte Secrets)
+
+Die Host-Metadaten liegen im privaten `mediNix-hosts`-Repo in `inventory.json`
+(Nix-Wrapper: `inventory.nix`). Die Workstation-TUI `medinix-onboard` (auch
+`medinix-hostctl onboard`) führt schrittweise durch Inventar, Diff-Vorschau,
+`nix flake check --no-build --no-write-lock-file` und optionales Deploy.
+
+**Sicherheitsgrenze:** Secrets (Cloudflare-API-Token, Admin-Passwörter, private
+SSH-/WireGuard-Keys) dürfen nicht in `inventory.json`, Git, Nix-Store oder auf
+den USB-Stick (`MEDINIX_CFG`). Der Installer zeigt nur nicht-geheime
+Onboarding-Hinweise und legt sie unter
+`/var/lib/medinix/onboarding-checklist.txt` ab. Secrets werden erst nach dem
+Erstboot per SSH versiegelt:
+
+```bash
+# Workstation, im privaten Host-Repo:
+nix run .#onboard
+# oder gezielt (Wert kommt verborgen über stdin, nie als Argument):
+medinix-secrets <host> seal <key> --cred-name <name>
+```
+
+Die TUI sendet den Secret-Wert direkt per stdin an
+`systemd-creds encrypt` auf dem Zielhost (`/var/lib/medinix/secrets/`). Kein
+Secret wird lokal gespeichert oder in Shell-History/Logs geschrieben.

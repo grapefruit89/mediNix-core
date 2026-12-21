@@ -49,7 +49,7 @@ Ein Host-Repository importiert dieses Flake, setzt die Rolle und liefert nur die
 }
 ```
 
-Rollen-Presets sind `nixosModules.default` (kein Effekt), `.minimal`, `.server` und `.player`.
+Rollen-Presets sind `nixosModules.default` (kein Effekt), `.minimal`, `.server`, `.player` und `.observer`.
 Ein generisches Installer-Image mit Host-Presets entsteht über
 `mediNix-core.lib.mkInstallerSystem` bzw. `packages.<system>.installer-img`.
 Details zum Zwei-Repo-Modell, zu `medinix.host.*` und zu den Installer-Presets stehen in

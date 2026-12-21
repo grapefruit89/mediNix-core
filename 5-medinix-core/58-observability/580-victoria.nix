@@ -173,7 +173,7 @@ in
     };
   };
 
-  config = lib.mkIf (cfg.enable && vcfg.enable) (
+  config = lib.mkIf (cfg.observability.central.active && vcfg.enable) (
     lib.mkMerge [
       {
         assertions = [
@@ -300,6 +300,10 @@ in
         // lib.optionalAttrs ingestTls {
           LoadCredential = [ "medinix-collector-tls-cert:${collectorTlsCert}" ];
           LoadCredentialEncrypted = [ "medinix-collector-tls-key:${collectorTlsKeySealed}" ];
+        }
+        // lib.optionalAttrs (cfg.observability.tier == "lite") {
+          MemoryHigh = lib.mkDefault "192M";
+          MemoryMax = lib.mkDefault "256M";
         };
 
         systemd.services.victoriametrics.serviceConfig = {
@@ -334,7 +338,11 @@ in
           SystemCallArchitectures = lib.mkDefault "native";
           UMask = lib.mkDefault "0077";
         }
-        // metricsNetworkHardening;
+        // metricsNetworkHardening
+        // lib.optionalAttrs (cfg.observability.tier == "lite") {
+          MemoryHigh = lib.mkDefault "192M";
+          MemoryMax = lib.mkDefault "256M";
+        };
       }
 
       # Optionaler, CIDR-gepinnter LAN-Ingest fuer systemd-journal-upload (nur TLS).

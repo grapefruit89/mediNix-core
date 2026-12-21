@@ -107,8 +107,16 @@ in
               url = cfg.observability.journalUpload.url;
               loopbackHttp = builtins.match "http://127\\.0\\.0\\.1(:[0-9]+)?(/.*)?" url != null;
             in
-            url == "" || lib.hasPrefix "https://" url || ((cfg.role or "") == "server" && loopbackHttp);
-          message = "[mediNix/observability] journalUpload.url muss https:// verwenden (http:// nur fuer explizites 127.0.0.1 auf der Server-Rolle).";
+            url == ""
+            || lib.hasPrefix "https://" url
+            || (
+              lib.elem (cfg.role or "") [
+                "server"
+                "observer"
+              ]
+              && loopbackHttp
+            );
+          message = "[mediNix/observability] journalUpload.url muss https:// verwenden (http:// nur fuer explizites 127.0.0.1 auf Server-/Observer-Rolle).";
         }
       ];
 

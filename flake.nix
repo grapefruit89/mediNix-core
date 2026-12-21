@@ -78,6 +78,10 @@
         imports = [ self.nixosModules.default ];
         medinix.role = nixpkgs.lib.mkDefault "player";
       };
+      nixosModules.observer = {
+        imports = [ self.nixosModules.default ];
+        medinix.role = nixpkgs.lib.mkDefault "observer";
+      };
 
       # Generisches Installer-Image ohne Host-Daten; eigene Presets/Schluessel
       # kommen ueber lib.mkInstallerSystem oder die MEDINIX_CFG-Partition.
@@ -581,9 +585,66 @@
         checks."mediNix-example-host-template" =
           mkExampleCheck ./5-medinix-core/host-examples/host-template.nix;
 
-        # Anonyme Rollen-Fixtures: Server- und Player-Beispiel bauen vollstaendig.
+        # Anonyme Rollen-Fixtures: Server-, Player- und Observer-Beispiel bauen vollstaendig.
         checks."mediNix-example-server" = mkExampleCheck ./5-medinix-core/host-examples/server.nix;
         checks."mediNix-example-player" = mkExampleCheck ./5-medinix-core/host-examples/player.nix;
+        checks."mediNix-example-observer" = mkExampleCheck ./5-medinix-core/host-examples/observer.nix;
+
+        # Observer-/Collector-Vertrag: Server bleibt ohne collectorHost lokal;
+        # mit collectorHost senden Server/Player an den externen Collector.
+        checks."mediNix-observer-collector-contract" =
+          let
+            observerCfg = (mkExampleSystem ./5-medinix-core/host-examples/observer.nix { }).config;
+            serverLocalCfg = (mkExampleSystem ./5-medinix-core/host-examples/server.nix { }).config;
+            serverRemoteCfg =
+              (mkExampleSystem ./5-medinix-core/host-examples/server.nix {
+                medinix.cluster.collectorHost = "collector.example.invalid";
+                medinix.cluster.collectorTrustAnchorPem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----";
+              }).config;
+            playerRemoteCfg =
+              (mkExampleSystem ./5-medinix-core/host-examples/player.nix {
+                medinix.cluster.collectorHost = "collector.example.invalid";
+                medinix.cluster.collectorTrustAnchorPem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----";
+              }).config;
+            expectedUrl = "https://collector.example.invalid:9429/insert/journald";
+            errors =
+              lib.optional (observerCfg.medinix.role != "observer") "observer role not set"
+              ++ lib.optional (!observerCfg.medinix.network.hotplug.enable) "observer missing network hotplug"
+              ++ lib.optional (!serverLocalCfg.medinix.network.hotplug.enable) "server missing network hotplug"
+              ++ lib.optional (!observerCfg.medinix.observability.central.active) "observer central not active"
+              ++ lib.optional (observerCfg.medinix.observability.tier != "lite") "observer tier != lite"
+              ++ lib.optional (observerCfg.medinix.victoria.retention != "7d") "observer lite retention != 7d"
+              ++ lib.optional (
+                observerCfg.medinix.victoria.metrics.scrapeInterval != "60s"
+              ) "observer lite scrapeInterval != 60s"
+              ++ lib.optional observerCfg.medinix.overlook.enable "observer lite has Overlook enabled"
+              ++ lib.optional (
+                !serverLocalCfg.medinix.observability.central.active
+              ) "server without collector not local"
+              ++ lib.optional serverRemoteCfg.medinix.observability.central.active "server with collector still local"
+              ++ lib.optional (
+                serverRemoteCfg.medinix.observability.journalUpload.url != expectedUrl
+              ) "server remote journalUpload URL mismatch"
+              ++ lib.optional (
+                playerRemoteCfg.medinix.observability.journalUpload.url != expectedUrl
+              ) "player remote journalUpload URL mismatch"
+              ++ lib.optional playerRemoteCfg.medinix.observability.journalUpload.discovery.enable "player explicit collector still uses discovery";
+          in
+          if errors == [ ] then
+            pkgs.runCommand "observer-collector-contract-ok" { } ''
+              echo 'ok: observer lite + lokaler Server-Fallback + externer Collector-Vertrag' > $out
+            ''
+          else
+            throw (
+              "mediNix Observer-/Collector-Vertrag fehlgeschlagen:\n  " + lib.concatStringsSep "\n  " errors
+            );
+
+        checks."mediNix-negative-observer-lite-overlook" =
+          expectAssertion "observer-lite-overlook" "verbietet Overlook"
+            {
+              medinix.observability.tier = "lite";
+              medinix.overlook.enable = true;
+            };
 
         # Cluster-Vertrag: Server- und Player-Host muessen dieselbe
         # Jellyfin-Domain und Server-LAN-IP deklarieren.
@@ -2426,6 +2487,9 @@
               }).config;
             plain = cfgOf "off";
             tls = cfgOf "internal";
+            plainCaddyfile = pkgs.writeText "landing-plain.Caddyfile" (
+              plain.environment.etc."caddy-media/Caddyfile".text
+            );
           in
           pkgs.runCommand "landing-tiles-ok" { } ''
             grep -q 'aria-label="jellyfin"' ${plain.medinix.ingress.landing.root}/index.html \
@@ -2437,6 +2501,14 @@
               || { echo "FAIL H19: no-TLS link is not http"; exit 1; }
             grep -q 'href="https://jellyfin.home.example.com"' ${tls.medinix.ingress.landing.root}/index.html \
               || { echo "FAIL H19: TLS link is not https"; exit 1; }
+            grep -Eq '^"[0-9a-f]{64}"$' ${plain.medinix.ingress.landing.root}/index.html.etag \
+              || { echo "FAIL: index.html.etag fehlt oder ist kein gequoteter SHA-256"; exit 1; }
+            grep -Eq '^"[0-9a-f]{64}"$' ${plain.medinix.ingress.landing.root}/icons.svg.etag \
+              || { echo "FAIL: icons.svg.etag fehlt oder ist kein gequoteter SHA-256"; exit 1; }
+            grep -q 'etag_file_extensions .etag' ${plainCaddyfile} \
+              || { echo "FAIL: Caddyfile nutzt etag_file_extensions nicht"; exit 1; }
+            grep -q 'hide \*\.etag' ${plainCaddyfile} \
+              || { echo "FAIL: Caddyfile versteckt .etag-Sidecars nicht"; exit 1; }
             echo ok > $out
           '';
 

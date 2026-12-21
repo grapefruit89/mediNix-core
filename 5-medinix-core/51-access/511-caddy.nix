@@ -350,18 +350,39 @@ let
   landingOn = ing.landing.enable && ing.landing.root != null;
   landingLanRoot = if ing.landing.lanRoot != null then ing.landing.lanRoot else ing.landing.root;
 
+  landingCacheHeaders = ''
+    @landingIndex path / /index.html
+    header @landingIndex Cache-Control "no-cache"
+    @landingIcons path /icons.svg
+    header @landingIcons Cache-Control "public, max-age=86400"
+  '';
+
+  landingLanHeaders = ''
+    header {
+      -Server
+      X-Content-Type-Options "nosniff"
+    }
+    ${landingCacheHeaders}
+  '';
+
   landingFiles = lib.optionalString landingOn ''
     root * ${toString ing.landing.root}
-    file_server
+    file_server {
+      etag_file_extensions .etag
+      hide *.etag
+    }
   '';
 
   landingLanFiles = lib.optionalString landingOn ''
     root * ${toString landingLanRoot}
-    file_server
+    file_server {
+      etag_file_extensions .etag
+      hide *.etag
+    }
   '';
 
   landingSites = lib.optionals landingOn (
-    [ (mkSite "http://dashboard.lan" "${lanAbort}\n${landingLanFiles}") ]
+    [ (mkSite "http://dashboard.lan" "${lanAbort}\n${landingLanHeaders}\n${landingLanFiles}") ]
     # WAN-Apex-Landing nur auf ausdruecklichen Wunsch (Review Finding 10): sie ist
     # unauthentifiziert und ohne CIDR-Abort und listet jeden stream-/public-Dienst
     # mit Hostnamen. `dashboard.lan` oben (LAN, lanAbort) bleibt unabhaengig davon.
@@ -370,11 +391,15 @@ let
       (mkSite domain ''
         ${tlsDirective}
         ${securityHeaders}
+        ${landingCacheHeaders}
         ${landingFiles}
       '')
     ]
     ++ lib.optionals (ing.landing.wanPublic && domain != null && !tlsEnabled) [
-      (mkSite "http://${domain}" landingFiles)
+      (mkSite "http://${domain}" ''
+        ${landingLanHeaders}
+        ${landingFiles}
+      '')
     ]
   );
 

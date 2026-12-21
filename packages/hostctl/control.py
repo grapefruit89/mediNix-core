@@ -9,6 +9,7 @@ from pathlib import Path
 from .common import EXIT_ERR, EXIT_OK, emit
 
 USB_LABEL = "USB-Installer (bauen / flashen / WLAN / Token)"
+ONBOARD_LABEL = "Host-Onboarding (Inventar + Secrets)"
 
 ACTIONS = (
     ("deploy status", ("deploy", "status")),
@@ -17,6 +18,7 @@ ACTIONS = (
     ("secrets list", ("secrets", "list")),
     ("diag uid-check", ("diag", "uid-check")),
     ("diag security-audit", ("diag", "security-audit")),
+    (ONBOARD_LABEL, None),
     (USB_LABEL, None),
 )
 
@@ -85,6 +87,11 @@ def run_control(manifest: dict, args) -> int:
     label = _pick("Aktion auswaehlen", [(name, name) for name, _ in ACTIONS])
     if label is None:
         return EXIT_OK
+    if label == ONBOARD_LABEL:
+        return subprocess.run(
+            [sys.executable, "-m", "hostctl", "onboard"],
+            check=False,
+        ).returncode
     if label == USB_LABEL:
         verb = _pick(
             "USB-Aktion auswaehlen",

@@ -42,11 +42,11 @@
 | decimal-engine | [501-decimal-engine.nix](50-foundation/501-decimal-engine.nix) | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) |
 | host | [502-host.nix](50-foundation/502-host.nix) | Host Settings, Domain Baseline & Chameleon Host Integration |
 | policies | [503-policies.nix](50-foundation/503-policies.nix) | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) |
-| roles | [504-roles.nix](50-foundation/504-roles.nix) | Rollen-Preset: medinix.role (none\|minimal\|server\|player) |
+| roles | [504-roles.nix](50-foundation/504-roles.nix) | Rollen-Preset: medinix.role (none\|minimal\|server\|player\|observer) |
 | network-recovery | [505-network-recovery.nix](50-foundation/505-network-recovery.nix) | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume |
 | smoke-tests | [506-smoke-tests.nix](50-foundation/506-smoke-tests.nix) | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start |
 | observability-baseline | [507-observability-baseline.nix](50-foundation/507-observability-baseline.nix) | Generic observability baseline: journal upload and node exporter |
-| cluster-contract | [508-cluster-contract.nix](50-foundation/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server- und Player-Host |
+| cluster-contract | [508-cluster-contract.nix](50-foundation/508-cluster-contract.nix) | Cluster-Vertrag: gemeinsame Host-Werte fuer Server-, Player- und Observer-Host |
 | installer | [509-installer.nix](50-foundation/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
 | cloudflare-dns | [513-cloudflare-dns.nix](51-access/513-cloudflare-dns.nix) | Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511) |
 | acme | [514-acme.nix](51-access/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |

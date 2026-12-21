@@ -166,6 +166,9 @@ let
     ${wanIndexHtml}
     HTML
     cp ${iconsSvg} $out/icons.svg
+    for f in index.html icons.svg; do
+      printf '"%s"\n' "$(${pkgs.coreutils}/bin/sha256sum "$out/$f" | ${pkgs.coreutils}/bin/cut -d' ' -f1)" > "$out/$f.etag"
+    done
   '';
 
   lanLandingRoot = pkgs.runCommand "medinix-lan-landing" { } ''
@@ -174,6 +177,9 @@ let
     ${lanIndexHtml}
     HTML
     cp ${iconsSvg} $out/icons.svg
+    for f in index.html icons.svg; do
+      printf '"%s"\n' "$(${pkgs.coreutils}/bin/sha256sum "$out/$f" | ${pkgs.coreutils}/bin/cut -d' ' -f1)" > "$out/$f.etag"
+    done
   '';
 
 in

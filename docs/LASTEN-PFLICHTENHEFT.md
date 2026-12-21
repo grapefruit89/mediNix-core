@@ -85,15 +85,20 @@ Vertiefung: [[HOST-PROFILES.md|HOST-PROFILES]] (Host-Rollen und Zwei-Repo-Modell
 
 ### 2.1 Rollenmodell (`medinix.role`)
 
-Das System muss exakt vier klar abgegrenzte Rollen unterstützen
+Das System muss exakt fünf klar abgegrenzte Rollen unterstützen
 ([[HOST-PROFILES.md|HOST-PROFILES]]):
 
 | Rolle | Charakter | Verhalten |
 | --- | --- | --- |
 | `none` *(Default)* | Null Seiteneffekte | Das Importieren des Flake-Moduls darf ohne explizite Rollenwahl keinerlei NixOS-Optionen, Kernel-Parameter, Netzwerk-Units, Services oder Assertions verändern. |
 | `minimal` | Gehärtete Basis-Maschine | NTS-Zeit, DoT-DNS, `nftables`, LAN-Hotplug, SSH-Hardening — ohne Medien- oder Kiosk-Dienste. |
-| `server` | Voller Medien- & Infrastruktur-Stack | Ingress, Identity, Acquisition, Processing, Core-Medien, Exposition, Maintenance, Observability. |
+| `server` | Voller Medien- & Infrastruktur-Stack | Ingress, Identity, Acquisition, Processing, Core-Medien, Exposition, Maintenance, Observability; lokaler Collector-Fallback. |
 | `player` | Schlanker Kiosk-Player | `cage` + `jellyfin-desktop --fullscreen --tv`, deklarative Input-Map, Cluster-Anbindung (Split-DNS), funktionierender S3-Suspend/Wakeup. |
+| `observer` | Reine Observability-Maschine (z. B. VPS) | Kein Medien-Stack; Host-Baseline + Netzwerk-Hotplug; zentrale Observability im Tier `lite` (VictoriaLogs/Metrics, ntfy, Gatus). |
+
+Alle aktiven Rollen (`minimal`, `server`, `player`, `observer`) aktivieren
+Host-Baseline, generisches Netzwerk-Hotplug und WLAN-Recovery per `mkDefault`;
+das ist insbesondere für Maschinen außerhalb eines Rechenzentrums Pflicht.
 
 Anker: [[adr/ADR-0003-architektur-manifest.md|ADR-0003-architektur-manifest]] (Tri-State `hostIntegration`),
 [[adr/ADR-0002-nixos-grundfunktionen.md|ADR-0002-nixos-grundfunktionen]] (deklarativ, fail-closed),
