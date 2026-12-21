@@ -37,7 +37,6 @@ in
         "-w /etc/group -p wa -k identity"
         "-w /etc/shadow -p wa -k identity"
         "-w /etc/sudoers -p wa -k sudoers"
-        "-w /etc/sudoers.d -p wa -k sudoers"
 
         # Authentifizierung
         "-w /etc/ssh/sshd_config -p wa -k sshd_config"

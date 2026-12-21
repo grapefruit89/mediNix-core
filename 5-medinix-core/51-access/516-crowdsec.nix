@@ -199,6 +199,15 @@ in
         };
       };
 
+      # Setup teilt den State-Dir mit der Engine. Ohne diesen Eintrag laeuft
+      # crowdsec-setup als DynamicUser auf einem Symlink /var/lib/crowdsec
+      # ohne Ziel und cscli bricht mit "mkdir /var/lib/crowdsec: file exists"
+      # ab (beobachtet beim ersten Server-Deploy am 2026-12-21).
+      systemd.services.crowdsec-setup.serviceConfig = {
+        StateDirectory = "crowdsec";
+        StateDirectoryMode = "0750";
+      };
+
       # Hardening-Injektion (kein Account: den besitzt die Engine, s. Manifest).
       # Kein RestrictNetworkInterfaces: die Engine laedt Hub-Szenarien und
       # Konsens-Daten aus dem Internet.
