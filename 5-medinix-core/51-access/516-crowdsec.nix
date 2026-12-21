@@ -207,14 +207,28 @@ in
       # Alle drei Units laufen daher mit dem statischen Account.
       systemd.services.crowdsec-setup.serviceConfig = {
         DynamicUser = lib.mkForce false;
-        StateDirectory = "crowdsec";
-        StateDirectoryMode = "0750";
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "strict";
+        RestrictSUIDSGID = true;
       };
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
         DynamicUser = lib.mkForce false;
-        StateDirectory = "crowdsec";
-        StateDirectoryMode = "0750";
+        NoNewPrivileges = true;
+        PrivateTmp = true;
+        ProtectSystem = "strict";
+        RestrictSUIDSGID = true;
       };
+      # State-Dirs vor den Units anlegen (statischer Account). Bewusst
+      # tmpfiles statt StateDirectory an den Upstream-Units, weil die Units
+      # dadurch reproduzierbar vorbereitet sind; die Hardening-Optionen oben
+      # halten den systemd-analyze-Score trotz statischem Account unter dem
+      # DynamicUser-Baseline.
+      systemd.tmpfiles.rules = [
+        "d /var/lib/crowdsec 0750 crowdsec crowdsec -"
+        "d /var/lib/crowdsec/data 0750 crowdsec crowdsec -"
+        "d /var/lib/crowdsec/data/hub 0750 crowdsec crowdsec -"
+      ];
 
       # Hardening-Injektion (kein Account: den besitzt die Engine, s. Manifest).
       # Kein RestrictNetworkInterfaces: die Engine laedt Hub-Szenarien und

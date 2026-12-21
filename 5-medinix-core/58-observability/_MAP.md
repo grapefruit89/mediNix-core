@@ -18,7 +18,7 @@
 | [585-exporters.nix](585-exporters.nix) | exporters | mod | 110 | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) | exporters | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [586-vpn-selftest.nix](586-vpn-selftest.nix) | vpn-selftest | mod | 139 | VPN-Laufzeit-Selftest & Killswitch-Validierung | vpn-selftest | — | — |
 | [587-disk-health.nix](587-disk-health.nix) | disk-health | mod | 70 | SMART Physical Drive Health & Failure Alerts (smartd) | disk-health | — | — |
-| [588-audit-policy.nix](588-audit-policy.nix) | audit-policy | mod | 76 | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle | audit-policy | — | — |
+| [588-audit-policy.nix](588-audit-policy.nix) | audit-policy | mod | 75 | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle | audit-policy | — | — |
 | [589-overlook.nix](589-overlook.nix) | overlook | mod | 396 | Overlook — Homelab-Dashboard (read-only Aggregator) | overlook | [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 
 ## Metadaten-Header
