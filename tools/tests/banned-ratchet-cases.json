@@ -222,6 +222,52 @@
       "path": "5-medinix-core/55-core/553-navidrome.nix",
       "text": "accessGroup = \"public\";\nwanAllowed = true;",
       "expect": []
+    },
+    {
+      "name": "tailscale-service-enable",
+      "path": "flake.nix",
+      "text": "services.tailscale.enable = true;",
+      "expect": [
+        "net-tailscale"
+      ]
+    },
+    {
+      "name": "tailscale-package",
+      "path": "flake.nix",
+      "text": "environment.systemPackages = [ pkgs.tailscale ];",
+      "expect": [
+        "net-tailscale"
+      ]
+    },
+    {
+      "name": "traefik-service-enable",
+      "path": "flake.nix",
+      "text": "services.traefik.enable = true;",
+      "expect": [
+        "ing-nginx-traefik"
+      ]
+    },
+    {
+      "name": "traefik-package",
+      "path": "flake.nix",
+      "text": "environment.systemPackages = [ pkgs.traefik ];",
+      "expect": [
+        "ing-nginx-traefik"
+      ]
+    },
+    {
+      "name": "keycloak-service-enable",
+      "path": "flake.nix",
+      "text": "services.keycloak.enable = true;",
+      "expect": [
+        "auth-other-idp"
+      ]
+    },
+    {
+      "name": "keycloak-comment-allowed",
+      "path": "flake.nix",
+      "text": "# Keycloak ist als IdP verboten",
+      "expect": []
     }
   ]
 }
