@@ -1,4 +1,4 @@
-"""TRaSH-related Radarr/Sonarr host settings (language Any, repacks doNotPrefer)."""
+"""TRaSH-related Arr host settings and root folders (Sonarr/Radarr v3, Readarr/Lidarr v1)."""
 
 from __future__ import annotations
 
@@ -35,7 +35,8 @@ def _set_repacks_do_not_prefer(base: str, api_key: str, label: str) -> None:
 
 
 def _ensure_root_folder(base: str, api_key: str, path: str, label: str) -> None:
-    if not path:
+    if not path.strip():
+        print(f"{label}: root folder path empty — skipped (fail-closed)", file=sys.stderr)
         return
     status, folders = http_json("GET", f"{base}/rootfolder", headers=_headers(api_key))
     if status >= 400 or not isinstance(folders, list):
@@ -93,15 +94,20 @@ def _sync_app(
     label: str,
     *,
     root_folder: str = "",
+    api_version: str = "v3",
+    sync_repacks: bool = True,
+    sync_languages: bool = True,
 ) -> None:
     api_key = read_key_file(api_key_file)
     if not api_key:
         print(f"{label}: no API key — skipped", file=sys.stderr)
         return
-    base = arr_api_base(host, port, "v3")
+    base = arr_api_base(host, port, api_version)
     _ensure_root_folder(base, api_key, root_folder, label)
-    _set_repacks_do_not_prefer(base, api_key, label)
-    _set_profiles_language_any(base, api_key, label)
+    if sync_repacks:
+        _set_repacks_do_not_prefer(base, api_key, label)
+    if sync_languages:
+        _set_profiles_language_any(base, api_key, label)
 
 
 def sync_arr_settings() -> int:
@@ -123,6 +129,32 @@ def sync_arr_settings() -> int:
             os.environ["SONARR_KEY_FILE"],
             "Sonarr",
             root_folder=os.environ.get("SONARR_ROOT_FOLDER", ""),
+        )
+
+    # Readarr/Lidarr sind v1-APIs; hier wird nur der Root-Folder reconciled,
+    # keine Radio-/Sprachprofil-Eingriffe (deren Schemas weichen ab).
+    if os.environ.get("SYNC_READARR", "0") == "1":
+        _sync_app(
+            os.environ.get("READARR_HOST", host),
+            int(os.environ["READARR_PORT"]),
+            os.environ["READARR_KEY_FILE"],
+            "Readarr",
+            root_folder=os.environ.get("READARR_ROOT_FOLDER", ""),
+            api_version="v1",
+            sync_repacks=False,
+            sync_languages=False,
+        )
+
+    if os.environ.get("SYNC_LIDARR", "0") == "1":
+        _sync_app(
+            os.environ.get("LIDARR_HOST", host),
+            int(os.environ["LIDARR_PORT"]),
+            os.environ["LIDARR_KEY_FILE"],
+            "Lidarr",
+            root_folder=os.environ.get("LIDARR_ROOT_FOLDER", ""),
+            api_version="v1",
+            sync_repacks=False,
+            sync_languages=False,
         )
 
     print("Arr settings sync complete.")

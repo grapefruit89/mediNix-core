@@ -5,12 +5,11 @@ from __future__ import annotations
 import json
 import os
 import sys
+from dataclasses import dataclass
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Optional
-
-import urllib.parse
 
 from arr_provision.common import http_json, read_key_file
 from arr_provision.events import ReadinessTarget, check_ready
@@ -19,14 +18,16 @@ _EMBY_AUTH = (
     'MediaBrowser Client="arr-provision", Device="mediahost", DeviceId="mediahost-arr-provision", Version="1.0.0"'
 )
 
-# TODO(#27, ungetestet): `_DECLARED_LIBRARIES` und die beiden Path-Env-Variablen
-# werden durch `JELLYFIN_LIBRARIES_FILE` (JSON aus 551) ersetzt. Geplanter
-# Reconciler: GET -> normalisieren -> pure plan/diff -> selektives POST -> GET
-# zur Verifikation; Namenskollisionen (`Filme2`) vor POST verhindern; bei
-# fehlendem collectionType-Update-Endpunkt Drift melden/fail-closed; niemals
-# loeschen/prunen. Readarr/Lidarr ohne rootFolder = harte Assertion.
-_DECLARED_LIBRARIES = ("Filme", "Serien")
 _MEDIA_SEGMENT_TASK_KEY = "TaskExtractMediaSegments"
+_ALLOWED_COLLECTION_TYPES = {
+    "movies",
+    "tvshows",
+    "music",
+    "musicvideos",
+    "homevideos",
+    "boxsets",
+    "books",
+}
 # BindReadOnlyPaths: Jellyfin darf keine Metadaten/Untertitel/Artwork in die
 # Medienbibliothek schreiben; diese LibraryOptions bleiben zwingend aus.
 _READ_ONLY_LIBRARY_OPTIONS = {
@@ -131,11 +132,123 @@ def _complete_startup(base_url: str, username: str, password: str) -> bool:
     return True
 
 
-def _library_has_path(library: dict[str, Any], path: str) -> bool:
-    return path in (library.get("Locations") or [])
+@dataclass(frozen=True)
+class DesiredLibrary:
+    """Deklarative Jellyfin-Bibliothek aus 551/538 (JELLYFIN_LIBRARIES_FILE)."""
+
+    name: str
+    collection_type: str
+    paths: tuple[str, ...]
+    metadata_language: Optional[str] = None
+    metadata_country_code: Optional[str] = None
+    refresh_days: Optional[int] = None
+    enable_chapter_image_extraction: Optional[bool] = None
 
 
-def _list_libraries(base_url: str, token: str) -> list[dict[str, Any]]:
+def _normalize_path(path: str) -> str:
+    p = path.strip()
+    if len(p) > 1:
+        p = p.rstrip("/")
+    return p
+
+
+def _paths_overlap(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    return a.startswith(b + "/") or b.startswith(a + "/")
+
+
+def _load_desired_libraries() -> list[DesiredLibrary]:
+    """Lies die deklarative Bibliotheksliste (fail-closed bei Schemafehlern)."""
+    path = os.environ.get("JELLYFIN_LIBRARIES_FILE", "").strip()
+    if not path:
+        raise ValueError("JELLYFIN_LIBRARIES_FILE ist nicht gesetzt")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw = json.load(fh)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"JELLYFIN_LIBRARIES_FILE nicht lesbar: {exc}") from exc
+    if not isinstance(raw, list):
+        raise ValueError("JELLYFIN_LIBRARIES_FILE muss eine JSON-Liste sein")
+
+    libraries: list[DesiredLibrary] = []
+    seen_names: set[str] = set()
+    seen_paths: list[str] = []
+    for index, item in enumerate(raw):
+        if not isinstance(item, dict):
+            raise ValueError(f"Bibliothek #{index}: Eintrag muss ein Objekt sein")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Bibliothek #{index}: name fehlt/ungueltig")
+        name = name.strip()
+        if name in seen_names:
+            raise ValueError(f"Bibliothek '{name}': Name doppelt")
+        seen_names.add(name)
+
+        raw_type = item.get("collectionType")
+        if not isinstance(raw_type, str) or not raw_type.strip():
+            raise ValueError(f"Bibliothek '{name}': collectionType fehlt/ungueltig")
+        collection_type = raw_type.strip().lower()
+        if collection_type not in _ALLOWED_COLLECTION_TYPES:
+            raise ValueError(f"Bibliothek '{name}': collectionType '{collection_type}' nicht erlaubt")
+
+        raw_paths = item.get("paths")
+        if not isinstance(raw_paths, list) or not raw_paths:
+            raise ValueError(f"Bibliothek '{name}': paths muss eine nicht-leere Liste sein")
+        paths: list[str] = []
+        for raw_path in raw_paths:
+            if not isinstance(raw_path, str) or not raw_path.strip():
+                raise ValueError(f"Bibliothek '{name}': Pfad ungueltig")
+            p = _normalize_path(raw_path)
+            if not p.startswith("/"):
+                raise ValueError(f"Bibliothek '{name}': Pfad muss absolut sein ({p})")
+            for other_name, other_path in seen_paths:
+                if _paths_overlap(p, other_path):
+                    raise ValueError(
+                        f"Bibliothek '{name}': Pfad '{p}' ueberlappt mit "
+                        f"'{other_path}' ({other_name}); Bibliotheken muessen strikt getrennt sein"
+                    )
+            seen_paths.append((name, p))
+            paths.append(p)
+
+        def _opt_str(key: str) -> Optional[str]:
+            value = item.get(key)
+            if value is None:
+                return None
+            if not isinstance(value, str):
+                raise ValueError(f"Bibliothek '{name}': {key} muss String oder null sein")
+            return value
+
+        raw_refresh = item.get("refreshDays")
+        if raw_refresh is not None:
+            if isinstance(raw_refresh, bool) or not isinstance(raw_refresh, int) or raw_refresh <= 0:
+                raise ValueError(f"Bibliothek '{name}': refreshDays muss positiv sein")
+        raw_chapters = item.get("enableChapterImageExtraction")
+        if raw_chapters is not None and not isinstance(raw_chapters, bool):
+            raise ValueError(f"Bibliothek '{name}': enableChapterImageExtraction muss bool oder null sein")
+
+        libraries.append(
+            DesiredLibrary(
+                name=name,
+                collection_type=collection_type,
+                paths=tuple(paths),
+                metadata_language=_opt_str("metadataLanguage"),
+                metadata_country_code=_opt_str("metadataCountryCode"),
+                refresh_days=raw_refresh,
+                enable_chapter_image_extraction=raw_chapters,
+            )
+        )
+    return libraries
+
+
+def _library_paths(library: dict[str, Any]) -> list[str]:
+    locations = library.get("Locations") or []
+    if not isinstance(locations, list):
+        return []
+    return [_normalize_path(str(p)) for p in locations if isinstance(p, str) and p.strip()]
+
+
+def _list_libraries(base_url: str, token: str) -> Optional[list[dict[str, Any]]]:
     status, body = http_json(
         "GET",
         f"{base_url}/Library/VirtualFolders",
@@ -143,131 +256,271 @@ def _list_libraries(base_url: str, token: str) -> list[dict[str, Any]]:
     )
     if status >= 400 or not isinstance(body, list):
         print(f"Jellyfin libraries GET failed (HTTP {status})", file=sys.stderr)
-        return []
+        return None
     return [item for item in body if isinstance(item, dict)]
 
 
-def _prune_undeclared_libraries(base_url: str, token: str) -> None:
-    return # P1-3: Stop state war. Do not delete user-created libraries.
-    for library in _list_libraries(base_url, token):
-        name = library.get("Name")
-        if not name or name in _DECLARED_LIBRARIES:
+def plan_library_changes(
+    desired: list[DesiredLibrary],
+    existing: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Pure Soll/Ist-Berechnung; keine I/O und keine Loeschoperationen.
+
+    Regeln: fehlende Bibliothek -> create; vorhandene mit passendem Typ und
+    fehlenden Pfaden -> add_paths; Typabweichung oder Pfadkollision -> Fehler
+    (fail-closed, weil es keinen collectionType-Update-Endpunkt gibt); fremde
+    Bibliotheken/Pfade werden nie geaendert oder entfernt.
+    """
+    plan: list[dict[str, Any]] = []
+    errors: list[str] = []
+    by_name: dict[str, dict[str, Any]] = {}
+    existing_paths: list[tuple[str, str]] = []
+    for library in existing:
+        if not isinstance(library, dict):
             continue
-        query = urllib.parse.urlencode({"name": name, "refreshLibrary": "false"})
-        request = urllib.request.Request(
-            f"{base_url}/Library/VirtualFolders?{query}",
-            headers=_auth_headers(token),
-            method="DELETE",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=30.0) as response:
-                if response.status in (200, 204):
-                    print(f"Jellyfin removed undeclared library ({name})")
-        except urllib.error.HTTPError as exc:
-            print(f"Jellyfin library remove failed ({name}, HTTP {exc.code})", file=sys.stderr)
+        raw_name = library.get("Name")
+        owner = raw_name if isinstance(raw_name, str) else ""
+        if owner and owner not in by_name:
+            by_name[owner] = library
+        for p in _library_paths(library):
+            existing_paths.append((owner, p))
 
+    def _path_conflicts(path: str, wanted_name: str) -> list[str]:
+        return [
+            other
+            for owner, other in existing_paths
+            if not (owner == wanted_name and other == path)
+            and _paths_overlap(path, other)
+        ]
 
-def _ensure_libraries(base_url: str, token: str) -> None:
-    # TODO(#27, ungetestet): durch pure `plan_library_changes(desired, existing)`
-    # + `apply_library_plan()` ersetzen; gewuenschte Liste ausschliesslich aus
-    # `JELLYFIN_LIBRARIES_FILE`. Idempotenztest: zweiter Lauf ohne Diff.
-    libraries = [
-        ("Filme", "movies", os.environ.get("JELLYFIN_MOVIES_PATH", "")),
-        ("Serien", "tvshows", os.environ.get("JELLYFIN_TV_PATH", "")),
-    ]
-    desired = [(name, collection_type, path) for name, collection_type, path in libraries if path]
-    if not desired:
-        return
-
-    existing = _list_libraries(base_url, token)
-
-    for name, collection_type, path in desired:
-        match = next((item for item in existing if item.get("Name") == name), None)
-        if isinstance(match, dict) and _library_has_path(match, path):
-            print(f"Jellyfin library already configured ({name} → {path})")
-            continue
-
-        if isinstance(match, dict):
-            add_status, add_body = http_json(
-                "POST",
-                f"{base_url}/Library/VirtualFolders/Paths",
-                headers=_auth_headers(token),
-                body={"Name": name, "Path": path},
-            )
-            if add_status in (200, 204):
-                print(f"Jellyfin library path added ({name} → {path})")
-            else:
-                print(
-                    f"Jellyfin library path add failed ({name}, HTTP {add_status}): {add_body}",
-                    file=sys.stderr,
+    for want in desired:
+        want_paths = [_normalize_path(p) for p in want.paths]
+        have = by_name.get(want.name)
+        if have is None:
+            conflicts = [
+                f"{path} (belegt von {', '.join(_path_conflicts(path, want.name))})"
+                for path in want_paths
+                if _path_conflicts(path, want.name)
+            ]
+            if conflicts:
+                errors.append(
+                    f"library '{want.name}': Pfadkonflikt mit bestehender Bibliothek: {'; '.join(conflicts)}"
                 )
+                continue
+            plan.append(
+                {
+                    "op": "create",
+                    "name": want.name,
+                    "collection_type": want.collection_type,
+                    "paths": want_paths,
+                }
+            )
             continue
 
-        query = urllib.parse.urlencode(
+        have_type = str(have.get("CollectionType") or "").strip().lower()
+        if have_type != want.collection_type:
+            errors.append(
+                f"library '{want.name}': collectionType-Drift "
+                f"(ist={have.get('CollectionType')!r}, soll={want.collection_type!r}); "
+                "kein Update-Endpunkt, fail-closed"
+            )
+            continue
+        have_paths = set(_library_paths(have))
+        missing = [p for p in want_paths if p not in have_paths]
+        if not missing:
+            continue
+        conflicts = [
+            f"{path} (belegt von {', '.join(_path_conflicts(path, want.name))})"
+            for path in missing
+            if _path_conflicts(path, want.name)
+        ]
+        if conflicts:
+            errors.append(
+                f"library '{want.name}': Pfadkonflikt mit bestehender Bibliothek: {'; '.join(conflicts)}"
+            )
+            continue
+        plan.append(
             {
-                "name": name,
-                "collectionType": collection_type,
-                "refreshLibrary": "false",
-                "paths": path,
+                "op": "add_paths",
+                "name": want.name,
+                "collection_type": want.collection_type,
+                "paths": missing,
             }
         )
-        request = urllib.request.Request(
-            f"{base_url}/Library/VirtualFolders?{query}",
-            headers=_auth_headers(token),
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=30.0) as response:
-                if response.status in (200, 204):
-                    print(f"Jellyfin library created ({name} → {path})")
+    return plan, errors
+
+
+def _apply_library_plan(base_url: str, token: str, plan: list[dict[str, Any]]) -> bool:
+    ok = True
+    for item in plan:
+        name = item.get("name")
+        collection_type = item.get("collection_type")
+        paths = item.get("paths") or []
+        if not isinstance(name, str) or not isinstance(collection_type, str) or not paths:
+            print(f"Jellyfin library plan entry invalid: {item!r}", file=sys.stderr)
+            ok = False
+            continue
+        if item.get("op") == "create":
+            query = urllib.parse.urlencode(
+                [
+                    ("name", name),
+                    ("collectionType", collection_type),
+                    ("refreshLibrary", "false"),
+                ]
+                + [("paths", p) for p in paths]
+            )
+            request = urllib.request.Request(
+                f"{base_url}/Library/VirtualFolders?{query}",
+                headers=_auth_headers(token),
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=30.0) as response:
+                    if response.status in (200, 201, 204):
+                        print(f"Jellyfin library created ({name} -> {', '.join(paths)})")
+                    else:
+                        print(f"Jellyfin library create failed ({name}, HTTP {response.status})", file=sys.stderr)
+                        ok = False
+            except urllib.error.HTTPError as exc:
+                raw = exc.read().decode("utf-8", errors="replace")
+                print(f"Jellyfin library create failed ({name}, HTTP {exc.code}): {raw}", file=sys.stderr)
+                ok = False
+            except urllib.error.URLError as exc:
+                print(f"Jellyfin library create failed ({name}): {exc.reason}", file=sys.stderr)
+                ok = False
+        elif item.get("op") == "add_paths":
+            for path in paths:
+                status, body = http_json(
+                    "POST",
+                    f"{base_url}/Library/VirtualFolders/Paths",
+                    headers={**_auth_headers(token), "Content-Type": "application/json"},
+                    body={"Name": name, "Path": path},
+                )
+                if status in (200, 201, 204):
+                    print(f"Jellyfin library path added ({name} -> {path})")
                 else:
-                    print(f"Jellyfin library create failed ({name}, HTTP {response.status})", file=sys.stderr)
-        except urllib.error.HTTPError as exc:
-            raw = exc.read().decode("utf-8", errors="replace")
-            print(f"Jellyfin library create failed ({name}, HTTP {exc.code}): {raw}", file=sys.stderr)
+                    print(f"Jellyfin library path add failed ({name}, HTTP {status}): {body}", file=sys.stderr)
+                    ok = False
+        else:
+            print(f"Jellyfin library plan op unknown: {item.get('op')!r}", file=sys.stderr)
+            ok = False
+    return ok
 
 
-def _configure_library_options(base_url: str, token: str) -> None:
-    # TODO(#27, ungetestet): Drift-Erkennung fuer System-/Encoding-/Branding-Werte
-    # ausbauen (API wo belastbar, XML-Seed nur wo noetig; keine Doppelzustaendigkeit).
-    # Die Read-only-Flags unten sind gesetzt; zusaetzlich muessen sich Reconciler
-    # und Nix-Assertion auf dasselbe Set verstaendigen.
-    refresh_days = int(os.environ.get("JELLYFIN_LIBRARY_REFRESH_DAYS", "1"))
-    enable_chapters = os.environ.get("JELLYFIN_ENABLE_CHAPTER_EXTRACTION", "1") == "1"
-    metadata_lang = os.environ.get("JELLYFIN_METADATA_LANGUAGE", "")
-    metadata_country = os.environ.get("JELLYFIN_METADATA_COUNTRY", "")
+def _verify_libraries(base_url: str, token: str, desired: list[DesiredLibrary]) -> bool:
+    existing = _list_libraries(base_url, token)
+    if existing is None:
+        return False
+    by_name = {
+        str(lib.get("Name")): lib for lib in existing if isinstance(lib, dict) and lib.get("Name")
+    }
+    ok = True
+    for want in desired:
+        have = by_name.get(want.name)
+        if have is None:
+            print(f"Jellyfin library missing after apply ({want.name})", file=sys.stderr)
+            ok = False
+            continue
+        if str(have.get("CollectionType") or "").strip().lower() != want.collection_type:
+            print(
+                f"Jellyfin library type mismatch after apply ({want.name}: "
+                f"{have.get('CollectionType')!r} != {want.collection_type!r})",
+                file=sys.stderr,
+            )
+            ok = False
+        have_paths = set(_library_paths(have))
+        missing = [p for p in want.paths if p not in have_paths]
+        if missing:
+            print(f"Jellyfin library paths missing after apply ({want.name}: {', '.join(missing)})", file=sys.stderr)
+            ok = False
+    if ok:
+        print(f"Jellyfin libraries verified ({len(desired)} libraries)")
+    return ok
 
-    for library in _list_libraries(base_url, token):
-        name = library.get("Name")
-        if name not in _DECLARED_LIBRARIES:
+
+def _ensure_libraries(base_url: str, token: str, desired: list[DesiredLibrary]) -> bool:
+    if not desired:
+        print("Jellyfin libraries: desired state empty — skipped")
+        return True
+    existing = _list_libraries(base_url, token)
+    if existing is None:
+        return False
+    plan, errors = plan_library_changes(desired, existing)
+    if errors:
+        for error in errors:
+            print(f"Jellyfin libraries FAIL: {error}", file=sys.stderr)
+        return False
+    if not plan:
+        print("Jellyfin libraries already in sync")
+        return True
+    for item in plan:
+        print(f"Jellyfin libraries plan: {item['op']} {item['name']} -> {', '.join(item['paths'])}")
+    if not _apply_library_plan(base_url, token, plan):
+        return False
+    return _verify_libraries(base_url, token, desired)
+
+
+def _configure_library_options(base_url: str, token: str, desired: list[DesiredLibrary]) -> bool:
+    env_refresh = int(os.environ.get("JELLYFIN_LIBRARY_REFRESH_DAYS", "1"))
+    env_chapters = os.environ.get("JELLYFIN_ENABLE_CHAPTER_EXTRACTION", "1") == "1"
+    env_lang = os.environ.get("JELLYFIN_METADATA_LANGUAGE", "")
+    env_country = os.environ.get("JELLYFIN_METADATA_COUNTRY", "")
+    existing = _list_libraries(base_url, token)
+    if existing is None:
+        return False
+    by_name = {
+        str(lib.get("Name")): lib for lib in existing if isinstance(lib, dict) and lib.get("Name")
+    }
+    ok = True
+    for want in desired:
+        library = by_name.get(want.name)
+        if library is None:
+            print(f"Jellyfin library options: library missing ({want.name})", file=sys.stderr)
+            ok = False
             continue
         item_id = library.get("ItemId")
         options = library.get("LibraryOptions")
         if not item_id or not isinstance(options, dict):
+            print(f"Jellyfin library options: ItemId/LibraryOptions missing ({want.name})", file=sys.stderr)
+            ok = False
             continue
-
-        options = dict(options)
-        options["EnableChapterImageExtraction"] = enable_chapters
-        options["ExtractChapterImagesDuringLibraryScan"] = enable_chapters
-        options["AutomaticRefreshIntervalDays"] = refresh_days
+        refresh_days = want.refresh_days if want.refresh_days is not None else env_refresh
+        enable_chapters = (
+            want.enable_chapter_image_extraction
+            if want.enable_chapter_image_extraction is not None
+            else env_chapters
+        )
+        metadata_lang = want.metadata_language if want.metadata_language is not None else env_lang
+        metadata_country = (
+            want.metadata_country_code if want.metadata_country_code is not None else env_country
+        )
+        updated = dict(options)
+        updated["EnableChapterImageExtraction"] = enable_chapters
+        updated["ExtractChapterImagesDuringLibraryScan"] = enable_chapters
+        updated["AutomaticRefreshIntervalDays"] = refresh_days
         if metadata_lang:
-            options["PreferredMetadataLanguage"] = metadata_lang
+            updated["PreferredMetadataLanguage"] = metadata_lang
         if metadata_country:
-            options["MetadataCountryCode"] = metadata_country
-        options.update(_READ_ONLY_LIBRARY_OPTIONS)
-
+            updated["MetadataCountryCode"] = metadata_country
+        # BindReadOnlyPaths: keine schreibenden Library-Optionen.
+        updated.update(_READ_ONLY_LIBRARY_OPTIONS)
+        if updated == options:
+            print(f"Jellyfin library options already in sync ({want.name})")
+            continue
         status, body = http_json(
             "POST",
             f"{base_url}/Library/VirtualFolders/LibraryOptions",
             headers={**_auth_headers(token), "Content-Type": "application/json"},
-            body={"Id": item_id, "LibraryOptions": options},
+            body={"Id": item_id, "LibraryOptions": updated},
         )
         if status in (200, 204):
             print(
-                f"Jellyfin library options synced ({name}: refresh={refresh_days}d, chapters={enable_chapters})"
+                f"Jellyfin library options synced ({want.name}: refresh={refresh_days}d, chapters={enable_chapters})"
             )
         else:
-            print(f"Jellyfin library options failed ({name}, HTTP {status}): {body}", file=sys.stderr)
+            print(f"Jellyfin library options failed ({want.name}, HTTP {status}): {body}", file=sys.stderr)
+            ok = False
+    return ok
 
 
 def _trigger_scheduled_task(base_url: str, token: str, task_key: str, label: str) -> None:
@@ -372,9 +625,14 @@ def _sync_plugin_configs(base_url: str, token: str) -> None:  # pragma: no cover
 
 
 def _post_auth_setup(base_url: str, token: str) -> None:
-    _prune_undeclared_libraries(base_url, token)
-    _ensure_libraries(base_url, token)
-    _configure_library_options(base_url, token)
+    try:
+        desired = _load_desired_libraries()
+    except ValueError as exc:
+        raise RuntimeError(f"Jellyfin library desired state ungueltig: {exc}") from exc
+    if not _ensure_libraries(base_url, token, desired):
+        raise RuntimeError("Jellyfin library reconciliation failed; see stderr")
+    if not _configure_library_options(base_url, token, desired):
+        raise RuntimeError("Jellyfin library options reconciliation failed; see stderr")
     _ensure_extra_users(base_url, token)
     _ensure_intro_pipeline(base_url, token)
 

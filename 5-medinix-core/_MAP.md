@@ -38,7 +38,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [lib/arr-factory.nix](lib/arr-factory.nix) (333 Z)
 - [lib/creds.nix](lib/creds.nix) (64 Z)
 - [lib/framework.nix](lib/framework.nix) (306 Z)
-- [lib/gpu.nix](lib/gpu.nix) (266 Z)
+- [lib/gpu.nix](lib/gpu.nix) (273 Z)
 - [lib/ingress-access.nix](lib/ingress-access.nix) (199 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
 - [lib/service-contract.nix](lib/service-contract.nix) (604 Z)

@@ -84,6 +84,30 @@ def _collect_readiness_targets() -> List[ReadinessTarget]:
             )
         )
 
+    if os.environ.get("SYNC_READARR", "0") == "1":
+        port = int(os.environ.get("READARR_PORT", "5340"))
+        targets.append(
+            ReadinessTarget(
+                name="readarr",
+                host=os.environ.get("READARR_HOST", host),
+                port=port,
+                path="/api/v1/system/status",
+                systemd_unit="readarr.service",
+            )
+        )
+
+    if os.environ.get("SYNC_LIDARR", "0") == "1":
+        port = int(os.environ.get("LIDARR_PORT", "5350"))
+        targets.append(
+            ReadinessTarget(
+                name="lidarr",
+                host=os.environ.get("LIDARR_HOST", host),
+                port=port,
+                path="/api/v1/system/status",
+                systemd_unit="lidarr.service",
+            )
+        )
+
     if os.environ.get("SYNC_PROWLARR", "0") == "1":
         port = int(os.environ.get("PROWLARR_PORT", "5002"))
         targets.append(

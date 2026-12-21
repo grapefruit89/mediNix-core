@@ -14,11 +14,12 @@
 # AUTH-KETTE (ADR-51): OIDC-Plugin (SSO-Auth) gegen Pocket ID — Stufe 2.
 # accessGroup = "stream" ist nur Routing (kein Caddy-forward_auth); 518 tiles it.
 #
-# GRUNDSTEINE (Issue #27, 2026-12-21, UNGETESTET — Messung/Verifikation spaeter):
-#   - Manifest-Bibliotheken + Pure-Diff-Reconciler: `medinix.jellyfin.libraries`
-#     als deklarative Liste (Name, collectionType, Pfade, Metadaten-Defaults),
-#     Export als JSON an arr-provision (`JELLYFIN_LIBRARIES_FILE`); Reconciler
-#     arbeitet GET -> pure plan/diff -> selektives POST -> GET, nie loeschen.
+# GRUNDSTEINE (Issue #27, 2026-12-21 — Host-Verifikation spaeter):
+#   - Manifest-Bibliotheken + Pure-Diff-Reconciler: umgesetzt (Issue #27,
+#     Unit-Tests in packages/arr-provision/tests): `medinix.jellyfin.libraries`
+#     (Defaults aus aktiven Managern + eigene strikt getrennte
+#     Hoerbuecher-Bibliothek), JSON-Export in 538 und GET -> pure Diff ->
+#     selektives POST -> GET-Verifikation in jellyfin_setup.py.
 #   - Deklarative Plugins + API-Config-Sync: `medinix.jellyfin.plugins.<name>`
 #     (package/Version+Hash, apiName, folderName, config, secrets) mit SSO-Auth
 #     als erstem Eintrag; Plugin-ID per API-Name aufloesen, GET -> Deep-Merge
@@ -181,12 +182,100 @@ let
   );
 in
 {
-  # TODO(#27, ungetestet): deklarative Optionsvertraege fuer `libraries` und
-  # `plugins` hier ergaenzen (Submodule mit Pflichtfeldern; `config`-Attrsets
-  # ohne Secrets, Secrets nur als Dateipfad-/Credential-Referenz). Bis dahin
-  # bleiben `sso`/`package`/Admin-Credential die einzigen Jellyfin-Optionen.
   options.medinix.jellyfin = {
     enable = lib.mkEnableOption "Jellyfin Media Server";
+
+    # Deklarative Jellyfin-Bibliotheken (Issue #27). Defaults werden aus den
+    # aktiven Media-Managern und deren rootFolder abgeleitet; Hoerbuecher sind
+    # immer eine eigene, strikt getrennte Bibliothek (nie mit Buechern mischen).
+    # Explizite Werte ersetzen die Default-Liste vollstaendig; 538 exportiert
+    # sie als JSON (JELLYFIN_LIBRARIES_FILE) fuer den Pure-Diff-Reconciler.
+    libraries = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options = {
+            collectionType = lib.mkOption {
+              type = lib.types.enum [
+                "movies"
+                "tvshows"
+                "music"
+                "musicvideos"
+                "homevideos"
+                "boxsets"
+                "books"
+              ];
+              description = "Jellyfin CollectionType der Bibliothek.";
+            };
+            paths = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              description = "Absolute Medienpfade dieser Bibliothek (nicht leer, ueber alle Bibliotheken eindeutig und nicht verschachtelt).";
+            };
+            metadataLanguage = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Optionales PreferredMetadataLanguage; null = Env-Default aus jellyfin_setup.py.";
+            };
+            metadataCountryCode = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Optionales MetadataCountryCode; null = Env-Default aus jellyfin_setup.py.";
+            };
+            refreshDays = lib.mkOption {
+              type = lib.types.int;
+              default = 1;
+              description = "AutomaticRefreshIntervalDays (positiv).";
+            };
+            enableChapterImageExtraction = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Kapitelbild-Extraktion fuer diese Bibliothek aktivieren.";
+            };
+          };
+        }
+      );
+      default =
+        let
+          root = config.medinix.storage.mediaRoot;
+          active = name: lib.attrByPath [ name "enable" ] false (config.medinix.manifest or { });
+          managerRoot = name: fallback: lib.attrByPath [ name "rootFolder" ] fallback config.medinix;
+        in
+        lib.optionalAttrs (active "radarr") {
+          Filme = {
+            collectionType = "movies";
+            paths = [ (managerRoot "radarr" "${root}/movies") ];
+          };
+        }
+        // lib.optionalAttrs (active "sonarr") {
+          Serien = {
+            collectionType = "tvshows";
+            paths = [ (managerRoot "sonarr" "${root}/series") ];
+          };
+        }
+        // lib.optionalAttrs (active "readarr") {
+          "Bücher" = {
+            collectionType = "books";
+            paths = [ (managerRoot "readarr" "${root}/books") ];
+          };
+        }
+        // lib.optionalAttrs (active "lidarr") {
+          Musik = {
+            collectionType = "music";
+            paths = [ (managerRoot "lidarr" "${root}/music") ];
+          };
+        }
+        // {
+          "Hörbücher" = {
+            collectionType = "books";
+            paths = [ "${root}/audiobooks" ];
+          };
+        };
+      description = ''
+        Deklarative Jellyfin-Bibliotheken. Defaults aus aktiven Media-Managern
+        (Radarr->Filme, Sonarr->Serien, Readarr->Bücher, Lidarr->Musik) plus
+        immer eine eigene, strikt getrennte Bibliothek "Hörbücher" auf
+        mediaRoot/audiobooks. Explizite Eintraege ersetzen die Default-Liste.
+      '';
+    };
 
     sso = {
       enable = lib.mkEnableOption "k0lin SSO-Auth OIDC Plugin fuer Jellyfin (Pocket-ID Integration)";
@@ -328,6 +417,42 @@ in
         {
           assertion =
             let
+              libs = cfg.libraries;
+              allPaths = lib.concatLists (lib.mapAttrsToList (_: l: l.paths) libs);
+              norm = p: lib.removeSuffix "/" (toString p);
+              normPaths = map norm allPaths;
+              overlaps = lib.concatMap (
+                a:
+                lib.concatMap (
+                  b: lib.optional (a != b && (lib.hasPrefix (a + "/") b || lib.hasPrefix (b + "/") a)) 1
+                ) normPaths
+              ) normPaths;
+            in
+            lib.all (n: n != "") (lib.attrNames libs)
+            && lib.all (l: l.paths != [ ]) (lib.attrValues libs)
+            && lib.all (l: l.refreshDays > 0) (lib.attrValues libs)
+            && lib.all (p: lib.hasPrefix "/" p) normPaths
+            && builtins.length normPaths == builtins.length (lib.unique normPaths)
+            && overlaps == [ ];
+          message = "[mediNix/551-jellyfin] Bibliothekspfade muessen nicht leer, eindeutig und strikt getrennt sein (auch Hoerbuecher vs. Buecher); keine doppelten oder verschachtelten Pfade.";
+        }
+        {
+          assertion =
+            let
+              active = name: lib.attrByPath [ name "enable" ] false (config.medinix.manifest or { });
+              rootOf = name: lib.attrByPath [ name "rootFolder" ] "" config.medinix;
+            in
+            lib.all (name: !(active name) || rootOf name != "") [
+              "radarr"
+              "sonarr"
+              "readarr"
+              "lidarr"
+            ];
+          message = "[mediNix/551-jellyfin] Aktiver Media-Manager braucht einen nicht-leeren rootFolder fuer die Jellyfin-Bibliothek.";
+        }
+        {
+          assertion =
+            let
               tfs = config.systemd.services.jellyfin.serviceConfig.TemporaryFileSystem or [ ];
             in
             lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (lib.toList tfs);
@@ -407,9 +532,10 @@ in
       # video/render stehen im Manifest (extraGroups).
       users.groups.media.gid = gid;
 
-      # TODO(#27, ungetestet): Drift-/Desired-State-Grundstein. Nach Readiness
-      # liest jellyfin_setup.py den Ist-Zustand per REST und wendet nur
-      # verwaltete Diffs an (Libraries, Plugins, User-Policies); keine
+      # Drift-/Desired-State: Bibliotheken sind umgesetzt (551 exportiert
+      # `JELLYFIN_LIBRARIES_FILE` ueber 538; jellyfin_setup.py liest den
+      # Ist-Zustand per REST und wendet nur verwaltete Diffs an). Offen laut
+      # Issue #27 bleiben Plugins und User-Policies; weiterhin keine
       # SQL-/DB-Schreibzugriffe, kein Pruning, Secrets ausschliesslich aus
       # Credential-Dateien. Ein zweiter Lauf muss leerer Diff sein.
       systemd.tmpfiles.rules = [

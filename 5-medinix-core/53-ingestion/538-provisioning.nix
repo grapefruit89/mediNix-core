@@ -170,14 +170,20 @@ let
     ARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
     SONARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
     RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
+    READARR_HOST = (manifest.readarr or { }).ip or "127.0.0.1";
+    LIDARR_HOST = (manifest.lidarr or { }).ip or "127.0.0.1";
     PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
     SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
     SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
     RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
+    READARR_PORT = toString ((manifest.readarr or { }).port or 0);
+    LIDARR_PORT = toString ((manifest.lidarr or { }).port or 0);
     PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
     SAB_PORT = toString ((manifest.sabnzbd or { }).port or 0);
     SONARR_KEY_FILE = credPath "sonarr-apikey";
     RADARR_KEY_FILE = credPath "radarr-apikey";
+    READARR_KEY_FILE = credPath "readarr-apikey";
+    LIDARR_KEY_FILE = credPath "lidarr-apikey";
     PROWLARR_KEY_FILE = credPath "prowlarr-apikey";
     SABNZBD_KEY_FILE =
       if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
@@ -197,6 +203,8 @@ let
       FLAG_FILE = "";
       SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
       SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
+      SYNC_READARR = if (manifest.readarr.enable or false) then "1" else "0";
+      SYNC_LIDARR = if (manifest.lidarr.enable or false) then "1" else "0";
       SYNC_PROWLARR = if hasIndexer then "1" else "0";
       SYNC_SABNZBD = if hasDownloader then "1" else "0";
       SYNC_JELLYFIN = "0";
@@ -213,13 +221,35 @@ let
     // lib.optionalAttrs (manifest.radarr.enable or false) {
       RADARR_ROOT = cfg.radarr.rootFolder;
       RADARR_ROOT_FOLDER = cfg.radarr.rootFolder;
+    }
+    // lib.optionalAttrs (manifest.readarr.enable or false) {
+      READARR_ROOT = cfg.readarr.rootFolder;
+      READARR_ROOT_FOLDER = cfg.readarr.rootFolder;
+    }
+    // lib.optionalAttrs (manifest.lidarr.enable or false) {
+      LIDARR_ROOT = cfg.lidarr.rootFolder;
+      LIDARR_ROOT_FOLDER = cfg.lidarr.rootFolder;
     };
 
-  # TODO(#27, ungetestet): 551 soll das deklarative Jellyfin-Desired-State-JSON
-  # (libraries, pluginConfigs, userPolicies) per pkgs.writeText erzeugen und hier
-  # als `JELLYFIN_DESIRED_FILE` (oder `JELLYFIN_LIBRARIES_FILE`) uebergeben.
-  # jellyfin_setup.py fuehrt dann GET -> pure plan/diff -> POST -> Verify aus;
-  # die bisherigen JELLYFIN_MOVIES_PATH/JELLYFIN_TV_PATH fallen spaeter weg.
+  # Deklarative Jellyfin-Bibliotheksliste (Issue #27, ADR-0010): 551 besitzt die
+  # Optionshoheit (`medinix.jellyfin.libraries`), 538 uebergibt sie als JSON an
+  # jellyfin_setup.py. Keine Secrets; Pfade sind absolut und eindeutig.
+  jellyfinLibrariesJson = pkgs.writeText "jellyfin-libraries.json" (
+    builtins.toJSON (
+      lib.mapAttrsToList (name: library: {
+        inherit name;
+        inherit (library)
+          collectionType
+          paths
+          metadataLanguage
+          metadataCountryCode
+          refreshDays
+          enableChapterImageExtraction
+          ;
+      }) cfg.jellyfin.libraries
+    )
+  );
+
   jellyfinEnv = {
     FLAG_FILE = "";
     SYNC_SONARR = "0";
@@ -230,8 +260,7 @@ let
     SYNC_SEERR = "0";
     JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
     JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
-    JELLYFIN_MOVIES_PATH = "${cfg.storage.mediaRoot}/movies";
-    JELLYFIN_TV_PATH = "${cfg.storage.mediaRoot}/series";
+    JELLYFIN_LIBRARIES_FILE = "${jellyfinLibrariesJson}";
     JELLYFIN_ADMIN_USER = "admin";
     JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
   };
@@ -281,6 +310,8 @@ let
   readyProbeApps = [
     "sonarr"
     "radarr"
+    "readarr"
+    "lidarr"
     "prowlarr"
     "sabnzbd"
     "jellyfin"
@@ -292,6 +323,8 @@ let
     lib.elem name [
       "sonarr"
       "radarr"
+      "readarr"
+      "lidarr"
       "prowlarr"
       "sabnzbd"
     ]
@@ -305,6 +338,10 @@ let
     SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
     RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
     RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
+    READARR_HOST = (manifest.readarr or { }).ip or "127.0.0.1";
+    READARR_PORT = toString ((manifest.readarr or { }).port or 0);
+    LIDARR_HOST = (manifest.lidarr or { }).ip or "127.0.0.1";
+    LIDARR_PORT = toString ((manifest.lidarr or { }).port or 0);
     PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
     PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
     SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
@@ -321,6 +358,8 @@ let
     // {
       SYNC_SONARR = if name == "sonarr" then "1" else "0";
       SYNC_RADARR = if name == "radarr" then "1" else "0";
+      SYNC_READARR = if name == "readarr" then "1" else "0";
+      SYNC_LIDARR = if name == "lidarr" then "1" else "0";
       SYNC_PROWLARR = if name == "prowlarr" then "1" else "0";
       SYNC_SABNZBD = if name == "sabnzbd" then "1" else "0";
       SYNC_JELLYFIN = if name == "jellyfin" then "1" else "0";

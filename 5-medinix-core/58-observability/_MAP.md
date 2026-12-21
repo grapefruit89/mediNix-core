@@ -11,7 +11,7 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [580-victoria.nix](580-victoria.nix) | victoria | mod | 352 | VictoriaLogs & VictoriaMetrics — Zentrales Log- & Metrik-Backend (Slot 580) | — | — | — |
-| [581-ntfy.nix](581-ntfy.nix) | ntfy | mod | 210 | ntfy — internal notification backend | ntfy | [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | — |
+| [581-ntfy.nix](581-ntfy.nix) | ntfy | mod | 216 | ntfy — internal notification backend | ntfy | [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | — |
 | [582-gatus.nix](582-gatus.nix) | gatus | mod | 429 | Gatus — Health Dashboard (Manifest-Konsument, Service 582) | gatus | [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 | [583-runtime-guard.nix](583-runtime-guard.nix) | runtime-guard | mod | 130 | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) | runtime-guard | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [584-post-boot-watchdog.nix](584-post-boot-watchdog.nix) | post-boot-watchdog | mod | 95 | Post-Boot Watchdog — once 180s after boot: restart failed services | post-boot-watchdog | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |

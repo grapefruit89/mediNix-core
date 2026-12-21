@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 598 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
+| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 759 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
 | [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 227 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 | [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 249 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
 | [554-seerr.nix](554-seerr.nix) | seerr | mod | 163 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
@@ -43,7 +43,7 @@
 
 - [551-jellyfin-tuning-and-spindown.md](551-jellyfin-tuning-and-spindown.md) (23K)
 - [AGENTS.md](AGENTS.md) (9.1K)
-- [README.md](README.md) (5.5K)
+- [README.md](README.md) (6.1K)
 - [data/jellyfin-branding.xml](data/jellyfin-branding.xml) (0.4K)
 - [data/jellyfin-dlna.xml](data/jellyfin-dlna.xml) (0.7K)
 - [data/jellyfin-encoding.xml](data/jellyfin-encoding.xml) (2.7K)

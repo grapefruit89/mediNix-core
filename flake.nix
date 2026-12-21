@@ -1641,6 +1641,36 @@
               medinix.jellyfin.enable = true;
             };
 
+        checks.mediNix-negative-jellyfin-manager-root-folder =
+          expectAssertion "jellyfin-manager-root-folder" "[mediNix/551-jellyfin] Aktiver Media-Manager"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
+              medinix.readarr.enable = true;
+              medinix.readarr.rootFolder = "";
+            };
+
+        checks.mediNix-negative-jellyfin-library-paths =
+          expectAssertion "jellyfin-library-paths" "[mediNix/551-jellyfin] Bibliothekspfade"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
+              medinix.jellyfin.libraries = {
+                Books = {
+                  collectionType = "books";
+                  paths = [ "/srv/media/books" ];
+                };
+                Audiobooks = {
+                  collectionType = "books";
+                  paths = [ "/srv/media/books/audiobooks" ];
+                };
+              };
+            };
+
         checks.mediNix-negative-oidc-pin-audiobookshelf-unauth =
           expectAssertion "oidc-pin-audiobookshelf-unauth" "[mediNix/519] OIDC-Pin"
             {

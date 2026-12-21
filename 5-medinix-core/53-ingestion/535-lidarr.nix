@@ -33,4 +33,11 @@ import ../lib/arr-factory.nix { inherit lib config pkgs; } {
   apiVersion = "v1";
   ramBudget = "1G";
   opsNotes = "Arr-Musik-Management mit Prowlarr- und SABnzbd-Kopplung.";
+  extraOptions = {
+    rootFolder = lib.mkOption {
+      type = lib.types.str;
+      default = config.medinix.storage.mediaRoot + "/music";
+      description = "Lidarr root folder (API-configured via provisioning; Standard: mediaRoot/music).";
+    };
+  };
 }

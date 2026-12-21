@@ -68,6 +68,7 @@ three pairs over the three media kinds.
   Both modules take the flake package explicitly (`package`); there is no nixpkgs default.
 - **Transcode RAM Disk:** Jellyfin writes transcode chunks to tmpfs, sparing SSD write endurance.
 - **Strict Read-Only Mounts:** `BindReadOnlyPaths` blocks deletion at the kernel/systemd level.
+- **Declarative Jellyfin Libraries:** `medinix.jellyfin.libraries` derives `Filme`/`Serien`/`Bücher`/`Musik` from active Radarr/Sonarr/Readarr/Lidarr `rootFolder` values and keeps `Hörbücher` as a separate library on `mediaRoot/audiobooks`; explicit library entries replace the default list. `538` exports the list as JSON (`JELLYFIN_LIBRARIES_FILE`); `jellyfin_setup.py` reconciles it via `GET /Library/VirtualFolders` → pure diff → selective `POST` → `GET` verification. It never deletes/prunes libraries or paths, fails closed on `collectionType` drift and path collisions, and Readarr/Lidarr root folders are provisioned over their v1 APIs.
 
 ## 📚 Guides & Specifications
 
