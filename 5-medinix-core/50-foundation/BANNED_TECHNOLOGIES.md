@@ -272,3 +272,18 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | WireGuard-Peer ohne `presharedKeyFile`/`presharedKey` (oder explizit `null`/`""`) | Ohne 256-Bit-PSK fehlt der HNDL-Schutz im Handshake (PP-26-4956). | `presharedKeyFile` aus einem TPM-versiegelten `systemd-creds`-Blob (`wg genpsk`) oder Rosenpass |
 | `allowMissingPresharedKey = true` | Expliziter Poka-Yoke-Override erlaubt WireGuard-Peers ohne 256-Bit-PSK; im oeffentlichen Core niemals aktivieren. | `presharedKeyFile` aus `systemd-creds` unter `/run/credentials/` oder Provider mit PSK-Unterstuetzung |
 | `KexAlgorithms` explizit nur klassisch (ohne `mlkem768x25519-sha256` / `sntrup761x25519-sha512`) | Pinning auf klassische KEX verbietet den PQC-Hybrid; Hybrid-Bezeichner sind ausdruecklich erlaubt. | `mlkem768x25519-sha256` / `sntrup761x25519-sha512` oder freie OpenSSH-Defaults |
+
+## Overengineering-Ratsche (Claude 2026-12-21)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `pam_u2f`, `pam_google_authenticator`, `pam_yubico`, `oath-toolkit` fuer sudo | Kein Passwort+TOTP/U2F fuer `sudo`; Overengineering in einem 1-Admin-Homelab mit leerem `wheel`. | `wheel` leer + drei signierte NOPASSWD-Deploy-Helfer; Admin-Shell nur lokal/Konsole |
+| `pkcs11`, `ykcs11`, `yubico-piv-tool`, `yubihsm`, `services.pcscd.enable` | Kein Hardware-Token fuer den Signing-Key; der Schluessel bleibt verschluesselt auf der Workstation. | Verschluesselter Signing-Key auf der Workstation + signierte Deploy-Helfer |
+| `boot.lanzaboote.enable = true` | Kein lanzaboote/Secure-Boot-Zusatzaufwand fuer das private Zimmer. | `systemd-boot` + TPM2-Auto-Unlock (PCR 14/15) |
+| `tpm2-with-pin`, `--tpm2-with-pin` | Kein TPM-PIN-Zwang; TPM2-Auto-Unlock ist gewollt, Recovery ueber LUKS-Key/USB. | TPM2-Auto-Unlock ohne PIN; LUKS-Recovery-Key + Live-USB |
+| `PrivateNetwork`/`NetworkNamespacePath`/`JoinsNamespaceOf` pro Dienst (dotted Override) | Keine Netzwerk-Namespaces oder Microsegmentierung pro Dienst; UID-nftables-Routing bleibt die Grenze. | UID-nftables-Routing + zentrale Hardening-Profile |
+| `-httpAuth.username`, `--web.config.file` fuer Exporter | Keine Auth-Schicht fuer jeden Loopback-Exporter; Loopback-Bindung und Hardening genuegen. | Exporter an `127.0.0.1` binden, keine Extra-Auth pro Exporter |
+| `apparmor`, `selinux` (`security.apparmor.enable`, `security.selinux.enable`) | Keine SELinux-/AppArmor-Profile; systemd-Sandboxing ist die gewaehlte Grenze. | `ProtectSystem`, `NoNewPrivileges`, `SystemCallFilter` + UPG/`media` |
+| `microvm`, `microvm-nix`, `cloud-hypervisor`, `firecracker` | Keine Container/MicroVMs fuer alles; native systemd-Services bleiben Pflicht. | Native `systemd.services` mit Hardening-Profilen |
+| `setfacl`, `getfacl`, `pkgs.acl` | Keine ACL-Pflege pro Medien-Dienst; Rechte laufen ueber die gemeinsame Gruppe `media` (GID 5000) und `2775`-Verzeichnisse. | Gruppe `media` + UPG/UMask + `2775`-Verzeichnisse (ADR-0000) |
+| `users.groups.media-*`, `users.groups.*-media` | Keine eigenen GIDs pro Medien-Dienst; `media` ist die einzige Medien-GID. | Gemeinsame Gruppe `media` (GID 5000) + abgeleitete UPG aus dem Dezimalrahmen |

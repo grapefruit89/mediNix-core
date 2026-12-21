@@ -1152,6 +1152,106 @@
       "scope": "all",
       "reason": "55-core-Manifeste muessen WAN-Klasse und wanAllowed=true behalten; Host-Overrides auf navidrome/seerr duerfen die WAN-Faehigkeit nicht entfernen.",
       "replacement": "Manifestwerte aus 553/554 beibehalten; WAN-Klasse stream/public + wanAllowed=true"
+    },
+    {
+      "id": "overeng-sudo-totp-u2f",
+      "category": "sec-auth",
+      "docToken": "pam_u2f",
+      "pattern": "(security\\.pam\\.(u2f|google-authenticator|yubico)\\.enable|pam_u2f|pam_google_authenticator|pam_yubico|oath-toolkit|google-authenticator)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): kein Passwort+TOTP/U2F fuer sudo; wheel bleibt leer, Zero-Password-Policy gilt.",
+      "replacement": "wheel leer + drei signierte NOPASSWD-Deploy-Helfer; Admin-Shell nur lokal/Konsole"
+    },
+    {
+      "id": "overeng-signing-hardware-token",
+      "category": "sec-auth",
+      "docToken": "pkcs11",
+      "pattern": "(pkcs11|ykcs11|yubico-piv-tool|yubihsm|services\\.pcscd\\.enable)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): kein Hardware-Token fuer den Signing-Key; der Schluessel bleibt verschluesselt auf der Workstation.",
+      "replacement": "verschluesselter Signing-Key auf der Workstation + signierte Deploy-Helfer"
+    },
+    {
+      "id": "overeng-lanzaboote-secureboot",
+      "category": "sec-tpm",
+      "docToken": "boot.lanzaboote.enable",
+      "pattern": "boot\\.lanzaboote\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): kein lanzaboote/Secure-Boot-Zusatzaufwand; TPM2-Auto-Unlock mit PCR-Bindung genuegt fuer das private Zimmer.",
+      "replacement": "systemd-boot + TPM2-Auto-Unlock (PCR 14/15) ohne lanzaboote"
+    },
+    {
+      "id": "overeng-tpm2-pin",
+      "category": "sec-tpm",
+      "docToken": "tpm2-with-pin",
+      "pattern": "(tpm2-with-pin[ \\t]*=[ \\t]*(yes|true)|tpm2WithPin[ \\t]*=[ \\t]*true|--tpm2-with-pin)",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): kein TPM-PIN-Zwang; TPM2-Auto-Unlock ist gewollt und die Recovery laeuft ueber LUKS-Key/USB.",
+      "replacement": "TPM2-Auto-Unlock ohne PIN; Recovery ueber LUKS-Recovery-Key und Live-USB"
+    },
+    {
+      "id": "overeng-service-netns",
+      "category": "net-vpn",
+      "docToken": "PrivateNetwork",
+      "pattern": "systemd\\.services\\.[^ \\t=]+\\.(serviceConfig|unitConfig)\\.(PrivateNetwork|NetworkNamespacePath|JoinsNamespaceOf)[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine Netzwerk-Namespaces/Microsegmentierung pro Dienst; bestehende vpn-wg-netns-Regel + 592 sperren Netns bereits fail-closed.",
+      "replacement": "UID-nftables-Routing und zentrale systemd-Hardening-Profile statt Netns pro Dienst"
+    },
+    {
+      "id": "overeng-loopback-exporter-auth",
+      "category": "sec-auth",
+      "docToken": "httpAuth.username",
+      "pattern": "(-httpAuth\\.(username|password)|--web\\.config\\.file|httpAuth\\.(username|password))",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine Auth-Schicht fuer jeden Loopback-Exporter; 127.0.0.1-Bindung und Unit-Hardening sind die Grenze.",
+      "replacement": "Loopback-Exporter an 127.0.0.1 binden, keine zusaetzliche Auth pro Exporter"
+    },
+    {
+      "id": "overeng-selinux-apparmor",
+      "category": "sys-runtime",
+      "docToken": "apparmor",
+      "pattern": "(security\\.(selinux|apparmor)\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|(^|[^A-Za-z0-9_-])(selinux|apparmor)([^A-Za-z0-9_-]|$))",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine SELinux-/AppArmor-Profile; systemd-Sandboxing und minimale Rechte sind die gewaehlte Grenze.",
+      "replacement": "systemd-Hardening (ProtectSystem, NoNewPrivileges, SystemCallFilter) + UPG/Medien-Gruppe"
+    },
+    {
+      "id": "overeng-microvm",
+      "category": "sys-runtime",
+      "docToken": "microvm",
+      "pattern": "(virtualisation\\.microvm\\.enable[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true|(^|[^A-Za-z0-9_-])(microvm|microvm-nix|cloud-hypervisor|firecracker)([^A-Za-z0-9_-]|$))",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine Container/MicroVMs fuer alles; Container-Bans bestehen bereits, MicroVMs werden hier mitverboten.",
+      "replacement": "native systemd-Services mit Hardening-Profilen"
+    },
+    {
+      "id": "overeng-media-acl",
+      "category": "sys-storage",
+      "docToken": "setfacl",
+      "pattern": "(setfacl|getfacl|pkgs\\.acl([^A-Za-z0-9_]|$))",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine ACL-Pflege pro Medien-Dienst; die Medienrechte laufen ueber die gemeinsame Gruppe media (GID 5000) und 2775-Verzeichnisse.",
+      "replacement": "Gruppe media + UPG/UMask + 2775-Verzeichnisse (ADR-0000)"
+    },
+    {
+      "id": "overeng-media-custom-gid",
+      "category": "sys-storage",
+      "docToken": "users.groups.media-",
+      "pattern": "users\\.groups\\.(media-[A-Za-z0-9_-]+|[A-Za-z0-9_-]+-media)[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Overengineering (Claude 2026-12-21): keine eigenen GIDs pro Medien-Dienst; die gemeinsame Gruppe media ist die einzige Medien-GID.",
+      "replacement": "gemeinsame Gruppe media (GID 5000) + abgeleitete UPG aus dem Dezimalrahmen"
     }
   ]
 }

@@ -268,6 +268,146 @@
       "path": "flake.nix",
       "text": "# Keycloak ist als IdP verboten",
       "expect": []
+    },
+    {
+      "name": "overeng-sudo-totp-u2f-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "security.pam.u2f.enable = true;",
+      "expect": [
+        "overeng-sudo-totp-u2f"
+      ]
+    },
+    {
+      "name": "overeng-sudo-totp-u2f-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# pam_u2f fuer sudo ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-signing-hardware-token-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "environment.systemPackages = [ pkgs.yubico-piv-tool ];",
+      "expect": [
+        "overeng-signing-hardware-token"
+      ]
+    },
+    {
+      "name": "overeng-signing-hardware-token-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# pkcs11 Hardware-Token ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-lanzaboote-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "boot.lanzaboote.enable = true;",
+      "expect": [
+        "overeng-lanzaboote-secureboot"
+      ]
+    },
+    {
+      "name": "overeng-lanzaboote-false-allowed",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "boot.lanzaboote.enable = false;",
+      "expect": []
+    },
+    {
+      "name": "overeng-tpm2-pin-hit",
+      "path": "tools/example.sh",
+      "text": "systemd-cryptenroll --tpm2-with-pin=yes /dev/nvme0n1p2",
+      "expect": [
+        "overeng-tpm2-pin"
+      ]
+    },
+    {
+      "name": "overeng-tpm2-pin-comment",
+      "path": "tools/example.sh",
+      "text": "# --tpm2-with-pin ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-service-netns-dotted-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "systemd.services.sabnzbd.serviceConfig.PrivateNetwork = true;",
+      "expect": [
+        "overeng-service-netns"
+      ]
+    },
+    {
+      "name": "overeng-service-netns-policy-allowed",
+      "path": "5-medinix-core/50-foundation/503-policies.nix",
+      "text": "PrivateNetwork = true;",
+      "expect": []
+    },
+    {
+      "name": "overeng-loopback-auth-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"-httpAuth.username=metrics\";",
+      "expect": [
+        "overeng-loopback-exporter-auth"
+      ]
+    },
+    {
+      "name": "overeng-loopback-auth-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# -httpAuth.username fuer Loopback ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-selinux-apparmor-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "security.apparmor.enable = true;",
+      "expect": [
+        "overeng-selinux-apparmor"
+      ]
+    },
+    {
+      "name": "overeng-selinux-apparmor-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# AppArmor ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-microvm-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "virtualisation.microvm.enable = true;",
+      "expect": [
+        "overeng-microvm"
+      ]
+    },
+    {
+      "name": "overeng-microvm-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# microvm ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-media-acl-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "text = ''${pkgs.acl}/bin/setfacl -m u:jellyfin:rwx /data'';",
+      "expect": [
+        "overeng-media-acl"
+      ]
+    },
+    {
+      "name": "overeng-media-acl-comment",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "# setfacl ist Overengineering",
+      "expect": []
+    },
+    {
+      "name": "overeng-media-custom-gid-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "users.groups.media-edit = { };",
+      "expect": [
+        "overeng-media-custom-gid"
+      ]
+    },
+    {
+      "name": "overeng-media-custom-gid-shared-allowed",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "users.groups.media.gid = 5000;",
+      "expect": []
     }
   ]
 }
