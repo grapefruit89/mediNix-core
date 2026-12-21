@@ -22,6 +22,9 @@ let
   journalTls = lib.hasPrefix "https://" cfg.observability.journalUpload.url;
   journalUploadTls = journalTls || cfg.observability.journalUpload.discovery.enable;
   collectorDropin = "/run/systemd/journal-upload.conf.d/10-medinix-collector.conf";
+  df = import ../lib/framework.nix { inherit lib; };
+  # Statisches Konto statt DynamicUser (Soft-Constraint 2026-12-21).
+  journalIdent = df.deriveIdentity "systemd-journal-upload" 507;
 in
 {
   options.medinix.observability.journalUpload = {
@@ -73,6 +76,14 @@ in
   config = lib.mkMerge [
     # ── Natives systemd-journal-upload (alle Rollen inkl. player) ──────────
     (lib.mkIf (baselineActive && cfg.observability.journalUpload.enable) {
+      users.groups.systemd-journal-upload.gid = journalIdent.uid;
+      users.users.systemd-journal-upload = {
+        inherit (journalIdent) uid;
+        group = "systemd-journal-upload";
+        extraGroups = [ "systemd-journal" ];
+        isSystemUser = true;
+        home = "/var/lib/systemd/journal-upload";
+      };
       assertions = [
         {
           assertion =
@@ -140,6 +151,9 @@ in
       };
 
       systemd.services.systemd-journal-upload.serviceConfig = {
+        User = lib.mkDefault "systemd-journal-upload";
+        Group = lib.mkDefault "systemd-journal-upload";
+        DynamicUser = lib.mkForce false;
         CapabilityBoundingSet = "";
         AmbientCapabilities = "";
         NoNewPrivileges = true;

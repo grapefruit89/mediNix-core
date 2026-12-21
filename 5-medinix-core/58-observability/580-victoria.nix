@@ -10,9 +10,11 @@
 # version_source: "nixpkgs"
 # ---
 # Zentrales Observability-Backend auf dem Server (role = "server", Opt-in):
-#   - VictoriaLogs: Web-UI/Query strikt auf 127.0.0.1; optionaler LAN-Ingest
-#     direkt ueber TLS mit CIDR-gepinnter nftables-Regel fuer
-#     systemd-journal-upload (/insert/journald).
+#   - VictoriaLogs: Web-UI/Query und lokaler Ingest (systemd-journal-upload,
+#     /insert/journald) strikt auf 127.0.0.1. Kein LAN-Listener mehr:
+#     eine unauthentifizierte LAN-Exposition der Query-/Delete-API ist
+#     verboten (Befund 2026-12-21). TLS bleibt fuer den Loopback-Port
+#     optional (collector.crt), standardmaessig HTTP auf 127.0.0.1.
 #   - VictoriaMetrics: Web-UI (vmui) strikt auf 127.0.0.1, automatisches
 #     Scraping aller aktiven 585-exportarr-Dienste, des lokalen node_exporter
 #     sowie konfigurierbarer extraScrapeTargets (z. B. Player-Host).
@@ -26,6 +28,12 @@
 let
   cfg = config.medinix;
   vcfg = cfg.victoria;
+  df = import ../lib/framework.nix { inherit lib; };
+  # Statische Konten statt DynamicUser (Soft-Constraint 2026-12-21): feste
+  # UIDs aus dem Dezimalrahmen-Band, damit State-Dirs/Rechte deterministisch
+  # bleiben. 580/588 sind Helfer-Slots ohne Manifest-Dienst.
+  vlogsIdent = df.deriveIdentity "victorialogs" 580;
+  vmetricsIdent = df.deriveIdentity "victoriametrics" 588;
 
   exportarrServices = lib.filterAttrs (
     _: m: m.enable && (m.metrics.enable or false) && (m.metrics.type or "none") == "exportarr"
@@ -64,11 +72,7 @@ let
   extraScrapeAllIpv4 = lib.all (
     h: builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+" h != null
   ) extraScrapeIps;
-  allowedLanCidrs =
-    if vcfg.logs.ingestAllowedCidrs != [ ] then
-      vcfg.logs.ingestAllowedCidrs
-    else
-      cfg.cluster.lanCidrs or [ ];
+  allowedLanCidrs = cfg.cluster.lanCidrs or [ ];
   metricsNetworkHardening =
     if extraScrapeAllIpv4 then
       {
@@ -81,7 +85,6 @@ let
         IPAddressAllow = [ "localhost" ] ++ allowedLanCidrs;
       };
 
-  ingestCidrSet = "{ ${lib.concatStringsSep ", " vcfg.logs.ingestAllowedCidrs} }";
   ingestTls = vcfg.logs.tls.enable;
   collectorTlsDir = "/var/lib/medinix/tls";
   collectorTlsCert = "${collectorTlsDir}/collector.crt";
@@ -139,17 +142,10 @@ in
       ingestPort = lib.mkOption {
         type = lib.types.port;
         default = 9429;
-        description = "LAN-Ingest-Port fuer systemd-journal-upload (nur aktiv wenn ingestAllowedCidrs != []).";
+        description = "Loopback-Port fuer systemd-journal-upload (/insert/journald), nur mit tls.enable aktiv.";
       };
 
-      ingestAllowedCidrs = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Erlaubte Quell-CIDRs fuer LAN-Log-Ingest via systemd-journal-upload (leer = kein LAN-Listener).";
-      };
-
-      tls.enable = lib.mkEnableOption "TLS (HTTPS) auf dem LAN-Ingest-Port von VictoriaLogs mit hostlokalem Zertifikat";
-
+      tls.enable = lib.mkEnableOption "TLS (HTTPS) auf dem Loopback-Port von VictoriaLogs mit hostlokalem Zertifikat";
     };
 
     metrics = {
@@ -178,25 +174,37 @@ in
       {
         assertions = [
           {
-            assertion = !ingestTls || vcfg.logs.ingestAllowedCidrs != [ ];
-            message = "[mediNix/observability] victoria.logs.tls.enable erfordert ingestAllowedCidrs (sonst kein LAN-Ingest-Port).";
-          }
-          {
-            assertion = vcfg.logs.ingestAllowedCidrs == [ ] || ingestTls;
-            message = "[mediNix/observability] victoria.logs.ingestAllowedCidrs erfordert victoria.logs.tls.enable (kein Klartext-LAN-Ingest).";
-          }
-          {
             assertion =
               !(vcfg.metrics.extraScrapeTargets != [ ] && !extraScrapeAllIpv4 && allowedLanCidrs == [ ]);
-            message = "[mediNix/observability] extraScrapeTargets mit Hostnamen erfordern ingestAllowedCidrs oder cluster.lanCidrs (IPAddressDeny=any bleibt fail-closed).";
+            message = "[mediNix/observability] extraScrapeTargets mit Hostnamen erfordern cluster.lanCidrs (IPAddressDeny=any bleibt fail-closed).";
           }
         ];
 
+        # Statische Observer-Konten (kein DynamicUser). Die Engine erzeugt
+        # keine Konten fuer VictoriaLogs/Metrics (kein Manifest-Dienst).
+        users.groups.victorialogs.gid = vlogsIdent.uid;
+        users.users.victorialogs = {
+          inherit (vlogsIdent) uid;
+          group = "victorialogs";
+          isSystemUser = true;
+          home = vlogsIdent.baseStateDir;
+        };
+        users.groups.victoriametrics.gid = vmetricsIdent.uid;
+        users.users.victoriametrics = {
+          inherit (vmetricsIdent) uid;
+          group = "victoriametrics";
+          isSystemUser = true;
+          home = vmetricsIdent.baseStateDir;
+        };
+
         services.victorialogs = {
           enable = true;
+          # Ausschliesslich Loopback: keine unauthentifizierte Query-/Delete-
+          # API im LAN oder auf 0.0.0.0. Die TLS-Variante bleibt fuer den
+          # lokalen journal-upload-Pfad erhalten.
           listenAddress =
             if ingestTls then
-              "0.0.0.0:${toString vcfg.logs.ingestPort}"
+              "127.0.0.1:${toString vcfg.logs.ingestPort}"
             else
               "127.0.0.1:${toString vcfg.logs.port}";
           extraOptions = [
@@ -209,49 +217,47 @@ in
           ];
         };
 
-        systemd.services.medinix-collector-tls-init =
-          lib.mkIf (vcfg.logs.ingestAllowedCidrs != [ ] && ingestTls)
-            {
-              description = "Hostlokales TLS-Zertifikat fuer VictoriaLogs initialisieren";
-              before = [ "victorialogs.service" ];
-              requiredBy = [ "victorialogs.service" ];
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-                ExecStart = "${collectorTlsInit}/bin/medinix-collector-tls-init";
-                StateDirectory = [ "medinix" ];
-                StateDirectoryMode = "0755";
-                # --with-key=host braucht kein TPM-Geraet; systemd-creds legt
-                # /var/lib/systemd/credential.secret bei Bedarf selbst an.
-                ReadWritePaths = [ "/var/lib/systemd" ];
-                CapabilityBoundingSet = "";
-                AmbientCapabilities = "";
-                NoNewPrivileges = true;
-                ProtectSystem = "strict";
-                ProtectHome = true;
-                PrivateTmp = true;
-                PrivateDevices = true;
-                ProtectKernelTunables = true;
-                ProtectKernelModules = true;
-                ProtectControlGroups = true;
-                ProtectClock = true;
-                ProtectKernelLogs = true;
-                ProtectHostname = true;
-                RestrictNamespaces = true;
-                LockPersonality = true;
-                MemoryDenyWriteExecute = true;
-                RestrictSUIDSGID = true;
-                RestrictRealtime = true;
-                RestrictAddressFamilies = [ "AF_UNIX" ];
-                SystemCallFilter = [
-                  "@system-service"
-                  "~@privileged"
-                  "~@resources"
-                ];
-                SystemCallArchitectures = "native";
-                UMask = "0077";
-              };
-            };
+        systemd.services.medinix-collector-tls-init = lib.mkIf ingestTls {
+          description = "Hostlokales TLS-Zertifikat fuer VictoriaLogs initialisieren";
+          before = [ "victorialogs.service" ];
+          requiredBy = [ "victorialogs.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${collectorTlsInit}/bin/medinix-collector-tls-init";
+            StateDirectory = [ "medinix" ];
+            StateDirectoryMode = "0755";
+            # --with-key=host braucht kein TPM-Geraet; systemd-creds legt
+            # /var/lib/systemd/credential.secret bei Bedarf selbst an.
+            ReadWritePaths = [ "/var/lib/systemd" ];
+            CapabilityBoundingSet = "";
+            AmbientCapabilities = "";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectKernelLogs = true;
+            ProtectHostname = true;
+            RestrictNamespaces = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            RestrictSUIDSGID = true;
+            RestrictRealtime = true;
+            RestrictAddressFamilies = [ "AF_UNIX" ];
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+              "~@resources"
+            ];
+            SystemCallArchitectures = "native";
+            UMask = "0077";
+          };
+        };
 
         services.victoriametrics = {
           enable = true;
@@ -264,6 +270,9 @@ in
         };
 
         systemd.services.victorialogs.serviceConfig = {
+          User = lib.mkDefault "victorialogs";
+          Group = lib.mkDefault "victorialogs";
+          DynamicUser = lib.mkForce false;
           CapabilityBoundingSet = lib.mkDefault "";
           AmbientCapabilities = lib.mkDefault "";
           NoNewPrivileges = lib.mkDefault true;
@@ -294,8 +303,7 @@ in
           SystemCallArchitectures = lib.mkDefault "native";
           UMask = lib.mkDefault "0077";
           IPAddressDeny = "any";
-          IPAddressAllow =
-            if ingestTls then [ "localhost" ] ++ vcfg.logs.ingestAllowedCidrs else [ "localhost" ];
+          IPAddressAllow = [ "localhost" ];
         }
         // lib.optionalAttrs ingestTls {
           LoadCredential = [ "medinix-collector-tls-cert:${collectorTlsCert}" ];
@@ -307,6 +315,9 @@ in
         };
 
         systemd.services.victoriametrics.serviceConfig = {
+          User = lib.mkDefault "victoriametrics";
+          Group = lib.mkDefault "victoriametrics";
+          DynamicUser = lib.mkForce false;
           CapabilityBoundingSet = lib.mkDefault "";
           AmbientCapabilities = lib.mkDefault "";
           NoNewPrivileges = lib.mkDefault true;
@@ -344,17 +355,6 @@ in
           MemoryMax = lib.mkDefault "256M";
         };
       }
-
-      # Optionaler, CIDR-gepinnter LAN-Ingest fuer systemd-journal-upload (nur TLS).
-      # VictoriaLogs terminiert TLS direkt auf 0.0.0.0:ingestPort
-      # (Firewall + IPAddressAllow bleiben die Grenze).
-      (lib.mkIf (vcfg.logs.ingestAllowedCidrs != [ ] && ingestTls) {
-        networking.firewall.extraInputRules = "ip saddr ${ingestCidrSet} tcp dport ${toString vcfg.logs.ingestPort} accept";
-
-        medinix.security.zones.extraLanInputRules = [
-          "ip saddr ${ingestCidrSet} tcp dport ${toString vcfg.logs.ingestPort} counter accept"
-        ];
-      })
     ]
   );
 }

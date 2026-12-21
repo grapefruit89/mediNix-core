@@ -18,7 +18,7 @@ three pairs over the three media kinds.
 ## ⚓ Semantic Anchors
 
 - **`Core Domain`:** The reason the rest of the system exists; other domains are suppliers.
-- **`Consumer` / `Read-Heavy Service`:** Playback serves data strictly read-only.
+- **`Consumer` / `Read-Heavy Service`:** Playback liest vor allem; Jellyfin darf Medien auf ausdruecklichen Wunsch ueber die Oberflaeche loeschen (Festlegung 2026-12-21).
 - **`Stateless Service` / `Ephemeral Cache`:** Transcoding and image caches are disposable.
 - **`Separation of Concerns`:** Client rendering is decoupled from acquisition and ingestion.
 
@@ -52,7 +52,7 @@ three pairs over the three media kinds.
 2. **Hardware Transcoding:** GPU acceleration (VA-API/QuickSync) for unsupported client formats.
 3. **Library Presentation:** Polished Web UIs and API endpoints for dedicated apps.
 4. **Request Lifecycle:** Turning a user's discovery into a tracked request against the acquisition stack.
-5. **Data Safety:** Strict "Read-Only" policy for the library (`BindReadOnlyPaths`); the core never deletes media.
+5. **Data Safety:** Jellyfin bekommt `mediaRoot` schreibbar (Gruppe `media`, `2775`), damit Admin Medien loeschen kann; Schreibzugriffe bleiben auf diese Gruppe und die Unit-Sandbox begrenzt. Die *arr-Stack-Pfade und `media`-Rechte bleiben die Grenze gegen Fremdzugriffe.
 
 ## 🛡️ Key Architecture Decisions
 
@@ -67,7 +67,7 @@ three pairs over the three media kinds.
   PostgreSQL itself is a host decision — the module only requires a `databaseUrlFile` with `DATABASE_URL`.
   Both modules take the flake package explicitly (`package`); there is no nixpkgs default.
 - **Transcode RAM Disk:** Jellyfin writes transcode chunks to tmpfs, sparing SSD write endurance.
-- **Strict Read-Only Mounts:** `BindReadOnlyPaths` blocks deletion at the kernel/systemd level.
+- **Media Write Access (Entscheidung 2026-12-21):** Jellyfin bindet `storage.mediaRoot` in `ReadWritePaths` (kein `BindReadOnlyPaths`), damit der Admin Medien ueber die Jellyfin-Oberflaeche loeschen kann; die Rechte kommen weiterhin aus der Gruppe `media` und den `2775`-Verzeichnissen.
 - **Declarative Jellyfin Libraries:** `medinix.jellyfin.libraries` derives `Filme`/`Serien`/`Bücher`/`Musik` from active Radarr/Sonarr/Readarr/Lidarr `rootFolder` values and keeps `Hörbücher` as a separate library on `mediaRoot/audiobooks`; explicit entries override defaults per field or add new libraries (e.g. `Anime`). `538` exports the effective list as JSON (`JELLYFIN_LIBRARIES_FILE`); `jellyfin_setup.py` reconciles it via `GET /Library/VirtualFolders` → pure diff → selective `POST` → `GET` verification. It never deletes/prunes libraries or paths, fails closed on `collectionType` drift and path collisions, and Readarr/Lidarr root folders are provisioned over their v1 APIs.
 
 ## 📚 Guides & Specifications

@@ -9,10 +9,11 @@
 # ---
 # Architektur (KISS-Default): Automatisches Finden im vertrauenswuerdigen Heim-LAN via
 # nativem systemd-resolved mDNS (`.local`, z. B. `<server>.local` / `<player>.local`,
-# ohne Avahi) + `IPAddressAllow` auf das LAN-Subnetz.
-# Sicherheitsgrenze (80/20): TLS authentifiziert den Collector gegenueber dem Player
-# (Zertifikats-Pinning); Client-Authentifizierung entfaellt bewusst. Die Zugriffsgrenze
-# fuer den LAN-Ingest bleibt lanCidrs + IPAddressAllow.
+# ohne Avahi).
+# Sicherheitsgrenze (80/20): VictoriaLogs bleibt ausschliesslich auf 127.0.0.1
+# (Befund 2026-12-21: keine unauthentifizierte Query-/Delete-API im LAN).
+# Client-Authentifizierung fuer LAN-Ingest entfaellt damit; Remote-Logversand
+# braucht einen spaeteren authentifizierten Pfad (z. B. VPN/Tunnel).
 # Optionaler Ausbaupfad (`medinix.network.lanMesh`): Falls spaeter kryptografische
 # Isolation im LAN oder Betrieb in fremden Netzen noetig wird, `lanMesh`
 # (Punkt-zu-Punkt-WireGuard mit Endpoint `<server>.local:51820` und festen Tunnel-IPs)
@@ -93,12 +94,9 @@
 
   config = lib.mkMerge [
     (lib.mkIf (config.medinix.role == "server" && config.medinix.cluster.collectorHost == "") {
-      medinix.victoria.logs.ingestAllowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
       medinix.victoria.metrics.extraScrapeTargets = lib.mkDefault [
         "${config.medinix.cluster.playerHost}:${toString config.medinix.observability.nodeExporter.port}"
       ];
-      medinix.network.lanDiscovery.serviceType = lib.mkDefault config.medinix.cluster.collectorServiceType;
-      medinix.network.lanDiscovery.servicePort = lib.mkDefault config.medinix.victoria.logs.ingestPort;
       medinix.observability.journalUpload.url = lib.mkDefault (
         if (config.medinix.victoria.logs.tls.enable or false) then
           "https://127.0.0.1:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"
@@ -133,10 +131,7 @@
       medinix.observability.nodeExporter.allowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
     })
     (lib.mkIf (config.medinix.role == "observer") {
-      medinix.victoria.logs.ingestAllowedCidrs = lib.mkDefault config.medinix.cluster.lanCidrs;
       medinix.victoria.metrics.extraScrapeTargets = lib.mkDefault config.medinix.cluster.collectorScrapeTargets;
-      medinix.network.lanDiscovery.serviceType = lib.mkDefault config.medinix.cluster.collectorServiceType;
-      medinix.network.lanDiscovery.servicePort = lib.mkDefault config.medinix.victoria.logs.ingestPort;
       medinix.observability.journalUpload.url = lib.mkDefault (
         if (config.medinix.victoria.logs.tls.enable or false) then
           "https://127.0.0.1:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"

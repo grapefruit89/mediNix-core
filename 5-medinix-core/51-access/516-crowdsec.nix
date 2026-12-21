@@ -42,6 +42,9 @@ let
   managed = cfg.hostIntegration.nftables == "managed";
   ia = import ../lib/ingress-access.nix { inherit lib; };
   internal = cfg.security.internalCidrs;
+  df = import ../lib/framework.nix { inherit lib; };
+  # Statisches Bouncer-Konto statt DynamicUser (Soft-Constraint 2026-12-21).
+  bouncerIdent = df.deriveIdentity "crowdsec-firewall-bouncer" 519;
 
   # Caddy schreibt den Access-Log (JSON, Header gestrippt) nach stdout →
   # journald. Die Acquisition liest genau diese Unit — kein zusaetzliches
@@ -253,9 +256,7 @@ in
       # ── Firewall-Bouncer (nur mit Host-Verwaltung) ────────────────────
       services.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
         enable = true;
-        # Die Tabelle definiert dieses Modul selbst (siehe unten): der Bouncer
-        # pflegt nur noch das Set. Grund: die Ban-Regel braucht eine
-        # Kernel-Ausnahme fuer interne Netze.
+        # Statischer Account statt Upstream-DynamicUser.
         createRulesets = false;
         settings.mode = "nftables";
         settings.nftables = {
@@ -272,6 +273,22 @@ in
         };
         registerBouncer.bouncerName = "mediNix-firewall-bouncer";
       };
+
+      users.groups.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+        gid = bouncerIdent.uid;
+      };
+      users.users.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+        inherit (bouncerIdent) uid;
+        group = "crowdsec-firewall-bouncer";
+        isSystemUser = true;
+      };
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig =
+        lib.mkIf (cfg.crowdsec.bouncer && managed)
+          {
+            User = lib.mkDefault "crowdsec-firewall-bouncer";
+            Group = lib.mkDefault "crowdsec-firewall-bouncer";
+            DynamicUser = lib.mkForce false;
+          };
 
       # ── Kernel-nahe Ausnahme: interne Quellen werden nie verworfen ────
       # Warum nicht im Zonen-Table (526): `accept` in einer Base-Chain ist

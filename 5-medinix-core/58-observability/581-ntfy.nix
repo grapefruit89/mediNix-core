@@ -62,7 +62,9 @@ lib.mkMerge [
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${alertScript} %i";
-        DynamicUser = true;
+        # Statisches ntfy-Konto (Engine/Manifest) statt DynamicUser.
+        User = "ntfy";
+        Group = "ntfy";
         SupplementaryGroups = [ "ntfy" ];
         PrivateTmp = true;
       };

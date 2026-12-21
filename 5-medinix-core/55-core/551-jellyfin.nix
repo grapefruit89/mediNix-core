@@ -492,39 +492,25 @@ in
             );
           message = "[mediNix/551-jellyfin] accel ist 'nvidia', aber renderDevice zeigt auf /dev/dri. NVENC benötigt /dev/nvidia*!";
         }
-        # A-93: Wiedergabe heisst LESEN. Jellyfin oeffnet die Bibliothek nur ueber
-        # BindReadOnlyPaths; ein ReadWritePaths-Eintrag unter storage.mediaRoot
-        # waere ein stiller Schreibzugriff auf das Kaltarchiv (Transcode-Reste,
-        # Thumbnails, .nfo) und wuerde die Tier-C-Grenze (G2) unterlaufen.
+        # Festlegung 2026-12-21: Jellyfin darf Medien ueber die Weboberflaeche
+        # loeschen. Die Bibliothek steht deshalb schreibbar in ReadWritePaths
+        # (Rechte weiterhin ueber Gruppe media / 2775 und die Unit-Sandbox
+        # begrenzt); BindReadOnlyPaths darf sie nicht mehr read-only ueberschreiben.
         {
           assertion =
             let
-              rw = lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ]);
-              insideMediaRoot =
-                entry:
-                let
-                  p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
-                in
-                lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
-              bindRo = lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]);
               mediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
-              hasRoMedia = lib.any (
-                entry:
-                let
-                  p = lib.removeSuffix "/" (toString (lib.removePrefix "-" entry));
-                  parts = lib.splitString ":" p;
-                in
-                lib.elem mediaRootNorm parts
-              ) bindRo;
+              rw = lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ]);
+              rwMedia = lib.any (entry: lib.removeSuffix "/" (toString entry) == mediaRootNorm) rw;
+              bindRo = lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]);
+              roMedia = lib.any (entry: lib.elem mediaRootNorm (lib.splitString ":" (toString entry))) bindRo;
             in
-            !(lib.any insideMediaRoot rw) && hasRoMedia;
+            rwMedia && !roMedia;
           message = ''
-            [mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
-            (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit
-            oder fehlt in BindReadOnlyPaths. Jellyfin ist ein Wiedergabe-Dienst
-            und bekommt die Bibliothek nur lesend (BindReadOnlyPaths);
-            schreibbare Pfade sind stateDir, metadataDir und
-            /var/cache/jellyfin-cache (Anti-Pattern A-93).
+            [mediNix/551-jellyfin] Die Medienbibliothek
+            (${toString svc.storage.mediaRoot}) muss in ReadWritePaths stehen und
+            darf nicht in BindReadOnlyPaths liegen: Jellyfin darf Medien loeschen
+            (Festlegung 2026-12-21).
           '';
         }
       ];
@@ -720,8 +706,8 @@ in
               stateDir
               metadataDir
               "/var/cache/jellyfin-cache"
+              svc.storage.mediaRoot
             ];
-            BindReadOnlyPaths = [ "${svc.storage.mediaRoot}:${svc.storage.mediaRoot}" ];
             InaccessiblePaths = [ "-${creds.storeDir}" ];
             TemporaryFileSystem = "/transcode:size=4G,mode=0750,uid=${toString uid},gid=${toString gid}";
             LoadCredentialEncrypted = lib.mkIf (adminCred != null) [
