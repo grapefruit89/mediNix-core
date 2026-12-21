@@ -169,9 +169,14 @@ let
   adminEndpoint =
     if useGlobal then "admin unix//run/caddy/admin.sock" else "admin unix//run/caddy-media/admin.sock";
 
+  # TLS internal braucht Caddys interne Zertifikatsausstellung. Ein pauschales
+  # `auto_https off` wuerde die PKI-Automatik abschalten; `disable_redirects`
+  # haelt die automatischen Redirects aus (die HTTP-Hosts sind explizit
+  # deklariert), erlaubt aber `tls internal`. ACME-/Custom-Zertifikate werden
+  # weiterhin als fertige Dateien geladen und brauchen keine Automatik.
   globalOptions = ''
     ${adminEndpoint}
-    auto_https off
+    ${if ing.tls.mode == "internal" then "auto_https disable_redirects" else "auto_https off"}
   '';
 
   accessLogBlock = ''

@@ -211,6 +211,20 @@ in
     systemd.services."cage-tty1".after = [ "network-online.target" ];
     systemd.services."cage-tty1".wants = [ "network-online.target" ];
 
+    # Der Kiosk kann vor dem ersten routable-Event starten (wait-online ist
+    # bewusst aus); WebEngine bleibt dann auf seinem Offline-Fehlerbild
+    # stehen. Ereignisgetrieben beim Netzwerk-Start den Kiosk neu starten.
+    services.networkd-dispatcher = {
+      enable = true;
+      rules."player-network-ready" = {
+        onState = [ "routable" ];
+        script = ''
+          #!/bin/sh
+          ${pkgs.systemd}/bin/systemctl --no-block try-restart cage-tty1.service || true
+        '';
+      };
+    };
+
     systemd.services."getty@tty1".enable = false;
     systemd.services."autovt@tty1".enable = false;
 
@@ -270,7 +284,10 @@ in
       '';
     };
 
-    systemd.services."cage-tty1".restartTriggers = lib.optionals p.hardwareDecoding [
+    systemd.services."cage-tty1".restartTriggers = [
+      (pkgs.writeText "medinix-player-network-ready" "restart kiosk when network becomes routable")
+    ]
+    ++ lib.optionals p.hardwareDecoding [
       (pkgs.writeText "medinix-player-hardware-decoding" "sections.video.hardwareDecoding=enabled")
     ];
   };
