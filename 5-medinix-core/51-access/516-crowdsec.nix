@@ -141,10 +141,10 @@ in
       # ── Engine (nativ) ────────────────────────────────────────────────
       services.crowdsec = {
         enable = true;
-        # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy) + http-probing.
+        # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy,
+        # zieht crowdsecurity/base-http-scenarios inkl. http-probing nach).
         hub.collections = [
           "crowdsecurity/caddy"
-          "crowdsecurity/http-probing"
         ];
         settings = {
           acquisitions = [
@@ -199,11 +199,19 @@ in
         };
       };
 
-      # Setup teilt den State-Dir mit der Engine. Ohne diesen Eintrag laeuft
-      # crowdsec-setup als DynamicUser auf einem Symlink /var/lib/crowdsec
-      # ohne Ziel und cscli bricht mit "mkdir /var/lib/crowdsec: file exists"
-      # ab (beobachtet beim ersten Server-Deploy am 2026-12-21).
+      # CrowdSec-Upstream setzt DynamicUser=true, obwohl der Dienst einen
+      # statischen Account (crowdsec, UID/GID 5160) besitzt. Mit DynamicUser
+      # zeigen State-Dirs auf /var/lib/private/crowdsec (0700 root) und
+      # Schwester-Units ohne eigenen State-Dir-Mount (Setup, Bouncer-Register)
+      # scheitern an cscli ("mkdir /var/lib/crowdsec: file exists").
+      # Alle drei Units laufen daher mit dem statischen Account.
       systemd.services.crowdsec-setup.serviceConfig = {
+        DynamicUser = lib.mkForce false;
+        StateDirectory = "crowdsec";
+        StateDirectoryMode = "0750";
+      };
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
+        DynamicUser = lib.mkForce false;
         StateDirectory = "crowdsec";
         StateDirectoryMode = "0750";
       };
@@ -214,9 +222,11 @@ in
       systemd.services.crowdsec = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "crowdsec";
         profile = "network";
+        stateDir = "/var/lib/crowdsec";
         ownsAccount = false;
         hardeningOnly = true;
         extraConfig = {
+          DynamicUser = lib.mkForce false;
           ReadWritePaths = [ "/var/lib/crowdsec" ];
           ProtectControlGroups = "strict";
           ProtectHostname = "true:${config.services.crowdsec.name}";

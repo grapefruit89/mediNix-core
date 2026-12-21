@@ -43,7 +43,7 @@ in
         "-w /etc/pam.d -p wa -k pam"
 
         # Privilegierte Ausführung: euid 0 durch einen echten Benutzer
-        "-a always,exit -F arch=b64 -F euid=0 -F auid>=1000 -F auid!=4294967295 -k root_exec"
+        "-a always,exit -F arch=b64 -S execve -S execveat -F euid=0 -F auid>=1000 -F auid!=4294967295 -k root_exec"
 
         # Kernel-Module
         "-a always,exit -F arch=b64 -S init_module -S finit_module -S delete_module -k modules"
