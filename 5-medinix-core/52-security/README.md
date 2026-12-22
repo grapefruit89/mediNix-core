@@ -69,7 +69,7 @@ Inventar aller Credential-Pfade jenseits der API-Keys (Credential-ID → Unit). 
 | `rclone.conf` | `mediNix-backup-offsite-copy.service` | `maintenance.backup.offsite.rcloneConfigFile` | Optional |
 | `medinix-collector-tls-key` | `victorialogs.service` | `/var/lib/medinix/secrets/medinix-collector-tls-key.encrypted` (580) | Key sealed mit `--with-key=host` (Host-Key, kein TPM2); Public TLS-Cert separat per `LoadCredential` (`medinix-collector-tls-cert`, kein Secret) |
 | `overlook-<source>` bzw. `<app>-api-key` | `overlook.service` | Aktive Source-`credentialFile` (589), App-API-Keys wiederverwenden `<app>-api-key` | Dynamisch je aktiver Quelle; Wrapper exportiert Werte in Prozessumgebung; kein `environmentFile` mehr |
-| `wireless-env` (Host s740) | `wpa_supplicant.service` | s740-Hostconfig: `networking.wireless.secretsFile` + `LoadCredentialEncrypted` | sealed Host-Slot `wireless-env`; Klartext-WLAN-Datei entfällt nach Versiegelung |
+| `wireless-env` (Host s740) | `wpa_supplicant.service` | s740-Hostconfig: `networking.wireless.secretsFile` + `LoadCredentialEncrypted` | sealed Host-Slot `wireless-env`; Klartext-WLAN-Datei am 2026-12-22 versiegelt und entfernt |
 | `host.credentials.*` | Host-definierte Units | `medinix.host.credentials` | 521 prüft sealed Pfad; Consumer ist Host-Verantwortung |
 
 ### 2.2 App-Datenbank-Ausnahme und Grenzen von `systemd-creds`

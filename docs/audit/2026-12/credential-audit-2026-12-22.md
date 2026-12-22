@@ -255,7 +255,8 @@ geschlossen:
 - **F-04:** `mediNix-hosts/hosts/s740/default.nix` nutzt
   `/run/credentials/wpa_supplicant.service/wireless-env`, `LoadCredentialEncrypted`
   und den Host-Slot `wireless-env` (`/var/lib/medinix/secrets/wireless.env.encrypted`).
-  Der Klartextwert muss einmalig durch den Owner versiegelt werden.
+  Der PSK wurde am 2026-12-22 mit `host+tpm2` versiegelt, die
+  Entschlüsselung geprüft und die Klartextdatei entfernt.
 - **F-05:** `packages/hostctl/secrets.py` nutzt explizit
   `--with-key=host+tpm2` bei `/dev/tpmrm0`, sonst `host`; `wg-import` parst
   die unveränderte WireGuard-`.conf` vollständig (inkl. optionalem
