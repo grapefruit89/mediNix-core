@@ -1159,13 +1159,28 @@ in
 
         networking.wireless.extraConfig = lib.mkDefault "ctrl_interface=DIR=/run/wpa_supplicant\n";
 
+        # NixOS bindet networking.wireless.secretsFile zusaetzlich per
+        # BindReadOnlyPaths in die wpa_supplicant-Unit. Bei einem Pfad im
+        # Credential-Namespace (/run/credentials/<unit>/...) existiert die
+        # Quelle im Host-Namespace nicht; systemd bricht dann mit
+        # 226/NAMESPACE ab. Die Datei kommt bereits ueber LoadCredentialEncrypted;
+        # die Basis-Binds fuer /nix/store und /etc/ bleiben erhalten.
         systemd.services.wpa_supplicant = {
           unitConfig.StartLimitIntervalSec = 0;
           serviceConfig = {
             RuntimeDirectoryPreserve = "yes";
             Restart = "always";
             RestartSec = "2s";
-          };
+          }
+          //
+            lib.optionalAttrs
+              (lib.hasPrefix "/run/credentials/" (toString (config.networking.wireless.secretsFile or "")))
+              {
+                BindReadOnlyPaths = lib.mkForce [
+                  "/nix/store"
+                  "/etc/"
+                ];
+              };
         };
 
         # Rechte-/Faehigkeitenmatrix (bewusst schmal):

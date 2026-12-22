@@ -1240,6 +1240,14 @@ in
               message = "[mediNix/network] WLAN-Recovery braucht eine nichtleere secretsFile (networking.wireless.secretsFile), sonst fehlen PSK/Geheimnisse beim Reconnect. Fix: secretsFile setzen.";
             }
             {
+              assertion =
+                !(lib.hasPrefix "/run/credentials/" (toString wirelessSecretsFile))
+                || !(lib.any (p: lib.hasPrefix "/run/credentials/" (toString p)) (
+                  config.systemd.services.wpa_supplicant.serviceConfig.BindReadOnlyPaths or [ ]
+                ));
+              message = "[mediNix/network] networking.wireless.secretsFile darf im Credential-Namespace (/run/credentials/<unit>/...) nicht zusaetzlich als BindReadOnlyPaths gebunden werden: die Quelle existiert im Host-Namespace nicht (systemd 226/NAMESPACE). Fix: 505 entfernt den Bind bei Credential-Pfaden; nicht wieder einfuehren.";
+            }
+            {
               assertion = cfg.network.hotplug.enable;
               message = "[mediNix/network] WLAN-Recovery braucht generisches Hotplug (medinix.network.hotplug.enable = true); sonst fehlen 10-lan-/20-wlan-hotplug und die Metrik-/DHCP-Vertraege. Fix: Hotplug aktivieren oder Recovery deaktivieren.";
             }
