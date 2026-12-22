@@ -1211,11 +1211,11 @@ in
     locale = {
       language = lib.mkOption {
         type = lib.types.str;
-        default = "en";
+        default = "de";
       };
       default = lib.mkOption {
         type = lib.types.str;
-        default = "en_US.UTF-8";
+        default = "de_DE.UTF-8";
       };
     };
 
