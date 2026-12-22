@@ -66,6 +66,10 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
         networking.wireless.secretsFile = "@SECRET_PATH@";
       })).config;
       recoverySecret = recoveryOf cfgSecret;
+      cfgCredentialSecret = (mkCfg ({ ... }: {
+        networking.wireless.secretsFile = "/run/credentials/wpa_supplicant.service/wireless-env";
+      })).config;
+      recoveryCredentialSecret = recoveryOf cfgCredentialSecret;
       svc = cfg.systemd.services.medinix-wlan-recovery.serviceConfig;
 
       assertionBase = {
@@ -232,9 +236,10 @@ cat > "$TMP/wrapper/flake.nix" <<'NIX'
         cp ${recovery} $out/wlan-recovery
         cp ${recoveryMissingSecret} $out/wlan-recovery-secret-missing
         cp ${recoverySecret} $out/wlan-recovery-with-secret
+        cp ${recoveryCredentialSecret} $out/wlan-recovery-credential-secret
         cp ${pkgs.writeText "wlan-reset.sh" cfg.services.networkd-dispatcher.rules."wlan-reset".script} $out/wlan-reset
         cp ${pkgs.writeText "wlan-healthy.sh" cfg.services.networkd-dispatcher.rules."wlan-healthy".script} $out/wlan-healthy
-        chmod +x $out/wlan-recovery $out/wlan-recovery-secret-missing $out/wlan-recovery-with-secret $out/wlan-reset $out/wlan-healthy
+        chmod +x $out/wlan-recovery $out/wlan-recovery-secret-missing $out/wlan-recovery-with-secret $out/wlan-recovery-credential-secret $out/wlan-reset $out/wlan-healthy
         cat > $out/network.json <<'EOF'
         ${builtins.toJSON {
           systemdNetworkEnable = cfg.systemd.network.enable or false;
@@ -330,7 +335,7 @@ bad() {
   fail=$((fail + 1))
   printf 'FAIL  %s\n' "$1" >&2
 }
-for f in wlan-recovery wlan-recovery-secret-missing wlan-reset wlan-healthy; do
+for f in wlan-recovery wlan-recovery-secret-missing wlan-recovery-credential-secret wlan-reset wlan-healthy; do
   if sh -n "$FIX/$f"; then ok "syntax $f"; else bad "syntax $f"; fi
 done
 
@@ -384,7 +389,7 @@ else
   bad "Resume-Pfad erkennt Wireless nicht dynamisch oder reassoziiert nicht"
 fi
 if grep -Eq 'wlan0|eno1|rtl8xxxu|0bda:8179|a8:42:a1|1-8\.4|s740|q958' \
-  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret" \
+  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret" "$FIX/wlan-recovery-credential-secret" \
   "$FIX/wlan-reset" "$FIX/wlan-healthy" "$FIX/udev-rules" "$FIX/resume-commands"; then
   bad "generierte Netzwerkartefakte enthalten feste Host-/Hardware-Kennungen"
 else
@@ -796,6 +801,20 @@ else
 fi
 
 reset_case
+mkdir -p "$RUN/wlan-recovery" "$SYS/class/net/wlan0/wireless"
+echo 2 > "$RUN/wlan-recovery/wlan0.count"
+echo 0 > "$RUN/wlan-recovery/wlan0.last"
+echo 52500 > "$NOW"
+"$FIX/wlan-recovery-credential-secret" wlan0 > "$TMP/credsecret.out" 2>&1
+if grep -q 'attempt=3 stage=3' "$TMP/credsecret.out" \
+  && ! grep -q 'secret-missing' "$TMP/credsecret.out" \
+  && grep -q 'reason=ap-unreachable' "$TMP/credsecret.out"; then
+  ok "Credential-Mount der Ziel-Unit: kein falsches secret-missing, Eskalation bleibt aktiv"
+else
+  bad "Credential-Mount der Ziel-Unit wird faelschlich als fehlend gewertet"
+fi
+
+reset_case
 mkdir -p "$RUN/wlan-recovery"
 echo 53000 > "$NOW"
 FAKE_WPA_SERVICE_ACTIVE=0 "$FIX/wlan-recovery" wlan0 > "$TMP/suppinactive.out" 2>&1
@@ -914,7 +933,7 @@ fi
 
 # 9) Keine Geheimnis-Ausgabe im Recovery-Skript
 if grep -Eq 'cat[^#]*SECRETS_FILE|echo[^#]*SECRETS_FILE|printenv' \
-  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret"; then
+  "$FIX/wlan-recovery" "$FIX/wlan-recovery-secret-missing" "$FIX/wlan-recovery-with-secret" "$FIX/wlan-recovery-credential-secret"; then
   bad "Recovery-Skript koennte Secrets ausgeben"
 else
   ok "Recovery-Skript prueft Secrets nur auf Lesbarkeit, ohne Ausgabe"

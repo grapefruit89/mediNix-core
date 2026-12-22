@@ -1061,7 +1061,10 @@ def _secret_wizard(win: Any, manifest: dict) -> None:
     if not isinstance(host_cfg, dict):
         _show_text(win, "Secrets", f"Host-Konfiguration fuer {host} fehlt im Manifest.")
         return
-    required = sorted((host_cfg.get("secretsRequired") or {}).keys())
+    required = sorted(
+        set((host_cfg.get("secretsRequired") or {}).keys())
+        | set((host_cfg.get("secretsCatalog") or {}).keys())
+    )
     secret_choices = [(key, key) for key in required] + [("__custom__", "+ Eigener Name")]
     secret_key = _select_choice(
         win,

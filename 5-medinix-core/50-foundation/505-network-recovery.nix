@@ -247,7 +247,12 @@ in
               DIAG="no-wlan-config"
               return 0
             fi
-            if [ -n "$SECRETS_FILE" ] && [ ! -r "$SECRETS_FILE" ]; then
+            # Systemd-Credentials liegen nur im Mount-Namespace der
+            # Ziel-Unit (/run/credentials/<unit>/<name>); der Recovery-Dienst
+            # darf sie nicht aus seinem eigenen Namespace als fehlend werten.
+            if [ -n "$SECRETS_FILE" ] \
+              && [ "''${SECRETS_FILE#/run/credentials/}" = "$SECRETS_FILE" ] \
+              && [ ! -r "$SECRETS_FILE" ]; then
               DIAG="secret-missing"
               return 0
             fi
@@ -1151,6 +1156,8 @@ in
           "d /run/wpa_supplicant 0755 wpa_supplicant wpa_supplicant -"
           "d /run/wpa_supplicant/client 2770 root wpa_supplicant -"
         ];
+
+        networking.wireless.extraConfig = lib.mkDefault "ctrl_interface=DIR=/run/wpa_supplicant\n";
 
         systemd.services.wpa_supplicant = {
           unitConfig.StartLimitIntervalSec = 0;

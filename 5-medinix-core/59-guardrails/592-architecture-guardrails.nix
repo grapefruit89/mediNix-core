@@ -216,8 +216,26 @@ in
                 in
                 if pk == null then managedOverride else lib.hasPrefix "/run/credentials/" (toString pk);
               peersOk = lib.all peerOk (iface.peers or [ ]);
+              lanMesh =
+                (config.medinix.network.lanMesh.enable or false)
+                && ((config.medinix.enable or false) || (config.medinix.baseline.enable or false));
+              lanMeshIface =
+                config.networking.wireguard.interfaces.${config.medinix.network.lanMesh.interface or "wg-lan"}
+                  or { };
+              lanMeshOk =
+                !lanMesh
+                || (
+                  lib.hasPrefix "/run/credentials/" (toString (lanMeshIface.privateKeyFile or ""))
+                  && lib.all (
+                    p:
+                    let
+                      pk = p.presharedKeyFile or null;
+                    in
+                    pk != null && lib.hasPrefix "/run/credentials/" (toString pk)
+                  ) (lanMeshIface.peers or [ ])
+                );
             in
-            !managed || (privOk && peersOk);
+            (!managed || (privOk && peersOk)) && lanMeshOk;
           message = "[mediNix/architecture] WireGuard-Key-Hygiene verletzt: Das mediNix-verwaltete Interface muss privateKeyFile und presharedKeyFile aus /run/credentials/ (systemd-creds) beziehen.";
         }
         {

@@ -1,7 +1,7 @@
 # Ingress-Snippets aus der NotebookLM-Wissensbasis
 
 **Quelle:** NotebookLM `❄️NixOs Knowledge Base` (Stand der Quellen: März 2026, 274 Quellen, Schwerpunkt Caddy/NixOS-Wiki/Discourse/GitHub).
-**Abgleich:** gegen `5-medinix-core/51-access/` (511–519, ingress-access) am 2026-12-16.
+**Abgleich:** gegen `5-medinix-core/51-access/` (511–519, ingress-access) am 2026-12-22 aktualisiert.
 **Charakter:** Sammlung verwertbarer Konzepte/Fallstricke/Snippets. Nichts davon ist hier aktiv verdrahtet; Übernahme nur über den normalen Modul-Contract.
 
 ## Kurzfazit pro Programm
@@ -9,7 +9,7 @@
 | Modul | Neues Wissen aus der KB? | Bewertung |
 |---|---|---|
 | 511-caddy | Ja: mTLS-Fail-open-Bug, `trusted_proxies`/Client-IP hinter Proxy, Plugin-Build, Tailscale-Cert | Fallstricke dokumentieren; aktueller Stack (direktes WAN/LAN, kein Proxy davor, kein mTLS) nicht betroffen |
-| 512-pocket-id | Teilweise: Persistenz, Lockout-Risiko, `ENCRYPTION_KEY` | Persistenz/StateDirectory und Setup-Guard bereits vorhanden; Betriebsregeln (2 Keys, Monitoring) als Notiz |
+| 512-pocket-id | Teilweise: Persistenz, Lockout-Risiko, `ENCRYPTION_KEY` | Persistenz/StateDirectory, Setup-Guard und sealed `ENCRYPTION_KEY` (`encryptionKeyCredential` → `ENCRYPTION_KEY_FILE`) sind umgesetzt; Betriebsregeln (2 Keys, Monitoring) als Notiz |
 | 513-cloudflare-dns / 514-acme | Nein | KB hat kein konkretes Cloudflare-DDNS-/Lego-Beispiel; Repo ist strenger (getrennte Tokens, systemd-Credentials) |
 | 515-blocky | Konzeptionell: Filterung in DNS-Schicht statt nftables | Repo nutzt bereits `customDNS`; kein Split-DNS-Beispiel in der KB |
 | 516-crowdsec | Nein | Keine Quelle in der KB |
@@ -70,7 +70,7 @@
 - `auto_https off` + explizite TLS-Direktive (Repo: 511/514).
 - `forward_auth` gegen oauth2-proxy, Header-Strip vor Auth (Repo: `stripAuthHeaders`).
 - `reverse_proxy` mit `header_up X-Real-IP {client_ip}` / `X-Forwarded-For` / `X-Forwarded-Proto/Host` (Repo: 511).
-- `handle_errors`/Catch-all und `.local` ohne Auth aber CIDR-gated (Repo: `lanAbort`, catch-all).
+- Catch-all (`respond 404`) und `.lan`-Routen ohne Auth aber CIDR-gated (Repo: `lanAbort`; `handle_errors` ist **nicht** implementiert).
 
 ---
 
@@ -78,7 +78,7 @@
 
 - **Persistenz ist Pflicht:** `/var/lib/pocket-id` (SQLite) muss über `StateDirectory`/Persistenz erhalten bleiben, sonst sind nach Reboot alle Passkeys weg. Repo: `StateDirectory`, `StateDirectoryMode = "0700"`, `ReadWritePaths = [ svc.stateDir ]` — bereits erfüllt.
 - **Lockout-Risiko:** Pocket-ID kennt keine Passwörter; fällt der IdP aus, sind alle forward_auth-Dienste zu. Empfehlungen der KB: mindestens zwei Hardware-Keys (Haupt + Backup) registrieren, IdP-Health separat überwachen.
-- **Upstream-Hinweis:** `ENCRYPTION_KEY` (Vorbereitung auf Breaking Change) und `TRUSTED_PLATFORM` (Gin) tauchen in `.env.example`/CLI-Doku auf. Prüfen, ob `services.pocket-id.settings` diese Werte env-seitig benötigt; nicht ungeprüft setzen.
+- **Upstream-Hinweis:** `ENCRYPTION_KEY` ist inzwischen über `medinix.pocketId.encryptionKeyCredential` (sealed via `LoadCredentialEncrypted`, `ENCRYPTION_KEY_FILE=%d/encryption-key`) umgesetzt; `TRUSTED_PLATFORM` bleibt ein offener Prüfpunkt.
 - **Nicht neu:** Passkey-only, Setup-Admin-Dilemma — Repo hat dafür bereits `pocketId.setupCompleted`-Assertion (Review 2026-10-17, Finding 2).
 
 ---
@@ -127,10 +127,11 @@
 
 ## 1. `512-pocket-id.nix`
 
-### Ist-Stand Repo
-- `512-pocket-id.nix:207-213`: `services.pocket-id.settings = { UNIX_SOCKET = svc.uds_path; TRUST_PROXY = true; }` — **kein `ENCRYPTION_KEY`**, keine `credentials`, keine `environmentFile`.
-- `512-pocket-id.nix:224-231`: `RuntimeDirectoryMode = "0770"`, `UMask = lib.mkForce "0007"` gegen nixpkgs-Default `0077`.
-- `512-pocket-id.nix:99` (Description) und `:19` (Kommentar): `{name}.local` statt `.lan`.
+### Ist-Stand Repo (Nachtrag 2026-12-22)
+- `512-pocket-id.nix`: `medinix.pocketId.encryptionKeyCredential` (`default.nix:282`), Assertion `encCredSet`; `services.pocket-id.settings = { UNIX_SOCKET = sockPath; UNIX_SOCKET_MODE = "0660"; TRUST_PROXY = true; ANALYTICS_DISABLED = true; VERSION_CHECK_DISABLED = true; LOG_JSON = true; }`.
+- `512-pocket-id.nix`: `RuntimeDirectory = "pocket-id"`, `RuntimeDirectoryMode = "0770"`, `StateDirectoryMode = "0700"`, `RestrictNetworkInterfaces = [ "lo" ]`, `ReadWritePaths = [ meta.stateDir ]`, `LoadCredentialEncrypted = lib.optional encCredSet "encryption-key:${encCred}"`, `Environment = lib.optional encCredSet "ENCRYPTION_KEY_FILE=%d/encryption-key"`.
+- `512-pocket-id.nix`: `UMask = lib.mkForce "0007"` ist **nicht** mehr gesetzt; es gilt der Upstream-Default `0077`. Monitoring: `healthPath = "/healthz"`, `expectedStatus = 204`.
+- Kommentare/Description in `512-pocket-id.nix` nutzen `{name}.{domain}` und `{name}.lan` (nicht mehr `.local`).
 
 ### Upstream-/nixpkgs-Befund
 - **Pocket-ID v2.0.0 Migration Guide** (https://pocket-id.org/docs/setup/major-releases/migrate-v2):
@@ -146,34 +147,17 @@
 - **Upstream-Env-Doku** (https://pocket-id.org/docs/configuration/environment-variables):
   - `ENCRYPTION_KEY`: Default none, **required**; `ENCRYPTION_KEY_FILE` wird als Pfad gelesen (Hinweis aktuell v3-Doku: „read as is, trailing newline included“ — Blob ohne Newline erzeugen; für v2 gilt `ENCRYPTION_KEY_FILE` seit PR #682).
   - `UNIX_SOCKET_MODE`: existiert (Commit `7677a3d` / PR #661, 2025-06-18, vor v2.0.0) und setzt die Socket-Rechte explizit (z. B. `0660`).
-- **Upstream v3:** v3.2.0 ist aktuell; v3-Umstieg hat weitere Breaking Changes (`DB_CONNECTION_STRING` zeigt auf Ordner; Upgrade-Tool wird beim ersten Start von GitHub geladen, Offline-Fallback nötig; `AUTO_CREATE_OIDC_CLIENT_SECRET`→`AUTO_CREATE_CLIENT_SECRET`). nixpkgs pinnt noch v2.19.3 → erst relevant beim nixpkgs-Update.
+- **Upstream v3:** v3.3.0 ist aktuell; v3-Umstieg hat weitere Breaking Changes (`DB_CONNECTION_STRING` zeigt auf Ordner; Upgrade-Tool wird beim ersten Start von GitHub geladen, Offline-Fallback nötig; `AUTO_CREATE_OIDC_CLIENT_SECRET`→`AUTO_CREATE_CLIENT_SECRET`). Der nixpkgs-Stand liefert noch v2.19.3 → erst relevant beim nixpkgs-Update.
 
 ### Risiko
-- `ENCRYPTION_KEY` fehlt: **BLOCKER** (v2 startet ohne Key nicht).
-- `UMask = lib.mkForce "0007"`: **MITTEL/INFO** — unnötig breit (Gruppe erhält Schreibrechte auf alle neu erzeugten Dateien); der `0077`-Default des Moduls ist besser. Für den Caddy-Zugriff auf den Socket reicht `UNIX_SOCKET_MODE = "0660"` (Caddy ist Mitglied der Gruppe `pocket-id` über 511 `extraGroups`).
+- `ENCRYPTION_KEY`: **erledigt** — die Assertion erzwingt `medinix.pocketId.encryptionKeyCredential` bei aktiver Instanz; der Blob wird sealed-only via `LoadCredentialEncrypted` geladen und als `ENCRYPTION_KEY_FILE=%d/encryption-key` bereitgestellt.
+- `UMask = lib.mkForce "0007"`: **erledigt** — nicht mehr gesetzt; der Upstream-Default `0077` bleibt. Für den Caddy-Zugriff auf den Socket reicht `UNIX_SOCKET_MODE = "0660"` (Caddy ist Mitglied der Gruppe `pocket-id` über 511 `extraGroups`).
 
-### Fix-Vorschlag (minimal, sealed-only)
-1. Neue Option z. B. `medinix.pocketId.encryptionKeyCredential` (`lib.types.nullOr lib.types.str`, default `null`) in `5-medinix-core/default.nix:291-294`; Assertion in 512: bei `enable && active` muss sie gesetzt sein (analog 514 `credPath != null`). Blob: `systemd-creds encrypt --name=encryption-key --with-key=tpm2+host` aus `openssl rand -base64 32` **ohne** Trailing-Newline.
-2. In `512-pocket-id.nix`:
-```nix
-services.pocket-id.settings = {
-  UNIX_SOCKET = svc.uds_path;
-  UNIX_SOCKET_MODE = "0660";
-  TRUST_PROXY = true;
-};
-# im service-factory-extraConfig:
-extraConfig = {
-  RuntimeDirectory = "pocket-id";
-  RuntimeDirectoryMode = "0770";
-  StateDirectoryMode = "0700";
-  RestrictNetworkInterfaces = [ "lo" ];
-  ReadWritePaths = [ svc.stateDir ];
-  LoadCredentialEncrypted = [ "encryption-key:${cfg.pocketId.encryptionKeyCredential}" ];
-  Environment = [ "ENCRYPTION_KEY_FILE=%d/encryption-key" ];
-  # UMask = lib.mkForce "0007" entfernen -> Modul-Default 0077
-};
-```
-`%d` in `Environment=` ist in systemd dokumentiert unterstützt (systemd `docs/CREDENTIALS.md`); `services.pocket-id.credentials` bewusst **nicht** nutzen (nutzt unverschlüsseltes `LoadCredential` + `systemd-creds cat`). Ein `notMedia`-Check in 521 wäre konsistent.
+### Umsetzungsstand (sealed-only, 2026-12-22)
+- Option `medinix.pocketId.encryptionKeyCredential` (`5-medinix-core/default.nix:282`); Assertion in `512-pocket-id.nix` bricht den Build, wenn `pocketId.enable = true` ohne Key.
+- `LoadCredentialEncrypted = lib.optional encCredSet "encryption-key:${encCred}"` + `Environment = lib.optional encCredSet "ENCRYPTION_KEY_FILE=%d/encryption-key"`; `services.pocket-id.credentials` bewusst **nicht** genutzt (würde unverschlüsseltes `LoadCredential` + `systemd-creds cat` verwenden).
+- `pocketId.encryptionKeyCredential` ist in `521-creds.nix` (`namedSecrets`) auf sealed-Path und `notMedia` geprüft.
+- Zusätzlich gesetzt: `ANALYTICS_DISABLED`, `VERSION_CHECK_DISABLED`, `LOG_JSON`; Monitoring auf `/healthz` mit Status 204.
 
 ## 2. `511-caddy.nix`
 

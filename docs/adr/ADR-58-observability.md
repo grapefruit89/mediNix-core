@@ -108,8 +108,10 @@ offene Anfragen, App-Zustaende, fremde Quellen, die Gatus nicht kennt.
 - Es laeuft als `overlook` (UID/Port 5890), bindet nur `127.0.0.1` und ist im
   Manifest `internal` — es haelt Admin-Keys fuer die Arr-APIs und darf nie
   ins WAN.
-- Quellen-Keys kommen als Umgebungsvariablen (`environmentFile`), nie in die
-  Konfigurationsdatei und nie in den Browser.
+- Quellen-Keys kommen als systemd-Credentials (`LoadCredentialEncrypted`,
+  `sources.<name>.credentialFile`) und werden vom Start-Wrapper in
+  Umgebungsvariablen aufgelöst; nie in der Konfigurationsdatei und nie im
+  Browser. Ein unversiegelter `environmentFile`-Fallback existiert nicht mehr.
 - Gatus **ueberwacht Overlook** (`monitoring.type = "http"`), nicht umgekehrt.
   Damit bleibt der Alarmpfad eindeutig: Gatus entscheidet, Overlook zeigt.
 

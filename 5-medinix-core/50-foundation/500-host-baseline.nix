@@ -680,40 +680,68 @@ in
       };
     })
 
-    (lib.mkIf (baselineActive && cfg.network.lanMesh.enable) {
-      assertions = [
-        {
-          assertion = cfg.network.lanMesh.address != "";
-          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert eine lokale Adresse (address, z. B. 192.0.2.1/24).";
-        }
-        {
-          assertion = cfg.network.lanMesh.privateKeyFile != "";
-          message = "[mediNix/network] medinix.network.lanMesh.enable erfordert privateKeyFile.";
-        }
-        {
-          assertion = lib.all (p: p.presharedKeyFile != null) cfg.network.lanMesh.peers;
-          message = "[mediNix/network] Jeder lanMesh-WireGuard-Peer braucht presharedKeyFile (HNDL-Schutz, PP-26-4956).";
-        }
-      ];
-      networking.wireguard.interfaces.${cfg.network.lanMesh.interface} = {
-        ips = [ cfg.network.lanMesh.address ];
-        listenPort = cfg.network.lanMesh.listenPort;
-        privateKeyFile = cfg.network.lanMesh.privateKeyFile;
-        peers = map (
-          p:
+    (lib.mkIf (baselineActive && cfg.network.lanMesh.enable) (
+      let
+        credDir = "/run/credentials/wireguard-${cfg.network.lanMesh.interface}.service";
+        peerCreds = lib.imap0 (i: p: {
+          inherit p;
+          credName = "wg-preshared-key-${toString i}";
+        }) cfg.network.lanMesh.peers;
+      in
+      {
+        assertions = [
           {
-            inherit (p) publicKey allowedIPs;
+            assertion = cfg.network.lanMesh.address != "";
+            message = "[mediNix/network] medinix.network.lanMesh.enable erfordert eine lokale Adresse (address, z. B. 192.0.2.1/24).";
           }
-          // lib.optionalAttrs (p.presharedKeyFile != null) { inherit (p) presharedKeyFile; }
-          // lib.optionalAttrs (p.endpoint != null) { inherit (p) endpoint; }
-          // lib.optionalAttrs (p.persistentKeepalive != null) { inherit (p) persistentKeepalive; }
-        ) cfg.network.lanMesh.peers;
-      };
-      networking.firewall.allowedUDPPorts = [ cfg.network.lanMesh.listenPort ];
-      medinix.security.zones.extraLanInputRules = [
-        "udp dport ${toString cfg.network.lanMesh.listenPort} counter accept"
-      ];
-    })
+          {
+            assertion = cfg.network.lanMesh.privateKeyFile != "";
+            message = "[mediNix/network] medinix.network.lanMesh.enable erfordert privateKeyFile.";
+          }
+          {
+            assertion = lib.all (p: p.presharedKeyFile != null) cfg.network.lanMesh.peers;
+            message = "[mediNix/network] Jeder lanMesh-WireGuard-Peer braucht presharedKeyFile (HNDL-Schutz, PP-26-4956).";
+          }
+        ];
+        networking.wireguard.interfaces.${cfg.network.lanMesh.interface} = {
+          ips = [ cfg.network.lanMesh.address ];
+          listenPort = cfg.network.lanMesh.listenPort;
+          peers = map (
+            { p, credName }:
+            {
+              inherit (p) publicKey allowedIPs;
+              presharedKeyFile = "${credDir}/${credName}";
+            }
+            // lib.optionalAttrs (p.endpoint != null) { inherit (p) endpoint; }
+            // lib.optionalAttrs (p.persistentKeepalive != null) { inherit (p) persistentKeepalive; }
+          ) peerCreds;
+        }
+        // builtins.listToAttrs [
+          {
+            name = "privateKeyFile";
+            value = lib.concatStringsSep "/" [
+              credDir
+              "wg-private-key"
+            ];
+          }
+        ];
+        systemd.services."wireguard-${cfg.network.lanMesh.interface}".serviceConfig = {
+          LoadCredentialEncrypted = [
+            "wg-private-key:${cfg.network.lanMesh.privateKeyFile}"
+          ]
+          ++ lib.concatLists (
+            map (
+              { p, credName }:
+              lib.optional (p.presharedKeyFile != null) "${credName}:${p.presharedKeyFile}"
+            ) peerCreds
+          );
+        };
+        networking.firewall.allowedUDPPorts = [ cfg.network.lanMesh.listenPort ];
+        medinix.security.zones.extraLanInputRules = [
+          "udp dport ${toString cfg.network.lanMesh.listenPort} counter accept"
+        ];
+      }
+    ))
 
     (lib.mkIf hotplugActive {
       # Netzwerk-Hotplug fuer ALLE Hosts: systemd-networkd mit Wildcards.

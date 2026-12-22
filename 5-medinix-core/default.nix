@@ -1156,8 +1156,7 @@ in
           speedportPasswordFile = lib.mkOption {
             type = lib.types.nullOr lib.types.str;
             default = null;
-            example = "/var/lib/medinix/secrets/speedport-password.encrypted";
-            description = "Pfad zur lokalen Passwortdatei für den Speedport (Fallback/Entwicklung).";
+            description = "VERBOTEN (Legacy): Klartext-Fallback. Wird von 521 abgelehnt; nutze speedportPasswordCredential.";
           };
         };
       };
@@ -1532,15 +1531,6 @@ in
       navidromeOidcFile = lib.mkOption {
         type = lib.types.str;
         default = "${cfg.secrets.secretsDir}/navidrome-oidc.env";
-      };
-      seerrEnvFile = lib.mkOption {
-        type = lib.types.str;
-        default = "${cfg.secrets.secretsDir}/seerr.env";
-      };
-      usenetEnvFile = lib.mkOption {
-        type = lib.types.nullOr lib.types.path;
-        default = null;
-        description = "Pfad zur Usenet-EnvironmentFile (.env) mit Zugangsdaten fuer SABnzbd.";
       };
       autoGenerate = lib.mkOption {
         type = lib.types.bool;

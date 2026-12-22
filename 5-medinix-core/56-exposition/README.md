@@ -44,8 +44,8 @@ nicht den Vertrag mit der Host-Config.
 - **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
   Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
-  ReadMeABook braucht zusätzlich eine `databaseUrlFile` mit `DATABASE_URL`
-  (PostgreSQL bleibt Host-Sache).
+  ReadMeABook braucht zusätzlich ein sealed `databaseUrlCredential` mit `DATABASE_URL`
+  (optional `configEncryptionKeyCredential`; PostgreSQL bleibt Host-Sache).
 - **Seerr** ist die Anfrage im Paar zu Jellyfin (`551`): ein Wunsch wird zum
   Acquisition-Job in Domain `53`.
 

@@ -1274,6 +1274,32 @@
                 "sabnzbd-api-key:/var/lib/medinix/secrets/sabnzbd-apikey.encrypted"
               ];
             };
+
+        # 521: SetCredential (Klartext in der Unit) und SetCredentialEncrypted
+        # (Ciphertext in der Unit statt sealed Blob) sind verboten.
+        checks.mediNix-negative-set-credential =
+          expectAssertion "set-credential" "SetCredential ist verboten"
+            {
+              medinix.domain = "example.com";
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.ingress.tls.mode = "internal";
+              medinix.seerr.enable = true;
+              systemd.services.seerr.serviceConfig.SetCredential = lib.mkForce [
+                "token:plaintext"
+              ];
+            };
+
+        checks.mediNix-negative-set-credential-encrypted =
+          expectAssertion "set-credential-encrypted" "SetCredentialEncrypted ist verboten"
+            {
+              medinix.domain = "example.com";
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.ingress.tls.mode = "internal";
+              medinix.seerr.enable = true;
+              systemd.services.seerr.serviceConfig.SetCredentialEncrypted = lib.mkForce [
+                "token:AAAA"
+              ];
+            };
         # F6 (Vollcheck 2026-11-04): UPG — `media` darf nie Primaergruppe sein.
         # Bewusst eine HANDGEBAUTE Unit (551-jellyfin), nicht eine Factory-Unit:
         # nur so greift ausschliesslich die neue Manifest-Daemon-Assertion und
@@ -1394,6 +1420,56 @@
             ) "echo 'FAIL: speedport-password missing from LoadCredentialEncrypted'; exit 1;"}
             echo "ok: cloudflare-ddns retains both cf-ddns-token and speedport-password" > $out
           '';
+
+        # F-01-Ratsche: lanMesh-Credentials werden per LoadCredentialEncrypted gemountet
+        checks.mediNix-lanmesh-credential-mount =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.network.lanMesh = {
+                    enable = true;
+                    address = "10.20.0.1/24";
+                    privateKeyFile = "/var/lib/credstore.encrypted/wg-lan.cred";
+                    peers = [
+                      {
+                        publicKey = "peer-public-key";
+                        allowedIPs = [ "10.20.0.0/24" ];
+                        presharedKeyFile = "/var/lib/credstore.encrypted/wg-lan-psk.cred";
+                      }
+                    ];
+                  };
+                };
+              }).config;
+            iface = c.networking.wireguard.interfaces.${c.medinix.network.lanMesh.interface};
+            creds =
+              c.systemd.services."wireguard-${c.medinix.network.lanMesh.interface}".serviceConfig.LoadCredentialEncrypted;
+            peerPsk = (builtins.head (iface.peers or [ ])).presharedKeyFile or "";
+            privOk = lib.hasPrefix "/run/credentials/" (toString (iface.privateKeyFile or ""));
+            pskOk = lib.hasPrefix "/run/credentials/" (toString peerPsk);
+            credsOk =
+              lib.any (x: lib.hasPrefix "wg-private-key:" x) creds
+              && lib.any (x: lib.hasPrefix "wg-preshared-key-0:" x) creds;
+          in
+          pkgs.runCommand "lanmesh-credential-mount-ok" { } ''
+            ${lib.optionalString (
+              !privOk
+            ) "echo 'FAIL: lanMesh privateKeyFile is not a credential mount'; exit 1;"}
+            ${lib.optionalString (
+              !pskOk
+            ) "echo 'FAIL: lanMesh presharedKeyFile is not a credential mount'; exit 1;"}
+            ${lib.optionalString (
+              !credsOk
+            ) "echo 'FAIL: lanMesh LoadCredentialEncrypted slots missing'; exit 1;"}
+            echo "ok: lanMesh private key and PSK are LoadCredentialEncrypted mounts" > $out
+          '';
+
+        checks.mediNix-negative-speedport-file =
+          expectAssertion "speedport-file" "speedportPasswordFile is rejected"
+            {
+              medinix.dns.ddns.wanIp.speedportPasswordFile = "/run/secrets/speedport-password";
+            };
 
         # K2-Ratsche: oauth2-proxy besitzt UPG-Account (UID = GID = 5170)
         checks.mediNix-oauth2-proxy-upg =
@@ -1542,7 +1618,7 @@
                   medinix.readmeabook = {
                     enable = true;
                     package = pkgs.hello;
-                    databaseUrlFile = ./flake.nix;
+                    databaseUrlCredential = "/var/lib/credstore.encrypted/readmeabook-db.cred";
                     setupCompleted = true;
                   };
                   medinix.droppedneedle = {
@@ -1600,7 +1676,7 @@
               medinix.readmeabook = {
                 enable = true;
                 package = pkgs.hello;
-                databaseUrlFile = ./flake.nix;
+                databaseUrlCredential = "/var/lib/credstore.encrypted/readmeabook-db.cred";
                 setupCompleted = true;
               };
               medinix.manifest.readmeabook.allowUnauthenticated = true;
@@ -1647,7 +1723,7 @@
                   medinix.readmeabook = {
                     enable = true;
                     package = pkgs.hello;
-                    databaseUrlFile = ./flake.nix;
+                    databaseUrlCredential = "/var/lib/credstore.encrypted/readmeabook-db.cred";
                     setupCompleted = true;
                   };
                   medinix.droppedneedle = {
@@ -2148,6 +2224,44 @@
               medinix.ingress.trustedCidrs = [ "10.0.0.0/1" ];
               medinix.seerr.enable = true;
             };
+
+        # Loopback ist kein LAN-Trust-Boundary und wird in trustedCidrs
+        # abgelehnt; zusaetzlich blockiert lanAbort Loopback- und Gateway-
+        # Adressen explizit (Hairpin-NAT-Schutz).
+        checks.mediNix-negative-cidr-loopback = expectAssertion "cidr-loopback" "Loopback" {
+          medinix.ingress.trustedCidrs = [ "127.0.0.0/8" ];
+          medinix.seerr.enable = true;
+        };
+
+        checks.mediNix-caddy-lan-abort-explicit =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.host.lanGateway = "10.0.0.1";
+                  medinix.seerr.enable = true;
+                };
+              }).config;
+            caddyfile =
+              pkgs.writeText "lan-abort-explicit.Caddyfile"
+                c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          pkgs.runCommand "caddy-lan-abort-explicit-ok"
+            {
+              nativeBuildInputs = [
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
+            ''
+              grep -q '@explicit_blocked remote_ip 127.0.0.0/8 ::1/128 10.0.0.1' ${caddyfile} || {
+                echo "FAIL: explicit loopback/gateway deny missing in Caddyfile"; exit 1;
+              }
+              echo "ok: explicit loopback/gateway deny rendered" > $out
+            '';
         # RT-1/RT-3/RT-5 (positive): ntfy's vhost (enable flag under
         # observability) must render, the admin endpoint must be the hardened
         # unix socket, and access logging must be active.

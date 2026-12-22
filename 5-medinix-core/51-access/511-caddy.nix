@@ -103,6 +103,23 @@ let
 
   inherit (ing) trustedCidrs;
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
+  lanGateway = cfg.host.lanGateway or null;
+
+  # Hairpin-NAT kann eine WAN-Anfrage mit der Router-/Gateway-Adresse als
+  # LAN-Quelle erscheinen lassen. Loopback ist nie eine LAN-Quelle. Beide
+  # werden deshalb unabhaengig von trustedCidrs explizit abgeblockt.
+  explicitLanDeny = [
+    "127.0.0.0/8"
+    "::1/128"
+  ]
+  ++ lib.optional (lanGateway != null) lanGateway;
+  loopbackCidrs = lib.filter (
+    c:
+    let
+      addr = lib.head (lib.splitString "/" c);
+    in
+    (builtins.match "^127\\..*" addr != null) || addr == "::1"
+  ) trustedCidrs;
 
   # Definition in lib/ingress-access.nix (Duplikat mit 518 aufgeloest).
   tlsEnabled = ia.tlsEnabledOf ing;
@@ -142,26 +159,81 @@ let
   # Bedrohungsmodell unten), war aus dem WAN spoofbar. Die Reihenfolge
   # request_header < forward_auth bleibt erhalten (Check
   # mediNix-ingress-header-strip prueft sie per Zeilennummer).
-  stripAuthHeaders = lib.concatMapStrings (h: "request_header -${h}\n") [
-    "Remote-User"
-    "Remote-Email"
-    "Remote-Groups"
-    "X-Auth-Request-User"
-    "X-Auth-Request-Email"
-    "X-Auth-Request-Groups"
-    "X-Auth-Request-Preferred-Username"
-    "X-Auth-Request-Access-Token"
-    "X-Forwarded-User"
-    "X-Forwarded-Email"
-    "X-Forwarded-Groups"
-    "X-Forwarded-Preferred-Username"
-    "X-Forwarded-Access-Token"
-    "X-Remote-User"
-    "X-WEBAUTH-USER"
-    "Proxy-Authorization"
+  # SSoT fuer Identitaets-Header: `strip` gilt fuer jede Route, `copy = true`
+  # ist die Teilmenge, die oauth2-proxy per forward_auth an den Upstream
+  # weitergeben darf. Die Strip-Liste muss ein Superset von copy_headers sein
+  # (R19); zusaetzliche statische Denies stehen in extraStripHeaders.
+  identityHeaders = [
+    {
+      name = "Remote-User";
+      copy = true;
+    }
+    {
+      name = "Remote-Email";
+      copy = true;
+    }
+    {
+      name = "Remote-Groups";
+      copy = true;
+    }
+    {
+      name = "X-Auth-Request-User";
+      copy = true;
+    }
+    {
+      name = "X-Auth-Request-Email";
+      copy = true;
+    }
+    {
+      name = "X-Auth-Request-Groups";
+      copy = false;
+    }
+    {
+      name = "X-Auth-Request-Preferred-Username";
+      copy = false;
+    }
+    {
+      name = "X-Auth-Request-Access-Token";
+      copy = false;
+    }
+    {
+      name = "X-Forwarded-User";
+      copy = false;
+    }
+    {
+      name = "X-Forwarded-Email";
+      copy = false;
+    }
+    {
+      name = "X-Forwarded-Groups";
+      copy = false;
+    }
+    {
+      name = "X-Forwarded-Preferred-Username";
+      copy = false;
+    }
+    {
+      name = "X-Forwarded-Access-Token";
+      copy = false;
+    }
+    {
+      name = "X-Remote-User";
+      copy = false;
+    }
+    {
+      name = "X-WEBAUTH-USER";
+      copy = false;
+    }
   ];
+  extraStripHeaders = [ "Proxy-Authorization" ];
+  copyHeaders = map (h: h.name) (lib.filter (h: h.copy) identityHeaders);
+  stripAuthHeaders = lib.concatMapStrings (h: "request_header -${h}\n") (
+    map (h: h.name) identityHeaders ++ extraStripHeaders
+  );
 
   lanAbort = lib.optionalString (trustedCidrs != [ ]) ''
+    @explicit_blocked remote_ip ${lib.concatStringsSep " " explicitLanDeny}
+    abort @explicit_blocked
     @blocked not remote_ip ${trustedCidrsStr}
     abort @blocked
   '';
@@ -177,6 +249,14 @@ let
   globalOptions = ''
     ${adminEndpoint}
     ${if ing.tls.mode == "internal" then "auto_https disable_redirects" else "auto_https off"}
+    servers {
+      timeouts {
+        read_header 5s
+        read_body_idle 30s
+        idle 2m
+      }
+      max_header_size 16KB
+    }
   '';
 
   accessLogBlock = ''
@@ -227,8 +307,7 @@ let
         # forward_auth upstream: unix//run/oauth2-proxy/oauth2-proxy.sock (UDS) or http://...
         forward_auth ${lib.optionalString (skipPaths != [ ]) "@needAuth "}${ing.auth.forwardAuthUpstream} {
           uri ${ing.auth.forwardAuthUri}
-          copy_headers Remote-User Remote-Email Remote-Groups \
-                       X-Auth-Request-User X-Auth-Request-Email
+          copy_headers ${lib.concatStringsSep " " copyHeaders}
         }
       '';
       # ADR-51: der Login-/Callback-Endpunkt des Auth-Proxy muss VOR jedem
@@ -568,6 +647,10 @@ in
           # Ref: Review 2026-10-17, Finding 4; ausgelagert nach lib/ingress-access.nix (D-14-02).
           assertion = lib.all ia.isPrivateCidr trustedCidrs;
           message = "[mediNix/511] trustedCidrs enthält Nicht-Private-Netze oder einen zu weiten Prefix (z. B. /1) — Gefahr der WAN-Freischaltung.";
+        }
+        {
+          assertion = loopbackCidrs == [ ];
+          message = "[mediNix/511] trustedCidrs enthält Loopback-Netze (${lib.concatStringsSep ", " loopbackCidrs}) — Loopback ist kein LAN-Trust-Boundary und wird von lanAbort explizit blockiert.";
         }
         {
           assertion = cfg.ingress.auth.mode == "forward-auth" || publicWithoutAuth == { };

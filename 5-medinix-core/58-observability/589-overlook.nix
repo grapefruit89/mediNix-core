@@ -296,14 +296,6 @@ in
       '';
     };
 
-    environmentFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      description = ''
-        Optionaler Fallback fuer zusaetzliche `KEY=value`-Umgebungsvariablen.
-        Standardweg fuer Secrets ist `sources.<name>.credentialFile` via systemd-creds.
-      '';
-    };
   };
 
   options.medinix.ports.overlook = lib.mkOption {
@@ -384,7 +376,6 @@ in
             "AF_INET6"
             "AF_UNIX"
           ];
-          EnvironmentFile = lib.optional (cfg.environmentFile != null) cfg.environmentFile;
           ReadOnlyPaths = [ "/etc/overlook" ];
         }
         // lib.optionalAttrs (loadCredentials != [ ]) {

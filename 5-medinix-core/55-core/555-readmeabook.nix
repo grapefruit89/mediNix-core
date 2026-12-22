@@ -29,6 +29,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
@@ -65,6 +66,26 @@ let
     "/var/cache/readmeabook:/app/cache"
     "${stateDir}/config:/app/config"
   ];
+
+  # Secrets kommen ausschliesslich als sealed systemd-Credentials in den
+  # Dienst und werden erst im Start-Wrapper in die Prozessumgebung exportiert.
+  mkStart =
+    name: exec:
+    pkgs.writeShellScript "readmeabook-${name}-start" ''
+      set -euo pipefail
+      cred_dir="''${CREDENTIALS_DIRECTORY:-}"
+      if [ -n "$cred_dir" ] && [ -r "$cred_dir/readmeabook-database-url" ]; then
+        db_url="$(${pkgs.coreutils}/bin/cat "$cred_dir/readmeabook-database-url")"
+        db_url="''${db_url#DATABASE_URL=}"
+        export DATABASE_URL="$db_url"
+      fi
+      if [ -n "$cred_dir" ] && [ -r "$cred_dir/readmeabook-config-encryption-key" ]; then
+        enc_key="$(${pkgs.coreutils}/bin/cat "$cred_dir/readmeabook-config-encryption-key")"
+        enc_key="''${enc_key#CONFIG_ENCRYPTION_KEY=}"
+        export CONFIG_ENCRYPTION_KEY="$enc_key"
+      fi
+      exec ${exec} "$@"
+    '';
 in
 {
   options.medinix.readmeabook = {
@@ -81,17 +102,27 @@ in
       '';
     };
 
-    databaseUrlFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+    databaseUrlCredential = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
       default = null;
       description = ''
-        EnvironmentFile mit `DATABASE_URL=postgresql://…`. Pflicht bei
+        Pfad zum versiegelten systemd-Credential (`.encrypted`/`.cred`) mit
+        `DATABASE_URL=postgresql://…` (oder nur der URL). Pflicht bei
         `enable = true`. Die Datenbank selbst aktiviert dieses Modul **nicht**;
         PostgreSQL muss der Host bereitstellen (`After=postgresql.service`).
-        Die Datei darf ein `LoadCredential`-Pfad sein, muss aber existieren.
-        Sie ist eine regulaere systemd-EnvironmentFile: zusaetzliche Variablen
-        wie `CONFIG_ENCRYPTION_KEY` (Pflicht fuer verschluesselte OIDC-
-        Client-Secrets) sind erlaubt und werden vom Dienst gelesen.
+        Wird per `LoadCredentialEncrypted` als `readmeabook-database-url`
+        gemountet und im Start-Wrapper exportiert.
+      '';
+    };
+
+    configEncryptionKeyCredential = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Optionaler Pfad zum versiegelten systemd-Credential für
+        `CONFIG_ENCRYPTION_KEY` (Pflicht für verschlüsselte OIDC-Client-Secrets
+        in ReadMeABook). Inhalt `CONFIG_ENCRYPTION_KEY=…` oder nur der Schlüssel;
+        wird als `readmeabook-config-encryption-key` gemountet.
       '';
     };
 
@@ -226,18 +257,11 @@ in
           '';
         }
         {
-          assertion = cfg.databaseUrlFile != null;
+          assertion = cfg.databaseUrlCredential != null;
           message = ''
-            [mediNix/555-readmeabook] databaseUrlFile fehlt. ReadMeABook braucht
-            PostgreSQL; setze eine EnvironmentFile mit DATABASE_URL
-            (z. B. /run/credentials/readmeabook.service/db.env).
-          '';
-        }
-        {
-          assertion = cfg.databaseUrlFile == null || builtins.pathExists cfg.databaseUrlFile;
-          message = ''
-            [mediNix/555-readmeabook] databaseUrlFile zeigt auf eine nicht
-            existierende Datei: ${toString cfg.databaseUrlFile}
+            [mediNix/555-readmeabook] databaseUrlCredential fehlt. ReadMeABook braucht
+            PostgreSQL; setze ein sealed systemd-Credential mit DATABASE_URL
+            (z. B. /var/lib/medinix/secrets/readmeabook-db.encrypted).
           '';
         }
       ];
@@ -267,10 +291,15 @@ in
             Type = "oneshot";
             RemainAfterExit = true;
             User = "readmeabook";
-            EnvironmentFile = cfg.databaseUrlFile;
-            ExecStart = "${package}/bin/readmeabook-migrate";
+            ExecStart = "${mkStart "migrate" "${package}/bin/readmeabook-migrate"}";
             ReadWritePaths = [ stateDir ];
             InaccessiblePaths = [ "-${creds.storeDir}" ];
+            LoadCredentialEncrypted = [
+              "readmeabook-database-url:${cfg.databaseUrlCredential}"
+            ]
+            ++ lib.optional (
+              cfg.configEncryptionKeyCredential != null
+            ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
           }
         ];
       };
@@ -294,7 +323,7 @@ in
           profiles.network
           (memoryPolicy.readmeabook or { })
           {
-            ExecStart = "${package}/bin/readmeabook";
+            ExecStart = "${mkStart "app" "${package}/bin/readmeabook"}";
             User = "readmeabook";
             # Next standalone schreibt/liest relativ zum Arbeitsverzeichnis.
             WorkingDirectory = stateDir;
@@ -314,7 +343,12 @@ in
               in
               [ audiobooks ];
             InaccessiblePaths = [ "-${creds.storeDir}" ];
-            EnvironmentFile = cfg.databaseUrlFile;
+            LoadCredentialEncrypted = [
+              "readmeabook-database-url:${cfg.databaseUrlCredential}"
+            ]
+            ++ lib.optional (
+              cfg.configEncryptionKeyCredential != null
+            ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
           }
         ];
         environment = {

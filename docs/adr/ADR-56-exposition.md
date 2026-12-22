@@ -102,8 +102,9 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
 - Native systemd-Unit `readmeabook`, UPG `5650`/`5650`, Gruppe `media` nur
   supplementär.
 - `enable` verlangt **zwei** explizite Host-Eingaben: `package` (Flake-Paket)
-  und `databaseUrlFile` (EnvironmentFile mit `DATABASE_URL`). Fehlt eines,
-  bricht eine Assertion den Build.
+  und `databaseUrlCredential` (sealed systemd-Credential mit `DATABASE_URL`).
+  Optional kommt `configEncryptionKeyCredential` für `CONFIG_ENCRYPTION_KEY`
+  hinzu. Fehlt eines der Pflichtfelder, bricht eine Assertion den Build.
 - Migration als eigener Oneshot `readmeabook-migrate.service`
   (`prisma migrate deploy`) mit `before`/`requires` gegenüber dem Hauptdienst —
   nicht als `ExecStartPre`, damit ein Migrationsfehler den Start verhindert und

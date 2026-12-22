@@ -4,7 +4,7 @@ title: Security Domain (Core, Credentials & VPN)
 description: Foundational host security, sealed systemd credentials, break-glass access, WireGuard and fail-closed VPN confinement.
 aliases: [Security, Hardening, Credentials, VPN]
 tags: [architecture, medinix, security, systemd-creds, wireguard, nftables, policy-routing]
-last_reviewed: 2026-10-17
+last_reviewed: 2026-12-22
 ---
 
 # 52-security: Security & Hardening Domain
@@ -40,6 +40,58 @@ service reads at runtime
 Accepted names: `*.encrypted`, `*.cred`, `/etc/credstore.encrypted/…`.
 Rejected: `dns.ddns.tokenFile`, `passwordFile`, anything under `storage.mediaRoot`, `secrets.autoGenerate`.
 Store: `/var/lib/medinix/secrets/`.
+
+### 2.1 Credential-Inventar (Stand 2026-12-22)
+
+Inventar aller Credential-Pfade jenseits der API-Keys (Credential-ID → Unit). API-Key-Gruppen und `jellyfin-admin-pw` werden zusätzlich durch die Consumer-Matrix in `521-creds.nix` erzwungen; die übrigen sealed-Zeilen sind auf sealed-Pfad und `notMedia` geprüft, aber nicht per Consumer-Matrix eingeschränkt. `medinix.secrets.catalog` enthält den vollständigen bekannten Slot-Katalog unabhängig von der Host-Aktivierung; `medinix.secrets.required` enthält die auf dem jeweiligen Host tatsächlich benötigten Slots und überschreibt im Katalog die kanonischen Pfade. Vollständige Befunde, Host-Abgleich und Restlücken: [`docs/audit/2026-12/credential-audit-2026-12-22.md`](../../docs/audit/2026-12/credential-audit-2026-12-22.md).
+
+| Credential-ID | Consumer-Unit(s) | Quelle / Option | Hinweis |
+| --- | --- | --- | --- |
+| `<app>-api-key` (`sonarr`, `radarr`, `prowlarr`, `lidarr`, `readarr`) | `<app>.service`, `mediNix-provision.service`, `recyclarr.service` (nur Sonarr/Radarr), `exportarr-<app>.service`, `overlook.service` | `secrets.<app>ApiKeyFile` → `<storeDir>/<app>-apikey.encrypted` | Consumer-Matrix in 521; App hält eigene DB-/Config-Kopie (App-DB-Ausnahme) |
+| `<app>-apikey` (Provisioning-Kurzform) | `mediNix-provision.service` bzw. `mediNix-provision-seerr.service` | dieselben `secrets.<app>ApiKeyFile` | Nur für Provisioner; Matrix in 521 |
+| `treasuremaps-apikey` | `mediNix-provision.service` | `secrets.treasureMapsApiKeyFile` | Matrix in 521 |
+| `sabnzbd-api-key` | `sabnzbd.service`, `mediNix-provision.service`, `exportarr-sabnzbd.service`, `overlook.service` | `secrets.sabnzbdApiKeyFile` | Matrix in 521 |
+| `seerr-api-key` | `seerr.service`, `overlook.service` | `secrets.seerrApiKeyFile` | Matrix in 521 |
+| `jellyfin-admin-pw` | `jellyfin.service`, `mediNix-provision-jellyfin.service`, `mediNix-provision-seerr.service` | `jellyfin.adminPasswordCredential` oder `jellyfin.adminPasswordFile` | Matrix in 521; App-DB-Ausnahme |
+| `nd-admin-pw` | `navidrome.service` | `navidrome.adminPasswordCredential` | Nur bei gesetztem Admin-Credential; Navidrome speichert Initialpasswort in eigener DB |
+| `mediNix-sabnzbd-server` | `sabnzbd.service` | `sabnzbd.serverCredentialFile` | Optionaler Server-Login |
+| `wg-private-key`, `wg-preshared-key` | `wireguard-<if>.service` (525) | `vpn.privateKeyCredentialPath`, `vpn.peer.presharedKeyCredentialPath` | Sealed via `LoadCredentialEncrypted`; PSK ist Pflicht außer explizitem Ack |
+| `wg-private-key`, `wg-preshared-key-<i>` (lanMesh) | `wireguard-<if>.service` (500) | `network.lanMesh.privateKeyFile`, `network.lanMesh.peers[].presharedKeyFile` | sealed via `LoadCredentialEncrypted` (500/521); PSK je Peer Pflicht |
+| `cf-ddns-token` | `cloudflare-ddns.service`, `cloudflare-ddns-reconnect.service` | `dns.ddns.cloudflareTokenCredential` | Eigener Token, getrennt von `cf-token` (514-Assertion) |
+| `speedport-password` | `cloudflare-ddns.service`, `cloudflare-ddns-reconnect.service` | `dns.ddns.wanIp.speedportPasswordCredential` | sealed-only; `speedportPasswordFile` wird per 521-Assertion abgelehnt |
+| `readmeabook-database-url` | `readmeabook.service`, `readmeabook-migrate.service` | `readmeabook.databaseUrlCredential` | sealed; Wrapper exportiert `DATABASE_URL` aus `%d` |
+| `readmeabook-config-encryption-key` | `readmeabook.service`, `readmeabook-migrate.service` | `readmeabook.configEncryptionKeyCredential` | optional sealed; Wrapper exportiert `CONFIG_ENCRYPTION_KEY` aus `%d` |
+| `cf-token` | `acme-<host>.service` | `ingress.tls.acmeCredential` | Eigener ACME-Token, getrennt vom DDNS-Token (514-Assertion) |
+| `encryption-key` | `pocket-id.service` | `pocketId.encryptionKeyCredential` | `ENCRYPTION_KEY_FILE=%d/encryption-key`; bei aktiver Instanz Pflicht |
+| `client-secret`, `cookie-secret` | `oauth2-proxy.service` | `oauth2Proxy.clientSecretCredential`, `cookieSecretCredential` | Beide Pflicht bei aktivem Proxy |
+| `restic-password` | `restic-backups-mediNix.service`, `mediNix-backup-check.service` | `maintenance.backup.passwordCredentialPath` | Pflicht bei Backup |
+| `restic-password-offsite` | `mediNix-backup-offsite-copy.service` | `maintenance.backup.offsite.passwordCredentialPath` | Pflicht bei Offsite-Backup |
+| `rclone.conf` | `mediNix-backup-offsite-copy.service` | `maintenance.backup.offsite.rcloneConfigFile` | Optional |
+| `medinix-collector-tls-key` | `victorialogs.service` | `/var/lib/medinix/secrets/medinix-collector-tls-key.encrypted` (580) | Key sealed mit `--with-key=host` (Host-Key, kein TPM2); Public TLS-Cert separat per `LoadCredential` (`medinix-collector-tls-cert`, kein Secret) |
+| `overlook-<source>` bzw. `<app>-api-key` | `overlook.service` | Aktive Source-`credentialFile` (589), App-API-Keys wiederverwenden `<app>-api-key` | Dynamisch je aktiver Quelle; Wrapper exportiert Werte in Prozessumgebung; kein `environmentFile` mehr |
+| `wireless-env` (Host s740) | `wpa_supplicant.service` | s740-Hostconfig: `networking.wireless.secretsFile` + `LoadCredentialEncrypted` | sealed Host-Slot `wireless-env`; Klartext-WLAN-Datei entfällt nach Versiegelung |
+| `host.credentials.*` | Host-definierte Units | `medinix.host.credentials` | 521 prüft sealed Pfad; Consumer ist Host-Verantwortung |
+
+### 2.2 App-Datenbank-Ausnahme und Grenzen von `systemd-creds`
+
+- **App-DB-Ausnahme:** Dienste wie Sonarr, Radarr, Seerr, Jellyfin und Navidrome speichern Provisioning-Keys oder Admin-Passwörter nach dem ersten Lauf in ihrer eigenen Datenbank bzw. Config (z. B. `config.xml`). Das lässt sich ohne App-Änderung oder Key-Proxy nicht entfernen; ein eigener Vault-Daemon/Key-Proxy ist bewusst verworfen (KISS, ADR-52). Kanonische Quelle bleibt der sealed Blob unter `/var/lib/medinix/secrets/`. Die App-Kopie ist eine dokumentierte Ausnahme und muss wie ein Secret behandelt werden (Dateirechte, verschlüsselte Backups, keine Weitergabe über `argv`/Logs). Eine App-Kompromittierung kann die App-eigene Kopie lesen.
+- **Grenzen von `systemd-creds`:** Der Schutz gilt für den verschlüsselten Blob at rest (TPM2-/Host-Schlüssel) und die unit-genaue Bereitstellung über `$CREDENTIALS_DIRECTORY`. Er schützt **nicht** gegen Root, Inhaber des Host-Keys/TPM-Zugriffs, einen kompromittierten Dienst-UID oder Speicher-/Prozesszugriff: `LoadCredentialEncrypted` entschlüsselt in den Dienstspeicher, und `/var/lib/systemd/credential.secret` liegt auf dem Host. Blobs sind nicht zwischen Hosts übertragbar; Rotation bleibt erforderlich (ADR-52). Deshalb: keine Secrets in `Environment=`/Unit-Dateien, `LoadCredential` nur für nicht-geheime Materialien (z. B. Public-Cert), und `SetCredential`/`SetCredentialEncrypted` sind per 521-Assertion verboten.
+- **Betriebsgrenzen:** systemd-Credentials eines Dienstes sind auf ca. 1 MB gesamt begrenzt; `%d`/`$CREDENTIALS_DIRECTORY` statt hartem `/run/credentials/<unit>` nutzen. `--with-key=host+tpm2` braucht Host-Key und TPM2; für Initrd/Generatoren ist `--with-key=auto-initrd` erforderlich. `--name=` muss der späteren Credential-ID in `LoadCredentialEncrypted` entsprechen. `hostctl` bindet jetzt explizit an `host+tpm2` (falls `/dev/tpmrm0`) bzw. `host`; PCR-Policy, Recovery bei TPM-/Host-Key-Verlust und Restore-Test bleiben dokumentierte Betriebsaufgaben.
+
+### 2.3 Umgesetzte Härtung (Stand 2026-12-22)
+
+Die früheren Audit-Lücken F-01 bis F-05 sind im Arbeitsbaum geschlossen; F-06/F-07 bleiben Betriebs-/Architekturgrenzen:
+
+- **F-01 (behoben):** `lanMesh` (500) mountet PrivateKey und Peer-PSKs via `LoadCredentialEncrypted`; 521 erzwingt die Pfade und führt die Slots in `secrets.required`.
+- **F-02 (behoben):** ReadMeABook nutzt sealed `databaseUrlCredential`/`configEncryptionKeyCredential` + Start-Wrapper; `seerr.envFile` und `overlook.environmentFile` sind entfernt.
+- **F-03 (behoben):** `speedportPasswordFile` wird per 521-Assertion abgelehnt; nur `speedportPasswordCredential` bleibt.
+- **F-04 (Code behoben, Rest: Versiegelung):** s740 nutzt `wireless-env` aus `/run/credentials/wpa_supplicant.service/`; die einmalige Versiegelung des PSK in den Host-Slot steht noch aus.
+- **F-05 (behoben):** `hostctl` nutzt explizites `--with-key=host+tpm2`/`host`; PCR-Policy ist dokumentiert (ohne `--tpm2-pcrs=` keine PCR-Bindung).
+- **F-06 (offen, Betrieb):** Recovery-/Restore-Test und externe Escrow müssen einmal praktisch belegt werden; Runbook in `docs/RUNBOOK.md`.
+- **F-07 (akzeptierte Restgrenze):** App-DB-/Config-Kopien bleiben; State-Rechte und verschlüsselte Backups sind Pflicht.
+- **F-08 (teilweise bereinigt):** `seerrEnvFile`/`usenetEnvFile` entfernt; `navidromeOidcFile` bleibt als Legacy-Hygiene-Option markiert.
+
+Details und Zeilenbelege im [Credential-Audit](../../docs/audit/2026-12/credential-audit-2026-12-22.md).
 
 ## 3. VPN
 
@@ -131,6 +183,7 @@ Every assertion is a **build break**, not a warning.
 | 520 | every `em.allowedServices` ∈ `registry.services` | typo in the break-glass list |
 | 520 | `fde.enable` ⟹ `fde.rootUuid != null` | LUKS device without UUID = boot hang |
 | 521 | generated `secretChecks`: `secrets.*File` sealed and not under `storage.mediaRoot` | plaintext secret in the store; API key inside the player write domain |
+| 521 | `forbiddenCredentialSettingChecks`: no `SetCredential`/`SetCredentialEncrypted` in `systemd.services.*` | plaintext/ciphertext in unit or D-Bus, bypassing sealed blobs |
 | 521 | `!secrets.autoGenerate` | plaintext key generation |
 | 521 | `dns.ddns.tokenFile == null` | Cloudflare token in cleartext |
 | 521 | backup/offsite: `passwordFile` empty and credential sealed | backup password in cleartext |
@@ -176,3 +229,4 @@ Every assertion is a **build break**, not a warning.
 5. Keep 525 and 526 separate.
 6. Do not bring back 528/529.
 7. When the module tree changes, update this file and `AGENTS.md`.
+8. Secret-management decision is binding (ADR-52 §ADR-521): `systemd-creds` sealed-only; do not re-open the `sops-nix`/`agenix` comparison for this repo.

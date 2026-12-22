@@ -100,7 +100,7 @@ let
             # Fallback: externe IP-Ermittlung
             WAN_IP=""
             for url in https://ifconfig.me https://api.ipify.org; do
-              candidate=$(curl -s4 --fail-with-body "$url" || true)
+              candidate=$(curl -s4 --fail-with-body --connect-timeout 5 --max-time 10 "$url" || true)
               if printf '%s' "$candidate" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; then
                 WAN_IP="$candidate"
                 break
@@ -137,7 +137,7 @@ let
     if [ "${if ddns.wanIp.verify then "1" else "0"}" = "1" ]; then
       OBSERVED=""
       for url in https://ifconfig.me/ip https://api.ipify.org; do
-        candidate=$(curl -s4 --fail-with-body --max-time 10 "$url" || true)
+        candidate=$(curl -s4 --fail-with-body --connect-timeout 5 --max-time 10 "$url" || true)
         if printf '%s' "$candidate" | grep -Eq '^(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}$'; then
           OBSERVED="$candidate"
           break
@@ -158,8 +158,6 @@ let
     # ── 3. Cloudflare-Update ────────────────────────────────────────────────
     ZONE="${zone}"
     WAN_NAMES="${wanFqdnsStr}"
-    STATE_FILE="${cfStateDir}/state.json"
-    SCHEMA="anchor-v1"
 
     if [ -z "''${CREDENTIALS_DIRECTORY:-}" ] || [ ! -f "$CREDENTIALS_DIRECTORY/cf-ddns-token" ]; then
       echo "FATAL: sealed cf-ddns-token missing." >&2
@@ -179,25 +177,34 @@ let
     AUTH=(--variable token@"$RUNTIME_DIRECTORY/cf-token" --expand-header "Authorization: Bearer {{token:trim}}")
     unset TOKEN
 
-    ZONE_ID=$(curl -s --fail-with-body "''${AUTH[@]}" -X GET "https://api.cloudflare.com/client/v4/zones?name=$ZONE" \
-      -H "Content-Type: application/json" | jq -e -r 'if .success then .result[0].id else empty end')
-
-    if [ "$ZONE_ID" = "null" ] || [ -z "$ZONE_ID" ]; then
-      echo "FATAL: Could not find Zone ID for $ZONE." >&2
-      exit 1
-    fi
-
     cf() {
       local method="$1" url="$2" data="''${3:-}"
       if [ -n "$data" ]; then
-        curl -s --fail-with-body "''${AUTH[@]}" -X "$method" "$url" \
+        curl -s --fail-with-body --connect-timeout 5 --max-time 20 "''${AUTH[@]}" -X "$method" "$url" \
           -H "Content-Type: application/json" \
           --data "$data"
       else
-        curl -s --fail-with-body "''${AUTH[@]}" -X "$method" "$url" \
+        curl -s --fail-with-body --connect-timeout 5 --max-time 20 "''${AUTH[@]}" -X "$method" "$url" \
           -H "Content-Type: application/json"
       fi
     }
+
+    cf_error() {
+      printf '%s' "$1" | jq -r '(.errors // []) | map(.message // tostring) | join("; ")' 2>/dev/null || true
+    }
+
+    MARKER="managed-by=mediNix-core/513"
+
+    ZONE_RESPONSE=$(cf GET "https://api.cloudflare.com/client/v4/zones?name=$ZONE" || true)
+    if ! printf '%s' "$ZONE_RESPONSE" | jq -e '.success == true' >/dev/null 2>&1; then
+      echo "FATAL: Cloudflare zone lookup for $ZONE failed: $(cf_error "$ZONE_RESPONSE")" >&2
+      exit 1
+    fi
+    ZONE_ID=$(printf '%s' "$ZONE_RESPONSE" | jq -r --arg zone "$ZONE" '[.result[] | select(.name == $zone and .status == "active")] | if length == 1 then .[0].id else empty end')
+    if [ -z "$ZONE_ID" ] || [ "$ZONE_ID" = "null" ]; then
+      echo "FATAL: expected exactly one active Cloudflare zone for $ZONE." >&2
+      exit 1
+    fi
 
     update_record() {
       local record_name="$1"
@@ -211,21 +218,51 @@ let
       for stype in $search_types; do
         if [ "$stype" = "$rtype" ]; then continue; fi
         local records
-        records=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$stype")
-        if echo "$records" | jq -e '.success' > /dev/null; then
-          for id in $(echo "$records" | jq -r '.result[] | select(.comment == "managed-by=mediNix-core/513") | .id'); do
-            echo "  Deleting conflicting $stype $id"
-            cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" > /dev/null
-          done
+        if ! records=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$stype"); then
+          echo "FATAL: Cloudflare lookup failed for $record_name $stype." >&2
+          exit 1
         fi
+        if ! printf '%s' "$records" | jq -e '.success == true' >/dev/null 2>&1; then
+          echo "FATAL: Cloudflare lookup failed for $record_name $stype: $(cf_error "$records")" >&2
+          exit 1
+        fi
+        local foreign_id
+        foreign_id=$(printf '%s' "$records" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment != $marker)][0].id // empty')
+        if [ -n "$foreign_id" ]; then
+          echo "FATAL: foreign $stype record exists for $record_name — refusing to touch it." >&2
+          exit 1
+        fi
+        for id in $(printf '%s' "$records" | jq -r --arg marker "$MARKER" '.result[] | select(.comment == $marker) | .id'); do
+          echo "  Deleting conflicting $stype $id"
+          cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" > /dev/null
+        done
       done
 
       local record_info
-      record_info=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$rtype")
+      if ! record_info=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$rtype"); then
+        echo "FATAL: Cloudflare lookup failed for $record_name $rtype." >&2
+        exit 1
+      fi
+      if ! printf '%s' "$record_info" | jq -e '.success == true' >/dev/null 2>&1; then
+        echo "FATAL: Cloudflare lookup failed for $record_name $rtype: $(cf_error "$record_info")" >&2
+        exit 1
+      fi
+      local foreign_id
+      foreign_id=$(printf '%s' "$record_info" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment != $marker)][0].id // empty')
+      if [ -n "$foreign_id" ]; then
+        echo "FATAL: foreign $rtype record exists for $record_name — refusing to overwrite it." >&2
+        exit 1
+      fi
+      local own_count
+      own_count=$(printf '%s' "$record_info" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment == $marker)] | length')
+      if [ "$own_count" -gt 1 ]; then
+        echo "FATAL: multiple managed $rtype records exist for $record_name — refusing to guess." >&2
+        exit 1
+      fi
       local record_id current_content current_proxied
-      record_id=$(echo "$record_info" | jq -r '.result[0].id // empty')
-      current_content=$(echo "$record_info" | jq -r '.result[0].content // empty')
-      current_proxied=$(echo "$record_info" | jq -r '.result[0].proxied // false')
+      record_id=$(printf '%s' "$record_info" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment == $marker)][0].id // empty')
+      current_content=$(printf '%s' "$record_info" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment == $marker)][0].content // empty')
+      current_proxied=$(printf '%s' "$record_info" | jq -r --arg marker "$MARKER" '[.result[] | select(.comment == $marker)][0].proxied // false')
 
       local payload
       payload=$(jq -n \
@@ -233,7 +270,8 @@ let
         --arg name "$record_name" \
         --arg content "$content" \
         --argjson proxied "$proxied" \
-        '{type:$type,name:$name,content:$content,ttl:1,proxied:$proxied,comment:"managed-by=mediNix-core/513"}')
+        --arg marker "$MARKER" \
+        '{type:$type,name:$name,content:$content,ttl:1,proxied:$proxied,comment:$marker}')
 
       if [ -z "$record_id" ]; then
         echo "  Creating..."
@@ -259,7 +297,7 @@ let
     DESIRED=" wan.$ZONE $WAN_NAMES "
     MANAGED=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?per_page=100")
     echo "$MANAGED" | jq -e '.success' > /dev/null
-    STALE_TSV=$(echo "$MANAGED" | jq -r --arg marker "managed-by=mediNix-core/513" --arg desired "$DESIRED" '
+    STALE_TSV=$(echo "$MANAGED" | jq -r --arg marker "$MARKER" --arg desired "$DESIRED" '
       ($desired | split(" ") | map(select(length > 0))) as $want
       | .result[]
       | select(.comment == $marker)
@@ -278,10 +316,7 @@ let
       cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$rid" | jq -e '.success' > /dev/null
     done <<< "$STALE_TSV"
 
-    jq -n --arg wan "$WAN_IP" --arg schema "$SCHEMA" \
-      '{wan:$wan,schema:$schema}' > "$STATE_FILE"
-
-    echo "DDNS anchor sync completed (schema $SCHEMA)."
+    echo "DDNS anchor sync completed."
   '';
 
 in
@@ -396,11 +431,6 @@ in
                   ++ (lib.optional (
                     ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null
                   ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-              }
-          //
-            lib.optionalAttrs (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordFile != null)
-              {
-                LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
               };
         })
         {
@@ -427,6 +457,7 @@ in
             # BEWUSST kein Restart: verhindert Lockout/Retry-Sturm bei Router- oder CF-Ausfall.
             # Fehlschlag → ntfy (OnFailure). Der naechste Intervall-Timer prueft erneut.
             Restart = "no";
+            TimeoutStartSec = "120s";
           };
         }
       ];
@@ -454,9 +485,6 @@ in
                 ++ (lib.optional (
                   ddns.wanIp.speedportPasswordCredential != null
                 ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-            }
-            // lib.optionalAttrs (ddns.wanIp.speedportPasswordFile != null) {
-              LoadCredential = [ "speedport-password:${ddns.wanIp.speedportPasswordFile}" ];
             };
           })
           {

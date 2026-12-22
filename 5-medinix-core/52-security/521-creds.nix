@@ -33,11 +33,15 @@ let
     "secrets.treasureMapsApiKeyFile" = cfg.secrets.treasureMapsApiKeyFile;
     "secrets.jellyfinAdminPasswordFile" = cfg.secrets.jellyfinAdminPasswordFile;
     "secrets.navidromeOidcFile" = cfg.secrets.navidromeOidcFile;
-    "secrets.seerrEnvFile" = cfg.secrets.seerrEnvFile;
     "jellyfin.adminPasswordFile" = cfg.jellyfin.adminPasswordFile or null;
     "jellyfin.adminPasswordCredential" = cfg.jellyfin.adminPasswordCredential or null;
     "sabnzbd.serverCredentialFile" = cfg.sabnzbd.serverCredentialFile or null;
     "dns.ddns.cloudflareTokenCredential" = cfg.dns.ddns.cloudflareTokenCredential or null;
+    "dns.ddns.wanIp.speedportPasswordCredential" =
+      (cfg.dns.ddns.wanIp or { }).speedportPasswordCredential or null;
+    "readmeabook.databaseUrlCredential" = (cfg.readmeabook or { }).databaseUrlCredential or null;
+    "readmeabook.configEncryptionKeyCredential" =
+      (cfg.readmeabook or { }).configEncryptionKeyCredential or null;
     "ingress.tls.acmeCredential" = cfg.ingress.tls.acmeCredential or null;
     "pocketId.encryptionKeyCredential" = cfg.pocketId.encryptionKeyCredential or null;
     "vpn.privateKeyCredentialPath" = cfg.vpn.privateKeyCredentialPath or null;
@@ -128,6 +132,30 @@ let
             ]
           ) entries
         )
+    ) (config.systemd.services or { })
+  );
+
+  forbiddenCredentialSettingChecks = lib.concatLists (
+    lib.mapAttrsToList (
+      svc: unit:
+      if unscannableService svc then
+        [ ]
+      else
+        let
+          sc = unit.serviceConfig or { };
+          entriesOf =
+            raw: lib.filter (e: e != null && e != "") (if builtins.isList raw then raw else [ raw ]);
+          hasSetCredential = entriesOf (sc.SetCredential or [ ]) != [ ];
+          hasSetCredentialEncrypted = entriesOf (sc.SetCredentialEncrypted or [ ]) != [ ];
+        in
+        lib.optional hasSetCredential {
+          assertion = false;
+          message = "[mediNix/521] SetCredential ist verboten: systemd.services.${svc} legt Klartext-Credentials in Unit/D-Bus offen. Nutze LoadCredentialEncrypted mit sealed Blob.";
+        }
+        ++ lib.optional hasSetCredentialEncrypted {
+          assertion = false;
+          message = "[mediNix/521] SetCredentialEncrypted ist verboten: systemd.services.${svc} bettet verschluesselten Ciphertext in die Unit ein; nutze LoadCredentialEncrypted aus einem sealed Blob.";
+        }
     ) (config.systemd.services or { })
   );
 
@@ -324,6 +352,53 @@ let
     // lib.optionalAttrs ((cfg.jellyfin.enable or false) && jellyfinAdminCred != null) {
       "jellyfin-admin-pw" = mkSecret jellyfinAdminCred "jellyfin-admin-pw" "jellyfin.service";
     }
+    //
+      lib.optionalAttrs
+        (
+          ((cfg.navidrome or { }).enable or false)
+          && ((cfg.navidrome or { }).adminPasswordCredential or null) != null
+        )
+        {
+          "navidrome-admin-pw" =
+            mkSecret cfg.navidrome.adminPasswordCredential "nd-admin-pw"
+              "navidrome.service";
+        }
+    //
+      lib.optionalAttrs
+        (((cfg.seerr or { }).enable or false) && (cfg.secrets.seerrApiKeyFile or null) != null)
+        {
+          "seerr-api-key" = mkSecret cfg.secrets.seerrApiKeyFile "seerr-api-key" "seerr.service";
+        }
+    //
+      lib.optionalAttrs
+        (((cfg.prowlarr or { }).enable or false) && (cfg.secrets.treasureMapsApiKeyFile or null) != null)
+        {
+          "treasuremaps-apikey" =
+            mkSecret cfg.secrets.treasureMapsApiKeyFile "treasuremaps-apikey"
+              "mediNix-provision.service";
+        }
+    //
+      lib.optionalAttrs
+        (
+          ((cfg.readmeabook or { }).enable or false)
+          && ((cfg.readmeabook or { }).databaseUrlCredential or null) != null
+        )
+        {
+          "readmeabook-database-url" =
+            mkSecret cfg.readmeabook.databaseUrlCredential "readmeabook-database-url"
+              "readmeabook.service";
+        }
+    //
+      lib.optionalAttrs
+        (
+          ((cfg.readmeabook or { }).enable or false)
+          && ((cfg.readmeabook or { }).configEncryptionKeyCredential or null) != null
+        )
+        {
+          "readmeabook-config-encryption-key" =
+            mkSecret cfg.readmeabook.configEncryptionKeyCredential "readmeabook-config-encryption-key"
+              "readmeabook.service";
+        }
     // arrRequired
     // lib.optionalAttrs ((cfg.sabnzbd.enable or false) && sabnzbdServerCred != null) {
       "sabnzbd-server-credential" = mkSecret sabnzbdServerCred "mediNix-sabnzbd-server" "sabnzbd.service";
@@ -401,7 +476,92 @@ let
           "lanmesh-wg-private-key" =
             mkSecret cfg.network.lanMesh.privateKeyFile "wg-private-key"
               "wireguard-${cfg.network.lanMesh.interface or "wg-lan"}.service";
-        };
+        }
+    // lib.listToAttrs (
+      lib.concatLists (
+        lib.imap0 (
+          i: p:
+          lib.optional (p.presharedKeyFile != null) (
+            lib.nameValuePair "lanmesh-wg-preshared-key-${toString i}" (
+              mkSecret p.presharedKeyFile "wg-preshared-key-${toString i}"
+                "wireguard-${cfg.network.lanMesh.interface or "wg-lan"}.service"
+            )
+          )
+        ) (cfg.network.lanMesh.peers or [ ])
+      )
+    );
+
+  # Vollstaendiger Slot-Katalog fuer Inventar/Rotation: alle bekannten
+  # systemd-Credentials, auch optionale oder noch nicht aktivierte Dienste.
+  # Aktive Host-Optionen ueberschreiben den kanonischen Default via `// required`.
+  catalogBase = {
+    "arr-api-key" = mkSecret (sealed "arr-apikey") "arr-api-key" "mediNix-provision.service";
+    "sonarr-api-key" = mkSecret (sealed "sonarr-apikey") "sonarr-api-key" "sonarr.service";
+    "radarr-api-key" = mkSecret (sealed "radarr-apikey") "radarr-api-key" "radarr.service";
+    "prowlarr-api-key" = mkSecret (sealed "prowlarr-apikey") "prowlarr-api-key" "prowlarr.service";
+    "lidarr-api-key" = mkSecret (sealed "lidarr-apikey") "lidarr-api-key" "lidarr.service";
+    "readarr-api-key" = mkSecret (sealed "readarr-apikey") "readarr-api-key" "readarr.service";
+    "seerr-api-key" = mkSecret (sealed "seerr-apikey") "seerr-api-key" "seerr.service";
+    "sabnzbd-api-key" = mkSecret (sealed "sabnzbd-apikey") "sabnzbd-api-key" "sabnzbd.service";
+    "treasuremaps-apikey" =
+      mkSecret (sealed "treasuremaps-apikey") "treasuremaps-apikey"
+        "mediNix-provision.service";
+    "jellyfin-admin-pw" = mkSecret (sealed "jellyfin-admin") "jellyfin-admin-pw" "jellyfin.service";
+    "navidrome-admin-pw" = mkSecret (sealed "navidrome-admin") "nd-admin-pw" "navidrome.service";
+    "sabnzbd-server-credential" =
+      mkSecret (sealed "sabnzbd-server") "mediNix-sabnzbd-server"
+        "sabnzbd.service";
+    "vpn-wg-private-key" = mkSecret (sealed "wg-key") "wg-private-key" "wireguard-${vpnIf}.service";
+    "vpn-wg-preshared-key" = mkSecret (sealed "wg-psk") "wg-preshared-key" "wireguard-${vpnIf}.service";
+    "lanmesh-wg-private-key" =
+      mkSecret (sealed "wg-lan-key") "wg-private-key"
+        "wireguard-wg-lan.service";
+    "lanmesh-wg-preshared-key" =
+      mkSecret (sealed "wg-lan-psk") "wg-preshared-key-0"
+        "wireguard-wg-lan.service";
+    "ddns-cf-token" = mkSecret (sealed "cf-ddns-token") "cf-ddns-token" "cloudflare-ddns.service";
+    "ddns-speedport-password" =
+      mkSecret (sealed "speedport-password") "speedport-password"
+        "cloudflare-ddns.service";
+    "acme-cf-token" =
+      mkSecret (sealed "cf-token") "cf-token"
+        "acme-${if acmeHost != null then acmeHost else "host"}.service";
+    "pocket-id-encryption-key" =
+      mkSecret (sealed "encryption-key") "encryption-key"
+        "pocket-id.service";
+    "oauth2-proxy-client-secret" =
+      mkSecret (sealed "oauth2-client-secret") "client-secret"
+        "oauth2-proxy.service";
+    "oauth2-proxy-cookie-secret" =
+      mkSecret (sealed "oauth2-cookie-secret") "cookie-secret"
+        "oauth2-proxy.service";
+    "backup-restic-password" =
+      mkSecret (sealed "restic-password") "restic-password"
+        "restic-backups-mediNix.service";
+    "backup-offsite-restic-password" =
+      mkSecret (sealed "restic-password-offsite") "restic-password-offsite"
+        "mediNix-backup-offsite-copy.service";
+    "backup-offsite-rclone-conf" =
+      mkSecret (sealed "rclone.conf") "rclone.conf"
+        "mediNix-backup-offsite-copy.service";
+    "readmeabook-database-url" =
+      mkSecret (sealed "readmeabook-db") "readmeabook-database-url"
+        "readmeabook.service";
+    "readmeabook-config-encryption-key" =
+      mkSecret (sealed "readmeabook-config-key") "readmeabook-config-encryption-key"
+        "readmeabook.service";
+    "overlook-beszel" = mkSecret (sealed "overlook-beszel") "overlook-beszel" "overlook.service";
+    "overlook-homeassistant" =
+      mkSecret (sealed "overlook-homeassistant") "overlook-homeassistant"
+        "overlook.service";
+    "overlook-github" = mkSecret (sealed "overlook-github") "overlook-github" "overlook.service";
+    "medinix-collector-tls-key" =
+      mkSecret "/var/lib/medinix/secrets/medinix-collector-tls-key.encrypted" "medinix-collector-tls-key"
+        "victorialogs.service";
+    "wireless-env" = mkSecret (sealed "wireless.env") "wireless-env" "wpa_supplicant.service";
+    "navidrome-oidc" = mkSecret (sealed "navidrome-oidc") "navidrome-oidc" "navidrome.service";
+  };
+  catalog = catalogBase // required;
 in
 {
   options.medinix.secrets.required = lib.mkOption {
@@ -421,9 +581,28 @@ in
     '';
   };
 
+  options.medinix.secrets.catalog = lib.mkOption {
+    type = lib.types.attrsOf (
+      lib.types.submodule {
+        options = {
+          path = lib.mkOption { type = lib.types.str; };
+          credentialName = lib.mkOption { type = lib.types.str; };
+          service = lib.mkOption { type = lib.types.str; };
+        };
+      }
+    );
+    default = { };
+    description = ''
+      Vollständiger Slot-Katalog aller bekannten systemd-Credentials
+      (Inventar-/Rotationsbasis), unabhängig davon, ob der Dienst auf diesem
+      Host aktiviert ist. Aktive Einträge aus `secrets.required` überschreiben
+      die kanonischen Default-Pfade.
+    '';
+  };
+
   config = lib.mkIf cfg.enable {
     medinix.secrets = {
-      inherit required;
+      inherit required catalog;
       secretsDir = lib.mkDefault creds.storeDir;
       arrApiKeyFile = lib.mkDefault (sealed "arr-apikey");
       sonarrApiKeyFile = lib.mkDefault (sealed "sonarr-apikey");
@@ -436,7 +615,6 @@ in
       treasureMapsApiKeyFile = lib.mkDefault (sealed "treasuremaps-apikey");
       jellyfinAdminPasswordFile = lib.mkDefault (sealed "jellyfin-admin");
       navidromeOidcFile = lib.mkDefault (sealed "navidrome-oidc");
-      seerrEnvFile = lib.mkDefault (sealed "seerr-env");
       autoGenerate = lib.mkDefault false;
     };
 
@@ -446,6 +624,7 @@ in
       ++ hostCreds
       ++ lanMeshPeerChecks
       ++ serviceCredentialChecks
+      ++ forbiddenCredentialSettingChecks
       ++ apiCredentialConsumerChecks
       ++ [
         (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
@@ -461,6 +640,13 @@ in
           message = ''
             [mediNix] dns.ddns.tokenFile is rejected.
             Seal the Cloudflare token and set acmeCredential or cloudflareTokenCredential.
+          '';
+        }
+        {
+          assertion = ((cfg.dns.ddns.wanIp or { }).speedportPasswordFile or null) == null;
+          message = ''
+            [mediNix] dns.ddns.wanIp.speedportPasswordFile is rejected (plaintext fallback).
+            Seal the Speedport password and set speedportPasswordCredential.
           '';
         }
         {

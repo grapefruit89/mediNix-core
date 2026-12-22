@@ -80,6 +80,7 @@ let
         role = mCfg.role or "none";
         secretsDir = toString (mCfg.secretsDir or "/var/lib/medinix/secrets");
         secretsRequired = lib.attrByPath [ "secrets" "required" ] { } mCfg;
+        secretsCatalog = lib.attrByPath [ "secrets" "catalog" ] { } mCfg;
         sharedGid = framework.sharedGid;
         sharedGroup = "media";
         sharedGroupRequired = (groups ? media) && ((groups.media.gid or null) == framework.sharedGid);

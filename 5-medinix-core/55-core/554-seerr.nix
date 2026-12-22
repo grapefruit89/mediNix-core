@@ -48,11 +48,6 @@ in
       '';
     };
 
-    envFile = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      description = "Optionale EnvironmentFile für Seerr-Laufzeitvariablen.";
-    };
   };
 
   options.medinix.ports.seerr = lib.mkOption {
@@ -147,9 +142,6 @@ in
               '')
             ];
           }
-          (lib.mkIf (cfg.envFile != null) {
-            EnvironmentFile = cfg.envFile;
-          })
         ];
         environment = {
           PORT = toString port;

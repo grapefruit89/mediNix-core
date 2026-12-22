@@ -4,7 +4,7 @@ title: "Security: Host-Baseline, Secrets und VPN-Killswitch"
 domain: 52
 status: active
 complexity: 3
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-22
 links:
   adr: ADR-0000, ADR-0011, ADR-50
 supersedes: [ADR-520, ADR-521, ADR-526]
@@ -85,35 +85,102 @@ Die Host-Sicherheits-Architektur (`52-security`, Organ 520) schützt das Basissy
 ---
 
 <a id="adr-521"></a>
-## ADR-521 — Secret-Management: systemd-creds statt sops
+## ADR-521 — Secret-Management: systemd-creds sealed-only (verbindlich)
 
-### Status: active
-### Date: 2026-08-11
-### Source: Claude-Index (gold_final.json, 520-security), Grok "sops --> systemd creds"
+### Status: active — binding decision
+### Date: 2026-08-11 · Last decision review: 2026-12-22
+### Source: Claude-Index (gold_final.json, 520-security), Grok "sops --> systemd creds", Voll-Audit + LLM-Konsultation 2026-12-22
 
 ### Context
-User runs a single-server homelab (Unraid + NixOS). All credentials are rotatable
-(API keys, DB passwords). sops-nix was evaluated but rejected: the encryption
-overhead and key-management complexity do not fit a single-node setup where
-secrets are already rotatable and the threat model is "family uses it, no prod
-data".
+User runs two independent NixOS hosts (server/player) without cluster,
+Kubernetes or container orchestration; `mediNix-core` is host-agnostic and
+receives site/secret material from the host repository. Secrets must not live
+in Git, the Nix store, installer media or long-lived plaintext environment
+files. All credentials are rotatable. `sops-nix` was rejected as anti-pattern
+A-08 because its Git-ciphertext distribution model, age/GPG keyring and
+activation layer add complexity without a matching requirement.
 
 ### Decision
-Use native **systemd credentials** (`LoadCredential=`, `SetCredential=`) instead
-of sops-nix. Secrets live in `/etc/nixos/credentials/` (mode 600, owned by root),
-passed to services via `systemd.services.<name>.serviceConfig.LoadCredential`.
-No external KMS, no GPG/age keyring.
+Use native **systemd credentials sealed-only** (`systemd-creds` +
+`LoadCredentialEncrypted`). This is the only canonical secret path for
+`mediNix-core`:
+
+- **Sealing on the target host:** `systemd-creds encrypt --name=<credential-id>`
+  on the host that will decrypt; store blobs under
+  `/var/lib/medinix/secrets/` (`*.encrypted`, `*.cred`) or
+  `/etc/credstore.encrypted/`. `--name` must match the credential ID in
+  `LoadCredentialEncrypted = [ "<id>:path" ]`.
+- **Key binding:** Standard is `--with-key=host+tpm2` on hosts with TPM2; host
+  key alone only where TPM2 is intentionally unavailable. The default `auto`
+  of `hostctl` (see audit F-05) is not an explicit acceptance criterion. PCR
+  policy is a deliberate operational choice; without `--tpm2-pcrs=` systemd
+  binds to no PCR.
+- **Consumption:** Services receive credentials via `LoadCredentialEncrypted`
+  and read `%d`/`$CREDENTIALS_DIRECTORY`. No secrets in Nix values, unit
+  `Environment=`, shell `argv`, `SetCredential`, `SetCredentialEncrypted`, or
+  plaintext environment files.
+- **Fail-closed contract:** `5-medinix-core/52-security/521-creds.nix` checks
+  sealed paths, rejects media-root placement, forbids `SetCredential*` and
+  legacy `tokenFile`/`passwordFile`, and enforces the API-key consumer matrix;
+  negative tests live in `flake.nix`. `lib/creds.nix` is the path validator.
+- **Host vs. core:** `mediNix-core` defines *which* credential a unit needs and
+  how it is isolated; the host repository and sealing tooling own the blob.
+- **Residual limits (accepted, tracked):** root/compromised unit can read
+  decrypted memory; blobs are host-bound (TPM2 reset/board swap/host-key loss
+  requires recovery escrow and re-sealing); systemd credential budget is about
+  1 MB per unit; rotation and restore tests remain operational duties.
+- **App-managed copies:** applications that persist credentials in their own
+  DB/config (`config.xml`, SQLite, player tokens) are a documented residual
+  exception (`5-medinix-core/52-security/README.md` §2.2). Their state dirs
+  must be restricted, backed up encrypted, and rotated together with the
+  canonical sealed blob.
+- **Open hardening backlog:** Audit-Lücken F-01–F-05 (lanMesh-Mount,
+  EnvironmentFiles, Speedport-Fallback, s740-WLAN-Slot, explizite
+  `hostctl`-Key-Bindung) sind im Arbeitsbaum geschlossen. Offen bleiben die
+  Betriebs-/Architekturgrenzen F-06 (Recovery-/Restore-Test extern) und F-07
+  (App-DB-/Config-Kopien) gemäß
+  `docs/audit/2026-12/credential-audit-2026-12-22.md`. Sie sind kein Grund,
+  das Verfahren zu wechseln.
 
 > [!CAUTION]
 > **ANWEISUNG FÜR HERMES / AGENTEN:**
-> `sops-nix` ist in diesem Projekt **STRIKT VERBOTEN**. Versuche niemals, `sops-nix` Module oder Pakete in die Konfiguration einzubauen. 
-> Das finale Zielbild für Secrets in `mediNix-core` ist die Nutzung von **Systemd Credentials, die kryptografisch durch ein physisches TPM (Trusted Platform Module) gesichert sind**. Sämtliche Implementierungen müssen auf `LoadCredential` basieren.
+> `sops-nix` und `agenix` sind in diesem Projekt **STRIKT VERBOTEN**
+> (Anti-Pattern A-08). Das finale Zielbild für Secrets in `mediNix-core` ist
+> **Systemd Credentials, kryptografisch durch TPM2 und Host-Schlüssel
+> gesichert, geladen ausschließlich über `LoadCredentialEncrypted`**.
+> Keine neuen Secret-Blobs in Git, keine `SetCredential*`-Umgehungen.
 
 ### Consequences
-- ✅ No sops binary, no age/GPG key management
-- ✅ systemd-native, fits ADR-5000 (no docker/legacy tech)
-- ✅ Credentials isolated per-service, not world-readable
-- ✅ TPM-Hardware-Absicherung (Zukünftiges Ausbauziel)
+- ✅ No sops binary, no age/GPG key management, no Ciphertext in Git/Store.
+- ✅ systemd-native, fits ADR-5000 (no docker/legacy tech) and the
+  host-agnostic core boundary.
+- ✅ Credentials are isolated per service and only decrypted into the unit's
+  credential mount when it starts.
+- ✅ TPM2 + host-key binding is implemented via the sealing workflow; remaining
+  work is explicitness (binding/PCR) and recovery, not a new technology.
+- ⚠️ Host-bound blobs require recovery escrow outside the host; see F-06.
+- ⚠️ App-DB copies and environment-file exceptions remain until hardened.
+
+### LLM-Konsultation und endgültige Entscheidung (2026-12-22)
+Vier unabhängige Modelle wurden im Debug-Browser mit dem Audit-Ergebnis
+befragt (ChatGPT, DeepSeek, Gemini, Claude). **4/4 votierten für
+`systemd-creds` sealed-only**; alle sahen die Restpunkte als Härtungs- und
+Betriebsaufgaben, nicht als Technologiewechsel. Kernbedingungen:
+Recovery außerhalb des Hosts testen, unversiegelte EnvironmentFiles und
+Speedport-Fallback schließen, App-Kopien als Restgrenze isolieren, PCR-/Boot-
+Policy bewusst festlegen, Rotation und 1-MB-Limit beachten.
+Chat-Belege: ChatGPT `https://chatgpt.com/c/6b2a5a3b-2684-83eb-a89c-27a896abd597`,
+DeepSeek `https://chat.deepseek.com/a/chat/s/8273715c-4d4d-4170-83a3-0765bb2791c8`,
+Gemini `https://gemini.google.com/app/32b40015a938614a`,
+Claude `https://claude.ai/chat/071bb63f-2c1d-3a01-9c2b-9278d1d0243d`.
+Vollständige Auswertung: `docs/audit/2026-12/credential-audit-2026-12-22.md` §5.
+
+**Wiedervorlage nur bei struktureller Architekturänderung:** verschlüsselte
+Secret-Dateien in Git werden ausdrücklich erlaubt **und** es entsteht Bedarf an
+zentraler/unbeaufsichtigter Verteilung, mehreren Empfängern/Admins oder
+deterministischem Re-Keying. Ein weiterer Host oder fehlendes TPM genügt nicht.
+Bis dahin ist die Grundsatzdebatte `systemd-creds` vs. `sops-nix`/`agenix`
+abgeschlossen und wird nicht erneut aufgerollt.
 
 ### Gold-Standard (from chat)
 > "Mo's constraints mean sops-nix doesn't really fit his use case—since all
@@ -121,25 +188,29 @@ No external KMS, no GPG/age keyring.
 > → systemd-credentials is the idiomatic NixOS-native choice.
 
 ### HNDL-Risiko und systemd-creds
-`.cred`-Dateien sind hardwaregebunden (TPM2 + Host-Key), aber nicht Post-Quantum-kryptografisch abgesichert (PQC). Ein Angreifer, der `.cred`-Dateien heute im Rahmen eines Harvest-Now-Decrypt-Later (HNDL)-Angriffs kopiert, kann sie in 10–20 Jahren entschlüsseln, sobald TPM2-Schlüssel oder asymmetrische Verfahren durch Quantencomputer gebrochen werden.
+`.cred`/`.encrypted`-Dateien sind bei `host+tpm2` hardwaregebunden (TPM2 +
+Host-Key), aber nicht Post-Quantum-kryptografisch abgesichert (PQC). Ein
+Angreifer, der die Blobs heute im Rahmen eines Harvest-Now-Decrypt-Later
+(HNDL)-Angriffs kopiert, könnte sie später entschlüsseln, sobald die
+verwendeten Verfahren gebrochen sind.
 
 **Gegenmaßnahmen und Härtung:**
-1. **Keine Veröffentlichung:** `.cred`-Dateien dürfen NIEMALS in öffentliche Repositories gelangen (abgesichert via `.gitignore`, private Repos oder lokale Offsite-Backups).
-2. **Regelmäßige Rotation:** Alle Secrets und API-Keys mindestens alle 12 Monate rotieren.
-3. **Lebensdauer-Begrenzung:** Nutzung von `--not-after=` bei `systemd-creds encrypt` zur automatischen Entwertung veralteter Ciphertexte.
+1. **Keine Veröffentlichung:** Blobs dürfen NIEMALS in öffentliche
+   Repositories gelangen.
+2. **Regelmäßige Rotation:** Alle Secrets und API-Keys mindestens alle 12
+   Monate rotieren.
+3. **Lebensdauer-Begrenzung:** `--not-after=` beim Versiegeln prüfen, wo
+   operationell tragbar.
 
-*Quellen:* Chat-1-Block 04 (Entscheidung `D-04-03`) und `blocks/04-credentials-systemd-creds.json`.
+*Quellen:* Chat-1-Block 04 (Entscheidung `D-04-03`), `blocks/04-credentials-systemd-creds.json`.
 
-### Nachtrag (2026-11): Secret-Contract & Sealed Credentials Härtung
-
-Gemäß der Konsolidierung aus `docs/concepts/secrets-systemd.md`:
-1. **Übergabe-Contract (`LoadCredentialEncrypted`):**
-   - mediNix-Dienste laden versiegelte Secrets ausschließlich via `LoadCredentialEncrypted = [ "<key-name>:${cfg.secrets.<name>}" ];`.
-   - Der Pfad im Dateisystem ist deterministisch `/run/credentials/<unit-name>/<key-name>` (`0400`, owned by service UID).
-   - Kein Klartext-Speichern im Nix-Store (`/nix/store` ist world-readable!).
-2. **Trennung von Verantwortung:**
-   - mediNix-core definiert, *welche* Credentials ein Dienst benötigt und wie systemd sie isoliert.
-   - Der Host (bzw. Bereitstellungs-Mechanismus) ist dafür verantwortlich, versiegelte `.cred`-Dateien (mittels TPM2 oder Host-Key) abzulegen.
+### Nachtrag (2026-12): umgesetzter Contract
+Der frühere Ausbauziel-Status ist überholt. Umgesetzt und getestet:
+`LoadCredentialEncrypted` für alle Dienst-Credentials, `%d`/`$CREDENTIALS_DIRECTORY`,
+sealed-only-Prüfung in `521`/`lib/creds.nix`, Verbot von
+`SetCredential`/`SetCredentialEncrypted`, Consumer-Matrix, Negativtests sowie
+Dokumentation in `5-medinix-core/52-security/README.md` und
+`docs/audit/2026-12/credential-audit-2026-12-22.md`.
 
 ---
 

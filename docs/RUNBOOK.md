@@ -229,3 +229,64 @@ medinix-secrets <host> seal <key> --cred-name <name>
 Die TUI sendet den Secret-Wert direkt per stdin an
 `systemd-creds encrypt` auf dem Zielhost (`/var/lib/medinix/secrets/`). Kein
 Secret wird lokal gespeichert oder in Shell-History/Logs geschrieben.
+
+---
+
+## 10. Secret-Slots, Rotation und Recovery
+
+**Inventar:** Jeder aktive Secret-Consumer hat einen Slot in
+`medinix.secrets.required`; `medinix.secrets.catalog` führt zusätzlich den
+vollständigen bekannten Slot-Katalog unabhängig von der Host-Aktivierung
+(Werkzeug: `medinix-hostctl secrets <host> list`, Quelle:
+`packages/hostctl/default.nix` → `secretsRequired`/`secretsCatalog`).
+`secrets.required` überschreibt im Katalog die kanonischen Pfade. Die
+vollständige Tabelle steht in `5-medinix-core/52-security/README.md` §2.1;
+Änderungen an Credential-Optionen müssen dort und in `521-creds.nix`
+nachgeführt werden.
+
+**Neues Secret versiegeln / rotieren:**
+
+```bash
+# Wert verborgen per stdin (nie als Argument, nie in einer Datei im Repo):
+medinix-hostctl secrets <host> seal <slot-key> --yes
+# oder mit expliziter Credential-ID:
+medinix-hostctl secrets <host> seal <slot-key> --cred-name <credential-id> --yes
+```
+
+`hostctl` versiegelt direkt auf dem Zielhost mit `--with-key=host+tpm2`, wenn
+`/dev/tpmrm0` vorhanden ist, sonst explizit `--with-key=host`. Neue Blobs
+landen unter `/var/lib/medinix/secrets/*.encrypted` (`0640 root:medinix`,
+Verzeichnis `0750 root:medinix`). Nach einer Rotation den Dienst neu starten
+(`LoadCredentialEncrypted` wird nur beim Unit-Start gelesen) und die
+App-eigene Kopie (DB/Config) mitrotieren bzw. widerrufen.
+
+**WireGuard-Config importieren (unveränderte `.conf` als Eingabe):**
+
+```bash
+medinix-hostctl secrets <host> wg-import /pfad/zu/provider.conf --yes
+```
+
+Der Parser akzeptiert das Standard-Format `[Interface]`/`[Peer]` exakt wie
+heruntergeladen: PrivateKey und optionaler PresharedKey werden getrennt
+versiegelt (`wg-key.encrypted`, ggf. `wg-psk.encrypted`); Address, DNS,
+ListenPort, PublicKey, Endpoint, AllowedIPs und PersistentKeepalive werden als
+Nix-Snippet ausgegeben. Ohne PresharedKey enthält das Snippet bewusst
+`allowMissingPresharedKey = true` (expliziter Host-Ack). Die `.conf` selbst
+wird nicht ins Repo kopiert.
+
+**Recovery/Escrow (Pflicht vor Produktivbetrieb):**
+
+1. Restic-Passwörter (lokal/offsite), `rclone.conf`, Pocket-ID-
+   `encryption-key` und `CONFIG_ENCRYPTION_KEY` zusätzlich in einem vom Host
+   unabhängigen Passwortmanager/Offline-Tresor ablegen.
+2. TPM-Reset, Mainboardtausch, Verlust von
+   `/var/lib/systemd/credential.secret` oder Neuinstallation als Ausfallszenario
+   einplanen: Blobs sind danach nicht entschlüsselbar und müssen neu versiegelt
+   werden.
+3. Einmal praktisch testen: Restic-Restore mit der Escrow-Passphrase von einem
+   fremden Rechner; Wiederherstellung eines Dienst-Secrets nach simuliertem
+   Host-Key-Verlust.
+4. PCR-Policy bewusst festlegen: Ohne `--tpm2-pcrs=` bindet `systemd-creds` an
+   keine PCR. Eine Boot-Bindung (z. B. Secure Boot/PCR 7) ist eine separate
+   Härtungsentscheidung und kann bei Firmware-/Bootloader-Updates
+   Neuversiegeln erfordern.

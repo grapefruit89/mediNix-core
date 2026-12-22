@@ -34,7 +34,7 @@
 
 ### 2. TPM2-PCR-Bindung
 
-- Standardmäßig bindet `systemd-creds` nur an **PCR 7**. Für Schutz gegen Kernel-/Bootloader-Manipulation wird `--tpm2-pcrs=7+14` empfohlen; teils wird **PCR 15** (Volume-Binding) verlangt, weil sonst ein Angreifer mit physischem Zugriff Metadaten kopieren oder denselben Kernel auf einem anderen Volume starten kann.
+- Ohne `--tpm2-pcrs=` bindet `systemd-creds` an **keine** PCR (Vorgabe laut `man systemd-creds`, systemd 259; ältere Stände/KB nannten PCR 7). Der PCR-Satz muss daher bewusst gewählt und dokumentiert werden; für Schutz gegen Kernel-/Bootloader-Manipulation wird z. B. `--tpm2-pcrs=7+14` empfohlen. Teils wird **PCR 15** (Volume-Binding) verlangt, weil sonst ein Angreifer mit physischem Zugriff Metadaten kopieren oder denselben Kernel auf einem anderen Volume starten kann.
 - `systemd-creds` teilt den Schlüssel zwischen TPM und `/var/lib/systemd/credential.secret`; `/var` sollte deshalb verschlüsselt sein.
 - **Abgleich Repo:** 520 nutzt `systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2+7`; 525/521 nutzen `--with-key=tpm2+host`. Prüfen, ob PCR-Set (7+14 / 15) und `/var`-Verschlüsselung zusammenpassen — keine automatische Änderung.
 

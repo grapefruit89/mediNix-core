@@ -154,8 +154,8 @@ in
         monitoring = {
           enable = active;
           type = "http";
-          healthPath = "/";
-          expectedStatus = 200;
+          healthPath = "/healthz";
+          expectedStatus = 204;
         };
         ops = {
           priority = "high";
@@ -230,6 +230,9 @@ in
           UNIX_SOCKET = sockPath;
           UNIX_SOCKET_MODE = "0660";
           TRUST_PROXY = true;
+          ANALYTICS_DISABLED = true;
+          VERSION_CHECK_DISABLED = true;
+          LOG_JSON = true;
         };
         user = "pocket-id";
       };

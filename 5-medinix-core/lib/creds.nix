@@ -45,11 +45,14 @@ rec {
     message = ''
       [mediNix] ${name} is not a systemd-creds blob:
         ${toString path}
-      Seal it:
-        echo -n SECRET | sudo systemd-creds encrypt --name=${name} - ${storeDir}/${name}.encrypted
-      or: tools/medinix-seal-secret.sh ${name}
+      Seal it with --name set to the later LoadCredentialEncrypted
+      credential ID (not this option path), e.g. "sonarr-api-key":
+        echo -n SECRET | sudo systemd-creds encrypt --name=<credential-id> - ${storeDir}/${name}.encrypted
+      or: tools/medinix-seal-secret.sh <credential-id>
       Then point the option at that .encrypted / .cred path.
       LoadCredentialEncrypted will not accept a plaintext file.
+      --name is embedded in the blob and checked on decrypt; it must match
+      the credential ID used in LoadCredentialEncrypted = [ "<id>:path" ].
     '';
   };
 
