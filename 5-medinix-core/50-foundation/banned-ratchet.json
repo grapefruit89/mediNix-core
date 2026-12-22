@@ -1282,6 +1282,86 @@
       "scope": "core",
       "reason": "WLAN-Treiber-Feinjustierung ist stick-/hostspezifisch und gehoert wenn ueberhaupt in die Host-Dateien (mediNix-hosts), nicht in den portablen Core.",
       "replacement": "keine WLAN-Treiberoption im Core; generische Kompatibilitaet per SSID+PSK/Standardtreiber, Host-Quirk nur in mediNix-hosts"
+    },
+    {
+      "id": "wlan-interface-name-pin",
+      "category": "net-wlan",
+      "docToken": "wlx",
+      "pattern": "(wlan[0-9]+|wlp[0-9]+s[0-9]+f[0-9]+u[0-9]+i?[0-9]*|wlx[0-9A-Fa-f]{12})",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Feste WLAN-Interface-Namen (wlanN/wlp.../wlx...) pinnen Kernel-/USB-Port-Namen und funktionieren nur mit einem bestimmten Steckplatz oder Adapter; WLAN muss generisch nach Geraetetyp erkannt werden.",
+      "replacement": "generisch Type=wlan/ENV{DEVTYPE}==\"wlan\" + autoDetectInterfaces; Interface-Name nur zur Laufzeit aus %k/Kernel"
+    },
+    {
+      "id": "wlan-match-identity-pin",
+      "category": "net-wlan",
+      "docToken": "matchConfig.Name",
+      "pattern": "matchConfig\\.(Name|OriginalName|MACAddress|PermanentMACAddress|Path|Driver|Property)[ \\t]*=",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Ein Match auf Name, OriginalName, MAC, Pfad, Treiber oder sonstige Geraeteeigenschaft bindet WLAN an ein Exemplar, einen Port oder einen Treiber; jeder Stick muss ueberall per SSID+PSK verbinden.",
+      "replacement": "matchConfig ausschliesslich { Type = \"wlan\"; }; kein Name/MAC/Path/Driver/Property-Match im Core"
+    },
+    {
+      "id": "wlan-usb-identity-pin",
+      "category": "net-wlan",
+      "docToken": "idVendor/idProduct",
+      "pattern": "([Uu][Ss][Bb]|idVendor|idProduct|usb-modeswitch|wakeup)[^\\n]*[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}|[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}[^\\n]*([Uu][Ss][Bb]|idVendor|idProduct|wakeup)|(idVendor|idProduct)[^\\n]*[=}][^\\n0-9A-Fa-f]*[0-9A-Fa-f]{4}|(ATTRS?[{]serial[}]|ID_SERIAL)[ \\t]*==?[ \\t]*\"[^\"]+\"",
+      "rawString": true,
+      "scope": "core",
+      "reason": "VID:PID-/USB-Serien-Pinning erkennt nur einen bestimmten USB-Stick und verletzt die Plug-and-Play-Invariante; Hardware-IDs duerfen die WLAN-Erkennung nicht bestimmen.",
+      "replacement": "generische udev-Erkennung nach Subsystem/DEVTYPE=wlan; SSID+PSK im Host-Inventar, keine VID:PID-/Serien-Bindung fuer WLAN"
+    },
+    {
+      "id": "wlan-mac-address-pin",
+      "category": "net-wlan",
+      "docToken": "ATTR{address}",
+      "pattern": "(([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|ATTRS?[{]address[}][ \\t]*==)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "MAC-Adressen sind Exemplar-/Host-Hardwarewerte; ein MAC-Pin (auch in udev ATTR{address}) bindet WLAN an einen bestimmten Stick.",
+      "replacement": "keine MAC-Literale oder ATTR{address}-Matches im Core; Erkennung nur ueber Typ/DEVTYPE=wlan"
+    },
+    {
+      "id": "wlan-driver-pin",
+      "category": "net-wlan",
+      "docToken": "kernelModules",
+      "pattern": "((boot\\.(kernelModules|extraModulePackages|blacklistedKernelModules|kernelParams)|extraModprobeConfig|modprobe\\.blacklist|services\\.udev\\.extraRules)[^\\n]*(rtl|rt2|rtw|r8188|8188|mt76|mt792|mt761|ath9k|ath10k|ath11k|ath12k|iwlwifi|brcmfmac|mac80211|cfg80211)|DRIVERS?[ \\t]*==[ \\t]*\"[^\"]+\"|ENV[{]ID_NET_DRIVER[}][ \\t]*==)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Spezielle WLAN-Treiber, Kernelmodule, Blacklists oder udev-DRIVER-Matches koppeln die Erkennung an einen bestimmten Chipsatz/Treiber statt an standardisierte Plug-and-Play-Erkennung.",
+      "replacement": "Standardtreiber und generische Typ-Erkennung; keine WLAN-Treiber-/Modul-/DRIVER-Auswahl im Core"
+    },
+    {
+      "id": "wlan-supplicant-pin",
+      "category": "net-wlan",
+      "docToken": "BSSID",
+      "pattern": "networking\\.wireless\\.networks\\.[^\\n]*\\.([Bb][Ss][Ss][Ii][Dd]|hidden|priority|auth|extraConfig|interface|mac|ip|address|gateway|driver)[ \\t]*=|[Bb][Ss][Ss][Ii][Dd][ \\t]*=[ \\t]*\"[^\"]+\"|networking\\.wireless\\.extraConfig[^\\n]*([Bb][Ss][Ss][Ii][Dd]|ip=|address|gateway|driver)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "BSSID, versteckte SSID, Prioritaet, feste IP oder Zusatz-Treiberangaben im WLAN-Profil sind mehr als SSID+Passwort und binden an Access-Point/Host-Details.",
+      "replacement": "nur SSID + PSK/PSKRaw im WLAN-Profil; BSSID/Scan-/IP-/Treiber-Details nicht in den Core"
+    },
+    {
+      "id": "wlan-static-ip-pin",
+      "category": "net-wlan",
+      "docToken": "feste WLAN-IP",
+      "pattern": "([Ww][Ll][Aa][Nn]|[Ww]ireless)[^\\n]*([0-9]{1,3}\\.){3}[0-9]{1,3}|([0-9]{1,3}\\.){3}[0-9]{1,3}[^\\n]*([Ww][Ll][Aa][Nn]|[Ww]ireless)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Feste IP-/Gateway-Literale in WLAN-Konfiguration binden den Player an ein bestimmtes LAN; WLAN muss per DHCP ohne vorab bekannte Adresse funktionieren.",
+      "replacement": "DHCP=yes ohne feste Address/Gateway-Literale; LAN-IPs nur als Host-Option, nicht in der WLAN-Erkennung"
+    },
+    {
+      "id": "wlan-auto-detect-disabled",
+      "category": "net-wlan",
+      "docToken": "autoDetectInterfaces = false",
+      "pattern": "networking\\.wireless\\.(autoDetectInterfaces[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?false|userControlled[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?true)",
+      "rawString": false,
+      "scope": "core",
+      "reason": "Automatische WLAN-Erkennung oder deklarative Root-Steuerung abzuschalten bricht das generische Stick-rein-sofort-Internet-Prinzip.",
+      "replacement": "networking.wireless.autoDetectInterfaces = true und userControlled = false beibehalten"
     }
   ]
 }

@@ -831,9 +831,10 @@ in
       };
 
       # Generischer USB-Modeswitch fuer Sticks, die zunaechst als CD-ROM/Storage
-      # erscheinen (z. B. 057c:62ff -> WLAN-Modus). Kein Host-/Port-Pin; nur
-      # Standard-udev-Datenbank. Ein defekter Stick mit spaeterem Reset-Loop
-      # wird dadurch nicht repariert, aber die Initialerkennung wird generisch.
+      # erscheinen und dann in den WLAN-Modus wechseln. Kein Host-/Port-Pin und
+      # keine geraetespezifische ID; nur die Standard-udev-Datenbank. Ein
+      # defekter Stick mit spaeterem Reset-Loop wird dadurch nicht repariert,
+      # aber die Initialerkennung bleibt generisch.
       hardware.usb-modeswitch.enable = lib.mkDefault true;
 
       # PCI-Ethernet-Runtime-PM sperren, damit Hotplug-Wakeups stabil bleiben.
@@ -1037,6 +1038,17 @@ in
           in
           name != "" && ssidOk && pskOk
         ) (lib.attrNames wirelessNetworks);
+        wirelessNetworksOnlyCredentials = lib.all (
+          name:
+          let
+            net = wirelessNetworks.${name};
+          in
+          (net.bssid or null) == null
+          && (net.hidden or false) == false
+          && (net.priority or null) == null
+          && (net.auth or null) == null
+          && (net.extraConfig or "") == ""
+        ) (lib.attrNames wirelessNetworks);
         wlanConfigured = wirelessEnabled && wirelessNetworks != { };
         dispatcherRules = config.services.networkd-dispatcher.rules or { };
         recoveryRule = dispatcherRules."wlan-reset" or null;
@@ -1231,6 +1243,18 @@ in
             }
             {
               assertion =
+                wlanMatch == {
+                  Type = "wlan";
+                }
+                && !(wlanNetCfg ? Address)
+                && !(wlanNetCfg ? Addresses)
+                && !(wlanNetCfg ? Gateway)
+                && (wlanNet.routes or [ ]) == [ ]
+                && (wlanNet.addresses or [ ]) == [ ];
+              message = "[mediNix/network] 20-wlan-hotplug darf weder Name/MAC/Path/Driver/Property noch feste Address/Gateway/Routen kennen: nur Type=wlan + DHCP. Fix: Host-Pinning/Static-IP aus der WLAN-Konfiguration entfernen.";
+            }
+            {
+              assertion =
                 lib.hasInfix "--no-block restart wpa_supplicant.service" config.services.udev.extraRules
                 && !udevHasTryRestart;
               message = "[mediNix/network] Die generische Wireless-udev-Regel muss --no-block restart wpa_supplicant.service nutzen und darf kein try-restart enthalten (sonst kein Neustart aus activating). Fix: Regel in 500-host-baseline beibehalten.";
@@ -1267,12 +1291,19 @@ in
               message = "[mediNix/network] Jedes WLAN-Profil braucht eine nichtleere SSID und einen WLAN-Schluessel (psk oder pskRaw, z. B. ext:-Referenz auf secretsFile); sonst kann wpa_supplicant nicht authentifizieren. Fix: SSID und Key in networking.wireless.networks konfigurieren.";
             }
             {
+              assertion = wirelessNetworksOnlyCredentials;
+              message = "[mediNix/network] WLAN-Profile duerfen ausschliesslich SSID und Passwort enthalten (kein BSSID, hidden, priority, auth oder extraConfig). Fix: Zusatzfelder entfernen; Verbindung generisch per SSID+PSK/DHCP.";
+            }
+            {
               assertion = !usbWifiLinkPresent;
               message = "[mediNix/network] WLAN-Recovery verbietet systemd.network.links.\"10-usb-wifi\" (MAC-/Link-Pin), weil der Stick generisch ueber DEVTYPE=wlan laufen muss. Fix: kein 10-usb-wifi-Link setzen.";
             }
             {
               assertion =
-                (wlanNameLinkMatch.Type or "") == "wlan"
+                wlanNameLinkMatch == {
+                  Type = "wlan";
+                }
+                && (wlanNameLinkMatch.Type or "") == "wlan"
                 && !(wlanNameLinkMatch ? MACAddress)
                 && !(wlanNameLinkMatch ? Name)
                 && !(wlanNameLinkMatch ? OriginalName)

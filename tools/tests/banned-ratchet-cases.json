@@ -432,6 +432,92 @@
       "expect": [
         "wlan-driver-tune"
       ]
+    },
+    {
+      "name": "wlan-interface-name-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "x = \"wlp0s20f3u1\";",
+      "expect": [
+        "wlan-interface-name-pin"
+      ]
+    },
+    {
+      "name": "wlan-match-identity-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "matchConfig.Driver = cfg.driver;",
+      "expect": [
+        "wlan-match-identity-pin"
+      ]
+    },
+    {
+      "name": "wlan-usb-identity-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "usbWakeupDevices = [ \"dead:beef\" ];",
+      "expect": [
+        "wlan-usb-identity-pin"
+      ]
+    },
+    {
+      "name": "wlan-usb-vendor-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "ATTR{idVendor}==\"1234\"",
+      "expect": [
+        "wlan-usb-identity-pin"
+      ]
+    },
+    {
+      "name": "wlan-mac-address-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "ATTR{address}==\"00:11:22:33:44:55\"",
+      "expect": [
+        "wlan-mac-address-pin"
+      ]
+    },
+    {
+      "name": "wlan-driver-pin-kernel-module-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "boot.kernelModules = [ \"mt7921u\" ];",
+      "expect": [
+        "wlan-driver-pin"
+      ]
+    },
+    {
+      "name": "wlan-driver-pin-udev-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "DRIVERS==\"rt2800usb\"",
+      "expect": [
+        "wlan-driver-pin"
+      ]
+    },
+    {
+      "name": "wlan-supplicant-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "networking.wireless.networks.\"Magenta\".bssid = cfg.bssid;",
+      "expect": [
+        "wlan-supplicant-pin"
+      ]
+    },
+    {
+      "name": "wlan-static-ip-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "systemd.network.networks.\"20-wlan-hotplug\".routes = [ { Gateway = \"192.168.2.1\"; } ];",
+      "expect": [
+        "wlan-static-ip-pin"
+      ]
+    },
+    {
+      "name": "wlan-auto-detect-disabled-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "networking.wireless.autoDetectInterfaces = false;",
+      "expect": [
+        "wlan-auto-detect-disabled"
+      ]
+    },
+    {
+      "name": "wlan-auto-detect-enabled-clean",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "networking.wireless.autoDetectInterfaces = true;",
+      "expect": []
     }
   ]
 }

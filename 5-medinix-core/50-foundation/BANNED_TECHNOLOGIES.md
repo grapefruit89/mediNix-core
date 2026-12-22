@@ -239,11 +239,25 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 
 ## WLAN-Hardware-Agnostik (Ratsche)
 
+Grundsatz: **Stick rein -> Internet.** Die WLAN-Erkennung im portablen Core ist
+host-, port-, exemplar-, treiber- und steckplatzunabhaengig. Kein Pinning an
+Interface-Namen (`wlanN`, `wlp...`, `wlx...`), MAC (`ATTR{address}`), USB-Port
+oder VID:PID (`idVendor/idProduct`), keine feste WLAN-IP, kein BSSID/versteckter
+SSID, kein Sondertreiber (`kernelModules`, `extraModprobeConfig`, DRIVER-Match).
+Nur SSID und Passwort sind hostabhaengig; `networking.wireless.interfaces` bleibt
+leer, `autoDetectInterfaces = true`, `systemd.network` matcht ausschliesslich
+`Type=wlan`.
+
 | Verboten | Grund | Ersatz |
 | :--- | :--- | :--- |
 | `networking.wireless.interfaces` = feste Liste | Pinnt WLAN an Interface-Name/Port; jeder Stick muss per SSID+PSK in jedem Port laufen. | Interface leer lassen; systemd-networkd `Type=wlan` + wpa_supplicant Auto-Detect |
-| `DEVPATH`/`KERNEL=="usbN"`/`MACAddress`-Pin in Core/Host-Netzregeln | Bindet bewegliche WLAN-/USB-Dongles an ein Loch oder Exemplar. | Generisch nach Typ/Kennung; VID:PID nur in Host-Dateien (`mediNix-hosts`) |
-| `dma_aggregation` / `options` fuer WLAN-Treiber im Core | Treiber-Feinjustierung ist stick-/hostspezifisch und gehoert wenn ueberhaupt in die Host-Dateien (`mediNix-hosts`). | Keine WLAN-Treiberoption im portablen Core; Standardtreiber + SSID+PSK |
+| `matchConfig.Name`/`OriginalName`/`MACAddress`/`PermanentMACAddress`/`Path`/`Driver`/`Property` | Bindet bewegliche WLAN-Dongles an ein Loch, einen Port oder ein Exemplar. | `matchConfig = { Type = "wlan"; }`; keine Identitaets-/Port-Matches im Core |
+| `wlanN`/`wlp...`/`wlx...` als Literal | Fester Interface-Name existiert nur fuer genau diese Einbaulage/Steckplatzzuordnung. | Generisch ueber `%k`/Kernelname und `DEVTYPE=wlan` |
+| USB-`idVendor/idProduct`, VID:PID, Seriennummer, `DEVPATH`/`KERNEL=="usbN"` | Erkennt nur einen bestimmten USB-Stick/Port; widerspricht Plug-and-Play. | Generische udev-Erkennung nach Typ; keine USB-Identitaets-Bindung fuer WLAN |
+| MAC-Adresse / `ATTR{address}`-Pin | MAC ist ein Exemplar-/Host-Hardwarewert und kein generisches Erkennungsmerkmal. | Kein MAC-Match, kein MAC-Literal; `Type=wlan`/`DEVTYPE=wlan` |
+| `BSSID`, versteckte SSID, Prioritaet, feste WLAN-IP | Bindet an Access-Point oder LAN-Adresse; WLAN muss per DHCP und SSID+PSK laufen. | Nur SSID+Passwort; `DHCP=yes`, keine `Address`/`Gateway`-Literale |
+| WLAN-Treiber-/Modulwahl (`kernelModules`, `extraModprobeConfig`, `DRIVER==`) und `dma_aggregation`/`options` | Treiber-Feinjustierung ist stick-/hostspezifisch und kein generischer Standard. | Keine WLAN-Treiberoption oder Treiberwahl im Core; Standardtreiber + SSID+PSK |
+| `autoDetectInterfaces = false` / `userControlled = true` | Schaltet die generische Hotplug-Erkennung ab. | `autoDetectInterfaces = true`, `userControlled = false` |
 
 ## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)
 
