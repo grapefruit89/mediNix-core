@@ -32,6 +32,12 @@ let
   gpuLib = import ../lib/gpu.nix { inherit lib pkgs; };
   gpuConfig = gpuLib.resolve cfg.host.gpu.vendor;
 
+  # Immer der GPU-Record: fuer VAAPI/NVDEC ist das "copy" (mpv auto-copy,
+  # Hardware-Decode mit Rueckkopie). Direktes "enabled" (mpv auto/Zero-Copy)
+  # entkoppelt im libmpv-/Qt-Renderpfad Bild und Ton (Daumenkino bei
+  # weiterlaufendem Ton) — deshalb hier kein "enabled" mehr.
+  jellyfinDecoderMode = gpuConfig.decoder.jellyfinHardwareDecoding;
+
   jellyfinProfileId = "0123456789abcdef0123456789abcdef";
 
   jellyfinKiosk = pkgs.writeShellScriptBin "jellyfin-kiosk" ''
@@ -65,9 +71,10 @@ let
           device = "auto";
           channels = "2.0";
         };
+        # Schluesselname folgt dem Schema von jellyfin-desktop
+        # (`hardwareDecoding`, nicht `jellyfinHardwareDecoding`).
         video = {
-          jellyfinHardwareDecoding =
-            if p.hardwareDecoding then "enabled" else gpuConfig.decoder.jellyfinHardwareDecoding;
+          hardwareDecoding = jellyfinDecoderMode;
         };
       };
       version = 7;
@@ -123,9 +130,11 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        Jellyfin-Desktop-Hardwarebeschleunigung im Profil aktivieren
-        (`sections.video.hardwareDecoding = "enabled"`); bestehende Profile
-        werden nicht-destruktiv migriert.
+        Erzwingt eine beschleunigungsfaehige GPU-Deklaration (Assertion) und
+        migriert bestehende Profile auf den Decoder-Modus aus dem GPU-Record
+        (`sections.video.hardwareDecoding = "copy"`: mpv auto-copy; kein
+        Zero-Copy `"enabled"`); bestehende Profile werden nicht-destruktiv
+        migriert.
       '';
     };
 
@@ -273,9 +282,9 @@ in
         conf=${lib.escapeShellArg "${profileDir}/jellyfin-desktop.conf"}
         if [ -f "$conf" ]; then
           cur=$(${pkgs.jq}/bin/jq -r '.sections.video.hardwareDecoding // empty' "$conf" 2>/dev/null || true)
-          if [ "$cur" != "enabled" ]; then
+          if [ "$cur" != ${lib.escapeShellArg jellyfinDecoderMode} ]; then
             tmp=$(${pkgs.coreutils}/bin/mktemp)
-            if ${pkgs.jq}/bin/jq --indent 4 '.sections.video.hardwareDecoding = "enabled"' "$conf" > "$tmp"; then
+            if ${pkgs.jq}/bin/jq --indent 4 --arg v ${lib.escapeShellArg jellyfinDecoderMode} '.sections.video.hardwareDecoding = $v' "$conf" > "$tmp"; then
               ${pkgs.coreutils}/bin/install -o ${lib.escapeShellArg p.user} -g users -m 0640 "$tmp" "$conf"
             fi
             ${pkgs.coreutils}/bin/rm -f "$tmp"
@@ -288,7 +297,7 @@ in
       (pkgs.writeText "medinix-player-network-ready" "restart kiosk when network becomes routable")
     ]
     ++ lib.optionals p.hardwareDecoding [
-      (pkgs.writeText "medinix-player-hardware-decoding" "sections.video.hardwareDecoding=enabled")
+      (pkgs.writeText "medinix-player-hardware-decoding" "sections.video.hardwareDecoding=${jellyfinDecoderMode}")
     ];
   };
 }

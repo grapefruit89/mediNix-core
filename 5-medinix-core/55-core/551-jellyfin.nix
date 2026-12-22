@@ -11,6 +11,11 @@
 # provides: ["jellyfin"]
 # package: "jellyfin"
 # ---
+# BETRIEBSZUSTAND: Dieses Core-Modul ist nicht automatisch die aktive
+# Auslieferungsinstanz. Host-Wrapper koennen per Split-Horizon-/Local-Record
+# die produktive Instanz auf einen externen Host zeigen; vor Aenderungen den
+# Host-Wrapper und die dortige Betriebsnotiz pruefen.
+#
 # AUTH-KETTE (ADR-51): OIDC-Plugin (SSO-Auth) gegen Pocket ID — Stufe 2.
 # accessGroup = "stream" ist nur Routing (kein Caddy-forward_auth); 518 tiles it.
 #
