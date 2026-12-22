@@ -48,6 +48,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `sqlite-wal` | [`571-sqlite-wal.nix`](571-sqlite-wal.nix) | active | -/5 | - |
 | `storage` | [`570-storage.nix`](570-storage.nix) | active | -/5 | - |
 | `update-notifier` | [`575-update-notifier.nix`](575-update-notifier.nix) | active | -/5 | - |
+| `usb-forensics` | [`579-usb-forensics.nix`](579-usb-forensics.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -64,6 +65,7 @@ graph TD
   sqlite_wal["sqlite-wal"]
   storage["storage"]
   update_notifier["update-notifier"]
+  usb_forensics["usb-forensics"]
 ```
 
 

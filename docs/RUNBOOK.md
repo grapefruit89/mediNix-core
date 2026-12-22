@@ -290,3 +290,60 @@ wird nicht ins Repo kopiert.
    keine PCR. Eine Boot-Bindung (z. B. Secure Boot/PCR 7) ist eine separate
    Härtungsentscheidung und kann bei Firmware-/Bootloader-Updates
    Neuversiegeln erfordern.
+
+---
+
+## 11. USB-Forensik-Plugin (host-agnostisch, opt-in)
+
+Die USB-Forensik ist ein abschaltbares Plugin im Core
+(`5-medinix-core/57-maintenance/579-usb-forensics.nix`). Sie ist
+**standardmäßig aus** und wird pro Host nur über eine Zeile in der
+Host-Konfiguration aktiviert:
+
+```nix
+medinix.maintenance.usbForensics.enable = true;
+```
+
+Der Host selbst enthält keine Skripte oder gerätespezifischen Pfade; die
+Host-Konfiguration setzt ausschließlich den Schalter.
+
+**Was das Plugin tut (wenn aktiv):**
+
+- startet `medinix-usb-forensics.service` (`Restart=always`, `Nice=10`)
+- schreibt mit `fsync` pro Zeile:
+  - `/var/lib/medinix-usb-forensics/kernel.log` — `dmesg --follow` inkl. USB-Reset/Disconnect/xHCI
+  - `/var/lib/medinix-usb-forensics/udev.log` — `udevadm monitor --kernel --udev --property` für `usb`/`net`
+  - `/var/lib/medinix-usb-forensics/snapshot.log` — alle 5 s USB-Topologie, VID/PID, `bMaxPower`, `power/control`, `power/wakeup`, `runtime_status`, Thermal/hwmon, Governor, Uptime, Boot-ID, `cmdline`
+- setzt journald auf persistent mit `4G` / `30day` (`SystemMaxFileSize=200M`)
+
+**Ein- und ausschalten:**
+
+```nix
+# in hosts/<host>/default.nix (Beispiel s740)
+medinix.maintenance.usbForensics.enable = true;   # Plugin an
+# medinix.maintenance.usbForensics.enable = false; # Plugin aus (Default)
+```
+
+Danach host-typisch deployen (`nix run .#deploy -- <host> switch`).
+
+**Prüfen:**
+
+```bash
+systemctl is-active medinix-usb-forensics.service
+systemctl cat medinix-usb-forensics.service
+ls -l /var/lib/medinix-usb-forensics/
+tail -n 5 /var/lib/medinix-usb-forensics/kernel.log
+```
+
+**Abschalten:**
+
+1. `medinix.maintenance.usbForensics.enable = false;` (oder Zeile entfernen)
+2. Deployen; die Unit wird entfernt/gestoppt, journald fällt auf die
+   Host-Baseline (`500-host-baseline.nix`: `500M`/`2week`) zurück.
+3. Die vorhandenen Forensik-Dateien unter `/var/lib/medinix-usb-forensics/`
+   bleiben erhalten (StateDirectory wird beim Deaktivieren nicht gelöscht);
+   Löschen nur bewusst und manuell, wenn die Daten nicht mehr gebraucht werden.
+
+**Grenzen:** Die Forensik liefert Zeitauflösung und Kontext, misst aber keine
+VBUS-Spannung und verhindert keinen Hardwaredefekt. Inhalte sind
+Geräte-/Kernel-Metadaten (inkl. USB-Seriennummern) und keine Secrets.
