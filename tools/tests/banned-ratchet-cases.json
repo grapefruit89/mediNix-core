@@ -518,6 +518,42 @@
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "networking.wireless.autoDetectInterfaces = true;",
       "expect": []
+    },
+    {
+      "name": "player-high-power-governor-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "powerManagement.cpuFreqGovernor = lib.mkForce \"performance\";",
+      "expect": [
+        "player-high-power-governor"
+      ]
+    },
+    {
+      "name": "player-high-power-governor-kernel-param-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "boot.kernelParams = [ \"cpufreq.default_governor=performance\" ];",
+      "expect": [
+        "player-high-power-governor"
+      ]
+    },
+    {
+      "name": "player-high-power-governor-scaling-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "echo performance > /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor",
+      "expect": [
+        "player-high-power-governor"
+      ]
+    },
+    {
+      "name": "player-high-power-governor-schedutil-clean",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "powerManagement.cpuFreqGovernor = lib.mkDefault \"schedutil\";",
+      "expect": []
+    },
+    {
+      "name": "player-high-power-governor-ondemand-clean",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "powerManagement.cpuFreqGovernor = \"ondemand\";",
+      "expect": []
     }
   ]
 }

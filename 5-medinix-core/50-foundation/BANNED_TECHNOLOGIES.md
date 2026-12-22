@@ -259,6 +259,19 @@ leer, `autoDetectInterfaces = true`, `systemd.network` matcht ausschliesslich
 | WLAN-Treiber-/Modulwahl (`kernelModules`, `extraModprobeConfig`, `DRIVER==`) und `dma_aggregation`/`options` | Treiber-Feinjustierung ist stick-/hostspezifisch und kein generischer Standard. | Keine WLAN-Treiberoption oder Treiberwahl im Core; Standardtreiber + SSID+PSK |
 | `autoDetectInterfaces = false` / `userControlled = true` | Schaltet die generische Hotplug-Erkennung ab. | `autoDetectInterfaces = true`, `userControlled = false` |
 
+## CPU-/Power-Governor (Ratsche)
+
+Ein `player` darf niemals in einem Hochleistungs- oder statischen Governor laufen.
+Zulaessig sind ausschliesslich `schedutil` und `ondemand`; verboten sind
+`performance`, `powersave`, `userspace` und `conservative` – sowohl in
+`powerManagement.cpuFreqGovernor` als auch in `boot.kernelParams`
+(`cpufreq.default_governor=…`) und in `scaling_governor`-Schreibzugriffen.
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `cpuFreqGovernor = "performance"` / `"powersave"` / `"userspace"` / `"conservative"` | Hochleistungs- oder statischer Governor; Player muss bei ~4 W Idle bleiben und nur bei Bedarf hochtakten. | `powerManagement.cpuFreqGovernor = "schedutil"` oder `"ondemand"` |
+| `cpufreq.default_governor=performance` oder `scaling_governor`-Performance-Schreibzugriff | Umgeht die NixOS-Option und erzwingt Hochleistung beim Booten bzw. zur Laufzeit. | Kein solcher Kernelparameter; `schedutil`/`ondemand` belassen |
+
 ## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)
 
 | Verboten | Grund | Ersatz |

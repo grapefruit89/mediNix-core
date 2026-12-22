@@ -1362,6 +1362,16 @@
       "scope": "core",
       "reason": "Automatische WLAN-Erkennung oder deklarative Root-Steuerung abzuschalten bricht das generische Stick-rein-sofort-Internet-Prinzip.",
       "replacement": "networking.wireless.autoDetectInterfaces = true und userControlled = false beibehalten"
+    },
+    {
+      "id": "player-high-power-governor",
+      "category": "sys-power",
+      "docToken": "cpuFreqGovernor",
+      "pattern": "(cpuFreqGovernor[ \\t]*=[ \\t]*(lib\\.mkForce[ \\t]+)?\"(performance|powersave|userspace|conservative)\"|cpufreq\\.default_governor=(performance|powersave|userspace|conservative)|scaling_governor[^\\n]*(performance|powersave|userspace|conservative)|(performance|powersave|userspace|conservative)[^\\n]*scaling_governor)",
+      "rawString": true,
+      "scope": "core",
+      "reason": "Spieler-Rolle muss bedarfsgerecht und stromsparend laufen (~4 W Idle); Hochleistungs- oder statische Governoren (performance/powersave/userspace/conservative) sind verboten. Erlaubt sind ausschliesslich schedutil oder ondemand.",
+      "replacement": "powerManagement.cpuFreqGovernor = lib.mkDefault \"schedutil\" (oder \"ondemand\"); kein cpufreq.default_governor/scaling_governor auf performance/powersave/userspace/conservative"
     }
   ]
 }
