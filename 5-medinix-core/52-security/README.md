@@ -85,7 +85,7 @@ Die früheren Audit-Lücken F-01 bis F-05 sind im Arbeitsbaum geschlossen; F-06/
 - **F-01 (behoben):** `lanMesh` (500) mountet PrivateKey und Peer-PSKs via `LoadCredentialEncrypted`; 521 erzwingt die Pfade und führt die Slots in `secrets.required`.
 - **F-02 (behoben):** ReadMeABook nutzt sealed `databaseUrlCredential`/`configEncryptionKeyCredential` + Start-Wrapper; `seerr.envFile` und `overlook.environmentFile` sind entfernt.
 - **F-03 (behoben):** `speedportPasswordFile` wird per 521-Assertion abgelehnt; nur `speedportPasswordCredential` bleibt.
-- **F-04 (Code behoben, Rest: Versiegelung):** s740 nutzt `wireless-env` aus `/run/credentials/wpa_supplicant.service/`; die einmalige Versiegelung des PSK in den Host-Slot steht noch aus.
+- **F-04 (behoben):** s740 nutzt `wireless-env` aus `/run/credentials/wpa_supplicant.service/`; PSK am 2026-12-22 mit `host+tpm2` versiegelt, Entschlüsselung geprüft, Klartextdatei `/var/lib/medinix/wireless.env` entfernt.
 - **F-05 (behoben):** `hostctl` nutzt explizites `--with-key=host+tpm2`/`host`; PCR-Policy ist dokumentiert (ohne `--tpm2-pcrs=` keine PCR-Bindung).
 - **F-06 (offen, Betrieb):** Recovery-/Restore-Test und externe Escrow müssen einmal praktisch belegt werden; Runbook in `docs/RUNBOOK.md`.
 - **F-07 (akzeptierte Restgrenze):** App-DB-/Config-Kopien bleiben; State-Rechte und verschlüsselte Backups sind Pflicht.

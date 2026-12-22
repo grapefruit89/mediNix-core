@@ -224,9 +224,10 @@ nicht.
   auf sealed Credentials umgestellt; `554`/`589`-Env-Fallbacks entfernt.
 - [x] **F-03:** `speedportPasswordFile` per Assertion abgelehnt und aus 513
   entfernt.
-- [x] **F-04 (Code):** s740-WLAN-PSK auf Slot `wireless-env` +
-  `LoadCredentialEncrypted` umgestellt; einmalige Versiegelung durch Owner
-  steht aus (Wert wird nicht gelesen).
+- [x] **F-04 (behoben):** s740-WLAN-PSK auf Slot `wireless-env` +
+  `LoadCredentialEncrypted` umgestellt; am 2026-12-22 mit `host+tpm2`
+  versiegelt, Entschlüsselung geprüft und Klartextdatei entfernt (Wert nicht
+  gelesen).
 - [x] **F-05:** `hostctl`-Versiegelung explizit auf `host+tpm2` (falls TPM)
   bzw. `host`; PCR-Policy dokumentiert; `security-snippet.md` korrigiert.
 - [ ] **F-06:** Runbook §10 ist vorhanden; praktischer Recovery-/Restore-Test
@@ -268,7 +269,7 @@ geschlossen:
   Inventar; Details in `5-medinix-core/52-security/README.md` §2.1.
 - **Offen:** F-06 (praktischer Recovery-/Restore-Test, Escrow) und F-07
   (App-DB-Kopien) sind Betriebs-/Architekturgrenzen und im Runbook §10
-  beschrieben. Die s740-WLAN-Versiegelung ist ein einmaliger Owner-Schritt.
+  beschrieben.
 
 ## 7. Entscheidung
 
