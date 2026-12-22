@@ -16,8 +16,9 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    # 556 DroppedNeedle pinnt `channel = "1.100.0"` (rust-toolchain.toml); nixpkgs
-    # liefert 1.99.1. Der Overlay wird NUR fuer dieses eine Paket angewandt.
+    # 556 DroppedNeedle verlangt rust-version 1.100; nixpkgs liefert 1.99.1.
+    # Der Overlay wird NUR fuer dieses eine Paket angewandt und nutzt bewusst
+    # `stable.latest` statt einer fest verdrahteten Rust-Version.
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -492,10 +493,10 @@
         packages.arr-provision = pkgs.callPackage ./packages/arr-provision/default.nix { };
 
         # 556 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
-        # Toolchain NUR hier: rust-overlay 1.100.0, der Rest des Flakes bleibt bei
-        # nixpkgs (Begruendung im Paket-Header).
+        # Toolchain NUR hier: rust-overlay `stable.latest`, der Rest des Flakes
+        # bleibt bei nixpkgs (Begruendung im Paket-Header).
         packages.droppedneedle = pkgs.callPackage ./packages/droppedneedle {
-          rustToolchain = (pkgs.extend (import rust-overlay)).rust-bin.stable."1.100.0".default;
+          rustToolchain = (pkgs.extend (import rust-overlay)).rust-bin.stable.latest.default;
           inherit (pkgs) makeRustPlatform;
         };
 

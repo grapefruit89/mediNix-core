@@ -18,8 +18,9 @@
 # ist eine Zusage des Upstreams, dass der Code diese Toolchain braucht; sie
 # herabzusetzen fälscht eine Anforderung und würde bei echten 1.100-Features
 # erst zur Laufzeit oder gar nicht auffallen. Stattdessen kommt die Toolchain
-# aus `rust-overlay` (Input `rust-overlay`), gepinnt auf 1.100.0, und wird
-# ausschließlich an dieses Paket gereicht — der restliche Flake bleibt bei
+# aus `rust-overlay` (Input `rust-overlay`), auf dem jeweils aktuellen stabilen
+# Kanal (`stable.latest`), und wird ausschließlich an dieses Paket gereicht — der
+# restliche Flake bleibt bei
 # nixpkgs. Ein globales Anheben des Flake-rustc wäre eine Repo-weite Änderung
 # und ist hier nicht nötig.
 {

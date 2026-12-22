@@ -3,6 +3,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 from .common import (
     EXIT_DEGRADED,
@@ -53,6 +54,49 @@ def _rebuild_cmd(action, flake_ref, host_name, user, ip):
         "--use-remote-sudo",
         "--fast",
     ]
+
+
+def _local_flake_dir(flake_ref):
+    """Liefert das lokale Flake-Verzeichnis, falls flake_ref ein Pfad ist."""
+    ref = flake_ref.strip()
+    if ref.startswith("path:"):
+        ref = ref[len("path:") :]
+    elif ":" in ref:
+        return None
+    path = Path(ref).expanduser()
+    if path.is_file():
+        path = path.parent
+    if not (path / "flake.nix").is_file():
+        return None
+    return path.resolve()
+
+
+def _refresh_flake(flake_ref):
+    """Zieht die Flake-Inputs vor dem Build auf den aktuellen Stand.
+
+    Latest-first: Der Lock wird bei jedem Deploy aktualisiert, statt an einem
+    alten Stand haengen zu bleiben. Notausgang fuer reproduzierbare Builds:
+    MEDINIX_HOSTCTL_NO_FLAKE_UPDATE=1.
+    """
+    disabled = os.environ.get("MEDINIX_HOSTCTL_NO_FLAKE_UPDATE", "")
+    if disabled.strip().lower() in ("1", "true", "yes", "on"):
+        return
+    path = _local_flake_dir(flake_ref)
+    if path is None:
+        return
+    proc = subprocess.run(
+        ["nix", "flake", "update"],
+        cwd=str(path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise HostctlError(
+            EXIT_ERR,
+            f"nix flake update failed in {path} (rc={proc.returncode}): "
+            f"{_short_error(proc)}",
+        )
 
 
 def _run_rebuild(action, host_cfg, args, ip, flake_ref):
@@ -504,6 +548,8 @@ def run_deploy(manifest: dict, args) -> int:
 
     if action == "status":
         return _status(host_cfg, args, ip)
+
+    _refresh_flake(flake_ref)
 
     if action == "dry-activate":
         proc = _run_rebuild("dry-activate", host_cfg, args, ip, flake_ref)
