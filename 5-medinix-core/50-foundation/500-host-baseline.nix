@@ -830,6 +830,12 @@ in
         };
       };
 
+      # Generischer USB-Modeswitch fuer Sticks, die zunaechst als CD-ROM/Storage
+      # erscheinen (z. B. 057c:62ff -> WLAN-Modus). Kein Host-/Port-Pin; nur
+      # Standard-udev-Datenbank. Ein defekter Stick mit spaeterem Reset-Loop
+      # wird dadurch nicht repariert, aber die Initialerkennung wird generisch.
+      hardware.usb-modeswitch.enable = lib.mkDefault true;
+
       # PCI-Ethernet-Runtime-PM sperren, damit Hotplug-Wakeups stabil bleiben.
       services.udev.extraRules = lib.mkAfter ''
         ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x020000", TEST=="power/control", ATTR{power/control}="on"
