@@ -815,6 +815,21 @@ in
         };
       };
 
+      # Generischer WLAN-Namensschutz: systemd-udev behaelt den vom Kernel
+      # vergebenen Geraetenamen (mit Index) statt auf wlp... umzubenennen.
+      # networkd-dispatcher 2.2.4 cached sonst den Vor-Rename-Namen und ruft
+      # fuer Hooks ein nicht mehr existierendes Interface auf ("iw <name> link"
+      # -> CalledProcessError); wlan-healthy/player-network-ready feuern dann
+      # nicht. Match nur nach Geraetetyp, kein MAC-/Port-/Interface-Pin.
+      systemd.network.links."10-wlan-keep-kernel-name" = {
+        matchConfig = {
+          Type = "wlan";
+        };
+        linkConfig = {
+          NamePolicy = [ "keep" ];
+        };
+      };
+
       # PCI-Ethernet-Runtime-PM sperren, damit Hotplug-Wakeups stabil bleiben.
       services.udev.extraRules = lib.mkAfter ''
         ACTION=="add", SUBSYSTEM=="pci", ATTR{class}=="0x020000", TEST=="power/control", ATTR{power/control}="on"
@@ -1039,6 +1054,9 @@ in
           line: lib.hasInfix "try-restart wpa_supplicant.service" line
         ) udevWlanLines;
         usbWifiLinkPresent = builtins.hasAttr "10-usb-wifi" (config.systemd.network.links or { });
+        wlanNameLink = (config.systemd.network.links or { })."10-wlan-keep-kernel-name" or { };
+        wlanNameLinkMatch = wlanNameLink.matchConfig or { };
+        wlanNameLinkCfg = wlanNameLink.linkConfig or { };
         health = cfg.network.wlanRecovery.health;
         probeTargetsOk =
           targets:
@@ -1245,6 +1263,15 @@ in
             {
               assertion = !usbWifiLinkPresent;
               message = "[mediNix/network] WLAN-Recovery verbietet systemd.network.links.\"10-usb-wifi\" (MAC-/Link-Pin), weil der Stick generisch ueber DEVTYPE=wlan laufen muss. Fix: kein 10-usb-wifi-Link setzen.";
+            }
+            {
+              assertion =
+                (wlanNameLinkMatch.Type or "") == "wlan"
+                && !(wlanNameLinkMatch ? MACAddress)
+                && !(wlanNameLinkMatch ? Name)
+                && !(wlanNameLinkMatch ? OriginalName)
+                && (wlanNameLinkCfg.NamePolicy or [ ]) == [ "keep" ];
+              message = "[mediNix/network] systemd.network.links.\"10-wlan-keep-kernel-name\" muss generisch Type=wlan mit NamePolicy=keep bleiben (kein MAC-/Port-/Namens-Pin); sonst verliert networkd-dispatcher nach dem udev-Rename (Kernelname -> wlp...) das Interface und Hooks wie wlan-healthy/player-network-ready feuern nicht.";
             }
             {
               assertion =
