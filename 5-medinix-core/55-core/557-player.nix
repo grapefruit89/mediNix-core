@@ -61,6 +61,10 @@ let
   jellyfinDesktopConf = pkgs.writeText "jellyfin-desktop.conf" (
     builtins.toJSON {
       sections = {
+        main = {
+          # TV-Kiosk ohne sichtbaren Mauszeiger.
+          disablemouse = true;
+        };
         path = {
           startupurl_desktop = p.upstreamUrl;
           startupurl_extension = "bundled";
@@ -293,8 +297,26 @@ in
       '';
     };
 
+    system.activationScripts.medinix-player-ui = {
+      deps = [ "medinix-player-seed" ];
+      text = ''
+        conf=${lib.escapeShellArg "${profileDir}/jellyfin-desktop.conf"}
+        if [ -f "$conf" ]; then
+          cur=$(${pkgs.jq}/bin/jq -r '.sections.main.disablemouse // empty' "$conf" 2>/dev/null || true)
+          if [ "$cur" != "true" ]; then
+            tmp=$(${pkgs.coreutils}/bin/mktemp)
+            if ${pkgs.jq}/bin/jq --indent 4 '.sections.main.disablemouse = true' "$conf" > "$tmp"; then
+              ${pkgs.coreutils}/bin/install -o ${lib.escapeShellArg p.user} -g users -m 0640 "$tmp" "$conf"
+            fi
+            ${pkgs.coreutils}/bin/rm -f "$tmp"
+          fi
+        fi
+      '';
+    };
+
     systemd.services."cage-tty1".restartTriggers = [
       (pkgs.writeText "medinix-player-network-ready" "restart kiosk when network becomes routable")
+      (pkgs.writeText "medinix-player-ui" "sections.main.disablemouse=true")
     ]
     ++ lib.optionals p.hardwareDecoding [
       (pkgs.writeText "medinix-player-hardware-decoding" "sections.video.hardwareDecoding=${jellyfinDecoderMode}")
