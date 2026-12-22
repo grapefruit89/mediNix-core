@@ -302,6 +302,7 @@
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "boot.lanzaboote.enable = true;",
       "expect": [
+        "boot-lanzaboote",
         "overeng-lanzaboote-secureboot"
       ]
     },
@@ -309,7 +310,9 @@
       "name": "overeng-lanzaboote-false-allowed",
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "boot.lanzaboote.enable = false;",
-      "expect": []
+      "expect": [
+        "boot-lanzaboote"
+      ]
     },
     {
       "name": "overeng-tpm2-pin-hit",
@@ -553,6 +556,20 @@
       "name": "player-high-power-governor-ondemand-clean",
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "powerManagement.cpuFreqGovernor = \"ondemand\";",
+      "expect": []
+    },
+    {
+      "name": "boot-lanzaboote-hit",
+      "path": "flake.nix",
+      "text": "inputs.lanzaboote.url = \"github:nix-community/lanzaboote\";",
+      "expect": [
+        "boot-lanzaboote"
+      ]
+    },
+    {
+      "name": "boot-systemd-boot-clean",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "boot.loader.systemd-boot.enable = true;",
       "expect": []
     }
   ]

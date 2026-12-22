@@ -106,6 +106,14 @@ in
     {
       assertions = [
         {
+          assertion =
+            !(config.boot ? lanzaboote)
+            && !(lib.any (p: lib.hasInfix "lanzaboote" (toString p)) (
+              config.environment.systemPackages or [ ]
+            ));
+          message = "[mediNix/architecture] Lanzaboote/Secure-Boot-Erweiterung ist per Architektur-Ratsche strikt verboten; systemd-boot bleibt ohne Lanzaboote. Fix: Input/Modul/Paket restlos entfernen.";
+        }
+        {
           assertion = !(config.networking.wireguard.useNetworkNamespace or false);
           message = "[mediNix/architecture] WireGuard-Network-Namespaces sind verboten. Ausschließlich UID-nftables-Routing.";
         }

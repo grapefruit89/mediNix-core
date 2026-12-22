@@ -272,6 +272,16 @@ Zulaessig sind ausschliesslich `schedutil` und `ondemand`; verboten sind
 | `cpuFreqGovernor = "performance"` / `"powersave"` / `"userspace"` / `"conservative"` | Hochleistungs- oder statischer Governor; Player muss bei ~4 W Idle bleiben und nur bei Bedarf hochtakten. | `powerManagement.cpuFreqGovernor = "schedutil"` oder `"ondemand"` |
 | `cpufreq.default_governor=performance` oder `scaling_governor`-Performance-Schreibzugriff | Umgeht die NixOS-Option und erzwingt Hochleistung beim Booten bzw. zur Laufzeit. | Kein solcher Kernelparameter; `schedutil`/`ondemand` belassen |
 
+## Secure Boot / Lanzaboote (Ratsche)
+
+Lanzaboote und Secure-Boot-Erweiterungen am systemd-boot-Stack sind fuer mediNix
+**strikt verworfen**. Keine Lanzaboote-Flake-Inputs, NixOS-Module, Pakete oder
+Boot-Umbauten; systemd-boot bleibt unveraendert ohne Lanzaboote.
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `lanzaboote` (Input, Modul, Paket oder Boot-Konfiguration) | Zusaetzliche Boot-Abhaengigkeit und Secure-Boot-Umbau sind architektonisch nicht gewollt; verworfen und dauerhaft gesperrt. | systemd-boot ohne Lanzaboote; keine Secure-Boot-Erweiterung |
+
 ## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)
 
 | Verboten | Grund | Ersatz |

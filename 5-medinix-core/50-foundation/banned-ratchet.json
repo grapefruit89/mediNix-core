@@ -1372,6 +1372,16 @@
       "scope": "core",
       "reason": "Spieler-Rolle muss bedarfsgerecht und stromsparend laufen (~4 W Idle); Hochleistungs- oder statische Governoren (performance/powersave/userspace/conservative) sind verboten. Erlaubt sind ausschliesslich schedutil oder ondemand.",
       "replacement": "powerManagement.cpuFreqGovernor = lib.mkDefault \"schedutil\" (oder \"ondemand\"); kein cpufreq.default_governor/scaling_governor auf performance/powersave/userspace/conservative"
+    },
+    {
+      "id": "boot-lanzaboote",
+      "category": "sys-boot",
+      "docToken": "lanzaboote",
+      "pattern": "[Ll]anzaboote",
+      "rawString": true,
+      "scope": "all",
+      "reason": "Lanzaboote/Secure-Boot-Erweiterung ist fuer mediNix explizit verworfen; keine zusaetzliche Boot-Flake-/Modul-/Paketabhaengigkeit und keine Secure-Boot-Umbauten am systemd-boot-Stack.",
+      "replacement": "systemd-boot ohne Lanzaboote/Secure-Boot-Erweiterung; keine Lanzaboote-Inputs, -Module oder -Pakete"
     }
   ]
 }
