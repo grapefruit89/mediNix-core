@@ -73,6 +73,26 @@ in
     (lib.mkIf (cfg.role == "player") {
       medinix.enable = lib.mkDefault false;
       medinix.player.enable = lib.mkDefault true;
+      assertions = [
+        {
+          assertion =
+            let
+              governor = config.powerManagement.cpuFreqGovernor or "";
+              allowed = [
+                "schedutil"
+                "ondemand"
+              ];
+              kernelDefaultGovernors = builtins.filter (
+                p: lib.hasPrefix "cpufreq.default_governor=" p
+              ) config.boot.kernelParams;
+            in
+            builtins.elem governor allowed
+            && lib.all (
+              p: builtins.elem (lib.removePrefix "cpufreq.default_governor=" p) allowed
+            ) kernelDefaultGovernors;
+          message = "[mediNix/player] Rolle player darf keinen Hochleistungs-/sonstigen CPU-Governor nutzen: erlaubt sind ausschliesslich schedutil oder ondemand (bedarfsgerecht, sonst ~4 W Idle). Fix: powerManagement.cpuFreqGovernor bzw. cpufreq.default_governor nicht auf performance/powersave/userspace/conservative setzen.";
+        }
+      ];
     })
 
     (lib.mkIf (cfg.role == "observer") {
