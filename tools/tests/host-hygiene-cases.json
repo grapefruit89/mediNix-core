@@ -25,6 +25,15 @@
       ]
     },
     {
+      "name": "wlan-port-driver-leak",
+      "path": "5-medinix-core/50-foundation/505-network-recovery.nix",
+      "text": "x = \"DEVPATH\";\ny = \"options rtl8xxxu dma_aggregation=0\";\n",
+      "expect": [
+        "usb-port-path",
+        "wlan-driver-tune"
+      ]
+    },
+    {
       "name": "allowed-placeholders",
       "path": "5-medinix-core/52-security/526-zonen.nix",
       "text": "# 192.168.0.0/16 192.0.2.10 198.51.100.10 203.0.113.7 127.0.0.1 9.9.9.9\n{ disk = \"/dev/disk/by-uuid/${fde.rootUuid}\"; }\n",

@@ -301,6 +301,38 @@ in
           message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
         }
         {
+          assertion =
+            let
+              isIpLiteral = s: builtins.match "([0-9]{1,3}\\.){3}[0-9]{1,3}|.*:.*" s != null;
+              p = toString (config.medinix.cluster.playerHost or "");
+              s = toString (config.medinix.cluster.serverHost or "");
+            in
+            !(isIpLiteral p) && !(isIpLiteral s);
+          message = "[mediNix/cluster] playerHost/serverHost muessen host-agnostische DNS-/mDNS-Namen sein, keine IPv4/IPv6-Literale (kein statisches IP-Pinning).";
+        }
+        {
+          assertion = lib.all (
+            net:
+            let
+              mc = net.matchConfig or { };
+              name = toString (mc.Name or "");
+              mac = toString (mc.MACAddress or "");
+            in
+            mac == "" && builtins.match "(wl|wlan).*" name == null
+          ) (lib.attrValues (config.systemd.network.networks or { }));
+          message = "[mediNix/architecture] WLAN darf nicht per Interface-Name/MAC in systemd.network gepinnt werden; nur generisch Type=wlan (jeder Stick in jedem Port).";
+        }
+        {
+          assertion =
+            let
+              lines = lib.splitString "\n" (toString (config.services.udev.extraRules or ""));
+              portPin =
+                line: lib.hasInfix "DEVPATH" line || builtins.match ".*KERNEL==\"usb[0-9]+\".*" line != null;
+            in
+            !(lib.any portPin lines);
+          message = "[mediNix/architecture] udev-Regeln duerfen keine USB-Portpfade (DEVPATH/KERNEL==\"usbN\") pinnen; Geraete generisch nach Typ/Kennung behandeln.";
+        }
+        {
           assertion = lib.all (file: !(hasHostHack (builtins.readFile file))) hostFiles;
           message = "[mediNix/architecture] host-examples duerfen keine eigenen systemd.network.networks-, networking.wireless.interfaces- oder wpa_supplicant-Dienste definieren; Baseline-Optionen nutzen.";
         }

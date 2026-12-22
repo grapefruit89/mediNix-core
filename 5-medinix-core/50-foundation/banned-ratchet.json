@@ -1252,6 +1252,36 @@
       "scope": "all",
       "reason": "Overengineering (Claude 2026-12-21): keine eigenen GIDs pro Medien-Dienst; die gemeinsame Gruppe media ist die einzige Medien-GID.",
       "replacement": "gemeinsame Gruppe media (GID 5000) + abgeleitete UPG aus dem Dezimalrahmen"
+    },
+    {
+      "id": "wlan-interface-pin",
+      "category": "net-wlan",
+      "docToken": "networking.wireless.interfaces",
+      "pattern": "networking\\.wireless\\.interfaces[ \\t]*=",
+      "rawString": false,
+      "scope": "core",
+      "reason": "Feste WLAN-Interface-Liste pinnt Stick/Port und verbietet Plug-and-Play; jeder WLAN-Stick muss in jedem Port per SSID+PSK laufen.",
+      "replacement": "networking.wireless.interfaces leer lassen; systemd-networkd Type=wlan + wpa_supplicant-Auto-Detect nutzen"
+    },
+    {
+      "id": "wlan-port-or-mac-pin",
+      "category": "net-wlan",
+      "docToken": "devpath",
+      "pattern": "(DEVPATH==\"[^\"]*usb[0-9]+/[^\"]*\"|KERNEL==\"usb[0-9]+\"|MACAddress[ \\t]*=[ \\t]*\"[0-9A-Fa-f:]{17}\")",
+      "rawString": true,
+      "scope": "core",
+      "reason": "USB-Pfad-, Port- oder MAC-Pinning bindet WLAN-Hardware an ein Loch/Exemplar; bewegliche Dongles muessen ueberall funktionieren.",
+      "replacement": "generisch nach Typ/Kennung behandeln (Type=wlan, VID:PID nur in Host-Dateien), kein DEVPATH/KERNEL==usbN/MAC-Pin"
+    },
+    {
+      "id": "wlan-driver-tune",
+      "category": "net-wlan",
+      "docToken": "dma_aggregation",
+      "pattern": "options[ \\t]+(rtl|rt2|rtw|r8188|8188|mt76|ath|iwlwifi|brcm|rt2800|rt2500|rt73)[A-Za-z0-9_-]*[ \\t]+[A-Za-z0-9_.-]+",
+      "rawString": true,
+      "scope": "core",
+      "reason": "WLAN-Treiber-Feinjustierung ist stick-/hostspezifisch und gehoert wenn ueberhaupt in die Host-Dateien (mediNix-hosts), nicht in den portablen Core.",
+      "replacement": "keine WLAN-Treiberoption im Core; generische Kompatibilitaet per SSID+PSK/Standardtreiber, Host-Quirk nur in mediNix-hosts"
     }
   ]
 }

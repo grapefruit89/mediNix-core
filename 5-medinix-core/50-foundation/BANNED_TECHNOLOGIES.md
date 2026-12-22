@@ -237,6 +237,14 @@ Zuständigkeitstrennung (Caddy routet, oauth2-proxy authentifiziert).
 | `impermanence` (externes Flake/Modul) | Externes Impermanence-Modul ist per Repo-Policy ausgeschlossen; Host-Persistenz bleibt lokaler Stub. | lokale `medinix.persist`/`environment.persistence`-Stubs + `systemd-creds` (521) |
 | `builtins.currentSystem`, `builtins.getEnv`, `<nixpkgs>` | Unreine Eval-Quellen. | `flake.nix`/`flake.lock` |
 
+## WLAN-Hardware-Agnostik (Ratsche)
+
+| Verboten | Grund | Ersatz |
+| :--- | :--- | :--- |
+| `networking.wireless.interfaces` = feste Liste | Pinnt WLAN an Interface-Name/Port; jeder Stick muss per SSID+PSK in jedem Port laufen. | Interface leer lassen; systemd-networkd `Type=wlan` + wpa_supplicant Auto-Detect |
+| `DEVPATH`/`KERNEL=="usbN"`/`MACAddress`-Pin in Core/Host-Netzregeln | Bindet bewegliche WLAN-/USB-Dongles an ein Loch oder Exemplar. | Generisch nach Typ/Kennung; VID:PID nur in Host-Dateien (`mediNix-hosts`) |
+| `dma_aggregation` / `options` fuer WLAN-Treiber im Core | Treiber-Feinjustierung ist stick-/hostspezifisch und gehoert wenn ueberhaupt in die Host-Dateien (`mediNix-hosts`). | Keine WLAN-Treiberoption im portablen Core; Standardtreiber + SSID+PSK |
+
 ## Core-Hygiene und LLM-Reflexe (SSoT-Ratsche)
 
 | Verboten | Grund | Ersatz |

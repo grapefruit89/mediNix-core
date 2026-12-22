@@ -408,6 +408,30 @@
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "users.groups.media.gid = 5000;",
       "expect": []
+    },
+    {
+      "name": "wlan-interface-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "networking.wireless.interfaces = [ ];",
+      "expect": [
+        "wlan-interface-pin"
+      ]
+    },
+    {
+      "name": "wlan-port-pin-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "rules = ''ACTION==\"add\", DEVPATH==\"*/usb1/1-8\"'';",
+      "expect": [
+        "wlan-port-or-mac-pin"
+      ]
+    },
+    {
+      "name": "wlan-driver-tune-hit",
+      "path": "5-medinix-core/55-core/550-example.nix",
+      "text": "cfg = ''options rt2800usb test=1'';",
+      "expect": [
+        "wlan-driver-tune"
+      ]
     }
   ]
 }

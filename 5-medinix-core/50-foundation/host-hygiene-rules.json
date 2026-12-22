@@ -57,6 +57,16 @@
       "id": "site-token",
       "pattern": "([Mm]7c5\\.de|[Qq]958|[Ss]740|tower\\.local)",
       "reason": "Konkrete Hostnamen und Site-Domains gehoeren in den Host-Wrapper, nicht in den Core."
+    },
+    {
+      "id": "usb-port-path",
+      "pattern": "(DEVPATH|KERNEL==\"usb[0-9]+\"|usb[0-9]+/[0-9]+)",
+      "reason": "Feste USB-Portpfade sind host-/portabhaengig; bewegliche WLAN-/USB-Geraete muessen in jedem Port generisch laufen."
+    },
+    {
+      "id": "wlan-driver-tune",
+      "pattern": "options[ \\t]+(rtl|rt2|rtw|r8188|8188|mt76|ath|iwlwifi|brcm|rt2800|rt2500|rt73)[A-Za-z0-9_-]*[ \\t]+[A-Za-z0-9_.-]+",
+      "reason": "WLAN-Treiber-Feinjustierung ist stick-/hostspezifisch und gehoert wenn ueberhaupt in die Host-Dateien (mediNix-hosts), nicht in den portablen Core."
     }
   ],
   "allowlist": [
