@@ -224,6 +224,17 @@ in
     systemd.services."cage-tty1".after = [ "network-online.target" ];
     systemd.services."cage-tty1".wants = [ "network-online.target" ];
 
+    # Kiosk nie tot stehen lassen: stuerzt jellyfin-desktop oder Wayland ab,
+    # startet systemd die TV-Sitzung nach 2 s neu. StartLimit aus, damit ein
+    # anhaltender Fehler nicht nach fuenf Versuchen dauerhaft schwarz bleibt.
+    systemd.services."cage-tty1" = {
+      unitConfig.StartLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "always";
+        RestartSec = "2s";
+      };
+    };
+
     # Der Kiosk kann vor dem ersten routable-Event starten (wait-online ist
     # bewusst aus); WebEngine bleibt dann auf seinem Offline-Fehlerbild
     # stehen. Ereignisgetrieben beim Netzwerk-Start den Kiosk neu starten.
