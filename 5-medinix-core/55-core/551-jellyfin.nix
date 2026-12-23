@@ -81,6 +81,15 @@ let
 
   gpuLib = import ../lib/gpu.nix { inherit lib pkgs; };
   mediaRoot = svc.storage.mediaRoot;
+  # Least Privilege: Jellyfin darf nur in den Bibliotheksordnern loeschen,
+  # nicht im ganzen mediaRoot (Downloads gehoeren SABnzbd, Einordnen den *arr).
+  libraryDirs = map (d: "${mediaRoot}/${d}") [
+    "movies"
+    "series"
+    "books"
+    "music"
+    "audiobooks"
+  ];
   managerActive = name: lib.attrByPath [ name "enable" ] false (svc.manifest or { });
   managerRoot = name: fallback: lib.attrByPath [ name "rootFolder" ] fallback svc;
   # "auto" = verbaute GPU erkennen. Zwei Schichten, klar getrennt:
@@ -507,16 +516,20 @@ in
             let
               mediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
               rw = lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ]);
-              rwMedia = lib.any (entry: lib.removeSuffix "/" (toString entry) == mediaRootNorm) rw;
+              rwMedia = lib.any (
+                entry: lib.elem (lib.removeSuffix "/" (toString entry)) libraryDirs
+              ) rw;
+              rwWholeRoot = lib.any (entry: lib.removeSuffix "/" (toString entry) == mediaRootNorm) rw;
               bindRo = lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]);
               roMedia = lib.any (entry: lib.elem mediaRootNorm (lib.splitString ":" (toString entry))) bindRo;
             in
-            rwMedia && !roMedia;
+            rwMedia && !rwWholeRoot && !roMedia;
           message = ''
-            [mediNix/551-jellyfin] Die Medienbibliothek
-            (${toString svc.storage.mediaRoot}) muss in ReadWritePaths stehen und
-            darf nicht in BindReadOnlyPaths liegen: Jellyfin darf Medien loeschen
-            (Festlegung 2026-12-21).
+            [mediNix/551-jellyfin] Die Bibliotheksordner unter
+            ${toString svc.storage.mediaRoot} (movies/series/books/music/audiobooks)
+            muessen in ReadWritePaths stehen, der ganze mediaRoot aber nicht
+            (Downloads sind tabu) und BindReadOnlyPaths darf sie nicht
+            ueberschreiben: Jellyfin darf Medien loeschen (2026-12-21/23).
           '';
         }
       ];
@@ -712,8 +725,8 @@ in
               stateDir
               metadataDir
               "/var/cache/jellyfin-cache"
-              svc.storage.mediaRoot
-            ];
+            ]
+            ++ libraryDirs;
             InaccessiblePaths = [ "-${creds.storeDir}" ];
             TemporaryFileSystem = "/transcode:size=4G,mode=0750,uid=${toString uid},gid=${toString gid}";
             LoadCredentialEncrypted = lib.mkIf (adminCred != null) [
