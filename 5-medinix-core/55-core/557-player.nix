@@ -42,6 +42,11 @@ let
       <core>
         <xwaylandPersistence>no</xwaylandPersistence>
       </core>
+      <windowRules>
+        <windowRule identifier="*" type="normal">
+          <action name="SetFullscreen" />
+        </windowRule>
+      </windowRules>
     </labwc_config>
     EOF
   '';
