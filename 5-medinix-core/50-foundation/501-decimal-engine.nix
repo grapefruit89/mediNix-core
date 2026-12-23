@@ -93,6 +93,8 @@ let
   allowedCapabilities = [
     "CAP_NET_BIND_SERVICE"
     "CAP_NET_RAW"
+    # Nur fuer den GeoIP-Oneshot (528, nftables im Host-Netns), D6.
+    "CAP_NET_ADMIN"
   ];
 
 in
@@ -139,6 +141,48 @@ in
           }
         ]) manifests
       )
+      # D6: Keine rohe Capability-Setzung an Manifest-Units vorbei am Manifest.
+      # Erlaubt sind nur manifest.capabilities plus CAP_NET_BIND_SERVICE aus
+      # dem zentralen network-Profil (503-policies, privilegierte Ports).
+      ++ lib.concatLists (
+        lib.mapAttrsToList (
+          name: meta:
+          let
+            unit = config.systemd.services.${meta.unitName or name} or null;
+            sc = if unit == null then { } else unit.serviceConfig or { };
+            toWords =
+              v: builtins.filter (s: s != "") (lib.splitString " " (lib.concatStringsSep " " (lib.toList v)));
+            unitCaps = lib.unique (toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ]));
+            allowed =
+              (meta.capabilities or [ ])
+              ++ lib.optional ((meta.hardeningProfile or "base") == "network") "CAP_NET_BIND_SERVICE";
+            leaked = builtins.filter (c: !builtins.elem c allowed) unitCaps;
+          in
+          lib.optional (meta.enable or false) {
+            assertion = leaked == [ ];
+            message = "[D6 Capabilities] Unit '${meta.unitName or name}' setzt Capabilities ausserhalb des Manifests: ${lib.concatStringsSep ", " leaked}. Fix: in medinix.manifest.${name}.capabilities deklarieren (Whitelist) und Factory injizieren lassen.";
+          }
+        ) manifests
+      )
+      # D4 (Issue #11): Kein Offset, UID = num * 10 bleibt. Dafuer darf kein
+      # fremdes Konto explizit eine UID im Dienstband tragen; der Host haelt
+      # interaktive User ausserhalb (mediNix-hosts reserviert das Band).
+      ++ [
+        {
+          assertion =
+            let
+              bandUids = map (n: (df.deriveIdentity "band" n).uid) df.validServiceNums;
+              bandLo = lib.foldl' lib.min (builtins.head bandUids) bandUids;
+              bandHi = lib.foldl' lib.max 0 bandUids;
+              own = lib.attrNames daemonServices ++ lib.attrNames exporterAccounts;
+              foreign = lib.filterAttrs (
+                n: u: (u.uid or null) != null && u.uid >= bandLo && u.uid <= bandHi && !builtins.elem n own
+              ) config.users.users;
+            in
+            foreign == { };
+          message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband 5110-5980 ausserhalb der Manifest-Konten. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
+        }
+      ]
       ++ [
         {
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);

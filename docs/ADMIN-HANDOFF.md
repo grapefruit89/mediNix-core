@@ -65,3 +65,11 @@ Der **Firewall-Bouncer** setzt Bans in nftables um — das ist Host-Hoheit:
   **läuft die Engine ohne Durchsetzung** (Logs werden analysiert, aber nichts
   gebannt). Dann zusätzlich `medinix.crowdsec.bouncer = false;` setzen — die
   Assertion in 516 erzwingt diese Entscheidung.
+
+## UID-Band (D4, Issue #11)
+
+`UID = num × 10` bleibt ohne Offset (Port = UID = Primär-GID). Das Dienstband
+5110–5980 plus Shared-GID 5000 ist für mediNix-Dienste reserviert: Der Host
+(`mediNix-hosts`) hält interaktive Benutzer außerhalb dieses Bandes. Der Core
+assertet generisch gegen explizit gesetzte `users.users.*.uid` im Band
+(`501-decimal-engine.nix`), kennt aber keine Host-Werte.
