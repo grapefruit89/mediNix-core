@@ -63,6 +63,7 @@ def parse_event(payload: Any) -> Event:
         providers = {}
     tmdb = _as_int(
         payload.get("Provider_tmdb")
+        or payload.get("SeriesProvider_tmdb")
         or payload.get("TmdbId")
         or payload.get("tmdbId")
         or providers.get("Tmdb")
@@ -109,6 +110,8 @@ def urllib_client(method: str, url: str, headers: dict) -> tuple:
             return exc.code, (json.loads(body) if body else None)
         except json.JSONDecodeError:
             return exc.code, None
+    except (urllib.error.URLError, OSError):
+        return 0, None
 
 
 @dataclass
@@ -154,6 +157,7 @@ def _delete(client: HttpClient, url: str, headers: dict, what: str) -> bool:
 
 def cleanup_movie(ev: Event, t: Targets) -> list:
     done = []
+    tmdb_id = ev.tmdb_id
     if t.radarr_url:
         status, movies = t.client(
             "GET", f"{t.radarr_url}/api/v3/movie", _arr_headers(t.radarr_key)
@@ -164,20 +168,24 @@ def cleanup_movie(ev: Event, t: Targets) -> list:
             movie = _find(movies, "tmdbId", ev.tmdb_id, ev.path)
             if movie is None:
                 log.info("movie not in radarr (already gone): %s", ev.name)
-            elif _delete(
-                t.client,
-                f"{t.radarr_url}/api/v3/movie/{movie['id']}"
-                "?deleteFiles=false&addImportExclusion=false",
-                _arr_headers(t.radarr_key),
-                f"radarr movie {movie['id']}",
-            ):
-                done.append("radarr")
-    done += _cleanup_seerr(ev, t, "movie")
+            else:
+                if tmdb_id is None:
+                    tmdb_id = _as_int(movie.get("tmdbId"))
+                if _delete(
+                    t.client,
+                    f"{t.radarr_url}/api/v3/movie/{movie['id']}"
+                    "?deleteFiles=false&addImportExclusion=false",
+                    _arr_headers(t.radarr_key),
+                    f"radarr movie {movie['id']}",
+                ):
+                    done.append("radarr")
+    done += _cleanup_seerr(ev, t, "movie", tmdb_id)
     return done
 
 
 def cleanup_series(ev: Event, t: Targets) -> list:
     done = []
+    tmdb_id = ev.tmdb_id
     if t.sonarr_url:
         status, series = t.client(
             "GET", f"{t.sonarr_url}/api/v3/series", _arr_headers(t.sonarr_key)
@@ -188,15 +196,18 @@ def cleanup_series(ev: Event, t: Targets) -> list:
             show = _find(series, "tvdbId", ev.tvdb_id, ev.path)
             if show is None:
                 log.info("series not in sonarr (already gone): %s", ev.name)
-            elif _delete(
-                t.client,
-                f"{t.sonarr_url}/api/v3/series/{show['id']}"
-                "?deleteFiles=false&addImportListExclusion=false",
-                _arr_headers(t.sonarr_key),
-                f"sonarr series {show['id']}",
-            ):
-                done.append("sonarr")
-    done += _cleanup_seerr(ev, t, "tv")
+            else:
+                if tmdb_id is None:
+                    tmdb_id = _as_int(show.get("tmdbId"))
+                if _delete(
+                    t.client,
+                    f"{t.sonarr_url}/api/v3/series/{show['id']}"
+                    "?deleteFiles=false&addImportListExclusion=false",
+                    _arr_headers(t.sonarr_key),
+                    f"sonarr series {show['id']}",
+                ):
+                    done.append("sonarr")
+    done += _cleanup_seerr(ev, t, "tv", tmdb_id)
     return done
 
 
@@ -246,13 +257,16 @@ def cleanup_episode(ev: Event, t: Targets) -> list:
     return done
 
 
-def _cleanup_seerr(ev: Event, t: Targets, kind: str) -> list:
-    if not t.seerr_url or ev.tmdb_id is None:
-        if t.seerr_url and ev.tmdb_id is None:
+def _cleanup_seerr(
+    ev: Event, t: Targets, kind: str, tmdb_id: Optional[int] = None
+) -> list:
+    tmdb = tmdb_id if tmdb_id is not None else ev.tmdb_id
+    if not t.seerr_url or tmdb is None:
+        if t.seerr_url and tmdb is None:
             log.info("seerr cleanup skipped: no TMDB id for %s", ev.name)
         return []
     headers = {"X-Api-Key": t.seerr_key, "Accept": "application/json"}
-    status, body = t.client("GET", f"{t.seerr_url}/api/v1/{kind}/{ev.tmdb_id}", headers)
+    status, body = t.client("GET", f"{t.seerr_url}/api/v1/{kind}/{tmdb}", headers)
     if status == 404:
         log.info("title not in seerr (already gone): %s", ev.name)
         return []

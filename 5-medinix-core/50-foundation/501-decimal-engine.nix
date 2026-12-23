@@ -97,6 +97,11 @@ let
     "CAP_NET_ADMIN"
   ];
 
+  # D4 (Issue #11): reserviertes 5xx-Dienstband 5110-5980 (P=5, Dekaden 1-9,
+  # Blaetter 1-8; 59x ist zwar strukturell, aber host-seitig mit zu reservieren).
+  d4BandLo = (df.projectDigit * 100 + 11) * 10;
+  d4BandHi = (df.projectDigit * 100 + 98) * 10;
+
 in
 {
   # Expose framework library methods for manual calls if needed
@@ -152,7 +157,9 @@ in
             sc = if unit == null then { } else unit.serviceConfig or { };
             toWords =
               v: builtins.filter (s: s != "") (lib.splitString " " (lib.concatStringsSep " " (lib.toList v)));
-            unitCaps = lib.unique (toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ]));
+            unitCaps = lib.unique (
+              toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ])
+            );
             allowed =
               (meta.capabilities or [ ])
               ++ lib.optional ((meta.hardeningProfile or "base") == "network") "CAP_NET_BIND_SERVICE";
@@ -164,6 +171,33 @@ in
           }
         ) manifests
       )
+      # D4 (Issue #11): Kein Offset, UID = num * 10 bleibt. Dafuer darf kein
+      # fremdes interaktives Konto explizit eine UID im Dienstband 5110-5980
+      # tragen; der Host haelt regulaere User ausserhalb (mediNix-hosts
+      # reserviert das Band). Systemkonten der mediNix-Module sind ausgenommen;
+      # die breite Frameband-Pruefung bleibt checks.mediNix-frameband-fremdkonten.
+      ++ [
+        (
+          let
+            own =
+              lib.attrNames (config.medinix.factoryUnits or { })
+              ++ lib.attrNames (config.medinix.exporters or { })
+              ++ lib.attrNames manifests;
+            foreign = lib.filterAttrs (
+              n: u:
+              (u.uid or null) != null
+              && u.uid >= d4BandLo
+              && u.uid <= d4BandHi
+              && !(u.isSystemUser or false)
+              && !builtins.elem n own
+            ) config.users.users;
+          in
+          {
+            assertion = foreign == { };
+            message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband ${toString d4BandLo}-${toString d4BandHi} ausserhalb der Manifest-Konten: ${lib.concatStringsSep ", " (lib.attrNames foreign)}. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
+          }
+        )
+      ]
       ++ [
         {
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);

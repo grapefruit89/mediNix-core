@@ -128,6 +128,28 @@ class CleanupTest(unittest.TestCase):
         )
         self.assertEqual(done, [])
 
+    def test_movie_path_only_resolves_tmdb_for_seerr(self):
+        client = FakeClient(
+            {
+                ("GET", "/api/v3/movie"): (
+                    200,
+                    [{"id": 7, "tmdbId": 123, "path": "/media/movies/Example"}],
+                ),
+                ("DELETE", "/api/v3/movie/7"): (200, None),
+                ("GET", "/api/v1/movie/123"): (200, {"mediaInfo": {"id": 42}}),
+                ("DELETE", "/api/v1/media/42"): (204, None),
+            }
+        )
+        done = handle_payload(
+            {
+                "NotificationType": "ItemDeleted",
+                "ItemType": "Movie",
+                "Path": "/media/movies/Example/example.mkv",
+            },
+            targets(client),
+        )
+        self.assertEqual(done, ["radarr", "seerr"])
+
 
 if __name__ == "__main__":
     unittest.main()

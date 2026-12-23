@@ -23,9 +23,9 @@
 # Medien-Eintrag in Seerr. Er fasst selbst keine Mediendateien an und hat
 # deshalb keine media-Gruppe (D5).
 #
-# Opt-in: Default aus. Aktivierung braucht vier versiegelte Credentials
-# (Webhook-Secret + API-Keys) als LoadCredentialEncrypted; ohne sie bricht
-# die Eval fail-closed ab.
+# Opt-in: Default aus. Aktivierung braucht ein versiegeltes Webhook-Secret
+# und je aktivem Ziel (Radarr/Sonarr/Seerr) einen API-Key als
+# LoadCredentialEncrypted; ohne sie bricht die Eval fail-closed ab.
 {
   config,
   lib,
@@ -89,7 +89,7 @@ in
         stateMode = "stateless";
         realization = "module";
         hardeningProfile = "python";
-        accessGroup = "internal";
+        accessGroup = "none";
         needsSharedGroup = false; # fasst keine Dateien an, nur APIs (D5)
 
         ui = {
@@ -97,6 +97,7 @@ in
           description = "Raeumt nach Jellyfin-Loeschen Radarr/Sonarr/Seerr auf";
           icon = "jellyfin";
           group = "Media";
+          showOnLanding = false;
         };
 
         monitoring = {
@@ -122,10 +123,22 @@ in
         }
         {
           assertion =
-            cfg.radarrApiKeyCredential != null
-            || cfg.sonarrApiKeyCredential != null
-            || cfg.seerrApiKeyCredential != null;
-          message = "[579] Mindestens ein API-Key-Credential (Radarr/Sonarr/Seerr) ist Pflicht.";
+            (manifest.radarr.enable or false)
+            || (manifest.sonarr.enable or false)
+            || (manifest.seerr.enable or false);
+          message = "[579] Mindestens ein Ziel (Radarr/Sonarr/Seerr) muss aktiv sein.";
+        }
+        {
+          assertion = !(manifest.radarr.enable or false) || cfg.radarrApiKeyCredential != null;
+          message = "[579] Radarr ist aktiv, aber radarrApiKeyCredential fehlt.";
+        }
+        {
+          assertion = !(manifest.sonarr.enable or false) || cfg.sonarrApiKeyCredential != null;
+          message = "[579] Sonarr ist aktiv, aber sonarrApiKeyCredential fehlt.";
+        }
+        {
+          assertion = !(manifest.seerr.enable or false) || cfg.seerrApiKeyCredential != null;
+          message = "[579] Seerr ist aktiv, aber seerrApiKeyCredential fehlt.";
         }
       ];
 
@@ -144,7 +157,7 @@ in
         serviceConfig = lib.mkMerge [
           ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
             name = "jellyfin-delete-sync";
-            port = meta.port;
+            inherit (meta) port;
             ownsAccount = false; # Engine besitzt das Konto (UPG)
             hardeningOnly = true;
             extraConfig = {
@@ -152,18 +165,10 @@ in
               Group = "jellyfin-delete-sync";
               ExecStart = lib.getExe pkg;
               LoadCredentialEncrypted =
-                lib.optional (
-                  cfg.webhookSecretCredential != null
-                ) "webhook-secret:${cfg.webhookSecretCredential}"
-                ++ lib.optional (
-                  cfg.radarrApiKeyCredential != null
-                ) "radarr-api-key:${cfg.radarrApiKeyCredential}"
-                ++ lib.optional (
-                  cfg.sonarrApiKeyCredential != null
-                ) "sonarr-api-key:${cfg.sonarrApiKeyCredential}"
-                ++ lib.optional (
-                  cfg.seerrApiKeyCredential != null
-                ) "seerr-api-key:${cfg.seerrApiKeyCredential}";
+                lib.optional (cfg.webhookSecretCredential != null) "webhook-secret:${cfg.webhookSecretCredential}"
+                ++ lib.optional (cfg.radarrApiKeyCredential != null) "radarr-api-key:${cfg.radarrApiKeyCredential}"
+                ++ lib.optional (cfg.sonarrApiKeyCredential != null) "sonarr-api-key:${cfg.sonarrApiKeyCredential}"
+                ++ lib.optional (cfg.seerrApiKeyCredential != null) "seerr-api-key:${cfg.seerrApiKeyCredential}";
             };
           }).serviceConfig
         ];

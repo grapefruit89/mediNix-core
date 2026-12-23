@@ -82,13 +82,15 @@ Jellyfin darf Medien über die Weboberfläche löschen. Dafür sind drei Teile n
    Dashboard → Users → eigener Benutzer → „Allow Media Deletion From“ nur für
    die gewünschten Bibliotheken aktivieren. Nicht für alle Benutzer.
 2. **Webhook-Plugin in Jellyfin**: Plugin „Webhook“ installieren, Generic
-   Destination auf `http://127.0.0.1:5790/` (Loopback des Vermittlers),
-   Notification Type `ItemDeleted`, Header `X-Medinix-Secret: <Secret>`.
-   Das Secret liegt versiegelt als Credential, nie im Klartext im Repo.
+   Destination auf `http://127.0.57.9:5790/` (abgeleitete Loopback-Adresse von
+   579, kein Caddy-Vhost), Notification Type `ItemDeleted`, Header
+   `X-Medinix-Secret: <Secret>`. Das Secret liegt versiegelt als Credential,
+   nie im Klartext im Repo.
 3. **Vermittler aktivieren** (Host-Config): `medinix.jellyfinDeleteSync.enable = true`
-   plus `webhookSecretCredential`, `radarrApiKeyCredential`,
-   `sonarrApiKeyCredential`, `seerrApiKeyCredential` als
-   `LoadCredentialEncrypted`-Pfade. Ohne Credentials bricht die Eval ab.
+   plus `webhookSecretCredential` und je aktivem Ziel den passenden API-Key
+   (`radarrApiKeyCredential`, `sonarrApiKeyCredential`,
+   `seerrApiKeyCredential`) als `LoadCredentialEncrypted`-Pfade. Ohne
+   Credentials bricht die Eval ab.
 
 Ergebnis: Datei wird von Jellyfin gelöscht (Schreibrecht nur auf
 Bibliotheksordner), Eintrag verschwindet aus Radarr/Sonarr und Seerr.

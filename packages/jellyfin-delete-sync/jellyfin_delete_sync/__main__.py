@@ -77,6 +77,10 @@ def make_handler(secret: str, targets: Targets):
             except json.JSONDecodeError:
                 self._reply(400, {"ok": False, "error": "invalid json"})
                 return
+            except Exception:
+                log.exception("webhook processing failed")
+                self._reply(500, {"ok": False, "error": "internal error"})
+                return
             self._reply(200, {"ok": True, "cleaned": done})
 
         def _reply(self, status: int, body: dict):
