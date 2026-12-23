@@ -158,6 +158,10 @@ let
     # ── 3. Cloudflare-Update ────────────────────────────────────────────────
     ZONE="${zone}"
     WAN_NAMES="${wanFqdnsStr}"
+    # Dry-Run (#32): Plan nur ausgeben, nichts schreiben. Option
+    # medinix.dns.ddns.dryRun, pro Lauf per DDNS_DRY_RUN=1 ueberschreibbar.
+    DRY_RUN_DEFAULT="${if ddns.dryRun then "1" else "0"}"
+    DRY_RUN="''${DDNS_DRY_RUN:-$DRY_RUN_DEFAULT}"
 
     if [ -z "''${CREDENTIALS_DIRECTORY:-}" ] || [ ! -f "$CREDENTIALS_DIRECTORY/cf-ddns-token" ]; then
       echo "FATAL: sealed cf-ddns-token missing." >&2
@@ -302,7 +306,20 @@ let
       exit 1
     fi
 
-    update_record() {
+    # Plan/Apply-Trennung (#32): Erst wird der komplette Aenderungssatz
+    # gelesen und geprueft (Foreign-Records, Stale-Limit), dann geht er als
+    # EIN Batch-Call raus. Cloudflare fuehrt Deletes -> Patches -> Posts
+    # atomar aus; ein Fehler bedeutet keine Teil-Aenderung.
+    PLAN_DELETES='[]'
+    PLAN_PATCHES='[]'
+    PLAN_POSTS='[]'
+
+    plan_delete() {
+      PLAN_DELETES=$(printf '%s' "$PLAN_DELETES" | jq -c --arg id "$1" \
+        'if any(.[]; .id == $id) then . else . + [{id: $id}] end')
+    }
+
+    plan_record() {
       local record_name="$1"
       local rtype="$2"
       local content="$3"
@@ -324,8 +341,8 @@ let
           exit 1
         fi
         for id in $(printf '%s' "$records" | jq -r --arg marker "$MARKER" '.result[] | select(.comment == $marker) | .id'); do
-          echo "  Deleting conflicting $stype $id"
-          cf_checked "Deleting conflicting $stype $record_name" DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" > /dev/null
+          echo "  Plan: delete conflicting $stype $record_name ($id)"
+          plan_delete "$id"
         done
       done
 
@@ -360,28 +377,29 @@ let
         '{type:$type,name:$name,content:$content,ttl:1,proxied:$proxied,comment:$marker}')
 
       if [ -z "$record_id" ]; then
-        echo "  Creating..."
-        cf_checked "Creating $rtype $record_name" POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" "$payload" > /dev/null
+        echo "  Plan: create $rtype $record_name -> $content"
+        PLAN_POSTS=$(printf '%s' "$PLAN_POSTS" | jq -c --argjson rec "$payload" '. + [$rec]')
       elif [ "$current_content" != "$content" ] || [ "$current_proxied" != "false" ]; then
-        echo "  Updating ($current_content proxied=$current_proxied)..."
+        echo "  Plan: PATCH $rtype $record_name ($current_content proxied=$current_proxied) -> $content"
         # PATCH statt PUT (#32): nicht angegebene Felder (settings, tags)
         # bleiben erhalten statt auf Defaults zurueckzufallen.
         local patch_payload
         patch_payload=$(jq -n \
+          --arg id "$record_id" \
           --arg content "$content" \
           --argjson proxied "$proxied" \
           --arg marker "$MARKER" \
-          '{content:$content,ttl:1,proxied:$proxied,comment:$marker}')
-        cf_checked "Updating $rtype $record_name" PATCH "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$record_id" "$patch_payload" > /dev/null
+          '{id:$id,content:$content,ttl:1,proxied:$proxied,comment:$marker}')
+        PLAN_PATCHES=$(printf '%s' "$PLAN_PATCHES" | jq -c --argjson rec "$patch_payload" '. + [$rec]')
       else
         echo "  Already correct."
       fi
     }
 
-    update_record "wan.$ZONE" "A" "$WAN_IP"
+    plan_record "wan.$ZONE" "A" "$WAN_IP"
     for host in $WAN_NAMES; do
       [ -z "$host" ] && continue
-      update_record "$host" "CNAME" "wan.$ZONE"
+      plan_record "$host" "CNAME" "wan.$ZONE"
     done
 
     # Alte managed-by=mediNix-core/513-Records (Wildcard-CNAME, Apex-CNAME,
@@ -406,9 +424,33 @@ let
     fi
     while IFS=$'\t' read -r rid rname rtype; do
       [ -z "''${rid:-}" ] && continue
-      echo "  Pruning stale $rtype $rname ($rid)"
-      cf_checked "Pruning stale $rtype $rname" DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$rid" > /dev/null
+      echo "  Plan: prune stale $rtype $rname ($rid)"
+      plan_delete "$rid"
     done <<< "$STALE_TSV"
+
+    # Apply: ein atomarer Batch statt vieler Einzel-Calls (#32).
+    PLAN=$(jq -n \
+      --argjson deletes "$PLAN_DELETES" \
+      --argjson patches "$PLAN_PATCHES" \
+      --argjson posts "$PLAN_POSTS" \
+      '{deletes:$deletes,patches:$patches,posts:$posts}')
+    PLAN_COUNTS=$(printf '%s' "$PLAN" | jq -r '"\(.deletes | length) \(.patches | length) \(.posts | length)"')
+    read -r N_DELETES N_PATCHES N_POSTS <<< "$PLAN_COUNTS"
+    # Free-Plan-Limit der Batch-API: 200 Records pro Aktion.
+    if [ "$N_DELETES" -gt 200 ] || [ "$N_PATCHES" -gt 200 ] || [ "$N_POSTS" -gt 200 ]; then
+      echo "FATAL: DDNS-Plan zu gross fuer einen Batch (deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS, Limit 200/Aktion)." >&2
+      exit 1
+    fi
+    if [ "$N_DELETES" -eq 0 ] && [ "$N_PATCHES" -eq 0 ] && [ "$N_POSTS" -eq 0 ]; then
+      echo "DDNS plan is empty — nothing to change."
+    elif [ "$DRY_RUN" = "1" ]; then
+      echo "DRY-RUN: would apply deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS:"
+      printf '%s\n' "$PLAN" | jq .
+      echo "DRY-RUN: nothing was written."
+    else
+      echo "Applying DDNS batch: deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS"
+      cf_checked "Applying DDNS batch" POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/batch" "$PLAN" > /dev/null
+    fi
 
     echo "DDNS anchor sync completed."
   '';
