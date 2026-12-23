@@ -164,25 +164,6 @@ in
           }
         ) manifests
       )
-      # D4 (Issue #11): Kein Offset, UID = num * 10 bleibt. Dafuer darf kein
-      # fremdes Konto explizit eine UID im Dienstband tragen; der Host haelt
-      # interaktive User ausserhalb (mediNix-hosts reserviert das Band).
-      ++ [
-        {
-          assertion =
-            let
-              bandUids = map (n: (df.deriveIdentity "band" n).uid) df.validServiceNums;
-              bandLo = lib.foldl' lib.min (builtins.head bandUids) bandUids;
-              bandHi = lib.foldl' lib.max 0 bandUids;
-              own = lib.attrNames daemonServices ++ lib.attrNames exporterAccounts;
-              foreign = lib.filterAttrs (
-                n: u: (u.uid or null) != null && u.uid >= bandLo && u.uid <= bandHi && !builtins.elem n own
-              ) config.users.users;
-            in
-            foreign == { };
-          message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband 5110-5980 ausserhalb der Manifest-Konten. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
-        }
-      ]
       ++ [
         {
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);

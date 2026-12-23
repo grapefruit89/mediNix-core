@@ -45,6 +45,9 @@ let
   internal = config.medinix.security.internalCidrs;
   managed = config.medinix.hostIntegration.nftables == "managed";
   generator = pkgs.callPackage ../../packages/geoip-allow { };
+  # D6: Capability wird im Manifest deklariert (Whitelist in 501), die Unit
+  # liest sie von dort statt sie roh zu setzen.
+  geoipCaps = config.medinix.manifest.geoip.capabilities;
 in
 {
   options.medinix.security.geoip = {
@@ -160,6 +163,19 @@ in
       '';
     };
 
+    medinix.manifest.geoip = {
+      inherit (cfg) enable;
+      num = 528;
+      unitName = "mediNix-geoip-allow";
+      transport = "none";
+      stateMode = "stateless";
+      realization = "module";
+      hardeningProfile = "base";
+      accessGroup = "internal";
+      hasDaemon = false; # Oneshot als root, kein Dienstkonto (UPG)
+      capabilities = [ "CAP_NET_ADMIN" ];
+    };
+
     systemd.services.mediNix-geoip-allow = lib.mkIf managed {
       description = "GeoIP-Allowlist erzeugen und als nftables-Set anwenden";
       wantedBy = [ "multi-user.target" ];
@@ -185,8 +201,8 @@ in
         # Daher: keine PrivateUsers/Namespace-Kapselung, sondern CAP_NET_ADMIN im Host-Netns.
         PrivateUsers = false;
         RestrictNamespaces = false;
-        CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
-        AmbientCapabilities = [ "CAP_NET_ADMIN" ];
+        CapabilityBoundingSet = geoipCaps;
+        AmbientCapabilities = geoipCaps;
         RestrictAddressFamilies = [
           "AF_INET"
           "AF_INET6"

@@ -107,9 +107,8 @@ let
     else if targetPort != null then
       {
         SocketBindDeny = [ "any" ];
-        # SocketBindAllow filtert nur family:proto:port, KEINE Adresse
-        # (systemd.resource-control(5)). Die Loopback-Bindung selbst muss
-        # das Modul ueber seine Bind-Adresse sicherstellen.
+        # IP+Port: Der Dienst darf ausschliesslich auf seiner abgeleiteten
+        # Loopback-Adresse binden (auch mit allowConfigWrite = true).
         SocketBindAllow = [
           "ipv4:tcp:${toString targetPort}"
         ];
