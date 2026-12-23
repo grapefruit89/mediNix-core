@@ -28,7 +28,7 @@ possible, but they must be *declared*, never inherited from a default.
 | R5  | ACCEPTED | `customConfig` is the documented owner escape hatch; the security policy owner stays 511. |
 | R6  | REAL → fixed | `skipPaths` renamed to `unauthenticatedPaths`; public vhost with bypass paths → build error (511). |
 | R7  | REAL → fixed (2nd pass) | 1st fix used response-only `header`; corrected to `request_header` (F1). `checks.mediNix-ingress-header-strip` now requires `request_header` + order before `forward_auth`. |
-| R8  | DESIGN  | DDNS prune needs `Zone:DNS:Edit`; that is exactly the documented token scope (default.nix, 513). |
+| R8  | DESIGN  | DDNS needs `Zone:DNS:Edit` + `Zone:Read`; that is exactly the documented token scope (default.nix, 513). |
 | R9  | PHANTOM | 513 reads its credential consistently (`$CREDENTIALS_DIRECTORY/cf-ddns-token`, 513:110). |
 | R10 | PHANTOM | 513 uses `profile = "network"`, not `script`. |
 | R11 | REAL → fixed | ACME/DDNS use separate tokens; equal paths → build error (514). `checks.mediNix-negative-token-shared` now uses `expectAssertion` (fires for the **right reason** — v1 was green because an unrelated option was broken, F3). |
