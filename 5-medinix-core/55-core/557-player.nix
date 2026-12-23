@@ -43,7 +43,7 @@ let
         <xwaylandPersistence>no</xwaylandPersistence>
       </core>
       <windowRules>
-        <windowRule identifier="*" type="normal">
+        <windowRule identifier="*">
           <action name="SetFullscreen" />
         </windowRule>
       </windowRules>

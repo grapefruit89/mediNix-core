@@ -367,7 +367,16 @@ in
     system.activationScripts.medinix-player-mode = {
       deps = [ ];
       text = ''
-        printf '%s\n' ${lib.escapeShellArg p.initialMode} > ${lib.escapeShellArg modeFile}
+        current="$(${pkgs.coreutils}/bin/cat ${lib.escapeShellArg modeFile} 2>/dev/null || true)"
+        case "$current" in
+          ${lib.concatStringsSep "|" (map lib.escapeShellArg p.modes)})
+            mode="$current"
+            ;;
+          *)
+            mode=${lib.escapeShellArg p.initialMode}
+            ;;
+        esac
+        printf '%s\n' "$mode" > ${lib.escapeShellArg modeFile}
         chmod 0644 ${lib.escapeShellArg modeFile}
         ${config.systemd.package}/bin/systemctl restart ${kioskService} || true
       '';
