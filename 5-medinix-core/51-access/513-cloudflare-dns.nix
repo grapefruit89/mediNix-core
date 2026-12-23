@@ -158,6 +158,10 @@ let
     # ── 3. Cloudflare-Update ────────────────────────────────────────────────
     ZONE="${zone}"
     WAN_NAMES="${wanFqdnsStr}"
+    # Dry-Run (#32): Plan nur ausgeben, nichts schreiben. Option
+    # medinix.dns.ddns.dryRun, pro Lauf per DDNS_DRY_RUN=1 ueberschreibbar.
+    DRY_RUN_DEFAULT="${if ddns.dryRun then "1" else "0"}"
+    DRY_RUN="''${DDNS_DRY_RUN:-$DRY_RUN_DEFAULT}"
 
     if [ -z "''${CREDENTIALS_DIRECTORY:-}" ] || [ ! -f "$CREDENTIALS_DIRECTORY/cf-ddns-token" ]; then
       echo "FATAL: sealed cf-ddns-token missing." >&2
@@ -177,25 +181,121 @@ let
     AUTH=(--variable token@"$RUNTIME_DIRECTORY/cf-token" --expand-header "Authorization: Bearer {{token:trim}}")
     unset TOKEN
 
+    # Cloudflare-Call mit Status-Auswertung und begrenztem Retry (#32):
+    # - 429 wird mit retry-after (gedeckelt) wiederholt, auch bei Writes
+    #   (abgelehnte Anfrage, nichts angewendet).
+    # - GET wird bei 5xx/Netzfehler begrenzt wiederholt.
+    # - Writes werden bei 5xx NICHT wiederholt (POST ist nicht idempotent);
+    #   der naechste Timer-Lauf versucht es erneut.
+    # Ausgabe ist immer der Response-Body; Exit != 0 bei endgueltigem Fehler,
+    # damit Aufrufer die Cloudflare-Fehlermeldung ausgeben koennen.
     cf() {
       local method="$1" url="$2" data="''${3:-}"
-      if [ -n "$data" ]; then
-        curl -s --fail-with-body --connect-timeout 5 --max-time 20 "''${AUTH[@]}" -X "$method" "$url" \
-          -H "Content-Type: application/json" \
-          --data "$data"
-      else
-        curl -s --fail-with-body --connect-timeout 5 --max-time 20 "''${AUTH[@]}" -X "$method" "$url" \
-          -H "Content-Type: application/json"
-      fi
+      local attempt=1 max_attempts=3
+      local body status headers retry_after wait_s curl_rc retryable
+      headers="$RUNTIME_DIRECTORY/cf-headers"
+      while true; do
+        : > "$headers"
+        if [ -n "$data" ]; then
+          body=$(curl -s --connect-timeout 5 --max-time 20 -D "$headers" -w '\n%{http_code}' "''${AUTH[@]}" -X "$method" "$url" \
+            -H "Content-Type: application/json" \
+            --data "$data") && curl_rc=0 || curl_rc=$?
+        else
+          body=$(curl -s --connect-timeout 5 --max-time 20 -D "$headers" -w '\n%{http_code}' "''${AUTH[@]}" -X "$method" "$url" \
+            -H "Content-Type: application/json") && curl_rc=0 || curl_rc=$?
+        fi
+        status=$(printf '%s' "$body" | tail -n 1)
+        body=$(printf '%s' "$body" | sed '$d')
+        case "$status" in
+          ""|*[!0-9]*) status=000 ;;
+        esac
+        if [ "$curl_rc" -eq 0 ] && [ "$status" -ge 200 ] && [ "$status" -lt 300 ]; then
+          printf '%s' "$body"
+          return 0
+        fi
+        retryable=0
+        if [ "$status" = "429" ]; then
+          retryable=1
+        fi
+        if [ "$method" = "GET" ] && { [ "$status" -ge 500 ] || [ "$curl_rc" -ne 0 ]; }; then
+          retryable=1
+        fi
+        if [ "$retryable" -eq 1 ] && [ "$attempt" -lt "$max_attempts" ]; then
+          retry_after=$(grep -i '^retry-after:' "$headers" | tail -n 1 | tr -dc '0-9' || true)
+          if [ -n "$retry_after" ]; then
+            wait_s="$retry_after"
+          else
+            wait_s=$((attempt * 2))
+          fi
+          # Langes retry-after nicht aussitzen: TimeoutStartSec schuetzen und
+          # dem naechsten Timer-Lauf den Retry ueberlassen.
+          if [ "$wait_s" -le 30 ]; then
+            echo "WARN: Cloudflare $method HTTP $status (Versuch $attempt/$max_attempts), Retry in ''${wait_s}s" >&2
+            sleep "$wait_s"
+            attempt=$((attempt + 1))
+            continue
+          fi
+        fi
+        printf '%s' "$body"
+        return 1
+      done
     }
 
     cf_error() {
-      printf '%s' "$1" | jq -r '(.errors // []) | map(.message // tostring) | join("; ")' 2>/dev/null || true
+      printf '%s' "$1" | jq -r '(.errors // []) | map(((.code // "?") | tostring) + ": " + (.message // tostring)) | join("; ")' 2>/dev/null || true
+    }
+
+    # Schreibzugriff mit Fehlermeldung statt stillem jq-Fail (#32).
+    cf_checked() {
+      local desc="$1"
+      shift
+      local out
+      if ! out=$(cf "$@"); then
+        echo "FATAL: $desc failed: $(cf_error "$out")" >&2
+        exit 1
+      fi
+      if ! printf '%s' "$out" | jq -e '.success == true' >/dev/null 2>&1; then
+        echo "FATAL: $desc failed: $(cf_error "$out")" >&2
+        exit 1
+      fi
+      printf '%s' "$out"
+    }
+
+    # Alle Seiten einer Listen-API lesen (#32): Cleanup und Namens-Lookups
+    # duerfen nicht bei per_page=100 aufhoeren, sonst bleiben Stale-Records
+    # jenseits Seite 1 liegen und das Loeschlimit sieht nur einen Ausschnitt.
+    cf_list_all() {
+      local base_url="$1" desc="$2"
+      local page=1 total_pages=1 merged='[]' response sep='?'
+      case "$base_url" in
+        *'?'*) sep='&' ;;
+      esac
+      while [ "$page" -le "$total_pages" ]; do
+        if ! response=$(cf GET "$base_url''${sep}per_page=100&page=$page"); then
+          echo "FATAL: $desc failed: $(cf_error "$response")" >&2
+          return 1
+        fi
+        if ! printf '%s' "$response" | jq -e '.success == true' >/dev/null 2>&1; then
+          echo "FATAL: $desc failed: $(cf_error "$response")" >&2
+          return 1
+        fi
+        merged=$(printf '%s' "$response" | jq -c --argjson acc "$merged" '$acc + .result')
+        total_pages=$(printf '%s' "$response" | jq -r '.result_info.total_pages // 1')
+        if [ "$total_pages" -gt 100 ]; then
+          echo "FATAL: $desc meldet $total_pages Seiten — Abbruch statt unbegrenzter Pagination." >&2
+          return 1
+        fi
+        page=$((page + 1))
+      done
+      printf '%s' "$merged" | jq -c '{success: true, result: .}'
     }
 
     MARKER="managed-by=mediNix-core/513"
 
-    ZONE_RESPONSE=$(cf GET "https://api.cloudflare.com/client/v4/zones?name=$ZONE" || true)
+    if ! ZONE_RESPONSE=$(cf GET "https://api.cloudflare.com/client/v4/zones?name=$ZONE"); then
+      echo "FATAL: Cloudflare zone lookup for $ZONE failed: $(cf_error "$ZONE_RESPONSE") (Token-Scope pruefen: Zone:DNS:Edit + Zone:Read, nur diese Zone)" >&2
+      exit 1
+    fi
     if ! printf '%s' "$ZONE_RESPONSE" | jq -e '.success == true' >/dev/null 2>&1; then
       echo "FATAL: Cloudflare zone lookup for $ZONE failed: $(cf_error "$ZONE_RESPONSE")" >&2
       exit 1
@@ -206,7 +306,20 @@ let
       exit 1
     fi
 
-    update_record() {
+    # Plan/Apply-Trennung (#32): Erst wird der komplette Aenderungssatz
+    # gelesen und geprueft (Foreign-Records, Stale-Limit), dann geht er als
+    # EIN Batch-Call raus. Cloudflare fuehrt Deletes -> Patches -> Posts
+    # atomar aus; ein Fehler bedeutet keine Teil-Aenderung.
+    PLAN_DELETES='[]'
+    PLAN_PATCHES='[]'
+    PLAN_POSTS='[]'
+
+    plan_delete() {
+      PLAN_DELETES=$(printf '%s' "$PLAN_DELETES" | jq -c --arg id "$1" \
+        'if any(.[]; .id == $id) then . else . + [{id: $id}] end')
+    }
+
+    plan_record() {
       local record_name="$1"
       local rtype="$2"
       local content="$3"
@@ -218,12 +331,7 @@ let
       for stype in $search_types; do
         if [ "$stype" = "$rtype" ]; then continue; fi
         local records
-        if ! records=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$stype"); then
-          echo "FATAL: Cloudflare lookup failed for $record_name $stype." >&2
-          exit 1
-        fi
-        if ! printf '%s' "$records" | jq -e '.success == true' >/dev/null 2>&1; then
-          echo "FATAL: Cloudflare lookup failed for $record_name $stype: $(cf_error "$records")" >&2
+        if ! records=$(cf_list_all "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$stype" "Cloudflare lookup for $record_name $stype"); then
           exit 1
         fi
         local foreign_id
@@ -233,18 +341,13 @@ let
           exit 1
         fi
         for id in $(printf '%s' "$records" | jq -r --arg marker "$MARKER" '.result[] | select(.comment == $marker) | .id'); do
-          echo "  Deleting conflicting $stype $id"
-          cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$id" > /dev/null
+          echo "  Plan: delete conflicting $stype $record_name ($id)"
+          plan_delete "$id"
         done
       done
 
       local record_info
-      if ! record_info=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$rtype"); then
-        echo "FATAL: Cloudflare lookup failed for $record_name $rtype." >&2
-        exit 1
-      fi
-      if ! printf '%s' "$record_info" | jq -e '.success == true' >/dev/null 2>&1; then
-        echo "FATAL: Cloudflare lookup failed for $record_name $rtype: $(cf_error "$record_info")" >&2
+      if ! record_info=$(cf_list_all "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$record_name&type=$rtype" "Cloudflare lookup for $record_name $rtype"); then
         exit 1
       fi
       local foreign_id
@@ -274,29 +377,38 @@ let
         '{type:$type,name:$name,content:$content,ttl:1,proxied:$proxied,comment:$marker}')
 
       if [ -z "$record_id" ]; then
-        echo "  Creating..."
-        echo "$payload" | jq -c . >/dev/null
-        cf POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" "$payload" | jq -e '.success' > /dev/null
+        echo "  Plan: create $rtype $record_name -> $content"
+        PLAN_POSTS=$(printf '%s' "$PLAN_POSTS" | jq -c --argjson rec "$payload" '. + [$rec]')
       elif [ "$current_content" != "$content" ] || [ "$current_proxied" != "false" ]; then
-        echo "  Updating ($current_content proxied=$current_proxied)..."
-        cf PUT "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$record_id" "$payload" | jq -e '.success' > /dev/null
+        echo "  Plan: PATCH $rtype $record_name ($current_content proxied=$current_proxied) -> $content"
+        # PATCH statt PUT (#32): nicht angegebene Felder (settings, tags)
+        # bleiben erhalten statt auf Defaults zurueckzufallen.
+        local patch_payload
+        patch_payload=$(jq -n \
+          --arg id "$record_id" \
+          --arg content "$content" \
+          --argjson proxied "$proxied" \
+          --arg marker "$MARKER" \
+          '{id:$id,content:$content,ttl:1,proxied:$proxied,comment:$marker}')
+        PLAN_PATCHES=$(printf '%s' "$PLAN_PATCHES" | jq -c --argjson rec "$patch_payload" '. + [$rec]')
       else
         echo "  Already correct."
       fi
     }
 
-    update_record "wan.$ZONE" "A" "$WAN_IP"
+    plan_record "wan.$ZONE" "A" "$WAN_IP"
     for host in $WAN_NAMES; do
       [ -z "$host" ] && continue
-      update_record "$host" "CNAME" "wan.$ZONE"
+      plan_record "$host" "CNAME" "wan.$ZONE"
     done
 
     # Alte managed-by=mediNix-core/513-Records (Wildcard-CNAME, Apex-CNAME,
     # LAN-only- oder entfernte Dienste) aufraeumen. Nur eigene A/AAAA/CNAME,
     # nie _acme-challenge-TXT, mit Loeschlimit pro Lauf.
     DESIRED=" wan.$ZONE $WAN_NAMES "
-    MANAGED=$(cf GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?per_page=100")
-    echo "$MANAGED" | jq -e '.success' > /dev/null
+    if ! MANAGED=$(cf_list_all "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" "Cloudflare managed-record list"); then
+      exit 1
+    fi
     STALE_TSV=$(echo "$MANAGED" | jq -r --arg marker "$MARKER" --arg desired "$DESIRED" '
       ($desired | split(" ") | map(select(length > 0))) as $want
       | .result[]
@@ -312,9 +424,33 @@ let
     fi
     while IFS=$'\t' read -r rid rname rtype; do
       [ -z "''${rid:-}" ] && continue
-      echo "  Pruning stale $rtype $rname ($rid)"
-      cf DELETE "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$rid" | jq -e '.success' > /dev/null
+      echo "  Plan: prune stale $rtype $rname ($rid)"
+      plan_delete "$rid"
     done <<< "$STALE_TSV"
+
+    # Apply: ein atomarer Batch statt vieler Einzel-Calls (#32).
+    PLAN=$(jq -n \
+      --argjson deletes "$PLAN_DELETES" \
+      --argjson patches "$PLAN_PATCHES" \
+      --argjson posts "$PLAN_POSTS" \
+      '{deletes:$deletes,patches:$patches,posts:$posts}')
+    PLAN_COUNTS=$(printf '%s' "$PLAN" | jq -r '"\(.deletes | length) \(.patches | length) \(.posts | length)"')
+    read -r N_DELETES N_PATCHES N_POSTS <<< "$PLAN_COUNTS"
+    # Free-Plan-Limit der Batch-API: 200 Records pro Aktion.
+    if [ "$N_DELETES" -gt 200 ] || [ "$N_PATCHES" -gt 200 ] || [ "$N_POSTS" -gt 200 ]; then
+      echo "FATAL: DDNS-Plan zu gross fuer einen Batch (deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS, Limit 200/Aktion)." >&2
+      exit 1
+    fi
+    if [ "$N_DELETES" -eq 0 ] && [ "$N_PATCHES" -eq 0 ] && [ "$N_POSTS" -eq 0 ]; then
+      echo "DDNS plan is empty — nothing to change."
+    elif [ "$DRY_RUN" = "1" ]; then
+      echo "DRY-RUN: would apply deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS:"
+      printf '%s\n' "$PLAN" | jq .
+      echo "DRY-RUN: nothing was written."
+    else
+      echo "Applying DDNS batch: deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS"
+      cf_checked "Applying DDNS batch" POST "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/batch" "$PLAN" > /dev/null
+    fi
 
     echo "DDNS anchor sync completed."
   '';
@@ -445,6 +581,8 @@ in
             pkgs.iproute2
             pkgs.gawk
             pkgs.gnugrep
+            pkgs.gnused
+            pkgs.coreutils
           ];
 
           script = mkDdnsScript "check";
@@ -499,6 +637,8 @@ in
               pkgs.iproute2
               pkgs.gawk
               pkgs.gnugrep
+              pkgs.gnused
+              pkgs.coreutils
             ];
 
             script = mkDdnsScript "reconnect";

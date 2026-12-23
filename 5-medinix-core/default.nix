@@ -1087,6 +1087,16 @@ in
           type = lib.types.str;
           default = "5m";
         };
+        dryRun = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            513 liest und plant nur (deletes/patches/posts), schreibt aber
+            nichts zu Cloudflare und gibt den Plan ins Journal aus (#32).
+            Pro Lauf auch per DDNS_DRY_RUN=1 in der Unit-Umgebung
+            ueberschreibbar. Default false = normaler Sync.
+          '';
+        };
         # Cloudflare token for DDNS (513) — TPM-cred workflow. NOT for ACME.
         cloudflareTokenCredential = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
@@ -1095,7 +1105,11 @@ in
             Path to the TPM-sealed .cred for the Cloudflare API token used by
             513 DDNS ONLY (records + prune). Required when DDNS is enabled.
             Must be a DIFFERENT token than ingress.tls.acmeCredential.
-            Scope: Zone:DNS:Edit on exactly the DDNS zone.
+            Scope: Zone:DNS:Edit + Zone:Read (for the zone lookup) on
+            exactly the DDNS zone, no other zones. A token-verify preflight
+            is deliberately not used: it proves only that the token is
+            active, not its DNS scope, and account tokens need a different
+            verify endpoint (#32).
           '';
         };
         tokenFile = lib.mkOption {
