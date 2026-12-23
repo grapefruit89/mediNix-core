@@ -112,6 +112,11 @@ in
           ramBudget = "128M";
           notes = "Webhook-Vermittler, nur Loopback, opt-in.";
         };
+
+        sources = {
+          upstream = "https://jellyfin.org/docs/";
+          repo = "https://github.com/jellyfin/jellyfin-plugin-webhook";
+        };
       };
     }
 

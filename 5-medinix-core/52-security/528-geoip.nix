@@ -174,6 +174,10 @@ in
       accessGroup = "internal";
       hasDaemon = false; # Oneshot als root, kein Dienstkonto (UPG)
       capabilities = [ "CAP_NET_ADMIN" ];
+      sources = {
+        upstream = "https://iptoasn.com/";
+        repo = "https://github.com/brianhama/bad-asn-list";
+      };
     };
 
     systemd.services.mediNix-geoip-allow = lib.mkIf managed {
