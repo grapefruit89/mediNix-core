@@ -1071,6 +1071,16 @@ in
           type = lib.types.str;
           default = "5m";
         };
+        dryRun = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            513 liest und plant nur (deletes/patches/posts), schreibt aber
+            nichts zu Cloudflare und gibt den Plan ins Journal aus (#32).
+            Pro Lauf auch per DDNS_DRY_RUN=1 in der Unit-Umgebung
+            ueberschreibbar. Default false = normaler Sync.
+          '';
+        };
         # Cloudflare token for DDNS (513) — TPM-cred workflow. NOT for ACME.
         cloudflareTokenCredential = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
