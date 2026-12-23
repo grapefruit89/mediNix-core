@@ -44,7 +44,7 @@ let
       </core>
       <windowRules>
         <windowRule identifier="*">
-          <action name="SetFullscreen" />
+          <action name="Maximize" />
         </windowRule>
       </windowRules>
     </labwc_config>
