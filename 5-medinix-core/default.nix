@@ -850,6 +850,22 @@ in
         default = true;
         description = "Enable mediNix security guardrails (assertions, no-password-auth).";
       };
+      bindGuard = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Opt-in Fremdbind-Schutz (593, Issue #12, Entscheidung
+            2026-12-18): installiert ein globales systemd-Drop-in mit
+            SocketBindDeny fuer die exakten Ports der aktiven
+            TCP-Manifest-Dienste, damit fremde System-Units diese Ports
+            nicht vor dem mediNix-Dienst binden koennen (EADDRINUSE).
+            mediNix-Units mit passender SocketBindAllow-Regel bleiben
+            erlaubt. Default false = keine Aenderung; der Host
+            entscheidet (Publish-Don't-Apply).
+          '';
+        };
+      };
       loginKeys = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
