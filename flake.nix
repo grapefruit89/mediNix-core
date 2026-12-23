@@ -1453,15 +1453,12 @@
               extra:
               (lib.nixosSystem {
                 inherit system;
-                modules = baseModules (
-                  {
-                    medinix.domain = "home.example.com";
-                    medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-                    medinix.jellyfin.enable = true;
-                    medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
-                  }
-                  // extra
-                );
+                modules = baseModules {
+                  medinix.domain = "home.example.com";
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.jellyfin.enable = true;
+                  medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
+                } ++ [ extra ];
               }).config;
             off = mkCfg { };
             on = mkCfg { medinix.security.bindGuard.enable = true; };
