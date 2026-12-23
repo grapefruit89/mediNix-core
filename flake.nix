@@ -1445,6 +1445,39 @@
             echo "ok: cloudflare-ddns retains both cf-ddns-token and speedport-password" > $out
           '';
 
+        # #12-Ratsche: Bind-Guard ist opt-in (Default aus = kein Drop-in),
+        # an = SocketBindDeny fuer exakte Registry-Ports aktiver Dienste.
+        checks.mediNix-bind-guard-optin =
+          let
+            mkCfg =
+              extra:
+              (lib.nixosSystem {
+                inherit system;
+                modules =
+                  baseModules {
+                    medinix.domain = "home.example.com";
+                    medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                    medinix.jellyfin.enable = true;
+                    medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
+                  }
+                  ++ [ extra ];
+              }).config;
+            off = mkCfg { };
+            on = mkCfg { medinix.security.bindGuard.enable = true; };
+            dropIn = on.environment.etc."systemd/system/service.d/10-medinix-bind-guard.conf".text or "";
+            jellyfinPort = toString on.medinix.manifest.jellyfin.port;
+          in
+          pkgs.runCommand "bind-guard-optin-ok" { } ''
+            ${lib.optionalString (
+              off.environment.etc ? "systemd/system/service.d/10-medinix-bind-guard.conf"
+            ) "echo 'FAIL: bind-guard drop-in present although opt-in is off'; exit 1;"}
+            ${lib.optionalString (
+              !(lib.hasInfix "SocketBindDeny=ipv4:tcp:${jellyfinPort}" dropIn)
+            ) "echo 'FAIL: bind-guard drop-in lacks jellyfin port deny'; exit 1;"}
+            ${lib.optionalString (lib.hasInfix "1110-9890" dropIn) "echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;"}
+            echo "ok: bind-guard opt-in drop-in denies exact registry ports only" > $out
+          '';
+
         # F-01-Ratsche: lanMesh-Credentials werden per LoadCredentialEncrypted gemountet
         checks.mediNix-lanmesh-credential-mount =
           let
