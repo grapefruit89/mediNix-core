@@ -105,7 +105,7 @@ in
         realization = "module";
         hardeningProfile = "python";
         accessGroup = "internal";
-        extraGroups = [ "media" ];
+        needsSharedGroup = true; # nur fuer downloadDir (D5)
 
         ui = {
           title = "SABnzbd";
@@ -321,7 +321,8 @@ in
               tempDir
               stateDir
               "${svc.storage.downloadDir}"
-              "${svc.storage.mediaRoot}"
+              # KEIN mediaRoot: SABnzbd laedt nur herunter, die Bibliothek
+              # gehoert Sonarr/Radarr (einordnen) und Jellyfin (ansehen/loeschen).
             ];
           }
           # S-06 / S-07: Least-Privilege Socket-Binding (ausschließlich auf den SABnzbd-Port binden)

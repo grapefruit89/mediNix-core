@@ -122,7 +122,6 @@ lib.mkMerge [
       accessGroup = "internal";
       upstreamType = "uds";
       socketPath = sockPath;
-      extraGroups = [ "media" ];
 
       ui = {
         title = "ntfy";
@@ -201,8 +200,8 @@ lib.mkMerge [
     };
   })
 
-  # Unit nativ ueber die Factory: UPG (User = ntfy), media als Zusatzgruppe,
-  # Profil network. Unit-Name ist jetzt "ntfy" statt "ntfy-sh", damit Unit,
+  # Unit nativ ueber die Factory: UPG (User = ntfy), Profil network.
+  # Unit-Name ist jetzt "ntfy" statt "ntfy-sh", damit Unit,
   # Manifest-Schluessel und Systembenutzer identisch heissen.
   (lib.mkIf active (conn {
     name = "ntfy";

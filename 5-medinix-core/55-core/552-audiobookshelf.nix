@@ -98,6 +98,7 @@ in
       medinix.manifest.audiobookshelf = {
         inherit (cfg) enable;
         num = 552;
+        needsSharedGroup = true; # Bibliothek lesen, D5
         unitName = "audiobookshelf";
         transport = "tcp";
         stateMode = "stateful";

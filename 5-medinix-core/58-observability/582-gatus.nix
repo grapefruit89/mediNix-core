@@ -298,7 +298,6 @@ in
         realization = "module";
         hardeningProfile = "base";
         accessGroup = "internal";
-        extraGroups = [ "media" ];
 
         ui = {
           title = "Gatus";

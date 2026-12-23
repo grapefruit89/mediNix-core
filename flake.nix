@@ -491,6 +491,7 @@
 
         # Declarative API provisioning for the media stack (from old repo)
         packages.arr-provision = pkgs.callPackage ./packages/arr-provision/default.nix { };
+        packages.jellyfin-delete-sync = pkgs.callPackage ./packages/jellyfin-delete-sync/default.nix { };
 
         # 556 DroppedNeedle — Musik-Request-Portal (Rust/Axum + SQLite + SvelteKit).
         # Toolchain NUR hier: rust-overlay `stable.latest`, der Rest des Flakes
@@ -514,6 +515,8 @@
 
         # arr-provision Unittests (verifiziert API-Reactor und Provisioning-Logik)
         checks.arr-provision = (pkgs.callPackage ./packages/arr-provision/default.nix { }).passthru.tests;
+        checks.jellyfin-delete-sync =
+          (pkgs.callPackage ./packages/jellyfin-delete-sync/default.nix { }).passthru.tests;
 
         # ── Ratsche: evaluiert das gesamte Modul mit allen Optionen ─────────
         # Fängt jeden attribute-missing / Typ-Fehler sofort (z.B. falscher
@@ -523,6 +526,66 @@
         # und die Kernfelder id/title/domain/last_reviewed plus die objektiv
         # ableitbaren Regeln. folder/status/complexity/links.adr werden geprueft,
         # sofern vorhanden (siehe tools/checks/nixmeta.py).
+        # D5-Ratsche (Issue #11): media-Gruppe nur bei needsSharedGroup=true.
+        checks.mediNix-media-group-least-privilege =
+          let
+            c = stackNixos.config;
+            hasMedia = n: builtins.elem "media" (c.users.users.${n}.extraGroups or [ ]);
+            manifest = c.medinix.manifest;
+            needs = n: manifest.${n}.needsSharedGroup or false;
+            expected = [
+              "sonarr"
+              "radarr"
+              "readarr"
+              "lidarr"
+              "sabnzbd"
+              "jellyfin"
+              "audiobookshelf"
+              "navidrome"
+            ];
+            forbidden = [
+              "prowlarr"
+              "seerr"
+              "ntfy"
+              "gatus"
+              "overlook"
+              "pocket-id"
+            ];
+            expectedNeeds = expected ++ [
+              "readmeabook"
+              "droppedneedle"
+            ];
+            forbiddenNeeds = forbidden ++ [
+              "jellyfin-delete-sync"
+              "caddy"
+              "blocky"
+              "crowdsec"
+              "cloudflare-dns"
+            ];
+            missing = builtins.filter (n: !hasMedia n) expected;
+            leaked = builtins.filter hasMedia forbidden;
+            missingNeeds = builtins.filter (n: !(needs n)) expectedNeeds;
+            leakedNeeds = builtins.filter needs forbiddenNeeds;
+          in
+          if missing == [ ] && leaked == [ ] && missingNeeds == [ ] && leakedNeeds == [ ] then
+            pkgs.runCommand "media-group-least-privilege-ok" { } "echo ok > $out"
+          else
+            throw "D5 verletzt: fehlend=${builtins.toJSON missing} unerlaubt=${builtins.toJSON leaked} flagsFehlend=${builtins.toJSON missingNeeds} flagsUnerlaubt=${builtins.toJSON leakedNeeds}";
+
+        # D4/D6 Negative-Tests (Issue #11): Assertions muessen fuer den richtigen
+        # Grund feuern.
+        checks.mediNix-negative-foreign-uid = expectAssertion "foreign-uid" "[D4 UID-Band]" {
+          users.users.fremd = {
+            isNormalUser = true;
+            uid = 551 * 10;
+          };
+        };
+
+        checks.mediNix-negative-raw-capability = expectAssertion "raw-capability" "[D6 Capabilities]" {
+          medinix.sonarr.enable = true;
+          systemd.services.sonarr.serviceConfig.CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+        };
+
         checks.nixmeta-check =
           mkCheck "nixmeta" (pkgs: [ (pkgs.python3.withPackages (ps: [ ps.pyyaml ])) ])
             ''

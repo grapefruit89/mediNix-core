@@ -206,18 +206,18 @@ in
               description = ''
                 Zusaetzliche Gruppen des Systembenutzers, z. B. [ "video" "render" ].
                 Die Service-Engine (50-foundation/501-decimal-engine.nix) besitzt users.users.<name>
-                und ergaenzt "media" (GID 5000) nach der Dekaden-Regel; hier steht nur,
-                was darueber hinaus noetig ist.
+                und ergaenzt "media" (GID 5000) nur bei needsSharedGroup = true (D5);
+                "media" hier einzutragen ist verboten (Assertion in 501).
               '';
             };
 
             needsSharedGroup = lib.mkOption {
-              type = lib.types.nullOr lib.types.bool;
-              default = null;
+              type = lib.types.bool;
+              default = false;
               description = ''
-                Einziger expliziter Override der Dekaden-Regel:
-                null = Dekadenregel (mediaDecades in lib/framework.nix),
-                true/false = erzwungene Mitgliedschaft in der geteilten Gruppe "media".
+                D5 (Issue #11): Mitgliedschaft in der geteilten Gruppe "media"
+                nur bei ausdruecklichem Medienzugriff (Lesen/Schreiben der
+                Bibliothek oder Downloads). Default false, keine Dekadenregel.
               '';
             };
 

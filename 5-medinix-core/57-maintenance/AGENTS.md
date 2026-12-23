@@ -45,6 +45,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 | `admin-triggers` | [`578-admin-triggers.nix`](578-admin-triggers.nix) | active | -/5 | - |
 | `backup` | [`576-backup.nix`](576-backup.nix) | active | -/5 | - |
 | `hygiene` | [`577-hygiene.nix`](577-hygiene.nix) | active | -/5 | - |
+| `jellyfin-delete-sync` | [`579-jellyfin-delete-sync.nix`](579-jellyfin-delete-sync.nix) | active | -/5 | - |
 | `sqlite-wal` | [`571-sqlite-wal.nix`](571-sqlite-wal.nix) | active | -/5 | - |
 | `storage` | [`570-storage.nix`](570-storage.nix) | active | -/5 | - |
 | `update-notifier` | [`575-update-notifier.nix`](575-update-notifier.nix) | active | -/5 | - |
@@ -61,6 +62,7 @@ graph TD
   admin_triggers["admin-triggers"]
   backup["backup"]
   hygiene["hygiene"]
+  jellyfin_delete_sync["jellyfin-delete-sync"]
   sqlite_wal["sqlite-wal"]
   storage["storage"]
   update_notifier["update-notifier"]

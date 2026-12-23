@@ -40,14 +40,9 @@ let
     decadeOf = num: (num / 10) - (num / 100) * 10;
     leafOf = num: num - (num / 10) * 10;
 
-    # Gemeinsame Projektgruppe "media" (GID = projectDigit * 1000) fuer diese
-    # Dekaden (Profil §4.6); Engine wendet die Regel an, Manifest-Overrides gewinnen.
-    mediaDecades = [
-      3
-      4
-      5
-      7
-    ];
+    # Gemeinsame Projektgruppe "media" (GID = sharedGid) wird NICHT per Dekade
+    # vergeben (D5, Issue #11): nur Dienste mit explizitem
+    # manifest.needsSharedGroup = true bekommen sie (Least Privilege).
 
     # Gueltiger Dienstnummernraum: Dekaden 1..8, Blaetter 1..9 (51x..58x).
     # Foundation (50x) und Guardrails (59x) sind Struktur, keine Dienstidentitaeten.

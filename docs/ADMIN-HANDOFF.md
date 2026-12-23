@@ -65,3 +65,34 @@ Der **Firewall-Bouncer** setzt Bans in nftables um — das ist Host-Hoheit:
   **läuft die Engine ohne Durchsetzung** (Logs werden analysiert, aber nichts
   gebannt). Dann zusätzlich `medinix.crowdsec.bouncer = false;` setzen — die
   Assertion in 516 erzwingt diese Entscheidung.
+
+## UID-Band (D4, Issue #11)
+
+`UID = num × 10` bleibt ohne Offset (Port = UID = Primär-GID). Das Dienstband
+5110–5980 plus Shared-GID 5000 ist für mediNix-Dienste reserviert: Der Host
+(`mediNix-hosts`) hält interaktive Benutzer außerhalb dieses Bandes. Der Core
+assertet generisch gegen explizit gesetzte `users.users.*.uid` im Band
+(`501-decimal-engine.nix`), kennt aber keine Host-Werte.
+
+## Jellyfin-Löschen + Aufräumen (579, opt-in)
+
+Jellyfin darf Medien über die Weboberfläche löschen. Dafür sind drei Teile nötig:
+
+1. **Benutzer-Policy in Jellyfin** (Host-/Benutzerteil, nicht im Core):
+   Dashboard → Users → eigener Benutzer → „Allow Media Deletion From“ nur für
+   die gewünschten Bibliotheken aktivieren. Nicht für alle Benutzer.
+2. **Webhook-Plugin in Jellyfin**: Plugin „Webhook“ installieren, Generic
+   Destination auf `http://127.0.57.9:5790/` (abgeleitete Loopback-Adresse von
+   579, kein Caddy-Vhost), Notification Type `ItemDeleted`, Header
+   `X-Medinix-Secret: <Secret>`. Das Secret liegt versiegelt als Credential,
+   nie im Klartext im Repo.
+3. **Vermittler aktivieren** (Host-Config): `medinix.jellyfinDeleteSync.enable = true`
+   plus `webhookSecretCredential` und je aktivem Ziel den passenden API-Key
+   (`radarrApiKeyCredential`, `sonarrApiKeyCredential`,
+   `seerrApiKeyCredential`) als `LoadCredentialEncrypted`-Pfade. Ohne
+   Credentials bricht die Eval ab.
+
+Ergebnis: Datei wird von Jellyfin gelöscht (Schreibrecht nur auf
+Bibliotheksordner), Eintrag verschwindet aus Radarr/Sonarr und Seerr.
+Keine Import-Ausschlussliste: Titel können jederzeit neu angefragt werden.
+Episode löschen entfernt nur die Episode, Serie löschen die ganze Serie.

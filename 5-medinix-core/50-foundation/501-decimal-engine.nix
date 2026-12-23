@@ -85,19 +85,22 @@ let
   serviceUids = lib.mapAttrsToList (name: meta: (df.deriveIdentity name meta.num).uid) daemonServices;
   exporterUids = lib.mapAttrsToList (_n: spec: spec.uid) exporterAccounts;
 
-  # Helper: Determines if a service needs the shared storage group (5000 media)
-  requiresMediaGroup =
-    meta:
-    let
-      decade = df.decadeOf meta.num;
-      defaultByDecade = builtins.elem decade df.mediaDecades;
-    in
-    if meta.needsSharedGroup != null then meta.needsSharedGroup else defaultByDecade;
+  # D5 (Issue #11): Media-Gruppe nur bei ausdruecklichem Bedarf im Manifest.
+  # Kein Dekaden-Default mehr: wer Medien anfassen muss, deklariert
+  # needsSharedGroup = true; alle anderen bekommen die Gruppe nicht.
+  requiresMediaGroup = meta: meta.needsSharedGroup or false;
 
   allowedCapabilities = [
     "CAP_NET_BIND_SERVICE"
     "CAP_NET_RAW"
+    # Nur fuer den GeoIP-Oneshot (528, nftables im Host-Netns), D6.
+    "CAP_NET_ADMIN"
   ];
+
+  # D4 (Issue #11): reserviertes 5xx-Dienstband 5110-5980 (P=5, Dekaden 1-9,
+  # Blaetter 1-8; 59x ist zwar strukturell, aber host-seitig mit zu reservieren).
+  d4BandLo = (df.projectDigit * 100 + 11) * 10;
+  d4BandHi = (df.projectDigit * 100 + 98) * 10;
 
 in
 {
@@ -129,6 +132,10 @@ in
             message = "[ADR-0000 I5] What: Service '${name}' declares an empty role string. Fix: Either omit the role field entirely, or declare a non-empty functional role (e.g. 'media-server').";
           }
           {
+            assertion = !(builtins.elem "media" (meta.extraGroups or [ ]));
+            message = "[D5 Media-Gruppe] Service '${name}' traegt \"media\" in extraGroups. Fix: needsSharedGroup = true deklarieren (einziger Weg, Issue #11 D5) oder Eintrag entfernen.";
+          }
+          {
             assertion =
               let
                 capabilities = meta.capabilities or [ ];
@@ -139,6 +146,58 @@ in
           }
         ]) manifests
       )
+      # D6: Keine rohe Capability-Setzung an Manifest-Units vorbei am Manifest.
+      # Erlaubt sind nur manifest.capabilities plus CAP_NET_BIND_SERVICE aus
+      # dem zentralen network-Profil (503-policies, privilegierte Ports).
+      ++ lib.concatLists (
+        lib.mapAttrsToList (
+          name: meta:
+          let
+            unit = config.systemd.services.${meta.unitName or name} or null;
+            sc = if unit == null then { } else unit.serviceConfig or { };
+            toWords =
+              v: builtins.filter (s: s != "") (lib.splitString " " (lib.concatStringsSep " " (lib.toList v)));
+            unitCaps = lib.unique (
+              toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ])
+            );
+            allowed =
+              (meta.capabilities or [ ])
+              ++ lib.optional ((meta.hardeningProfile or "base") == "network") "CAP_NET_BIND_SERVICE";
+            leaked = builtins.filter (c: !builtins.elem c allowed) unitCaps;
+          in
+          lib.optional (meta.enable or false) {
+            assertion = leaked == [ ];
+            message = "[D6 Capabilities] Unit '${meta.unitName or name}' setzt Capabilities ausserhalb des Manifests: ${lib.concatStringsSep ", " leaked}. Fix: in medinix.manifest.${name}.capabilities deklarieren (Whitelist) und Factory injizieren lassen.";
+          }
+        ) manifests
+      )
+      # D4 (Issue #11): Kein Offset, UID = num * 10 bleibt. Dafuer darf kein
+      # fremdes interaktives Konto explizit eine UID im Dienstband 5110-5980
+      # tragen; der Host haelt regulaere User ausserhalb (mediNix-hosts
+      # reserviert das Band). Systemkonten der mediNix-Module sind ausgenommen;
+      # die breite Frameband-Pruefung bleibt checks.mediNix-frameband-fremdkonten.
+      ++ [
+        (
+          let
+            own =
+              lib.attrNames (config.medinix.factoryUnits or { })
+              ++ lib.attrNames (config.medinix.exporters or { })
+              ++ lib.attrNames manifests;
+            foreign = lib.filterAttrs (
+              n: u:
+              (u.uid or null) != null
+              && u.uid >= d4BandLo
+              && u.uid <= d4BandHi
+              && !(u.isSystemUser or false)
+              && !builtins.elem n own
+            ) config.users.users;
+          in
+          {
+            assertion = foreign == { };
+            message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband ${toString d4BandLo}-${toString d4BandHi} ausserhalb der Manifest-Konten: ${lib.concatStringsSep ", " (lib.attrNames foreign)}. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
+          }
+        )
+      ]
       ++ [
         {
           assertion = lib.length allActiveIds == lib.length (lib.unique allActiveIds);
