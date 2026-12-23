@@ -1453,12 +1453,14 @@
               extra:
               (lib.nixosSystem {
                 inherit system;
-                modules = baseModules {
-                  medinix.domain = "home.example.com";
-                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-                  medinix.jellyfin.enable = true;
-                  medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
-                } ++ [ extra ];
+                modules =
+                  baseModules {
+                    medinix.domain = "home.example.com";
+                    medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                    medinix.jellyfin.enable = true;
+                    medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
+                  }
+                  ++ [ extra ];
               }).config;
             off = mkCfg { };
             on = mkCfg { medinix.security.bindGuard.enable = true; };
@@ -1472,9 +1474,7 @@
             ${lib.optionalString (
               !(lib.hasInfix "SocketBindDeny=ipv4:tcp:${jellyfinPort}" dropIn)
             ) "echo 'FAIL: bind-guard drop-in lacks jellyfin port deny'; exit 1;"}
-            ${lib.optionalString (
-              lib.hasInfix "1110-9890" dropIn
-            ) "echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;"}
+            ${lib.optionalString (lib.hasInfix "1110-9890" dropIn) "echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;"}
             echo "ok: bind-guard opt-in drop-in denies exact registry ports only" > $out
           '';
 
