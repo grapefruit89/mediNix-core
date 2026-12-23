@@ -48,6 +48,10 @@ let
     ++ map (code: "    ${toString code} => \"moonlight\",") cfg.moonlightKeyCodes
   );
 
+  toggleLines = lib.concatStringsSep "\n" (
+    map (code: "    ${toString code} => 1,") cfg.toggleKeyCodes
+  );
+
   kioskLauncher = pkgs.writeShellScriptBin "medinix-player-kiosk" ''
     mode="$(cat ${lib.escapeShellArg modeFile} 2>/dev/null || true)"
     if [ -z "$mode" ]; then
@@ -78,6 +82,9 @@ let
     my %key_target = (
     ${keyLines}
     );
+    my %key_toggle = (
+    ${toggleLines}
+    );
 
     sub read_mode {
         if (open(my $in, "<", $mode_file)) {
@@ -107,6 +114,11 @@ let
         return defined $state && $state eq "active";
     }
 
+    sub toggle_target {
+        my $current = read_mode();
+        return $current eq "jellyfin" ? "moonlight" : "jellyfin";
+    }
+
     sub restart_cage {
         my ($next) = @_;
         return unless write_mode($next);
@@ -131,7 +143,11 @@ let
                 my ($sec, $usec, $type, $code, $value) = unpack("q q S S l", $buf);
                 next unless $type == 1 && $value == 1;
                 if ($kind eq "remote") {
-                    $desired = $key_target{$code} if exists $key_target{$code};
+                    if ($key_toggle{$code}) {
+                        $desired = toggle_target();
+                    } elsif (exists $key_target{$code}) {
+                        $desired = $key_target{$code};
+                    }
                 } elsif ($kind eq "controller") {
                     $desired = "moonlight";
                 }
@@ -225,8 +241,11 @@ let
             my ($sec, $usec, $type, $code, $value) = unpack("q q S S l", $buf);
             next unless $type == 1 && $value == 1;
             if ($kind eq "remote") {
-                next unless exists $key_target{$code};
-                set_target(\%fds, $key_target{$code});
+                if ($key_toggle{$code}) {
+                    set_target(\%fds, toggle_target());
+                } elsif (exists $key_target{$code}) {
+                    set_target(\%fds, $key_target{$code});
+                }
             } elsif ($kind eq "controller") {
                 set_target(\%fds, "moonlight");
             }
@@ -320,6 +339,16 @@ in
       default = [ ];
       description = "Linux-Keycodes, die auf den Moonlight-Modus schalten.";
     };
+
+    toggleKeyCodes = lib.mkOption {
+      type = lib.types.listOf lib.types.int;
+      default = [ ];
+      description = ''
+        Linux-Keycodes, die zwischen Jellyfin- und Moonlight-Modus umschalten
+        (Toggle statt festem Ziel). Darf nicht mit jellyfinKeyCodes oder
+        moonlightKeyCodes ueberlappen.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -349,12 +378,15 @@ in
       {
         assertion =
           cfg.remoteDevice == null
-          || (cfg.remoteDevice != "" && cfg.jellyfinKeyCodes != [ ] && cfg.moonlightKeyCodes != [ ]);
+          || (
+            cfg.remoteDevice != ""
+            && (cfg.jellyfinKeyCodes != [ ] || cfg.moonlightKeyCodes != [ ] || cfg.toggleKeyCodes != [ ])
+          );
         tag = "mediNix-moonlight-558";
         message = ''
           [mediNix/55-core] medinix.player.moonlight.remoteDevice benoetigt einen
-          nicht-leeren Geraetenamen sowie mindestens je einen Jellyfin- und
-          Moonlight-Keycode.
+          nicht-leeren Geraetenamen sowie mindestens einen Keycode in
+          jellyfinKeyCodes, moonlightKeyCodes oder toggleKeyCodes.
         '';
       }
       {
@@ -368,12 +400,18 @@ in
       {
         assertion =
           builtins.length (
-            builtins.filter (code: builtins.elem code cfg.jellyfinKeyCodes) cfg.moonlightKeyCodes
-          ) == 0;
+            builtins.filter (
+              code: builtins.elem code cfg.jellyfinKeyCodes || builtins.elem code cfg.moonlightKeyCodes
+            ) cfg.toggleKeyCodes
+          ) == 0
+          &&
+            builtins.length (
+              builtins.filter (code: builtins.elem code cfg.jellyfinKeyCodes) cfg.moonlightKeyCodes
+            ) == 0;
         tag = "mediNix-moonlight-558";
         message = ''
           [mediNix/55-core] medinix.player.moonlight: ein Keycode darf nicht
-          gleichzeitig Jellyfin und Moonlight zugeordnet sein.
+          gleichzeitig Jellyfin, Moonlight und/oder Toggle zugeordnet sein.
         '';
       }
     ];
