@@ -329,6 +329,7 @@ in
       medinix.manifest.jellyfin = {
         inherit (cfg) enable;
         num = 551;
+        needsSharedGroup = true; # Bibliothek lesen (551 auch loeschen), D5
         unitName = "jellyfin";
         transport = "tcp";
         stateMode = "stateful";

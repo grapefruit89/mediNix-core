@@ -85,14 +85,10 @@ let
   serviceUids = lib.mapAttrsToList (name: meta: (df.deriveIdentity name meta.num).uid) daemonServices;
   exporterUids = lib.mapAttrsToList (_n: spec: spec.uid) exporterAccounts;
 
-  # Helper: Determines if a service needs the shared storage group (5000 media)
-  requiresMediaGroup =
-    meta:
-    let
-      decade = df.decadeOf meta.num;
-      defaultByDecade = builtins.elem decade df.mediaDecades;
-    in
-    if meta.needsSharedGroup != null then meta.needsSharedGroup else defaultByDecade;
+  # D5 (Issue #11): Media-Gruppe nur bei ausdruecklichem Bedarf im Manifest.
+  # Kein Dekaden-Default mehr: wer Medien anfassen muss, deklariert
+  # needsSharedGroup = true; alle anderen bekommen die Gruppe nicht.
+  requiresMediaGroup = meta: meta.needsSharedGroup or false;
 
   allowedCapabilities = [
     "CAP_NET_BIND_SERVICE"
@@ -127,6 +123,10 @@ in
           {
             assertion = !(meta ? role) || meta.role == null || (builtins.isString meta.role && meta.role != "");
             message = "[ADR-0000 I5] What: Service '${name}' declares an empty role string. Fix: Either omit the role field entirely, or declare a non-empty functional role (e.g. 'media-server').";
+          }
+          {
+            assertion = !(builtins.elem "media" (meta.extraGroups or [ ]));
+            message = "[D5 Media-Gruppe] Service '${name}' traegt \"media\" in extraGroups. Fix: needsSharedGroup = true deklarieren (einziger Weg, Issue #11 D5) oder Eintrag entfernen.";
           }
           {
             assertion =

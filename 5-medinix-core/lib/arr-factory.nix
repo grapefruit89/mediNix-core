@@ -215,6 +215,9 @@ let
             inherit realization;
             hardeningProfile = "dotnet";
             accessGroup = "internal";
+            # D5: Nur Media-Manager (einordnen/verschieben) brauchen die
+            # media-Gruppe; der Indexer (Prowlarr) ist API-only.
+            needsSharedGroup = role == "media-manager";
 
             ui = {
               inherit title description icon;

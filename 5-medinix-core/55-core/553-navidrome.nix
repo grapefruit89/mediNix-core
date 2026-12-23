@@ -92,6 +92,7 @@ in
       medinix.manifest.navidrome = {
         inherit (cfg) enable;
         num = 553;
+        needsSharedGroup = true; # Bibliothek lesen, D5
         unitName = "navidrome";
         transport = "uds";
         stateMode = "stateful";

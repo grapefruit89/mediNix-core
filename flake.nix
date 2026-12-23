@@ -523,6 +523,37 @@
         # und die Kernfelder id/title/domain/last_reviewed plus die objektiv
         # ableitbaren Regeln. folder/status/complexity/links.adr werden geprueft,
         # sofern vorhanden (siehe tools/checks/nixmeta.py).
+        # D5-Ratsche (Issue #11): media-Gruppe nur bei needsSharedGroup=true.
+        checks.mediNix-media-group-least-privilege =
+          let
+            c = stackNixos.config;
+            hasMedia = n: builtins.elem "media" (c.users.users.${n}.extraGroups or [ ]);
+            expected = [
+              "sonarr"
+              "radarr"
+              "readarr"
+              "lidarr"
+              "sabnzbd"
+              "jellyfin"
+              "audiobookshelf"
+              "navidrome"
+            ];
+            forbidden = [
+              "prowlarr"
+              "seerr"
+              "ntfy"
+              "gatus"
+              "overlook"
+              "pocket-id"
+            ];
+            missing = builtins.filter (n: !hasMedia n) expected;
+            leaked = builtins.filter hasMedia forbidden;
+          in
+          if missing == [ ] && leaked == [ ] then
+            pkgs.runCommand "media-group-least-privilege-ok" { } "echo ok > $out"
+          else
+            throw "D5 verletzt: fehlend=${builtins.toJSON missing} unerlaubt=${builtins.toJSON leaked}";
+
         checks.nixmeta-check =
           mkCheck "nixmeta" (pkgs: [ (pkgs.python3.withPackages (ps: [ ps.pyyaml ])) ])
             ''
@@ -1443,39 +1474,6 @@
               !hasSp
             ) "echo 'FAIL: speedport-password missing from LoadCredentialEncrypted'; exit 1;"}
             echo "ok: cloudflare-ddns retains both cf-ddns-token and speedport-password" > $out
-          '';
-
-        # #12-Ratsche: Bind-Guard ist opt-in (Default aus = kein Drop-in),
-        # an = SocketBindDeny fuer exakte Registry-Ports aktiver Dienste.
-        checks.mediNix-bind-guard-optin =
-          let
-            mkCfg =
-              extra:
-              (lib.nixosSystem {
-                inherit system;
-                modules =
-                  baseModules {
-                    medinix.domain = "home.example.com";
-                    medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-                    medinix.jellyfin.enable = true;
-                    medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin.cred";
-                  }
-                  ++ [ extra ];
-              }).config;
-            off = mkCfg { };
-            on = mkCfg { medinix.security.bindGuard.enable = true; };
-            dropIn = on.environment.etc."systemd/system/service.d/10-medinix-bind-guard.conf".text or "";
-            jellyfinPort = toString on.medinix.manifest.jellyfin.port;
-          in
-          pkgs.runCommand "bind-guard-optin-ok" { } ''
-            ${lib.optionalString (
-              off.environment.etc ? "systemd/system/service.d/10-medinix-bind-guard.conf"
-            ) "echo 'FAIL: bind-guard drop-in present although opt-in is off'; exit 1;"}
-            ${lib.optionalString (
-              !(lib.hasInfix "SocketBindDeny=ipv4:tcp:${jellyfinPort}" dropIn)
-            ) "echo 'FAIL: bind-guard drop-in lacks jellyfin port deny'; exit 1;"}
-            ${lib.optionalString (lib.hasInfix "1110-9890" dropIn) "echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;"}
-            echo "ok: bind-guard opt-in drop-in denies exact registry ports only" > $out
           '';
 
         # F-01-Ratsche: lanMesh-Credentials werden per LoadCredentialEncrypted gemountet

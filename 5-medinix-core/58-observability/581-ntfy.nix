@@ -122,7 +122,6 @@ lib.mkMerge [
       accessGroup = "internal";
       upstreamType = "uds";
       socketPath = sockPath;
-      extraGroups = [ "media" ];
 
       ui = {
         title = "ntfy";

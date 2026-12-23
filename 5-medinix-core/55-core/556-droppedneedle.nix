@@ -130,7 +130,7 @@ in
         accessGroup = "stream";
         wanAllowed = true;
         authMode = "oidc-native";
-        needsSharedGroup = false;
+        needsSharedGroup = true; # liest Bibliothek (BindReadOnlyPaths), D5
 
         ui = {
           title = "DroppedNeedle";
