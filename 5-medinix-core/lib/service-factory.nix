@@ -87,6 +87,14 @@ let
   alertUnit = config.medinix.observability.alertUnit or "alert-ntfy@%p.service";
   isUds = svc.uds_socket or false;
   targetPort = if port != null then port else (svc.port or null);
+  # D6 (Issue #11): Capabilities kommen ausschliesslich aus dem Manifest
+  # (SSoT) und werden hier injiziert. Ambient + Bounding identisch, damit der
+  # Dienst genau die deklarierten Caps hat und keine weiteren erben kann.
+  manifestCaps = (manifest.${name} or { }).capabilities or [ ];
+  capsConfig = lib.optionalAttrs (manifestCaps != [ ]) {
+    AmbientCapabilities = lib.mkForce manifestCaps;
+    CapabilityBoundingSet = lib.mkForce manifestCaps;
+  };
   socketBindConfig =
     if isUds then
       {
@@ -99,8 +107,9 @@ let
     else if targetPort != null then
       {
         SocketBindDeny = [ "any" ];
-        # IP+Port: Der Dienst darf ausschliesslich auf seiner abgeleiteten
-        # Loopback-Adresse binden (auch mit allowConfigWrite = true).
+        # SocketBindAllow filtert nur family:proto:port, KEINE Adresse
+        # (systemd.resource-control(5)). Die Loopback-Bindung selbst muss
+        # das Modul ueber seine Bind-Adresse sicherstellen.
         SocketBindAllow = [
           "ipv4:tcp:${toString targetPort}"
         ];
@@ -119,6 +128,7 @@ if hardeningOnly then
       }
       socketBindConfig
       (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
+      capsConfig
       (memoryPolicy.${name} or memoryPolicy.default)
       (lib.optionalAttrs (stateDir != null) {
         StateDirectory = lib.removePrefix "/var/lib/" stateDir;
@@ -196,6 +206,7 @@ else
         socketBindConfig
         # 1) Zentrales Hardening-Profil (ADR-50) — nie per-Modul dupliziert
         (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
+        capsConfig
         # 1b) Zentrale Memory- & OOM-Policy (50-foundation/503-policies.nix)
         (memoryPolicy.${name} or memoryPolicy.default)
         # 2) Service-spezifische Basis (User/Exec/State)
