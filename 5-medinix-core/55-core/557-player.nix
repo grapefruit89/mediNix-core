@@ -146,7 +146,10 @@ in
     security.rtkit.enable = true;
 
     # PAM-Dienst fuer die Logind-Sitzung des Kiosk-Dienstes (DRM/Input-Zugriff).
-    security.pam.services."medinix-kiosk" = { };
+    security.pam.services."medinix-kiosk" = {
+      startSession = true;
+      rules.session.systemd.enable = lib.mkDefault true;
+    };
 
     # ── Wayland-Kiosk: EIN GUI-Dienst (Labwc), kein X11/DE ───────────────
     systemd.services.${kioskService} = {
