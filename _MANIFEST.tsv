@@ -45,6 +45,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 57-maintenance/576-backup.nix	576	7	modul		0		
 57-maintenance/577-hygiene.nix	577	7	modul		0		
 57-maintenance/578-admin-triggers.nix	578	7	modul		0		
+57-maintenance/579-jellyfin-delete-sync.nix	579	7	modul		0		
 58-observability/580-victoria.nix	580	8	grundlage	nixpkgs	0		
 58-observability/581-ntfy.nix	581	8	modul	nixpkgs	0		
 58-observability/582-gatus.nix	582	8	modul	nixpkgs	0		
@@ -57,3 +58,4 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 58-observability/589-overlook.nix	589	8	modul	github-release	0		
 59-guardrails/591-cross-domain.nix	591	9	grundlage		0		
 59-guardrails/592-architecture-guardrails.nix	592	9	grundlage		0		
+59-guardrails/593-bind-guard.nix	593	9	grundlage		0		

@@ -7,7 +7,7 @@
 ## Inhalt
 
 - [Externe Upstreams (20)](#externe-upstreams)
-- [Interne Module (38)](#interne-module)
+- [Interne Module (40)](#interne-module)
 
 ## Externe Upstreams
 
@@ -68,6 +68,7 @@
 | backup | [576-backup.nix](57-maintenance/576-backup.nix) | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) |
 | hygiene | [577-hygiene.nix](57-maintenance/577-hygiene.nix) | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) |
 | admin-triggers | [578-admin-triggers.nix](57-maintenance/578-admin-triggers.nix) | Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo) |
+| jellyfin-delete-sync | [579-jellyfin-delete-sync.nix](57-maintenance/579-jellyfin-delete-sync.nix) | Jellyfin Delete Sync — ItemDeleted raeumt Radarr/Sonarr/Seerr auf |
 | runtime-guard | [583-runtime-guard.nix](58-observability/583-runtime-guard.nix) | Runtime-Guard - hourly check of the running machine (nftables/0.0.0.0/VPN) |
 | post-boot-watchdog | [584-post-boot-watchdog.nix](58-observability/584-post-boot-watchdog.nix) | Post-Boot Watchdog — once 180s after boot: restart failed services |
 | exporters | [585-exporters.nix](58-observability/585-exporters.nix) | Exporters — Manifest-driven Prometheus Exporters (Observability-Konsument) |
@@ -76,3 +77,4 @@
 | audit-policy | [588-audit-policy.nix](58-observability/588-audit-policy.nix) | Linux-Audit (auditd) — Kernel-Ereignisse als Ereignisquelle |
 | cross-domain | [591-cross-domain.nix](59-guardrails/591-cross-domain.nix) | Fail-closed assertions across domains |
 | architecture-guardrails | [592-architecture-guardrails.nix](59-guardrails/592-architecture-guardrails.nix) | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot |
+| bind-guard | [593-bind-guard.nix](59-guardrails/593-bind-guard.nix) | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) |
