@@ -855,13 +855,14 @@ def main():
     fehler += 0 if ok6 else 1
 
     # V7: Unterordner im Dekadenordner -> A4 GELB (nicht ROT); weg = GRUEN
+    # Die Fixture-Welt hat keine 53-ingestion-Dekade; 54-processing existiert.
     w = kopie()
     try:
-        d = w / "53-ingestion" / "data"
+        d = w / "54-processing" / "data"
         d.mkdir()
         (d / "x.json").write_text("{}\n", encoding="utf-8")
         a = status(w, "A4")
-        gelb = a["status"] == GELB and any("53-ingestion/data" in n for n in a.get("notes", []))
+        gelb = a["status"] == GELB and any("54-processing/data" in n for n in a.get("notes", []))
         shutil.rmtree(d)
         gruen = status(w, "A4")["status"] == GRUEN
         ok7 = gelb and gruen

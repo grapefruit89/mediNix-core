@@ -11,7 +11,8 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 398 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
-| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 395 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | — | — |
+| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 453 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | — | — |
+| [593-bind-guard.nix](593-bind-guard.nix) | bind-guard | mod | 76 | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) | — | [framework](../lib/framework.nix) | — |
 
 ## Metadaten-Header
 
@@ -19,6 +20,7 @@
 |---|---|---|---|---|
 | [591-cross-domain.nix](591-cross-domain.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
 | [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
+| [593-bind-guard.nix](593-bind-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
 
 ## Querverbindungen
 
@@ -29,5 +31,5 @@
 
 ## Begleitdateien
 
-- [AGENTS.md](AGENTS.md) (2.6K)
+- [AGENTS.md](AGENTS.md) (2.8K)
 - [README.md](README.md) (2.1K)

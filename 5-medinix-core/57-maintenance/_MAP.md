@@ -16,6 +16,7 @@
 | [576-backup.nix](576-backup.nix) | backup | mod | 317 | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) | backup | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [577-hygiene.nix](577-hygiene.nix) | hygiene | mod | 232 | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) | hygiene | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
 | [578-admin-triggers.nix](578-admin-triggers.nix) | admin-triggers | mod | 87 | Admin Trigger Units — CLI-only rebuild / GC (no panel, no NOPASSWD sudo) | admin-triggers | — | — |
+| [579-jellyfin-delete-sync.nix](579-jellyfin-delete-sync.nix) | jellyfin-delete-sync | mod | 183 | Jellyfin Delete Sync — ItemDeleted raeumt Radarr/Sonarr/Seerr auf | jellyfin-delete-sync | [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 
 ## Metadaten-Header
 
@@ -27,17 +28,18 @@
 | [576-backup.nix](576-backup.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
 | [577-hygiene.nix](577-hygiene.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
 | [578-admin-triggers.nix](578-admin-triggers.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
+| [579-jellyfin-delete-sync.nix](579-jellyfin-delete-sync.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
 
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-57-maintenance.md](../../docs/adr/ADR-57-maintenance.md)
 - **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
-- **Genutzte Pakete:** —
+- **Genutzte Pakete:** [packages/jellyfin-delete-sync](../../packages/jellyfin-delete-sync/default.nix)
 
 ## Begleitdateien
 
 - [573-maintainerr.placeholder.md](573-maintainerr.placeholder.md) (0.4K)
-- [AGENTS.md](AGENTS.md) (3.2K)
+- [AGENTS.md](AGENTS.md) (3.4K)
 - [README.md](README.md) (2.8K)
 - [STORAGE-PANZERBAND.md](STORAGE-PANZERBAND.md) (6.6K)

@@ -44,6 +44,10 @@ let
   internal = cfg.security.internalCidrs;
   df = import ../lib/framework.nix { inherit lib; };
   # Statisches Bouncer-Konto statt DynamicUser (Soft-Constraint 2026-12-21).
+  # Kein Manifest-Dienst: diese Datei traegt bereits das Engine-Manifest
+  # (dendritic Artikel I) und 511-519 sind belegt; Slot 519 ist die
+  # Identitaets-Nummer des Bouncers (UID/GID 5190). Der Frameband-Check in
+  # flake.nix pinnt genau Name+UID+Systemkonto als Ausnahme (Issue #43).
   bouncerIdent = df.deriveIdentity "crowdsec-firewall-bouncer" 519;
 
   # Caddy schreibt den Access-Log (JSON, Header gestrippt) nach stdout →
@@ -214,6 +218,14 @@ in
         PrivateTmp = true;
         ProtectSystem = "strict";
         RestrictSUIDSGID = true;
+        # Setup braucht keine Capabilities (cscli als crowdsec-Konto; das
+        # ExecStartPre=+chown laeuft per "+"-Praefix ohnehin mit vollen
+        # Rechten). Ohne diese Zeilen lag die Unit ueber der
+        # systemd_security-Baseline (Issue #43).
+        CapabilityBoundingSet = [ ];
+        MemoryDenyWriteExecute = true;
+        RemoveIPC = true;
+        ProcSubset = "pid";
       };
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
         DynamicUser = lib.mkForce false;
@@ -288,6 +300,18 @@ in
             User = lib.mkDefault "crowdsec-firewall-bouncer";
             Group = lib.mkDefault "crowdsec-firewall-bouncer";
             DynamicUser = lib.mkForce false;
+            # Die Upstream-Unit laeuft an der Factory vorbei und brachte
+            # diese Haertung nicht mit (systemd_security-Ratsche, Issue #43:
+            # Exposure 2.3 gegen Baseline 1.6). Werte wie im Factory-Profil
+            # (503-policies); CAP_NET_ADMIN bleibt als AmbientCapability des
+            # Upstreams, weil der Bouncer nftables-Sets schreiben muss.
+            # ProtectSystem=strict laesst RuntimeDirectory schreibbar.
+            NoNewPrivileges = true;
+            PrivateTmp = true;
+            ProtectSystem = "strict";
+            RestrictSUIDSGID = true;
+            MemoryDenyWriteExecute = true;
+            RemoveIPC = true;
           };
 
       # ── Kernel-nahe Ausnahme: interne Quellen werden nie verworfen ────

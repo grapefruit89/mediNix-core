@@ -472,6 +472,45 @@
           inherit system;
           modules = baseModules stackConfig;
         };
+
+        # Frameband (ADR-0000 §4): Fremd-Konten im Band sharedGid..+999.
+        # Einzige gepinnte Ausnahme (Issue #43): der CrowdSec-Firewall-
+        # Bouncer ist ein mediNix-Systemkonto, aber kein Manifest-Dienst -
+        # 516 traegt bereits das Engine-Manifest (dendritic Artikel I: ein
+        # Dienst pro Datei) und die 51er-Dekade hat kein freies Blatt
+        # (511-519 belegt). Seine Identitaet leitet 516 per deriveIdentity
+        # mit Slot 519 ab. Die Ausnahme gilt deshalb nur fuer exakt diesen
+        # Namen mit exakt dieser UID als Systemkonto; jede Abweichung
+        # bleibt ein Fremd-Konto (Negativtest unten).
+        framebandDf = import ./5-medinix-core/lib/framework.nix { inherit lib; };
+        framebandLo = framebandDf.sharedGid;
+        framebandHi = framebandLo + 999;
+        framebandPinnedAuxAccounts = {
+          crowdsec-firewall-bouncer =
+            (framebandDf.deriveIdentity "crowdsec-firewall-bouncer" 519).uid;
+        };
+        framebandForeignOf =
+          c:
+          let
+            legit =
+              lib.attrNames (c.medinix.factoryUnits or { })
+              ++ lib.attrNames (c.medinix.exporters or { })
+              ++ lib.attrNames (c.medinix.manifest or { });
+            isPinnedAux =
+              n: u:
+              (framebandPinnedAuxAccounts.${n} or null) == (u.uid or null)
+              && (u.isSystemUser or false);
+          in
+          lib.attrNames (
+            lib.filterAttrs (
+              n: u:
+              (u.uid or null) != null
+              && u.uid >= framebandLo
+              && u.uid <= framebandHi
+              && !(lib.elem n legit)
+              && !isPinnedAux n u
+            ) (c.users.users or { })
+          );
       in
       {
         # mediNIX Health CLI (Build-Zeit aus dem Manifest generiert)
@@ -3108,32 +3147,50 @@
         # scheiterte jede Konfiguration mit synthetischem Manifest-Dienst.
         # Legitim sind Konten aus der statischen SSoT (5-medinix-core/lib/framework.nix), der
         # Fabrik-/Exporter-Absicht (medinix.factoryUnits/exporters) und den
-        # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie ab.
+        # Manifest-Deklarationen (medinix.manifest) - die Engine leitet sie
+        # ab - plus die gepinnte Bouncer-Ausnahme (framebandForeignOf oben).
         checks.mediNix-frameband-fremdkonten =
           let
-            bandDf = import ./5-medinix-core/lib/framework.nix { inherit lib; };
-            bandLo = bandDf.sharedGid;
-            bandHi = bandLo + 999;
-            foreignOf =
-              c:
-              let
-                legit =
-                  lib.attrNames (c.medinix.factoryUnits or { })
-                  ++ lib.attrNames (c.medinix.exporters or { })
-                  ++ lib.attrNames (c.medinix.manifest or { });
-              in
-              lib.attrNames (
-                lib.filterAttrs (
-                  n: u: (u.uid or null) != null && u.uid >= bandLo && u.uid <= bandHi && !(lib.elem n legit)
-                ) (c.users.users or { })
-              );
-            foreign = lib.unique (foreignOf nixosConfigurations.check.config ++ foreignOf stackNixos.config);
+            foreign = lib.unique (
+              framebandForeignOf nixosConfigurations.check.config
+              ++ framebandForeignOf stackNixos.config
+            );
           in
           if foreign != [ ] then
-            throw "ADR-0000 §4: Fremd-Konto im reservierten Frameband ${toString bandLo}-${toString bandHi}: ${lib.concatStringsSep ", " foreign} (eigenes Konto ausserhalb anlegen, z. B. 1xxx)"
+            throw "ADR-0000 §4: Fremd-Konto im reservierten Frameband ${toString framebandLo}-${toString framebandHi}: ${lib.concatStringsSep ", " foreign} (eigenes Konto ausserhalb anlegen, z. B. 1xxx)"
           else
             pkgs.runCommand "frameband-fremdkonten-ok" { }
-              "echo 'ok: kein Fremd-Konto im Band ${toString bandLo}-${toString bandHi}' > $out";
+              "echo 'ok: kein Fremd-Konto im Band ${toString framebandLo}-${toString framebandHi}' > $out";
+
+        # Negativtest zur gepinnten Ausnahme (Issue #43): nur Name+UID+
+        # Systemkonto exakt wie abgeleitet ist legitim; falsche UID, kein
+        # Systemkonto und fremde Namen im Band bleiben Fremd-Konten.
+        checks.mediNix-negative-frameband-aux =
+          let
+            auxUid = framebandPinnedAuxAccounts.crowdsec-firewall-bouncer;
+            mkUser = uid: isSystemUser: {
+              users.users.crowdsec-firewall-bouncer = { inherit uid isSystemUser; };
+            };
+            good = framebandForeignOf (mkUser auxUid true);
+            wrongUid = framebandForeignOf (mkUser (auxUid + 1) true);
+            notSystem = framebandForeignOf (mkUser auxUid false);
+            foreign = framebandForeignOf {
+              users.users.fremd = {
+                uid = framebandLo + 510;
+                isSystemUser = true;
+              };
+            };
+          in
+          if
+            good == [ ]
+            && wrongUid == [ "crowdsec-firewall-bouncer" ]
+            && notSystem == [ "crowdsec-firewall-bouncer" ]
+            && foreign == [ "fremd" ]
+          then
+            pkgs.runCommand "negative-frameband-aux-ok" { }
+              "echo 'ok: gepinnte Ausnahme greift nur exakt, Verstoesse bleiben Fremd-Konten' > $out"
+          else
+            throw "Negativtest frameband-aux: good=${builtins.toJSON good} wrongUid=${builtins.toJSON wrongUid} notSystem=${builtins.toJSON notSystem} foreign=${builtins.toJSON foreign}";
 
         # ── Service-Compliance-Ratsche (ADR-0010) ──────────────────────────
         checks.serviceComplianceCheck =

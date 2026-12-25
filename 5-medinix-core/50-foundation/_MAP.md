@@ -10,15 +10,15 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1263 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 227 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1363 | Host Hygiene, Network & Systemd Journald Baseline | — | — | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 286 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
 | [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 486 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [528-geoip.nix](../52-security/528-geoip.nix), [538-provisioning.nix](../53-ingestion/538-provisioning.nix), [539-sabnzbd.nix](../53-ingestion/539-sabnzbd.nix) [+16](#volle-rücklinks--3-verbraucher) |
-| [504-roles.nix](504-roles.nix) | roles | mod | 105 | Rollen-Preset: medinix.role (none\|minimal\|server\|player\|observer) | — | — | — |
-| [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1234 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
+| [504-roles.nix](504-roles.nix) | roles | mod | 125 | Rollen-Preset: medinix.role (none\|minimal\|server\|player\|observer) | — | — | — |
+| [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1256 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |
 | [506-smoke-tests.nix](506-smoke-tests.nix) | smoke-tests | mod | 204 | Smoke-Tests: Port-Isomorphie (Modul) und QEMU-Unit-Start | — | [framework](../lib/framework.nix) | — |
-| [507-observability-baseline.nix](507-observability-baseline.nix) | observability-baseline | mod | 376 | Generic observability baseline: journal upload and node exporter | — | — | — |
-| [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 151 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server-, Player- und Observer-Host | — | — | — |
+| [507-observability-baseline.nix](507-observability-baseline.nix) | observability-baseline | mod | 390 | Generic observability baseline: journal upload and node exporter | — | [framework](../lib/framework.nix) | — |
+| [508-cluster-contract.nix](508-cluster-contract.nix) | cluster-contract | mod | 146 | Cluster-Vertrag: gemeinsame Host-Werte fuer Server-, Player- und Observer-Host | — | — | — |
 | [509-installer.nix](509-installer.nix) | installer | mod | 855 | Headless WLAN-SSH-USB-Installer | — | — | — |
 
 ## Metadaten-Header
@@ -52,8 +52,8 @@
 - [00-gesetz.md](00-gesetz.md) (37K)
 - [05-profil.md](05-profil.md) (22K)
 - [AGENTS.md](AGENTS.md) (5.7K)
-- [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (32K)
+- [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (38K)
 - [README.md](README.md) (1.0K)
-- [banned-ratchet.json](banned-ratchet.json) (51K)
-- [banned-ratchet.lock.json](banned-ratchet.lock.json) (8.1K)
-- [host-hygiene-rules.json](host-hygiene-rules.json) (3.7K)
+- [banned-ratchet.json](banned-ratchet.json) (65K)
+- [banned-ratchet.lock.json](banned-ratchet.lock.json) (9.8K)
+- [host-hygiene-rules.json](host-hygiene-rules.json) (4.3K)
