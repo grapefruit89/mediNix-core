@@ -34,6 +34,20 @@ let
   creds = import ../lib/creds.nix { inherit lib; };
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
+  ia = import ../lib/ingress-access.nix { inherit lib; };
+  sabRoute = (ia.routesOf svc (config.medinix.manifest or { })).sabnzbd or { hosts = [ ]; };
+  # #118: exakte Hostnamen statt *.lan-Wildcard (inkl. Loopback fuer Healthcheck).
+  sabHostWhitelist = lib.concatStringsSep "," (
+    lib.unique (
+      [
+        "sabnzbd"
+        "localhost"
+        "127.0.0.1"
+        meta.ip
+      ]
+      ++ (sabRoute.hosts or [ ])
+    )
+  );
   tempDir = "/run/sabnzbd-tmp";
 
   vpnIf =
@@ -163,6 +177,10 @@ in
           message = "[mediNix/539-sabnzbd] SABnzbd >= 5.1.3 required (#118/#119 security fixes); found ${config.services.sabnzbd.package.version}.";
         }
         {
+          assertion = config.services.sabnzbd.allowConfigWrite == false;
+          message = "[mediNix/539-sabnzbd] allowConfigWrite muss false bleiben (Config-as-Code, kein UI-Drift/Secret-Backup; #118).";
+        }
+        {
           assertion = config.services.sabnzbd.settings.misc.port == meta.port;
           message = "[mediNix/539-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
         }
@@ -259,18 +277,32 @@ in
         stateDir = "sabnzbd";
         openFirewall = false;
         configFile = null;
-        allowConfigWrite = true;
+        allowConfigWrite = false;
         package = lib.mkIf (cfg.package != null) cfg.package;
         settings.misc = {
           inherit port;
           host = ip;
-          host_whitelist = "${meta.ui.icon or "sabnzbd"}.lan,sabnzbd,*.lan,${config.medinix.host.lanIp}";
+          host_whitelist = sabHostWhitelist;
+          # #118: Proxy-/Exposure-Defaults explizit pinnen, damit 5.2-/Upstream-
+          # Aenderungen nicht still ein Leck oder einen Bruch erzeugen.
+          inet_exposure = 0; # kein externer Internetzugriff; Caddy bleibt local/loopback
+          verify_xff_header = true;
+          xff_trusted_hosts = "127.0.0.1" + "/32,::1/128";
+          enable_https = false; # TLS endet an Caddy (511)
+          allow_old_ssl_tls = false;
+          config_lock = true; # UI/Config-API schreibgeschuetzt (Config-as-Code)
           language = svc.locale.language;
           download_dir = "${svc.storage.downloadDir}";
           temp_dir = tempDir;
           check_new_rel = 0;
         };
       };
+
+      warnings = lib.optional cfg.allowUnconfinedEgress ''
+        [mediNix/539-sabnzbd] ACHTUNG: medinix.sabnzbd.allowUnconfinedEgress ist gesetzt (true).
+        SABnzbd laeuft dann ungeschuetzt ohne VPN-Killswitch (IP-Leak moeglich). Nur als
+        bewusste Host-Ausnahme zulaessig; Default bleibt false (Poka-Yoke-Assertion).
+      '';
 
       systemd.services.sabnzbd = {
         unitConfig = {
@@ -329,7 +361,8 @@ in
               # gehoert Sonarr/Radarr (einordnen) und Jellyfin (ansehen/loeschen).
             ];
           }
-          # S-06 / S-07: Least-Privilege Socket-Binding (ausschließlich auf den SABnzbd-Port binden)
+          # S-06 / S-07: Least-Privilege Socket-Binding (ausschliesslich auf den
+          # SABnzbd-Port, nur IPv4; IPv6-Bind ist damit implizit verboten, #118).
           {
             SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
           }

@@ -160,7 +160,18 @@
           ];
           services.vpnKillSwitch.ipv6 = true;
 
-          environment.systemPackages = [ pkgs.curl ];
+          environment.systemPackages = [
+            pkgs.curl
+            pkgs.python3
+          ];
+
+          # #118: positiver LAN-Listener fuer die Egress-Negativkontrolle.
+          systemd.services.vm-lan-probe = {
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              ExecStart = "${pkgs.python3}/bin/python3 -m http.server 18080 --bind 0.0.0.0";
+            };
+          };
 
           # Headless test runner overrides
           virtualisation.memorySize = 2048;
@@ -196,6 +207,20 @@
         machine.wait_for_unit("sabnzbd.service", timeout=30)
         machine.succeed("systemctl is-active sabnzbd.service")
         machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
+
+        # #118: Probes als SABnzbd-UID (Negativkontrolle, kein Soft-Pass).
+        # Erreichbarer LAN-Listener: Root darf ihn erreichen, SABnzbd nicht.
+        machine.wait_for_unit("vm-lan-probe.service", timeout=30)
+        lan_ip = machine.succeed(
+            "ip -4 -o addr show scope global | sed -n 's/.*inet \\([0-9.]*\\)\\/.*/\\1/p' | head -n1"
+        ).strip()
+        machine.succeed(f"curl -sSf --connect-timeout 3 http://{lan_ip}:18080/ >/dev/null")
+        machine.fail(f"su -s /bin/sh sabnzbd -c 'curl -sSf --connect-timeout 3 http://{lan_ip}:18080/'")
+        # IPv6-Egress darf ebenfalls nicht lecken.
+        machine.fail("su -s /bin/sh sabnzbd -c 'curl -sSf --connect-timeout 2 http://[2001:db8::1]/'")
+        # DNS ueber einen nicht erlaubten Pfad darf nicht funktionieren.
+        machine.fail("su -s /bin/sh sabnzbd -c 'getent hosts example.com'")
+
         machine.execute("ip link del dev wg0")
         machine.wait_until_fails("systemctl is-active sabnzbd.service")
         print("[medinix-smoke-test] SUCCESS: All smoke tests and VPN deadswitch assertions passed.")
