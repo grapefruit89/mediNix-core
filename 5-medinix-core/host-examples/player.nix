@@ -40,6 +40,9 @@
     domain = "example.com";
     host.gpu.vendor = "intel-legacy";
 
+    # Synthetisches Kiosk-Kommando fuer das anonyme Beispiel (Fixture).
+    player.kioskCommand = "/run/current-system/sw/bin/medinix-player-kiosk";
+
     cluster = {
       serverLanIp = "192.0.2.10";
       playerLanIp = "192.0.2.20";
