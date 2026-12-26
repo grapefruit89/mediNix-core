@@ -238,6 +238,7 @@ in
           ND_DATAFOLDER = stateDir;
           ND_CACHEFOLDER = "/var/cache/navidrome";
           ND_ENABLEUSERSONSIGNUP = "false";
+          ND_ENABLEINSIGHTSCOLLECTOR = "false"; # #120: keine Telemetrie
           # ExtAuth nur ueber den Caddy-Unix-Socket (@, siehe Navidrome-Doku);
           # Caddy ist Mitglied der Gruppe navidrome und strippt Client-Header
           # vor forward_auth. oauth2-proxy liefert X-Auth-Request-User.

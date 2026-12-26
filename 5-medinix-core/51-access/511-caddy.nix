@@ -34,6 +34,7 @@ let
   # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
   # lib/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
   useGlobal = ia.useGlobalOf ing.mode config.services.caddy.enable;
+  caddyPackage = if useGlobal then config.services.caddy.package else pkgs.caddy;
 
   # EIN Produzent für die Exposure — jetzt wirklich geteilt: die Aufloesung lebt
   # in lib/ingress-access.nix und wird von 511 (Rendering), 513 (DNS) und 518
@@ -598,8 +599,8 @@ in
     (lib.mkIf ingressActive {
       assertions = [
         {
-          assertion = lib.versionAtLeast pkgs.caddy.version "2.11.1";
-          message = "[mediNix/511] Caddy >= 2.11.1 required (CVE-2026-27586 mTLS fail-open, CVE-2026-27585 glob matcher bypass); found ${pkgs.caddy.version}.";
+          assertion = lib.versionAtLeast caddyPackage.version "2.11.9";
+          message = "[mediNix/511] Caddy >= 2.11.9 required (#116/#119 security fixes 2.11.5-2.11.9); found ${caddyPackage.version}.";
         }
         {
           assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);

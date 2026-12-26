@@ -159,6 +159,10 @@ in
           '';
         }
         {
+          assertion = lib.versionAtLeast config.services.sabnzbd.package.version "5.2.0";
+          message = "[mediNix/539-sabnzbd] SABnzbd >= 5.2.0 required (#118/#119); found ${config.services.sabnzbd.package.version}.";
+        }
+        {
           assertion = config.services.sabnzbd.settings.misc.port == meta.port;
           message = "[mediNix/539-sabnzbd] Port-Konflikt: SABnzbd MUSS auf ${toString meta.port} laufen.";
         }
