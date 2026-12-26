@@ -19,6 +19,12 @@
 #
 # Login-Budget Speedport: 1 (reconnect) + N (checks) — kein Polling, keine
 # Retry-Schleife im Orchestrator. Adapter macht alles in EINER Login-Session.
+#
+# IPv4-only (Entscheidung 2026-12-26, Issue #42): 513 veroeffentlicht
+# ausschliesslich den A-Anker und explizite CNAMEs. AAAA werden nicht
+# publiziert; vorhandene managed-by=mediNix-core/513-AAAA entfernt der Prune
+# bewusst. WAN-IPv6 wird erst wieder erwogen, wenn ein konkreter Bedarf
+# besteht (z. B. kein oeffentliches IPv4/CGNAT); LAN-IPv6 ist davon unabhaengig.
 {
   lib,
   pkgs,
