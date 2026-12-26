@@ -486,8 +486,7 @@
         framebandLo = framebandDf.sharedGid;
         framebandHi = framebandLo + 999;
         framebandPinnedAuxAccounts = {
-          crowdsec-firewall-bouncer =
-            (framebandDf.deriveIdentity "crowdsec-firewall-bouncer" 519).uid;
+          crowdsec-firewall-bouncer = (framebandDf.deriveIdentity "crowdsec-firewall-bouncer" 519).uid;
         };
         framebandForeignOf =
           c:
@@ -497,9 +496,7 @@
               ++ lib.attrNames (c.medinix.exporters or { })
               ++ lib.attrNames (c.medinix.manifest or { });
             isPinnedAux =
-              n: u:
-              (framebandPinnedAuxAccounts.${n} or null) == (u.uid or null)
-              && (u.isSystemUser or false);
+              n: u: (framebandPinnedAuxAccounts.${n} or null) == (u.uid or null) && (u.isSystemUser or false);
           in
           lib.attrNames (
             lib.filterAttrs (
@@ -3152,8 +3149,7 @@
         checks.mediNix-frameband-fremdkonten =
           let
             foreign = lib.unique (
-              framebandForeignOf nixosConfigurations.check.config
-              ++ framebandForeignOf stackNixos.config
+              framebandForeignOf nixosConfigurations.check.config ++ framebandForeignOf stackNixos.config
             );
           in
           if foreign != [ ] then
