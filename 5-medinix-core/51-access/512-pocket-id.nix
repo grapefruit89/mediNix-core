@@ -237,7 +237,8 @@ in
           ANALYTICS_DISABLED = true;
           VERSION_CHECK_DISABLED = true;
           LOG_JSON = true;
-        } // lib.optionalAttrs (cfg.host.domain != null) {
+        }
+        // lib.optionalAttrs (cfg.host.domain != null) {
           APP_URL = "https://pocket-id.${cfg.host.domain}";
         };
         user = "pocket-id";
