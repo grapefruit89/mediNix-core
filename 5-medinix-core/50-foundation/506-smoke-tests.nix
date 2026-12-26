@@ -160,10 +160,7 @@
           ];
           services.vpnKillSwitch.ipv6 = true;
 
-          environment.systemPackages = [
-            pkgs.curl
-            pkgs.python3
-          ];
+          environment.systemPackages = [ pkgs.curl ];
 
           # #118: positiver LAN-Listener fuer die Egress-Negativkontrolle.
           systemd.services.vm-lan-probe = {
