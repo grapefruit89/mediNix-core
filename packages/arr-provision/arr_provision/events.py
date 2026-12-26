@@ -138,6 +138,10 @@ class _TargetState:
     trigger: str = "initial-probe"
     last_http_status: int | None = None
     detail: str = ""
+    # Ein Failure-Event aus einem Journal-Replay-Batch darf erst final wirken,
+    # wenn nicht direkt danach ein "Starting ..." im selben Batch folgt.
+    pending_failure: str | None = None
+    pending_failure_deadline: float = 0.0
 
 
 class _SignalWakeupPipe:
@@ -640,8 +644,12 @@ def _process_journal_events(
     min_fail_wall_us: int,
 ) -> None:
     """Resolve journal records chronologically so restarts supersede stale failures."""
-    pending_failures: dict[int, str] = {}
     wake_targets: set[int] = set()
+    # Kleine Koaleszenz-Wartezeit: journalctl/Test-Replay liefert "Failed ..."
+    # und "Starting ..." ggf. in getrennten reads; ein Failure wird daher erst
+    # nach Ablauf dieser Frist final, kann aber jederzeit durch Starting/Ready
+    # widerrufen werden.
+    failure_grace_s = 0.25
 
     for rec_units, message, realtime_us in events:
         for idx, st in enumerate(states):
@@ -650,26 +658,20 @@ def _process_journal_events(
             if st.target.systemd_unit not in rec_units:
                 continue
             if _START_RESET_RE.search(message):
-                pending_failures.pop(idx, None)
+                st.pending_failure = None
+                st.pending_failure_deadline = 0.0
                 continue
             if any(p.search(message) for p in st.target.fail_patterns):
                 if realtime_us is None or realtime_us >= min_fail_wall_us:
-                    pending_failures[idx] = message[:200]
+                    st.pending_failure = message[:200]
+                    st.pending_failure_deadline = now + failure_grace_s
                 wake_targets.discard(idx)
                 continue
             if any(p.search(message) for p in st.target.ready_patterns):
-                pending_failures.pop(idx, None)
+                st.pending_failure = None
+                st.pending_failure_deadline = 0.0
                 if st.phase is _Phase.WAIT_EVENT:
                     wake_targets.add(idx)
-
-    for idx, fail_msg in pending_failures.items():
-        st = states[idx]
-        logger.error(
-            "%s: unit failure event detected in journald (%s)",
-            st.target.name,
-            fail_msg[:160],
-        )
-        _mark_done(st, selector, ReadinessStatus.UNIT_FAILED, detail=fail_msg)
 
     for idx in wake_targets:
         st = states[idx]
@@ -798,6 +800,12 @@ def wait_for_ready(
                     elif st.phase in (_Phase.CONNECTING, _Phase.SENDING, _Phase.READING):
                         if st.io_deadline < next_wake:
                             next_wake = st.io_deadline
+                    if (
+                        st.pending_failure is not None
+                        and st.pending_failure_deadline > 0.0
+                        and st.pending_failure_deadline < next_wake
+                    ):
+                        next_wake = st.pending_failure_deadline
 
                 events = selector.select(timeout=max(0.0, next_wake - now))
                 now = time.monotonic()
@@ -844,6 +852,24 @@ def wait_for_ready(
                 # Fire expired I/O deadlines or scheduled safety/fallback probes
                 journal_active = journal is not None and journal.active
                 for st in states:
+                    if (
+                        st.phase is not _Phase.DONE
+                        and st.pending_failure is not None
+                        and now >= st.pending_failure_deadline
+                    ):
+                        logger.error(
+                            "%s: unit failure event detected in journald (%s)",
+                            st.target.name,
+                            st.pending_failure[:160],
+                        )
+                        _mark_done(
+                            st,
+                            selector,
+                            ReadinessStatus.UNIT_FAILED,
+                            detail=st.pending_failure,
+                        )
+                        st.pending_failure = None
+                        continue
                     if st.phase in (_Phase.CONNECTING, _Phase.SENDING, _Phase.READING):
                         if now >= st.io_deadline:
                             _close_target_socket(st, selector)
