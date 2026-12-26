@@ -134,6 +134,10 @@ in
     (lib.mkIf cfg.enable {
       assertions = [
         {
+          assertion = lib.versionAtLeast (package.version or "0") "3.0";
+          message = "[mediNix/552-audiobookshelf] Audiobookshelf >= 3.0 (Kompatibilitaets-Gate, major.minor) required; found ${package.version or "?"}. CVE-Pruefung: #60/#119.";
+        }
+        {
           assertion =
             meta.authMode == "oidc-native"
             && meta.accessGroup == "stream"
