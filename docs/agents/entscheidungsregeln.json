@@ -127,7 +127,7 @@
     {
       "id": "D9",
       "datum": "2026-12-27",
-      "entscheidung": "Standard-CI ist zu 100 % auf Geschwindigkeit gebaut (Ziel 5, hart max 10 min): PR-Matrix eval/checks/packages parallel, leichte Checks echt, schwere Custom-Pakete (derzeit installer-img und droppedneedle) komplett ausserhalb des Standards; installer-img nur Installer-PR, Full-Check (alle Checks plus alle Pakete inkl. installer-img und droppedneedle) nur main, nightly 03:17 UTC und workflow_dispatch; Gate flake-check bleibt fail-closed.",
+      "entscheidung": "Standard-CI ist zu 100 % auf Geschwindigkeit gebaut (Ziel 5, hart max 10 min): PR-Matrix eval, 12 Checks-Shards und packages parallel, leichte Checks echt, schwere Custom-Pakete (derzeit installer-img und droppedneedle) komplett ausserhalb des Standards; installer-img nur Installer-PR, Full-Check (alle Checks plus alle Pakete inkl. installer-img und droppedneedle) nur main, nightly 03:17 UTC und workflow_dispatch; Gate flake-check bleibt fail-closed.",
       "grundlage": "E2 (zulaessig, umkehrbar, keine neuen Kosten oder Datenabfluesse, D8 bleibt unberuehrt): droppedneedle baut allein >13-15 min und installer-img ist schwer, waehrend der Standard auf 5-10 min begrenzt sein muss; Full/Nightly/main deckt schwere Pakete vollstaendig ab.",
       "quellen": [
         "#151"

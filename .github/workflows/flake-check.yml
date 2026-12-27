@@ -111,6 +111,14 @@ jobs:
             shard: 6
           - leg: checks
             shard: 7
+          - leg: checks
+            shard: 8
+          - leg: checks
+            shard: 9
+          - leg: checks
+            shard: 10
+          - leg: checks
+            shard: 11
           - leg: packages
             shard: 0
     steps:
@@ -144,11 +152,11 @@ jobs:
           echo "installer_host_drv=${host_drv}"
           nix eval --raw .#checks.x86_64-linux --apply 'c: builtins.concatStringsSep "\n" (map (n: "${n} ${c.${n}.drvPath}") ["nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test"])'
 
-      - name: Light checks real build (Shard ${{ matrix.shard }}/7, ohne schwere Eval/VM-Checks)
+      - name: Light checks real build (Shard ${{ matrix.shard }}/11, ohne schwere Eval/VM-Checks)
         if: matrix.leg == 'checks'
         env:
           SHARD: ${{ matrix.shard }}
-          SHARDS: "8"
+          SHARDS: "12"
         run: |
           set -euo pipefail
           # Deterministische Shards ueber sortierte Check-Namen; schwere Checks
