@@ -3298,6 +3298,35 @@
         "tools/checks/network_fetch_gate.py",
         "tools/checks/network-fetch-inventory.json"
       ]
+    },
+    {
+      "id": "quality.workflow-policy",
+      "title": "Workflow-Policy fetch-depth (#172)",
+      "description": "fetch-depth 1 ausser classify; volle Historie nur begruendet.",
+      "groups": [
+        "quality",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_workflow_policy.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/test_workflow_policy.py",
+        ".github/workflows/flake-check.yml"
+      ]
     }
   ],
   "inventory": {
@@ -3390,6 +3419,9 @@
         ],
         "network_fetch_gate": [
           "security.network-fetch-gate"
+        ],
+        "workflow_policy": [
+          "quality.workflow-policy"
         ]
       },
       "eval": {
@@ -3531,6 +3563,9 @@
         ],
         "network_fetch_gate": [
           "security.network-fetch-gate"
+        ],
+        "workflow_policy": [
+          "quality.workflow-policy"
         ]
       },
       "secretsOnly": [
