@@ -31,3 +31,16 @@ English only from here. The constitution is `ADR-0000-dezimalrahmen-verfassung.m
 ## Do not treat as ADRs
 
 Reviews, harvest pipelines, and "we should use native services" one-liners. Those belong in `docs/learn/` or the root README.
+
+## Honest classification (Refs #78)
+
+- `ADR-00*`/`ADR-0*` single files: one decision each.
+- `ADR-50` … `ADR-59`: architecture collections per decade, not single
+  decisions. Each former decision stays addressable as `#adr-<nummer>`.
+  Splitting them back into files would recreate the file sprawl the decade
+  merge removed; the collection is the canonical form.
+- `docs/meta/ADR-0000-v2-draft.md`: debate draft, **not** in force.
+  Expiry: 2027-01-31 — adopt into the constitution, or delete the draft.
+  Until then it must never be cited as a rule.
+- `llm-index.json` is the generated-style index; update it in the same
+  commit as any ADR addition, rename or status change.

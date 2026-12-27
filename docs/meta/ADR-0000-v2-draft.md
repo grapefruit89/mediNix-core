@@ -3,6 +3,7 @@ id: "0000"
 title: "Decimal Framework — the Constitution of the Numbering Scheme (v2.2 Debate Draft)"
 domain: 00
 status: draft
+expires: 2027-01-31
 complexity: 2
 last_reviewed: 2026-11-28
 tags:

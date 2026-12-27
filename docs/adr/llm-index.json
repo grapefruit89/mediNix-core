@@ -1,7 +1,7 @@
 {
   "purpose": "Machine index for docs/adr. Read this before opening every markdown file.",
   "lang": "en",
-  "updated": "2026-12-11",
+  "updated": "2026-12-27",
   "naming": "ADR-<id>-<slug>.md. Die Dekaden 50-59 haben je EINE Datei (ADR-50-foundation.md ... ADR-59-guardrails.md); die frueheren Einzel-IDs (5043, 511, 551, 570, ...) leben als Abschnittsanker #adr-<nummer> weiter. Meta/Verfassung: 0000, 0001, 0002, 0003, 0010, 0011, 0019, 0040.",
   "start_here": [
     "ADR-0000-dezimalrahmen-verfassung.md",
@@ -13,115 +13,134 @@
       "id": "00-nixmeta",
       "file": "ADR-00-nixmeta-v3-header.md",
       "topic": "module header schema",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "0000",
       "file": "ADR-0000-dezimalrahmen-verfassung.md",
       "topic": "decimal constitution",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "00-sources",
       "file": "ADR-0001-source-repository-registry.md",
       "topic": "upstream source registry",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "0002",
       "file": "ADR-0002-nixos-grundfunktionen.md",
       "topic": "nixos foundation rules (binding)",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "0003",
       "file": "ADR-0003-architektur-manifest.md",
       "topic": "architecture manifesto (5 binding principles)",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "0010",
       "file": "ADR-0010-api-vs-filesystem.md",
       "topic": "0010-api-vs-filesystem",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "0011",
       "file": "ADR-0011-uid-routing-vs-netns.md",
       "topic": "0011-uid-routing-vs-netns",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "019",
       "file": "ADR-019-community-flakes-benchmark.md",
       "topic": "community flakes benchmark & architecture boundary",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "040",
       "file": "ADR-040-gerichtete-abhaengigkeiten.md",
       "topic": "040-gerichtete-abhaengigkeiten",
-      "status": "active"
+      "status": "active",
+      "kind": "decision"
     },
     {
       "id": "50",
       "file": "ADR-50-foundation.md",
       "topic": "core: assertion quality, systemd hardening baseline",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "51",
       "file": "ADR-51-access.md",
       "topic": "ingress: caddy, oidc, dns, crowdsec, landingpage",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "52",
       "file": "ADR-52-security.md",
       "topic": "security: host baseline, secrets, vpn killswitch",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "53",
       "file": "ADR-53-ingestion.md",
       "topic": "acquisition: arr stack, provisioning",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "54",
       "file": "ADR-54-processing.md",
       "topic": "processing: sabnzbd",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "55",
       "file": "ADR-55-core.md",
       "topic": "core: jellyfin, audiobookshelf, navidrome",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "56",
       "file": "ADR-56-exposition.md",
       "topic": "player (LAN-only TV-Kiosk: fladder, moonfin, moonlight, youtube; historisch exposition: seerr, readmeabook, droppedneedle)",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "57",
       "file": "ADR-57-maintenance.md",
       "topic": "maintenance: storage, sqlite, backup, cleanup",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "58",
       "file": "ADR-58-observability.md",
       "topic": "observability: gatus, exporters, runtime guard",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     },
     {
       "id": "59",
       "file": "ADR-59-guardrails.md",
       "topic": "guardrails: eval-time assertions",
-      "status": "active"
+      "status": "active",
+      "kind": "architecture-collection"
     }
   ],
   "duplicates": [
@@ -137,5 +156,14 @@
     }
   ],
   "reviews": [],
-  "adrs": []
+  "adrs": [],
+  "non_canonical": [
+    {
+      "file": "../meta/ADR-0000-v2-draft.md",
+      "kind": "debate-draft",
+      "status": "draft",
+      "expires": "2027-01-31",
+      "rule": "never cite as in force; adopt or delete by expiry"
+    }
+  ]
 }
