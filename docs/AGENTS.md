@@ -29,7 +29,9 @@
   mitpflegen; Doku-Drift wird mitgefixt.
 - Generierte Spiegel (`map.md`, `_MANIFEST.tsv`, Dekaden-`AGENTS.md`/`_MAP.md`)
   nie von Hand ändern: `tools/gesetz/karte.py --write` bzw.
-  `tools/medinix-cli.py meta generate-docs` ausführen.
+  `tools/medinix-cli.py meta generate-docs` ausführen. Zaehler in `map.md`
+  leiten sich aus `tools/gate/registry.json` ab (`python3 -B tools/checks/map_counts.py --write`);
+  Karten/Zaehler erst auf `main` regenerieren, nicht in Feature-Branches pflegen.
 - Keine Host-/Site-/Hardware-/Secret-Werte in Doku oder Beispielen (Dummy-Werte
   wie `example.invalid`).
 - Normative Änderungen an `gesetz/` nur bewusst und mit den zugehörigen

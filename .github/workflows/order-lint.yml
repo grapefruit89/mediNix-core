@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       - name: "Ordner-Spam-Lint (Regel: >= 3 Dateien, mit Ausnahmen)"
         run: bash docs/agents/shared/scripts/folder_lint.sh .
@@ -51,6 +52,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       # Architektur-Gesetz ADR-0000 §16: ein Programm = eine Datei. Eine Moduldatei
       # registriert hoechstens einen Dienst; Ausnahme ist nur das Arr-Kern-Trio in
@@ -91,6 +93,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 1
 
       # Verbotene Technologien (Denylist): nur AKTIVIERENDE Muster; verbietende
       # Assertions und Kommentare/Meldungen sind erlaubt.

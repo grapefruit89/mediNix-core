@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 26 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 42 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -3240,6 +3240,122 @@
         "tools/checks/caddy_headers.py",
         "5-medinix-core/51-access/511-caddy.nix"
       ]
+    },
+    {
+      "id": "governance.map-counts",
+      "title": "map.md Zaehler aus Registry (#175)",
+      "description": "Leitet Verify-Zaehler (fast/eval/full) aus tools/gate/registry.json ab und prueft map.md auf Drift.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/map_counts.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/map_counts.py",
+        "map.md"
+      ]
+    },
+    {
+      "id": "security.network-fetch-gate",
+      "title": "Netzabruf-Gate (#169)",
+      "description": "Inventar aller fetch-Abrufe; Hash/Version Pflicht, kein builtins.fetch, rot bei @latest oder ungepinntem Abruf.",
+      "groups": [
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/network_fetch_gate.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/network_fetch_gate.py",
+        "tools/checks/network-fetch-inventory.json"
+      ]
+    },
+    {
+      "id": "quality.workflow-policy",
+      "title": "Workflow-Policy fetch-depth (#172)",
+      "description": "fetch-depth 1 ausser classify; volle Historie nur begruendet.",
+      "groups": [
+        "quality",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_workflow_policy.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/test_workflow_policy.py",
+        ".github/workflows/flake-check.yml"
+      ]
+    },
+    {
+      "id": "quality.ci-heavy-legs",
+      "title": "CI schwere Paket-Legs (#170)",
+      "description": "Prueft droppedneedle-PR-Erkennung, eigene Leg, Gate fail-closed und Standard-Ausschluss.",
+      "groups": [
+        "quality",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_ci_heavy_legs.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/test_ci_heavy_legs.py",
+        ".github/workflows/flake-check.yml"
+      ]
     }
   ],
   "inventory": {
@@ -3326,6 +3442,18 @@
         ],
         "caddy_headers": [
           "security.caddy-headers"
+        ],
+        "map_counts": [
+          "governance.map-counts"
+        ],
+        "network_fetch_gate": [
+          "security.network-fetch-gate"
+        ],
+        "workflow_policy": [
+          "quality.workflow-policy"
+        ],
+        "ci_heavy_legs": [
+          "quality.ci-heavy-legs"
         ]
       },
       "eval": {
@@ -3461,6 +3589,18 @@
         ],
         "caddy_headers": [
           "security.caddy-headers"
+        ],
+        "map_counts": [
+          "governance.map-counts"
+        ],
+        "network_fetch_gate": [
+          "security.network-fetch-gate"
+        ],
+        "workflow_policy": [
+          "quality.workflow-policy"
+        ],
+        "ci_heavy_legs": [
+          "quality.ci-heavy-legs"
         ]
       },
       "secretsOnly": [

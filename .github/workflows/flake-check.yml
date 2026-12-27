@@ -53,10 +53,12 @@ jobs:
     outputs:
       mode: ${{ steps.detect.outputs.mode }}
       installer: ${{ steps.detect.outputs.installer }}
+      droppedneedle: ${{ steps.detect.outputs.droppedneedle }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # Volle Historie nur hier: classify diffed BASE_SHA..HEAD_SHA.
           fetch-depth: 0
       - name: Detect mode and installer-relevant changes
         id: detect
@@ -73,14 +75,24 @@ jobs:
             if grep -Eq '^(packages/hostctl/|5-medinix-core/.*installer.*\.nix$|flake\.nix$)' /tmp/changed-files.txt; then
               installer=true
             fi
-            echo "PR changed files: $(wc -l < /tmp/changed-files.txt); installer=${installer}"
+            droppedneedle=false
+            if grep -Eq '^packages/droppedneedle/' /tmp/changed-files.txt; then
+              droppedneedle=true
+            fi
+            if grep -q '^flake\.nix$' /tmp/changed-files.txt && \
+               git diff "$BASE_SHA" "$HEAD_SHA" -- flake.nix | grep -q 'droppedneedle'; then
+              droppedneedle=true
+            fi
+            echo "PR changed files: $(wc -l < /tmp/changed-files.txt); installer=${installer}; droppedneedle=${droppedneedle}"
           else
             mode=full
             installer=false
+            droppedneedle=false
             echo "Non-PR event ${EVENT_NAME}: full check"
           fi
           echo "mode=${mode}" >> "$GITHUB_OUTPUT"
           echo "installer=${installer}" >> "$GITHUB_OUTPUT"
+          echo "droppedneedle=${droppedneedle}" >> "$GITHUB_OUTPUT"
 
   standard:
     name: standard (${{ matrix.leg }}-${{ matrix.shard }})
@@ -125,7 +137,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - uses: cachix/install-nix-action@v32
@@ -205,7 +217,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Enable KVM permissions
@@ -229,6 +241,36 @@ jobs:
             --select 'packages: { installer-img = packages.installer-img; }' \
             --skip-cached --no-nom -j 4
 
+  droppedneedle:
+    name: droppedneedle
+    needs: classify
+    if: github.event_name == 'pull_request' && needs.classify.outputs.droppedneedle == 'true'
+    runs-on: ubuntu-latest
+    # Paket buildet ~13-15 min; nur auf PRs mit droppedneedle-Aenderung.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
+      - name: Build droppedneedle (gezielte PR-Leg)
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#packages.x86_64-linux' \
+            --select 'packages: { droppedneedle = packages.droppedneedle; }' \
+            --skip-cached --no-nom -j 4
+
   full:
     name: full
     needs: classify
@@ -239,7 +281,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: 1
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Enable KVM permissions
@@ -274,7 +316,7 @@ jobs:
 
   flake-check:
     name: flake-check
-    needs: [classify, standard, installer, full]
+    needs: [classify, standard, installer, droppedneedle, full]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -285,8 +327,10 @@ jobs:
           CLASSIFY_RESULT: ${{ needs.classify.result }}
           MODE: ${{ needs.classify.outputs.mode }}
           INSTALLER: ${{ needs.classify.outputs.installer }}
+          DROPPEDNEEDLE: ${{ needs.classify.outputs.droppedneedle }}
           STANDARD_RESULT: ${{ needs.standard.result }}
           INSTALLER_RESULT: ${{ needs.installer.result }}
+          DROPPEDNEEDLE_RESULT: ${{ needs.droppedneedle.result }}
           FULL_RESULT: ${{ needs.full.result }}
         run: |
           set -euo pipefail
@@ -301,11 +345,17 @@ jobs:
             else
               [ "$INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: installer job unerwartet gelaufen"; exit 1; }
             fi
+            if [ "$DROPPEDNEEDLE" = "true" ]; then
+              [ "$DROPPEDNEEDLE_RESULT" = "success" ] || { echo "FAIL: droppedneedle-Leg nicht success"; exit 1; }
+            else
+              [ "$DROPPEDNEEDLE_RESULT" = "skipped" ] || { echo "FAIL: droppedneedle-Leg unerwartet gelaufen"; exit 1; }
+            fi
             [ "$FULL_RESULT" = "skipped" ] || { echo "FAIL: full darf im PR nicht laufen"; exit 1; }
           else
             [ "$MODE" = "full" ] || { echo "FAIL: Full-Ereignis muss mode=full haben"; exit 1; }
             [ "$FULL_RESULT" = "success" ] || { echo "FAIL: full nicht success"; exit 1; }
             [ "$STANDARD_RESULT" = "skipped" ] || { echo "FAIL: standard unerwartet gelaufen"; exit 1; }
             [ "$INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: installer unerwartet gelaufen"; exit 1; }
+            [ "$DROPPEDNEEDLE_RESULT" = "skipped" ] || { echo "FAIL: droppedneedle-Leg unerwartet gelaufen"; exit 1; }
           fi
           echo "OK: flake-check Gate erfuellt"

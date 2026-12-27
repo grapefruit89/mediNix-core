@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = ROOT / "tools"
 sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(TOOLS / "checks"))
 
 from gate.planner import overview_payload, plan_payload, select_checks  # noqa: E402
 from gate.registry import RegistryError, load_registry, validate_registry_data  # noqa: E402
@@ -38,26 +39,24 @@ def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 def test_load_and_inventory() -> None:
     registry = load_registry(ROOT)
-    assert len(registry.checks) == 132
-    assert len(registry.profiles) == 5
-    assert len(registry.groups) == 10
+    data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
     inventory = registry.inventory
-    assert len(inventory["verify"]["fast"]) == 26
-    assert len(inventory["verify"]["full"]) == 42
-    assert len(inventory["verify"]["eval"]) == 1
-    assert len(inventory["cliGate"]) == 17
-    assert len(inventory["lawFixtures"]) == 18
-    assert inventory["flake"]["count"] == 80
-    assert inventory["flake"]["negativeCount"] == 41
+    assert registry.checks
+    assert len(registry.profiles) == len(data["profiles"])
+    assert len(registry.groups) == len(data["groups"])
+    assert inventory["verify"]["fast"]
+    assert inventory["verify"]["full"]
+    assert inventory["verify"]["eval"]
     flake_checks = [c for c in registry.checks if c.execution.kind == "nix-flake-check"]
-    assert len(flake_checks) == 80
-    assert len(registry.profile_members("fast")) == 30
-    assert len(registry.profile_members("eval")) == 31
-    assert len(registry.profile_members("full")) == 44
-    assert len(registry.profile_members("flake")) == 80
-    assert len(registry.profile_members("all")) == 132
-    print("OK: Registry und Inventar geladen/validiert (132 Checks, 80 Flake, 18 Fixtures)")
-
+    assert len(flake_checks) == inventory["flake"]["count"]
+    assert inventory["flake"]["negativeCount"] > 0
+    assert inventory["flake"]["negativeCount"] <= inventory["flake"]["count"]
+    assert len(registry.profile_members("all")) == len(registry.checks)
+    assert {c.id for c in registry.profile_members("fast")} <= {c.id for c in registry.profile_members("all")}
+    print(
+        "OK: Registry und Inventar geladen/validiert "
+        f"({len(registry.checks)} Checks, {len(flake_checks)} Flake, {len(inventory['lawFixtures'])} Fixtures)"
+    )
 
 def test_inventory_matches_sources() -> None:
     data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
@@ -118,9 +117,9 @@ def test_profiles_groups_and_substitution_inventory() -> None:
     _, unknown_errors = select_checks(registry, ["does-not-exist"])
     assert unknown_errors
     overview = overview_payload(registry)
-    assert overview["registry"]["checkCount"] == 132
+    assert overview["registry"]["checkCount"] == len(registry.checks)
     plan = plan_payload(registry, ["fast"], list(registry.profile_members("fast")))
-    assert plan["summary"]["total"] == 30
+    assert plan["summary"]["total"] == len(registry.profile_members("fast"))
     print("OK: Profile, Gruppen und Fast/Full-Unterschiede stimmen")
 
 
@@ -152,7 +151,7 @@ def test_validation_rejects_broken_registry() -> None:
     assert any("existiert nicht" in e for e in validate_registry_data(broken, ROOT))
 
     broken = copy.deepcopy(base)
-    broken["inventory"]["flake"]["count"] = 79
+    broken["inventory"]["flake"]["count"] = base["inventory"]["flake"]["count"] - 1
     assert any("inventory.flake.count" in e for e in validate_registry_data(broken, ROOT))
 
     broken = copy.deepcopy(base)
@@ -171,23 +170,24 @@ def test_validation_rejects_broken_registry() -> None:
 
 
 def test_cli_read_only() -> None:
+    registry = load_registry(ROOT)
     proc = run_cli("check", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
     assert data["kind"] == "overview"
-    assert data["registry"]["checkCount"] == 132
+    assert data["registry"]["checkCount"] == len(registry.checks)
 
     proc = run_cli("check", "fast", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["summary"]["total"] == 30
+    assert json.loads(proc.stdout)["summary"]["total"] == len(registry.profile_members("fast"))
 
     proc = run_cli("check", "full", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["summary"]["total"] == 44
+    assert json.loads(proc.stdout)["summary"]["total"] == len(registry.profile_members("full"))
 
     proc = run_cli("check", "flake", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["summary"]["total"] == 80
+    assert json.loads(proc.stdout)["summary"]["total"] == len(registry.profile_members("flake"))
 
     proc = run_cli("check", "security", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
@@ -211,12 +211,22 @@ def test_cli_read_only() -> None:
     print("OK: CLI ist ausschliesslich lesend und liefert Text/JSON")
 
 
+
+def test_map_counts_derived_from_registry() -> None:
+    import map_counts  # noqa: E402
+
+    errors = map_counts.check(ROOT)
+    assert errors == [], errors
+    print("OK: map.md Verify-Zaehler sind aus der Registry abgeleitet")
+
+
 def main() -> int:
     test_load_and_inventory()
     test_inventory_matches_sources()
     test_profiles_groups_and_substitution_inventory()
     test_validation_rejects_broken_registry()
     test_cli_read_only()
+    test_map_counts_derived_from_registry()
     print("SELFTEST: OK (Gate-Core Arbeitspaket 1)")
     return 0
 
