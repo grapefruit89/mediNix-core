@@ -264,6 +264,15 @@ in
         };
       };
     })
+
+    (lib.mkIf (cfg.enable && active) {
+      systemd.services.pocket-id.after = lib.optional (
+        cfg.timeBootstrap.enable && (cfg.baseline.enable || cfg.enable)
+      ) "mediNix-time-gate.service";
+      systemd.services.pocket-id.wants = lib.optional (
+        cfg.timeBootstrap.enable && (cfg.baseline.enable || cfg.enable)
+      ) "mediNix-time-gate.service";
+    })
   ];
 }
 

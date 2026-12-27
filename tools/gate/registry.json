@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 21 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 23 Jobs).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 37 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 39 Jobs; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -3097,6 +3097,68 @@
         "5-medinix-core/default.nix",
         "tools/tests/test_backup_policy.py"
       ]
+    },
+    {
+      "id": "architecture.impermanence-policy",
+      "title": "Impermanence-ready (#59/#89)",
+      "description": "Prueft Manifest-persist-Flag, generierte Persistenzliste ohne Wipe im Core.",
+      "groups": [
+        "architecture",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_impermanence.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "5-medinix-core/lib/service-contract.nix",
+        "5-medinix-core/50-foundation/500-host-baseline.nix",
+        "tools/tests/test_impermanence.py"
+      ]
+    },
+    {
+      "id": "systemd.time-bootstrap",
+      "title": "Zeit-Bootstrap und Zeit-Gate (#103)",
+      "description": "Prueft Zeit-Untergrenze, Gate-Timeout LAN-Notbetrieb mit Alarm, ACME-Warten und Caddy ohne Zeitblockade.",
+      "groups": [
+        "systemd",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_time_bootstrap.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "5-medinix-core/50-foundation/500-host-baseline.nix",
+        "5-medinix-core/51-access/511-caddy.nix",
+        "5-medinix-core/51-access/512-pocket-id.nix",
+        "5-medinix-core/51-access/514-acme.nix",
+        "tools/tests/test_time_bootstrap.py"
+      ]
     }
   ],
   "inventory": {
@@ -3168,6 +3230,12 @@
         ],
         "backup_policy": [
           "maintenance.backup-policy"
+        ],
+        "impermanence_policy": [
+          "architecture.impermanence-policy"
+        ],
+        "time_bootstrap": [
+          "systemd.time-bootstrap"
         ]
       },
       "eval": {
@@ -3288,6 +3356,12 @@
         ],
         "backup_policy": [
           "maintenance.backup-policy"
+        ],
+        "impermanence_policy": [
+          "architecture.impermanence-policy"
+        ],
+        "time_bootstrap": [
+          "systemd.time-bootstrap"
         ]
       },
       "secretsOnly": [

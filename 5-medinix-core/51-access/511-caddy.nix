@@ -756,6 +756,8 @@ in
       # das um, laeuft der Socket ins Leere. `auto_https off` in der globalConfig
       # ist ebenfalls funktional (TLS kommt aus 514/ACME), siehe `ingress.mode`.
       systemd.services.caddy = lib.mkIf useGlobal {
+        # Kein Zeit-Gate fuer Caddy: startet mit vorhandenem Zertifikat
+        # (/var/lib/acme/... oder certFile) auch im LAN-Notbetrieb (#103).
         serviceConfig = {
           Type = lib.mkDefault "notify";
           LimitNOFILE = lib.mkDefault 1048576;
@@ -790,6 +792,7 @@ in
       systemd.services.caddy-media.reloadTriggers = [
         config.environment.etc."caddy-media/Caddyfile".source
       ];
+      # Caddy-media startet unabhaengig vom Zeit-Gate mit vorhandenem Zertifikat (#103).
     })
 
     (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {

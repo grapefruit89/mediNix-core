@@ -137,6 +137,12 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
   };
 
   systemd.services."acme-${acmeHost}" = {
+    after = lib.optional (
+      cfg.timeBootstrap.enable && (cfg.baseline.enable || cfg.enable)
+    ) "mediNix-time-gate.service";
+    requires = lib.optional (
+      cfg.timeBootstrap.enable && (cfg.baseline.enable || cfg.enable)
+    ) "mediNix-time-gate.service";
     serviceConfig = {
       EnvironmentFile = [
         credRuntime

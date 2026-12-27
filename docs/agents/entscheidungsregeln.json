@@ -107,6 +107,15 @@
       ]
     },
     {
+      "id": "D7",
+      "datum": "2026-12-27",
+      "entscheidung": "Zeit-Gate: ACME wartet auf das Zeit-Gate; Caddy startet mit vorhandenem Zertifikat; Timeout fuehrt zu LAN-Notbetrieb mit Alarm; kein unauthentifizierter NTP-Fallback.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #103 und NTS-Pflicht (592) schliessen unauth NTP aus; LAN-Notbetrieb mit Alarm haelt den Host bei toter CMOS/Zeit trotzdem erreichbar.",
+      "quellen": [
+        "#103"
+      ]
+    },
+    {
       "id": "D8",
       "datum": "2026-12-27",
       "entscheidung": "CI cacht den Nix-Store nicht mehr ueber eine GitHub-Actions-Action: magic-nix-cache-action wird aus allen Workflows entfernt, nix flake check laeuft direkt ueber cache.nixos.org; kein Ersatz-Cache ohne neue Freigabe.",

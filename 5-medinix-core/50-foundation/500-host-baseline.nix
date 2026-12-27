@@ -29,6 +29,7 @@ let
   hasSni = s: lib.hasInfix "#" s && builtins.match ".*#.+" s != null;
   lanRouteMetric = 100;
   wlanRouteMetric = 600;
+  timeFloorFile = "/var/lib/medinix/time-floor";
   persistPaths =
     let
       manifest = cfg.manifest or { };
@@ -47,6 +48,33 @@ let
       cfg.manifest or { }
     )
   );
+  timeBootstrapScript = pkgs.writeShellScriptBin "mediNix-time-bootstrap" ''
+    set -eu
+    floor_file=${lib.escapeShellArg timeFloorFile}
+    now="$(${pkgs.coreutils}/bin/date +%s)"
+    floor=0
+    if [ -r "$floor_file" ]; then
+      floor="$(${pkgs.coreutils}/bin/cat "$floor_file" 2>/dev/null || true)"
+      case "$floor" in ""|*[!0-9]*) floor=0 ;; esac
+    fi
+    action="''${1:-boot}"
+    if [ "$action" = "boot" ] && [ "$floor" -gt "$now" ]; then
+      ${pkgs.coreutils}/bin/date -u -s "@$floor"
+      now="$floor"
+    fi
+    if [ "$action" = "save" ] || [ "$now" -gt "$floor" ]; then
+      ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$floor_file")"
+      ${pkgs.coreutils}/bin/printf '%s\n' "$now" > "$floor_file"
+    fi
+  '';
+  timeGatePost = pkgs.writeShellScriptBin "mediNix-time-gate-post" ''
+    set -eu
+    if [ "''${SERVICE_RESULT:-}" != "success" ]; then
+      ${pkgs.coreutils}/bin/mkdir -p /run/medinix
+      printf 'LAN-Notbetrieb: time-sync.target nicht erreicht (%s)\n' "''${SERVICE_RESULT:-timeout}" > /run/medinix/lan-emergency
+    fi
+  '';
+  policies = import ./503-policies.nix { inherit lib config; };
   # Einzige, eng begrenzte Klartext-DNS-Ausnahme: expliziter LAN-Resolver
   # fuer explizite Routing-Domains; alle anderen Links/Domains bleiben DoT.
   localDnsTlsMode = if cfg.network.localDns.enable then "no" else "yes";
@@ -61,6 +89,26 @@ in
   };
 
   options.medinix.baseline.enable = lib.mkEnableOption "mediNix Host-Baseline (Boot-Hygiene, GC, wait-online, resolved-Aus, Host-Hygiene-Assertions)";
+
+  options.medinix.timeBootstrap.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Letzte bekannte Zeit als Untergrenze speichern und beim Boot setzen,
+      bevor chrony/NTS startet (Issue #103). ACME wartet auf das Zeit-Gate;
+      Caddy startet mit vorhandenem Zertifikat; Timeout = LAN-Notbetrieb mit
+      Alarm; kein unauthentifizierter NTP-Fallback.
+    '';
+  };
+
+  options.medinix.timeBootstrap.gateTimeoutSec = lib.mkOption {
+    type = lib.types.int;
+    default = 120;
+    description = ''
+      Zeitfenster fuer time-sync.target, bevor der LAN-Notbetrieb mit Alarm
+      ausgeloest wird (Issue #103). Muss positiv sein.
+    '';
+  };
 
   options.medinix.baseline.openssh.enable =
     lib.mkEnableOption "OpenSSH-Baseline (Key-only, kein Root-Login, Port 22, Restart=always)";
@@ -1400,6 +1448,60 @@ in
       };
     })
 
-
+    (lib.mkIf (baselineActive && cfg.timeBootstrap.enable) {
+      assertions = [
+        {
+          assertion = cfg.timeBootstrap.gateTimeoutSec > 0;
+          message = "[mediNix/timeBootstrap] gateTimeoutSec muss positiv sein (#103).";
+        }
+      ];
+      systemd.services.mediNix-time-bootstrap = {
+        description = "mediNix Zeit-Bootstrap: letzte bekannte Zeit als Untergrenze setzen";
+        wantedBy = [ "sysinit.target" ];
+        after = [ "local-fs.target" ];
+        before = [
+          "chronyd.service"
+          "time-sync.target"
+        ];
+        serviceConfig = policies.base // {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${timeBootstrapScript}/bin/mediNix-time-bootstrap boot";
+          ExecStop = "${timeBootstrapScript}/bin/mediNix-time-bootstrap save";
+          PrivateUsers = false;
+          ProtectClock = false;
+          CapabilityBoundingSet = [ "CAP_SYS_TIME" ];
+          AmbientCapabilities = [ "CAP_SYS_TIME" ];
+          StateDirectory = "medinix";
+          MemoryDenyWriteExecute = true;
+          PrivateDevices = true;
+        };
+      };
+      systemd.services.mediNix-time-gate = {
+        description = "mediNix Zeit-Gate: systemd warten auf Zeitsync, Timeout = LAN-Notbetrieb + Alarm";
+        wantedBy = [ "multi-user.target" ];
+        after = [
+          "mediNix-time-bootstrap.service"
+          "local-fs.target"
+          "network-online.target"
+        ];
+        wants = [
+          "time-sync.target"
+          "network-online.target"
+        ];
+        unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+        serviceConfig = policies.base // {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.systemd}/lib/systemd/systemd-time-wait-sync";
+          TimeoutStartSec = cfg.timeBootstrap.gateTimeoutSec;
+          ExecStopPost = lib.getExe timeGatePost;
+          PrivateUsers = false;
+          RuntimeDirectory = "medinix";
+          MemoryDenyWriteExecute = true;
+          PrivateDevices = true;
+        };
+      };
+    })
   ];
 }
