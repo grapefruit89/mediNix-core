@@ -34,3 +34,12 @@ Regelwerk, Werkzeuge und CI dürfen das Muster nicht kopieren: sie lesen
 - Prüfen: `python3 -B tools/checks/release_policy.py --tag 26.12.19`.
 - Die Prüfung validiert zuerst die Policy-Datei selbst (Pflichtfelder, Regex) und
   danach den Tag gegen das Muster.
+
+## 5. Verfassungs-Vorrang (#131)
+
+Es gilt die Rangfolge Gesetz (`docs/gesetz/00-gesetz.md`) > Profil
+(`docs/gesetz/05-profil.md`) > Prüfer (`tools/`) > Befund. Das Gate
+`tools/checks/verfassung_gate.py` prüft diese Reihenfolge, alle relativen
+Links und die im Gesetz vorhandenen Backtick-Pfade; Mutationstests belegen
+Rot bei toten Backtick-Pfaden/Links, vertauschter Reihenfolge, fehlender
+Schicht oder fehlendem Rang-Satz. Das Gesetz bleibt dafür unverändert.
