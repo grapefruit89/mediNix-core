@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Tests fuer gezielte droppedneedle-PR-Leg (#170)."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WF = (ROOT / ".github/workflows/flake-check.yml").read_text(encoding="utf-8")
+
+failures = []
+checks = 0
+
+
+def expect(name, cond):
+    global checks
+    checks += 1
+    if not cond:
+        failures.append(name)
+
+
+expect("classify-output-droppedneedle", "droppedneedle: ${{ steps.detect.outputs.droppedneedle }}" in WF)
+expect("classify-pfad", "^packages/droppedneedle/" in WF and "droppedneedle=true" in WF)
+expect("eigene-job-leg", "  droppedneedle:\n" in WF and "if: github.event_name == 'pull_request' && needs.classify.outputs.droppedneedle == 'true'" in WF)
+expect("selektiert-nur-paket", "--select 'packages: { droppedneedle = packages.droppedneedle; }'" in WF)
+expect("standard-bleibt-ohne-droppedneedle", 'HEAVY_PACKAGES: "installer-img droppedneedle"' in WF)
+expect("gate-fail-closed", "needs: [classify, standard, installer, droppedneedle, full]" in WF and "DROPPEDNEEDLE_RESULT" in WF and "FAIL: droppedneedle-Leg nicht success" in WF)
+expect("kein-cache", "cache-nix-action" not in WF and "magic-nix-cache" not in WF)
+
+if failures:
+    print(f"FAIL ci-heavy-legs-tests: {failures} ({checks} Checks)")
+    raise SystemExit(1)
+print(f"OK ci-heavy-legs-tests: {checks} Checks (droppedneedle-PR-Leg, Gate fail-closed, Standard bleibt leicht).")
