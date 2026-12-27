@@ -148,7 +148,7 @@ jobs:
             heavy_nix="${heavy_nix} \"${pkg}\""
           done
           select="packages: builtins.removeAttrs packages [${heavy_nix} ]"
-          attrs="$(nix eval --raw .#packages.x86_64-linux --apply "p: builtins.concatStringsSep \" \" (builtins.attrNames (${select}))")"
+          attrs="$(nix eval --raw .#packages.x86_64-linux --apply "p: builtins.concatStringsSep \" \" (builtins.attrNames ((${select}) p))")"
           if [ -z "$attrs" ]; then
             echo "::error::No light packages found"
             exit 1
