@@ -1,7 +1,7 @@
 # mediNix-core Agents
 
 Dieses Verzeichnis enthält die orchestrierten KI-Skills für das mediNix-core Projekt.
-Die Skills sind nach einem klaren Dezimalrahmen organisiert (01 bis 07).
+Die Skills sind nach einem klaren Dezimalrahmen organisiert (01 bis 08).
 
 ## 🗂️ Struktur & Kategorien
 
@@ -12,7 +12,7 @@ Die Skills sind nach einem klaren Dezimalrahmen organisiert (01 bis 07).
 - **`05-ops-deploy/`**: Host-spezifische Ops-Scripte (Achtung: oftmals unportabel).
 - **`06-kanban/`**: Kanban-Orchestrierung.
 - **`07-patterns-misc/`**: Vermischte Patterns und CI-Gates.
-- **`shared/`**: Gemeinsame Werkzeuge (`scripts/`) und Referenzen (`references/`), die von den Skills genutzt werden.
+- **`08-mcp-second-brain/`**: Konzept, kein ausführbarer Skill.
 
 ## 🛠️ Loading Matrix (Wann lade ich was?)
 
@@ -42,3 +42,16 @@ Lade:
 Lade:
 1. `medinix-feature-creep-audit`
 2. `medinix-governance`
+
+## Kanonik (Refs #81)
+
+- Regeln stehen an genau einem Ort: `AGENTS.md` (Projektregeln),
+  `entscheidungsregeln.json` (E1–E5 + Register), `ISSUE-PROTOCOL.md`
+  (Issue-Verfahren). Skills verweisen darauf, sie kopieren keine Regeln.
+- Bei Widerspruch gilt diese Reihenfolge; der Skill wird korrigiert,
+  nicht die Regel dupliziert.
+- Prüf-Kandidaten (archivieren oder aktualisieren, nicht still weiter
+  laden): `05-ops-deploy/unraid-ssh-access` und
+  `hermes-session-checkpoint` (host-/tool-spezifisch),
+  `06-kanban/` (Verfahren überholt durch Issue-Protokoll?),
+  `08-mcp-second-brain/CONCEPT.md` (Konzept, kein Skill).
