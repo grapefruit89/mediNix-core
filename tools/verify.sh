@@ -204,6 +204,10 @@ check_loss_guard() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/loss_guard.py
 }
 
+check_wan_policy() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/wan_policy.py --self-test
+}
+
 check_systemd_hygiene() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py --strict
 }
@@ -599,6 +603,7 @@ check_network_contract() {
 run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
+  run "wan_policy" check_wan_policy
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "nixmeta-kind" python3 -B tools/checks/nixmeta.py nixmeta
@@ -629,6 +634,7 @@ fi
 echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
+run "wan_policy" check_wan_policy
 run "systemd_hygiene" check_systemd_hygiene
 run "scratchboard" check_scratchboard
 run "network-contract" check_network_contract

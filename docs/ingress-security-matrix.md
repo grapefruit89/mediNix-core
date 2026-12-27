@@ -78,6 +78,23 @@ is still pending (see 51-access README).
 | RT-8 | DOCUMENTED / fixed | Zone≠domain wildcard gap (F6-allowed config yields service FQDNs the one-level wildcard cannot cover) documented at `dns.ddns.zone` + 513; 519 escape hatch is now selective (`allow` silences a single keepOn requirement instead of forcing `enable = false`). |
 | RT-9 | OPEN (design) | Loopback is treated as a trusted zone (e.g. ntfy listens read-write on 127.0.0.1:5810 without auth — a compromised service can read/phish notifications). Cross-domain design topic for a future round. |
 
+## WAN-Invariante und Homepage-/Pocket-ID-Gate (#121/#125)
+
+Verbindlich durch `519-ingress-guardrails.nix` (Eval-Assertions), zentrale
+Ausnahmen in `5-medinix-core/51-access/wan-policy.json` und
+`tools/checks/wan_policy.py` (Ablaufdaten):
+
+| Fall | Ergebnis | Nachweis |
+| --- | --- | --- |
+| `55-core`-Dienst mit `wanAllowed = true` + WAN-Klasse im Manifest | WAN erlaubt | positive Checks (Stack/Beispiele) |
+| `55-core`-Dienst mit WAN-Eintrag ohne `wanAllowed` oder ohne WAN-Klasse | Gate rot | `mediNix-negative-core-wan-manifest`, `mediNix-negative-wan-core-no-class` |
+| WAN-Eintrag ausserhalb `55-core` (ausser `511` Caddy / `512` Pocket ID) | Gate rot | `mediNix-negative-wan-non-core` |
+| Player-App (z. B. `561`/`562`) mit WAN-Eintrag | Gate rot | `mediNix-negative-wan-player-app` |
+| WAN-Dienst ohne Homepage-/Landing-Link | Gate rot | `mediNix-negative-wan-gate-homepage-missing` |
+| Homepage-WAN-Link ohne WAN-Allowlist-Eintrag | Gate rot | `mediNix-negative-wan-gate-homepage-without-allowlist` |
+| WAN-Dienst mit `is_group_restricted != 1` oder ohne `admins`-Gruppe | Gate rot | `mediNix-negative-wan-gate-group-restricted`, `mediNix-negative-wan-gate-admins-group` |
+| befristete Ausnahme ohne Begruendung/Ablaufdatum oder abgelaufen | Gate rot | `tools/checks/wan_policy.py --self-test` |
+
 ## Decisions
 
 | ID | Decision | Rationale |

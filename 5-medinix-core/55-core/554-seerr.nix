@@ -69,6 +69,10 @@ in
         hardeningProfile = "nodejs";
         accessGroup = "public";
         wanAllowed = true;
+        # App-Login-Ausnahme: der Pocket-ID-Client ist trotzdem auf die
+        # admins-Gruppe beschraenkt (is_group_restricted = 1, #125).
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         authMode = "app-login";
         # ╔══ EINZIGE ANFRAGE-AUSNAHME (Nutzerentscheidung 2026-12-20) ══════╗
         # ║ Seerr hat KEIN OIDC. Deshalb bleibt der Seerr-Login (mehrere      ║

@@ -10,14 +10,12 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 771 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
-| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 232 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
-| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 251 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
-| [554-seerr.nix](554-seerr.nix) | seerr | mod | 162 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
-| [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 367 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix) | — |
-| [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 252 | DroppedNeedle — Music Requests & Library | droppedneedle | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix) | — |
-| [557-player.nix](557-player.nix) | player | mod | 336 | Jellyfin TV-Kiosk-Player (Wayland cage + jellyfin-desktop) | player | [50-foundation-gpu](../lib/gpu.nix) | [558-moonlight.nix](558-moonlight.nix) |
-| [558-moonlight.nix](558-moonlight.nix) | moonlight | mod | 445 | Moonlight-Kiosk (Sunshine-Streaming im mediNix-Player) | moonlight | [player](557-player.nix) | — |
+| [551-jellyfin.nix](551-jellyfin.nix) | jellyfin | mod | 773 | Jellyfin — Media Playback | jellyfin | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [50-foundation-gpu](../lib/gpu.nix) | — |
+| [552-audiobookshelf.nix](552-audiobookshelf.nix) | audiobookshelf | mod | 234 | Audiobookshelf | audiobookshelf | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [553-navidrome.nix](553-navidrome.nix) | navidrome | mod | 253 | Navidrome — Music Server | navidrome | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix) | — |
+| [554-seerr.nix](554-seerr.nix) | seerr | mod | 166 | Seerr — Request Management (55-core, Service 554) | seerr | [policies](../50-foundation/503-policies.nix), [framework](../lib/framework.nix) | — |
+| [555-readmeabook.nix](555-readmeabook.nix) | readmeabook | mod | 369 | ReadMeABook — Audiobook Requests (Next.js + Prisma) | readmeabook | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix) | — |
+| [556-droppedneedle.nix](556-droppedneedle.nix) | droppedneedle | mod | 254 | DroppedNeedle — Music Requests & Library | droppedneedle | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix) | — |
 
 ## Metadaten-Header
 
@@ -29,8 +27,6 @@
 | [554-seerr.nix](554-seerr.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [seerr-team/seerr](https://github.com/seerr-team/seerr) · [releases](https://github.com/seerr-team/seerr/releases) | — |
 | [555-readmeabook.nix](555-readmeabook.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) · [releases](https://github.com/kikootwo/ReadMeABook/releases) | — |
 | [556-droppedneedle.nix](556-droppedneedle.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) · [releases](https://github.com/DroppedNeedle/DroppedNeedle/releases) | — |
-| [557-player.nix](557-player.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), `blast-radius` | intern | — |
-| [558-moonlight.nix](558-moonlight.nix) | active | [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), [least-privilege](../../docs/anchors/least-privilege.md) | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) · [releases](https://github.com/moonlight-stream/moonlight-qt/releases) · pkg:`moonlight-qt` | — |
 
 ## Querverbindungen
 
@@ -42,8 +38,8 @@
 ## Begleitdateien
 
 - [551-jellyfin-tuning-and-spindown.md](551-jellyfin-tuning-and-spindown.md) (23K)
-- [AGENTS.md](AGENTS.md) (9.1K)
-- [README.md](README.md) (6.6K)
+- [AGENTS.md](AGENTS.md) (9.0K)
+- [README.md](README.md) (7.0K)
 - [data/jellyfin-branding.xml](data/jellyfin-branding.xml) (0.4K)
 - [data/jellyfin-dlna.xml](data/jellyfin-dlna.xml) (0.7K)
 - [data/jellyfin-encoding.xml](data/jellyfin-encoding.xml) (2.7K)

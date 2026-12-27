@@ -65,11 +65,18 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
   brechen den Build. `medinix.ingress.splitHorizon` (bool, Default `true`) schaltet die
   generierten Service-Records ab (nur `localRecords` bleiben).
 - **Cloudflare (513) nur explizite WAN-Records:** `wan.<zone>` A-Anker plus CNAMEs für
-  `routesOf`-Einträge mit `wanAllowed` (551–556, pocket-id). Kein `*.domain`/Apex-CNAME,
+  `routesOf`-Einträge mit `wanAllowed` (= 55-core mit Manifest-Freigabe plus die zentralen
+  Edge-/IdP-Ausnahmen 511 Caddy / 512 Pocket ID aus `wan-policy.json`). Kein `*.domain`/Apex-CNAME,
   keine LAN-only-Namen. ACME (514) bleibt separat mit Wildcard-Zertifikat.
 - **WAN braucht TLS+Domain:** `public`/`stream`/`idp` ohne aktives TLS oder ohne
   `medinix.host.domain` sind Eval-Fehler (511). `wanAllowed` ist ein explizites
   Manifest-Feld (Default `false`), keine reine Nummernbereichs-Prüfung.
+- **WAN-Gate (519, #121/#125):** Nur `55-core` mit `wanAllowed = true` **und** WAN-Klasse im
+  Manifest plus die in `wan-policy.json` benannten Ausnahmen `511`/`512` dürfen WAN-Einträge
+  haben; alle anderen Dekaden (insbesondere `56-player`) sind LAN-only fail-closed. Jeder
+  WAN-Dienst braucht Homepage-/Landing-Link (`ui.showOnLanding`), einen WAN-Allowlist-Eintrag
+  und `pocketIdGroupRestricted = true` + `pocketIdGroups = [ "admins" ]`; befristete Ausnahmen
+  brauchen Begründung + Ablaufdatum (`tools/checks/wan_policy.py`).
 - **Host-eigene Auflösung:** `networking.extraHosts` (515) enthält alle generierten
   Namen, damit OIDC-Issuer/oauth2-proxy nicht von Blocky/Hairpin abhängen.
 - **`internal` ist mehr als `.lan`:** seit 2026-10-17 rendert `511` zusätzlich

@@ -106,6 +106,8 @@ in
         hardeningProfile = "nodejs";
         accessGroup = "stream";
         wanAllowed = true;
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";
 
         ui = {

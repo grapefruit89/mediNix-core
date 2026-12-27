@@ -31,7 +31,7 @@ let
       "3" = "ingestion";
       "4" = "processing";
       "5" = "core";
-      "6" = "exposition";
+      "6" = "player";
       "7" = "maintenance";
       "8" = "observability";
       "9" = "guardrails";

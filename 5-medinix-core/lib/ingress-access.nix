@@ -48,7 +48,9 @@ rec {
   enabledServicesOf =
     cfg: manifest: lib.filterAttrs (n: m: m.enable && accessGroupOf cfg n m != "none") manifest;
 
-  # Dekade 55 ist der Kern (551-556/558); nur der Kern darf ins WAN.
+  # Dekade 55 ist der WAN-faehige Kern (551-556); 56-player ist eine
+  # LAN-only-Player-Dekade. Nur 55-Dienste mit expliziter Manifest-Freigabe
+  # (wanAllowed = true UND WAN-accessGroup) duerfen ins WAN.
   isCoreService =
     m:
     let
@@ -56,14 +58,120 @@ rec {
     in
     num >= 550 && num <= 559;
 
-  # WAN-Zulassung kommt aus dem Manifest-Feld `wanAllowed` (551-556 und 512
-  # setzen es explizit). Diese Funktion erzwingt zusaetzlich die Leitplanke:
-  # nur 55-core-Dienste und der IdP (authMode = "idp") duerfen WAN-exponiert sein.
+  isPlayerService =
+    m:
+    let
+      num = m.num or 0;
+    in
+    num >= 560 && num <= 569;
+
+  # Zentraler WAN-Policy-Vertrag (51-access/wan-policy.json): EINE Quelle fuer
+  # die benannten Edge-/IdP-Ausnahmen (Caddy 511, Pocket ID 512) und fuer
+  # befristete Gate-Ausnahmen (Begruendung + Ablaufdatum; Datumspruefung im
+  # Python-Gate tools/checks/wan_policy.py).
+  wanPolicy = builtins.fromJSON (builtins.readFile ../51-access/wan-policy.json);
+  wanEdgeExceptions = lib.listToAttrs (
+    map (e: lib.nameValuePair e.service { inherit (e) num; }) (wanPolicy.edgeExceptions or [ ])
+  );
+
+  isWanEdgeException =
+    name: m: (wanEdgeExceptions ? ${name}) && (m.num or 0) == wanEdgeExceptions.${name}.num;
+
+  wanGateExceptionFor =
+    name: lib.findFirst (e: e.service == name) null (wanPolicy.gateExceptions or [ ]);
+
+  hasValidWanGateException =
+    name:
+    let
+      e = wanGateExceptionFor name;
+      reason = if e == null then "" else e.reason or "";
+      expires = if e == null then "" else e.expires or "";
+    in
+    e != null
+    && builtins.isString reason
+    && builtins.stringLength reason > 0
+    && builtins.isString expires
+    && builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" expires != null;
+
+  # WAN-Zulassung kommt aus dem Manifest-Feld `wanAllowed` (551-556, 511, 512
+  # setzen es explizit). Zusaetzlich gilt die Leitplanke: nur 55-core-Dienste
+  # mit WAN-Klasse im Manifest oder die zentral deklarierten Edge-/IdP-
+  # Ausnahmen 511/512 duerfen WAN-exponiert sein. Fehlende Freigabe = LAN-only
+  # (fail-closed).
   wanAllowedOf =
     cfg: n: m:
     isWan (accessGroupOf cfg n m)
-    && (isCoreService m || (m.authMode or "unspecified") == "idp")
-    && (m.wanAllowed or false);
+    && (m.wanAllowed or false)
+    && (isCoreService m || isWanEdgeException n m);
+
+  # Einheitliche Landing-Link-Aufloesung (Vhost-Override gewinnt) fuer 518 und
+  # das WAN-Gate (#125).
+  showOnLandingOf =
+    cfg: n: m:
+    let
+      override = cfg.ingress.vhosts.${n}.landing or null;
+    in
+    if override != null then override else (m.ui.showOnLanding or true);
+
+  # Kategorisierte Verletzungen der geschaerften WAN-Invariante (#121/#125):
+  #   outside                    = WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen
+  #   unapproved                 = WAN-Eintrag ohne Manifest-Freigabe (wanAllowed
+  #                                + WAN-Klasse bei 55)
+  #   missingHomepage            = WAN-Dienst ohne Homepage-/Landing-Link
+  #   homepageWithoutAllowlist   = Homepage-WAN-Link ohne WAN-Allowlist-Eintrag
+  #   missingPocketGroup         = WAN-Dienst ohne is_group_restricted + admins
+  wanGateOf =
+    cfg: manifest:
+    let
+      names = lib.attrNames manifest;
+      mOf = n: manifest.${n};
+      enabled = n: (mOf n).enable or false;
+      declaredGroup = n: (mOf n).accessGroup or "none";
+      effectiveGroup = n: accessGroupOf cfg n (mOf n);
+      effectiveWan = n: enabled n && isWan (effectiveGroup n);
+      manifestWan = n: isWan (declaredGroup n);
+      allowed = n: (mOf n).wanAllowed or false;
+      core = n: isCoreService (mOf n);
+      edge = n: isWanEdgeException n (mOf n);
+      claimsWan = n: enabled n && (manifestWan n || effectiveWan n || (allowed n && !(core n || edge n)));
+      outside = lib.filter (n: claimsWan n && !(core n || edge n)) names;
+      unapproved = lib.filter (
+        n: claimsWan n && ((core n && !(allowed n && manifestWan n)) || (edge n && !(allowed n)))
+      ) names;
+      gateOk = n: !(hasValidWanGateException n);
+      missingHomepage = lib.filter (
+        n: effectiveWan n && !(edge n) && gateOk n && !(showOnLandingOf cfg n (mOf n))
+      ) names;
+      homepageWithoutAllowlist = lib.filter (
+        n:
+        enabled n
+        && showOnLandingOf cfg n (mOf n)
+        && lib.elem (effectiveGroup n) [
+          "stream"
+          "public"
+        ]
+        && !(wanAllowedOf cfg n (mOf n))
+        && gateOk n
+      ) names;
+      missingPocketGroup = lib.filter (
+        n:
+        effectiveWan n
+        && !(edge n)
+        && gateOk n
+        && (
+          !((mOf n).pocketIdGroupRestricted or false) || !(lib.elem "admins" ((mOf n).pocketIdGroups or [ ]))
+        )
+      ) names;
+    in
+    {
+      inherit
+        outside
+        unapproved
+        missingHomepage
+        homepageWithoutAllowlist
+        missingPocketGroup
+        ;
+    };
 
   # Einheitlicher customConfig-Pfad: Manifest-Direktiven und der optionale
   # Host-Override am vhost werden additiv zusammengefuehrt (raw Caddy

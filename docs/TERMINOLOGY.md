@@ -1,5 +1,5 @@
 ---
-sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-ingestion-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-exposition-portal-ingress-boundary, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
+sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-ingestion-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-player-lan-only-kiosk, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
 ---
 # TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
 
@@ -115,11 +115,12 @@ sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-g
 | Jellyfin: Read-Only Medien-Mounts, flüchtiges Transcode-Tmpfs | [Principle of Least Privilege](anchors/least-privilege.md) + [Separation of Concerns](anchors/separation-of-concerns.md) | `551-jellyfin.nix` |
 | Navidrome / Audiobookshelf: Eigene UPG-UIDs, dedizierte Caches | [Bulkhead Pattern](anchors/bulkhead.md) + [Principle of Least Privilege](anchors/least-privilege.md) | `552`, `553` |
 
-## 56-exposition (Portal & Ingress Boundary)
+## 56-player (LAN-only TV-Kiosk & Player-Apps)
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
-| Seerr: Entkoppelte Anfrage-Schnittstelle ohne Direktzugriff aufs Array | [Separation of Concerns](anchors/separation-of-concerns.md) + [Defense in Depth](anchors/defense-in-depth.md) | `564-seerr.nix` |
+| Wayland-Kiosk (Labwc) mit Fladder/Moonfin/Moonlight/YouTube | [Least Privilege](anchors/least-privilege.md) + [Separation of Concerns](anchors/separation-of-concerns.md) | `561-player.nix` |
+| Modus-Umschalter und Gamepad-Tastatur-Mapping (LAN-only) | [Defense in Depth](anchors/defense-in-depth.md) + [Poka-Yoke](anchors/poka-yoke.md) | `562-moonlight.nix` |
 
 ## 57-maintenance (Storage & Lifecycle Hygiene)
 

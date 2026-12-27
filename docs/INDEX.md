@@ -108,7 +108,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-53 — Acquisition: *arr-Stack und Provisioning](adr/ADR-53-ingestion.md)
 - [ADR-54 — Processing: Usenet-Download mit SABnzbd](adr/ADR-54-processing.md)
 - [ADR-55 — Core: Jellyfin, Audiobookshelf, Navidrome](adr/ADR-55-core.md)
-- [ADR-56 — Exposition: Seerr, ReadMeABook, DroppedNeedle](adr/ADR-56-exposition.md)
+- [ADR-56 — Dekade 56: Player (historisch Exposition: Seerr, ReadMeABook, DroppedNeedle)](adr/ADR-56-exposition.md)
 - [ADR-57 — Maintenance: Storage, SQLite, Backup, Aufräumen](adr/ADR-57-maintenance.md)
 - [ADR-58 — Observability: ntfy, Gatus, Watchdogs](adr/ADR-58-observability.md)
 - [ADR-59 — Guardrails: Eval-Zeit-Assertions](adr/ADR-59-guardrails.md)

@@ -37,17 +37,16 @@ let
   # 511 einen WAN-vHost, lieferte hier aber kein Tile.
   # Vhost-Override (landing) gewinnt, sonst das Manifest (ui.showOnLanding).
   # Vorher war `landing` deklariert, aber unbenutzt (Dead-Config).
-  showOnLanding =
-    n: m:
-    let
-      override = cfg.ingress.vhosts.${n}.landing or null;
-    in
-    if override != null then override else (m.ui.showOnLanding or true);
+  showOnLanding = n: m: ia.showOnLandingOf cfg n m;
   groupOf = n: m: ia.accessGroupOf cfg n m;
 
   routes = ia.routesOf cfg manifest;
+  # #125: ein WAN-Tile/Hompage-Link existiert nur fuer Allowlist-Eintraege
+  # (r.wanAllowed = wanAllowedOf); ohne Freigabe waere er ein Link ohne
+  # WAN-Allowlist-Eintrag.
   wanTiles = lib.filterAttrs (
-    n: r: showOnLanding n r.meta && lib.elem (groupOf n r.meta) wanGroups && r.meta.enable
+    n: r:
+    showOnLanding n r.meta && lib.elem (groupOf n r.meta) wanGroups && r.wanAllowed && r.meta.enable
   ) routes;
 
   lanTiles = lib.filterAttrs (n: r: showOnLanding n r.meta && groupOf n r.meta != "none") routes;

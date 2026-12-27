@@ -342,6 +342,8 @@ in
         hardeningProfile = "dotnet-gpu";
         accessGroup = "stream";
         wanAllowed = true;
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         authMode = "oidc-plugin";
         extraGroups = [
           "video"

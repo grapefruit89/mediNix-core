@@ -97,7 +97,7 @@ Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`)
 | 53-ingestion | Sonarr · Radarr · Readarr · Lidarr · Prowlarr | `medinix triage 53` |
 | 54-processing | SABnzbd · Mover | `medinix triage 54` |
 | 55-core | Jellyfin · Audiobookshelf · Navidrome | `medinix triage 55` |
-| 56-exposition | Seerr | `medinix triage 56` |
+| 56-player | LAN-only Kiosk (Fladder, Moonfin, Moonlight, YouTube) | `medinix triage 56` |
 | 57-maintenance | Storage · SQLite-WAL · Recyclarr · Backup · Drift | `medinix triage 57` |
 | 58-observability | ntfy · Gatus · Runtime-Guard · Exporter · smartd | `medinix triage 58` |
 | 59-guardrails | Cross-Domain-Assertions | `medinix triage 59` |

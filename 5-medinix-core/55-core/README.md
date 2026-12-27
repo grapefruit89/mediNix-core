@@ -27,8 +27,8 @@ three pairs over the three media kinds.
 > **Ordnung:** Die Playback-Module liegen hier (`55-core/551-553`), die drei
 > Request-Module ebenso (`55-core/554-556`) — je Programm eine Datei
 > (`554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`).
-> `56-exposition/` ist eine leere Reserve-Dekade; Nummern, Ports und
-> `medinix.*`-Optionen sind unverändert.
+> `56-player/` ist die LAN-only-Player-Dekade (`561-player`, `562-moonlight`);
+> Nummern, Ports und `medinix.*`-Optionen der Anfrage-Module sind unverändert.
 
 | Pair | Playback | Request | Medium |
 | :--- | :--- | :--- | :--- |
@@ -60,8 +60,12 @@ three pairs over the three media kinds.
 - **Seerr moved 561 → 554, options unchanged:** `medinix.seerr.*` stays as-is — it is a
   contract with the host config. Only the module number, folder and registry entry changed.
 - **Request modules live in `55-core`:** they live next to the playback engines as
-  `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`;
-  `56-exposition` is an empty reserve decade with no modules.
+  `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`.
+  `56-player` is the LAN-only player decade (`561-player`, `562-moonlight`).
+- **WAN invariant:** only `55-core` services with explicit manifest approval
+  (`wanAllowed = true` and a WAN `accessGroup`) plus the central edge/IdP
+  exceptions `511` Caddy and `512` Pocket ID may be WAN-exposed; every other
+  decade (including `56-player`) is LAN-only fail-closed (`519`).
 - **555 / 556 are not in nixpkgs:** they are built from source under `packages/`
   (ReadMeABook: Next.js + Prisma, **PostgreSQL**; DroppedNeedle: Rust/Axum + **SQLite**, SvelteKit, FFmpeg).
   PostgreSQL itself is a host decision — the module only requires a `databaseUrlFile` with `DATABASE_URL`.
