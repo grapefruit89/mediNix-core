@@ -1563,17 +1563,33 @@
               }).config;
             off = mkCfg { };
             on = mkCfg { medinix.security.bindGuard.enable = true; };
-            dropIn = on.environment.etc."systemd/system/service.d/10-medinix-bind-guard.conf".text or "";
+            bindGuardDropIns =
+              cfg: lib.filter (p: (p.name or "") == "10-medinix-bind-guard.conf") cfg.systemd.packages;
+            offDropIns = bindGuardDropIns off;
+            onDropIns = bindGuardDropIns on;
+            dropInPath =
+              if onDropIns == [ ] then
+                ""
+              else
+                "${lib.head onDropIns}/lib/systemd/system/service.d/10-medinix-bind-guard.conf";
             jellyfinPort = toString on.medinix.manifest.jellyfin.port;
           in
           pkgs.runCommand "bind-guard-optin-ok" { } ''
             ${lib.optionalString (
-              off.environment.etc ? "systemd/system/service.d/10-medinix-bind-guard.conf"
+              offDropIns != [ ]
             ) "echo 'FAIL: bind-guard drop-in present although opt-in is off'; exit 1;"}
             ${lib.optionalString (
-              !(lib.hasInfix "SocketBindDeny=ipv4:tcp:${jellyfinPort}" dropIn)
-            ) "echo 'FAIL: bind-guard drop-in lacks jellyfin port deny'; exit 1;"}
-            ${lib.optionalString (lib.hasInfix "1110-9890" dropIn) "echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;"}
+              dropInPath == ""
+            ) "echo 'FAIL: bind-guard drop-in missing from systemd.packages'; exit 1;"}
+            ${lib.optionalString (dropInPath != "") ''
+              dropIn=${dropInPath}
+              grep -q "SocketBindDeny=ipv4:tcp:${jellyfinPort}" "$dropIn" || {
+                echo 'FAIL: bind-guard drop-in lacks jellyfin port deny'; exit 1;
+              }
+              if grep -q "1110-9890" "$dropIn"; then
+                echo 'FAIL: bind-guard must deny exact ports, not a range'; exit 1;
+              fi
+            ''}
             echo "ok: bind-guard opt-in drop-in denies exact registry ports only" > $out
           '';
 
