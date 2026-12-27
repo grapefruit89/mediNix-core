@@ -214,6 +214,19 @@ in
           message = "mediNix: maintenance.backup.offsite.passwordCredentialPath must be set when offsite backup is enabled.";
         }
         {
+          assertion =
+            !bkp.offsite.enable
+            || (
+              bkp.offsite.provider != ""
+              && bkp.offsite.objectLock
+              && bkp.offsite.encryption
+              && bkp.offsite.objectLockRetentionDays > 0
+              && bkp.offsite.costCapEur > 0
+              && bkp.offsite.maxStorageGb > 0
+            );
+          message = "mediNix: Offsite braucht Provider (aus dem Host-Profil), Object Lock, Verschluesselung, positives Retention-Ziel, Kosten-Deckel > 0 und positives maxStorageGb (#91).";
+        }
+        {
           assertion = mediaStateDirs != [ ];
           message = "mediNix: Backup aktiv, aber keine stateful Dienste aus dem Manifest ableitbar (leere Kern-State-Liste).";
         }
@@ -225,6 +238,9 @@ in
         }
       ];
 
+      warnings =
+        lib.optional (bkp.offsite.enable && bkp.offsite.maxStorageGb > 10)
+          "mediNix: Offsite maxStorageGb > 10 GB (${toString bkp.offsite.maxStorageGb} GB) — Warnung, kein Abbruch (#91).";
 
       services.restic.backups.mediNix = {
         inherit (bkp) repository;
@@ -255,6 +271,13 @@ in
         services = lib.attrNames enabledStateful;
         paths = mediaStateDirs;
         secrets = cfg.secrets.secretsDir;
+        offsite = lib.optionalAttrs bkp.offsite.enable {
+          provider = bkp.offsite.provider;
+          objectLock = bkp.offsite.objectLock;
+          objectLockRetentionDays = bkp.offsite.objectLockRetentionDays;
+          costCapEur = bkp.offsite.costCapEur;
+          maxStorageGb = bkp.offsite.maxStorageGb;
+        };
       };
       environment.systemPackages = [ restoreDrillCmd ];
 

@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 20 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 21 Jobs).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 36 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 37 Jobs; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -3067,6 +3067,36 @@
         "packages/geoip-allow/build_allow_sets.py",
         "tools/tests/test_geoip.py"
       ]
+    },
+    {
+      "id": "maintenance.backup-policy",
+      "title": "Backup-Policy (#90/#91)",
+      "description": "Prueft Manifest-State-Liste, Restore-Drill, Object Lock/Verschluesselung, 10-GB-Warnung und freie Anbieterwahl.",
+      "groups": [
+        "tests",
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_backup_policy.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "5-medinix-core/57-maintenance/576-backup.nix",
+        "5-medinix-core/default.nix",
+        "tools/tests/test_backup_policy.py"
+      ]
     }
   ],
   "inventory": {
@@ -3135,6 +3165,9 @@
         ],
         "geoip_policy": [
           "security.geoip-policy"
+        ],
+        "backup_policy": [
+          "maintenance.backup-policy"
         ]
       },
       "eval": {
@@ -3252,6 +3285,9 @@
         ],
         "geoip_policy": [
           "security.geoip-policy"
+        ],
+        "backup_policy": [
+          "maintenance.backup-policy"
         ]
       },
       "secretsOnly": [

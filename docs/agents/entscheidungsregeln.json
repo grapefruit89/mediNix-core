@@ -88,6 +88,15 @@
       ]
     },
     {
+      "id": "D5",
+      "datum": "2026-12-27",
+      "entscheidung": "Backup: kein Anbieterzwang im Core, Anbieter-Default ins Host-Profil; Object Lock und Verschluesselung sind Pflicht, 10 GB nur Warnung, Backup scheitert nie daran.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #91 verlangt tragfaehigen Core ohne Scaleway-Bindung; Schutz (Object Lock, Verschluesselung) bleibt Pflicht, Groesse ist Betriebs-Warnung statt Build-Abbruch.",
+      "quellen": [
+        "#91"
+      ]
+    },
+    {
       "id": "D8",
       "datum": "2026-12-27",
       "entscheidung": "CI cacht den Nix-Store nicht mehr ueber eine GitHub-Actions-Action: magic-nix-cache-action wird aus allen Workflows entfernt, nix flake check laeuft direkt ueber cache.nixos.org; kein Ersatz-Cache ohne neue Freigabe.",
