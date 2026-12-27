@@ -605,6 +605,7 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "channel_policy" python3 -B tools/tests/test_channel_policy.py
   run "systemd_hygiene" check_systemd_hygiene
   run "gesetz-fast" check_gesetz_fast
   run "nixmeta-kind" python3 -B tools/checks/nixmeta.py nixmeta
@@ -637,6 +638,7 @@ CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+run "channel_policy" python3 -B tools/tests/test_channel_policy.py
 run "systemd_hygiene" check_systemd_hygiene
 run "scratchboard" check_scratchboard
 run "network-contract" check_network_contract

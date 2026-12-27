@@ -38,12 +38,12 @@ def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
 
 def test_load_and_inventory() -> None:
     registry = load_registry(ROOT)
-    assert len(registry.checks) == 123
+    assert len(registry.checks) == 124
     assert len(registry.profiles) == 5
     assert len(registry.groups) == 10
     inventory = registry.inventory
-    assert len(inventory["verify"]["fast"]) == 17
-    assert len(inventory["verify"]["full"]) == 33
+    assert len(inventory["verify"]["fast"]) == 18
+    assert len(inventory["verify"]["full"]) == 34
     assert len(inventory["verify"]["eval"]) == 1
     assert len(inventory["cliGate"]) == 17
     assert len(inventory["lawFixtures"]) == 18
@@ -51,12 +51,12 @@ def test_load_and_inventory() -> None:
     assert inventory["flake"]["negativeCount"] == 41
     flake_checks = [c for c in registry.checks if c.execution.kind == "nix-flake-check"]
     assert len(flake_checks) == 80
-    assert len(registry.profile_members("fast")) == 21
-    assert len(registry.profile_members("eval")) == 22
-    assert len(registry.profile_members("full")) == 35
+    assert len(registry.profile_members("fast")) == 22
+    assert len(registry.profile_members("eval")) == 23
+    assert len(registry.profile_members("full")) == 36
     assert len(registry.profile_members("flake")) == 80
-    assert len(registry.profile_members("all")) == 123
-    print("OK: Registry und Inventar geladen/validiert (123 Checks, 80 Flake, 18 Fixtures)")
+    assert len(registry.profile_members("all")) == 124
+    print("OK: Registry und Inventar geladen/validiert (124 Checks, 80 Flake, 18 Fixtures)")
 
 
 def test_inventory_matches_sources() -> None:
@@ -118,9 +118,9 @@ def test_profiles_groups_and_substitution_inventory() -> None:
     _, unknown_errors = select_checks(registry, ["does-not-exist"])
     assert unknown_errors
     overview = overview_payload(registry)
-    assert overview["registry"]["checkCount"] == 123
+    assert overview["registry"]["checkCount"] == 124
     plan = plan_payload(registry, ["fast"], list(registry.profile_members("fast")))
-    assert plan["summary"]["total"] == 21
+    assert plan["summary"]["total"] == 22
     print("OK: Profile, Gruppen und Fast/Full-Unterschiede stimmen")
 
 
@@ -175,15 +175,15 @@ def test_cli_read_only() -> None:
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
     assert data["kind"] == "overview"
-    assert data["registry"]["checkCount"] == 123
+    assert data["registry"]["checkCount"] == 124
 
     proc = run_cli("check", "fast", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["summary"]["total"] == 21
+    assert json.loads(proc.stdout)["summary"]["total"] == 22
 
     proc = run_cli("check", "full", "--list", "--json")
     assert proc.returncode == 0, proc.stderr
-    assert json.loads(proc.stdout)["summary"]["total"] == 35
+    assert json.loads(proc.stdout)["summary"]["total"] == 36
 
     proc = run_cli("check", "flake", "--list", "--json")
     assert proc.returncode == 0, proc.stderr

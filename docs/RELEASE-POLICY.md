@@ -35,6 +35,16 @@ Regelwerk, Werkzeuge und CI dürfen das Muster nicht kopieren: sie lesen
 - Die Prüfung validiert zuerst die Policy-Datei selbst (Pflichtfelder, Regex) und
   danach den Tag gegen das Muster.
 
+
+## 4. Kanalregel: kein Downgrade (#92)
+
+Der Kanal bleibt `nixos-unstable`. Regel ist **kein Downgrade**: Ein Kanalwechsel
+ist nur zulässig, solange kein Programm unter seine Major-Baseline fällt
+(Versions-Ratsche). Ein pauschales Verbot einzelner Kanäle wie 26.11 gibt es
+nicht; geprüft wird der Rückfall, nicht der Kanalname. Die maschinenlesbare
+Quelle ist `release-policy.json` (`nixosChannel`, `channelPolicy`);
+`tools/checks/release_policy.py` prüft Policy und Flake-Pin.
+
 ## 5. Verfassungs-Vorrang (#131)
 
 Es gilt die Rangfolge Gesetz (`docs/gesetz/00-gesetz.md`) > Profil

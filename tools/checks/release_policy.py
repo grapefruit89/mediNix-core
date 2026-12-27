@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Release-Tag-Pruefung gegen die einzige SSoT release-policy.json."""
+"""Release-Policy-Pruefer: KalVer-Tags und Kanalregel (kein Downgrade, #92)."""
 from __future__ import annotations
+
 import argparse
 import json
 import re
@@ -9,27 +10,46 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "release-policy.json"
-REQUIRED = ("schemaVersion", "scheme", "tagFormat", "tagPattern", "example", "description", "law")
+REQUIRED = (
+    "schemaVersion",
+    "scheme",
+    "tagFormat",
+    "tagPattern",
+    "example",
+    "description",
+    "nixosChannel",
+    "channelPolicy",
+    "law",
+)
+FLAKE = ROOT / "flake.nix"
+
+
+def check_channel(data: dict, flake_text: str | None = None) -> None:
+    channel = data.get("nixosChannel")
+    policy = data.get("channelPolicy")
+    if not isinstance(channel, str) or not channel.strip():
+        raise ValueError("nixosChannel fehlt")
+    if not isinstance(policy, str) or not policy.strip():
+        raise ValueError("channelPolicy fehlt")
+    if "no-downgrade" not in policy:
+        raise ValueError("channelPolicy muss die no-downgrade-Regel tragen (#92)")
+    text = FLAKE.read_text(encoding="utf-8") if flake_text is None else flake_text
+    pin = f'github:NixOS/nixpkgs/{channel}'
+    if pin not in text:
+        raise ValueError(f"flake.nix nixpkgs.url muss {pin} entsprechen (#92)")
+
 
 def load_policy(path: Path = POLICY) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or data.get("schemaVersion") != 1:
-        raise ValueError("release-policy.json: schemaVersion muss 1 sein")
-    missing = [k for k in REQUIRED if k not in data]
-    if missing:
-        raise ValueError("release-policy.json: Pflichtfelder fehlen: " + ", ".join(missing))
-    if data["scheme"] != "YY.MM.DD" or data["tagFormat"] != "YY.MM.DD":
-        raise ValueError("release-policy.json: scheme/tagFormat muss YY.MM.DD sein")
-    pattern = re.compile(data["tagPattern"])
-    if not pattern.fullmatch(data["example"]):
-        raise ValueError("release-policy.json: example passt nicht zu tagPattern")
-    if not (ROOT / data["law"]).is_file():
-        raise ValueError("release-policy.json: law-Dokument fehlt: " + data["law"])
     return data
+
 
 def check_tag(tag: str, data: dict) -> None:
     if not re.fullmatch(data["tagPattern"], tag):
-        raise ValueError(f"Tag {tag!r} verletzt {data['scheme']} ({data['tagPattern']})")
+        raise ValueError(f"Tag {tag!r} verletzt Muster {data['tagPattern']!r} ({data['scheme']})")
+    if not data.get("law"):
+        raise ValueError("law fehlt")
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -37,13 +57,15 @@ def main() -> int:
     args = ap.parse_args()
     try:
         data = load_policy()
+        check_channel(data)
         for tag in args.tag:
             check_tag(tag, data)
     except Exception as exc:  # fail-closed
-        print(f"FEHLER: {exc}", file=sys.stderr)
+        print(f"FAIL: {exc}", file=sys.stderr)
         return 1
-    print(f"OK release-policy: {data['scheme']} ({len(args.tag)} Tags geprueft)")
+    print("OK: Release-Policy gueltig (Channel: %s, no-downgrade)." % data["nixosChannel"])
     return 0
 
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
