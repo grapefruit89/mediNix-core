@@ -193,6 +193,10 @@ in
           '';
         }
         {
+          assertion = effectiveExposure == "none" || cfg.host.domain != null;
+          message = "[mediNix/512] Pocket ID APP_URL needs medinix.host.domain when exposed (#115/#116).";
+        }
+        {
           assertion = cfg.pocketId.exposure != "idp" || ing.enable;
           message = ''
             [mediNix] pocketId.exposure = "idp" publishes pocket-id.{domain} through 511,
@@ -233,6 +237,9 @@ in
           ANALYTICS_DISABLED = true;
           VERSION_CHECK_DISABLED = true;
           LOG_JSON = true;
+        }
+        // lib.optionalAttrs (cfg.host.domain != null) {
+          APP_URL = "https://pocket-id.${cfg.host.domain}";
         };
         user = "pocket-id";
       };

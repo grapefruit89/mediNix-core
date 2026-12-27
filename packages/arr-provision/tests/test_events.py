@@ -273,6 +273,7 @@ class EventsReadinessTests(unittest.TestCase):
         script = (
             "import json, sys, time; "
             "print(json.dumps({'UNIT': 'sonarr.service', 'MESSAGE': \"sonarr.service: Failed with result 'exit-code'.\"}), flush=True); "
+            "time.sleep(0.05); "
             "print(json.dumps({'UNIT': 'sonarr.service', 'MESSAGE': 'Starting sonarr.service - Sonarr...'}), flush=True); "
             "time.sleep(0.12); "
             f"print(json.dumps({{'_SYSTEMD_UNIT': 'sonarr.service', 'MESSAGE': 'Now listening on: http://127.0.0.1:{p1}'}}), flush=True); "
