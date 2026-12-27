@@ -617,6 +617,7 @@ run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
+  run "map_counts" python3 -B tools/checks/map_counts.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
@@ -658,6 +659,7 @@ echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
+run "map_counts" python3 -B tools/checks/map_counts.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
