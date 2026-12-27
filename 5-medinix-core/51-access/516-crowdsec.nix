@@ -43,6 +43,7 @@ let
   ia = import ../lib/ingress-access.nix { inherit lib; };
   internal = cfg.security.internalCidrs;
   df = import ../lib/framework.nix { inherit lib; };
+  policies = import ../50-foundation/503-policies.nix { inherit lib config; };
   # Statisches Bouncer-Konto statt DynamicUser (Soft-Constraint 2026-12-21).
   # Kein Manifest-Dienst: diese Datei traegt bereits das Engine-Manifest
   # (dendritic Artikel I) und 511-519 sind belegt; Slot 519 ist die
@@ -59,6 +60,37 @@ let
   # Assertion und ohne Warnung (stiller Blindflug, kein Ban mehr).
   # Ref: Review 2026-10-17, Finding 13.
   caddyUnit = ia.caddyUnitOf cfg.ingress.mode config.services.caddy.enable;
+
+  centralApi = cfg.crowdsec.centralApi;
+  cscli = lib.getExe' config.services.crowdsec.package "cscli";
+  blocklistGuard = pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-guard" ''
+    set -eu
+    file=${lib.escapeShellArg centralApi.freshnessFile}
+    max_age=$(( ${toString centralApi.maxListAgeHours} * 3600 ))
+    if [ ! -s "$file" ]; then
+      echo "FAIL: CrowdSec Community-Blockliste fehlt ($file); kein stilles Weiterlaufen ohne CAPI-Liste." >&2
+      exit 1
+    fi
+    now="$(${pkgs.coreutils}/bin/date +%s)"
+    mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
+    if [ $((now - mtime)) -gt "$max_age" ]; then
+      echo "FAIL: CrowdSec Community-Blockliste veraltet ($file aelter als ${toString centralApi.maxListAgeHours}h)." >&2
+      exit 1
+    fi
+  '';
+  blocklistSync = pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-sync" ''
+        set -eu
+        count="$(${cscli} decisions list --all --origin CAPI --limit 0 -o json | ${pkgs.python3}/bin/python3 -c 'import json, sys
+    d = json.load(sys.stdin)
+    items = d if isinstance(d, list) else d.get("decisions", [])
+    print(len(items))
+    sys.exit(0 if items else 1)')"
+        if [ "$count" -lt 1 ]; then
+          echo "FAIL: keine aktiven CAPI-Entscheidungen (Community-Blockliste leer/abgelaufen)." >&2
+          exit 1
+        fi
+        ${pkgs.coreutils}/bin/touch ${lib.escapeShellArg centralApi.freshnessFile}
+  '';
 in
 {
   options.medinix.crowdsec = {
@@ -72,6 +104,41 @@ in
         Verlangt `medinix.hostIntegration.nftables = "managed"` — sonst bricht
         die Assertion ab (fail-closed), statt still nichts zu tun.
       '';
+    };
+
+    centralApi = {
+      # Entscheidung Luigi 2026-12-27 (#87/#88): Signal-Sharing JA. Kein
+      # enable-Schalter/Gate mehr; es gehen nur Angreifer-IP, Szenario und
+      # Zeitstempel an die Central API, keine Inhalte/Passwoerter/Medien.
+      enrollKeyCredential = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/lib/credstore.encrypted/crowdsec-enroll.cred";
+        description = "Sealed Credential (systemd-creds) mit dem CrowdSec-Enroll-Key.";
+      };
+
+      credentialsFile = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/lib/credstore.encrypted/crowdsec-capi.cred";
+        description = "Sealed Credential (systemd-creds) mit den Central-API-Credentials.";
+      };
+
+      communityBlocklist = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Community-Blockliste ueber die Central API nutzen und Frische ueberwachen.";
+      };
+
+      maxListAgeHours = lib.mkOption {
+        type = lib.types.int;
+        default = 24;
+        description = "Maximales Alter der Community-Blockliste, bevor das Gate Alarm ausloest.";
+      };
+
+      freshnessFile = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/lib/crowdsec/community-blocklist.stamp";
+        description = "Stamp-Datei, die der CAPI-Blocklist-Sync aktualisiert.";
+      };
     };
   };
 
@@ -147,6 +214,20 @@ in
                  (die Host-Pflicht steht dann in docs/ADMIN-HANDOFF.md)
           '';
         }
+        {
+          assertion =
+            cfg.crowdsec.centralApi.enrollKeyCredential != "" && cfg.crowdsec.centralApi.credentialsFile != "";
+          message = ''
+            [mediNix/516] CrowdSec Central API ist aktiv, aber Enroll-Key
+            oder CAPI-Credentials fehlen (fail-closed): ohne Zugang darf die
+            Erkennung nicht still weiterlaufen. Beide sealed Credentials setzen.
+          '';
+        }
+        {
+          assertion =
+            !cfg.crowdsec.centralApi.communityBlocklist || cfg.crowdsec.centralApi.maxListAgeHours > 0;
+          message = "[mediNix/516] Community-Blockliste braucht ein positives Frische-Limit (maxListAgeHours > 0).";
+        }
       ];
 
       # ── Engine (nativ) ────────────────────────────────────────────────
@@ -158,6 +239,25 @@ in
           "crowdsecurity/caddy"
         ];
         settings = {
+          # Central API: nur Angreifer-IP, Szenario, Zeitstempel; Community-
+          # Blockliste via CAPI. Kein Kontext-/Custom-Sharing.
+          config = {
+            api.server.online_client = {
+              credentials_path = "/run/credentials/crowdsec.service/capiCredentials";
+              sharing = true;
+              pull.community = true;
+              pull.blocklists = false;
+            };
+          };
+          console = {
+            enrollKeyFile = cfg.crowdsec.centralApi.enrollKeyCredential;
+            configuration = {
+              share_context = false;
+              share_custom = false;
+              share_manual_decisions = false;
+              share_tainted = false;
+            };
+          };
           acquisitions = [
             {
               source = "journalctl";
@@ -249,6 +349,59 @@ in
         "d /var/lib/crowdsec/data/hub 0750 crowdsec crowdsec -"
       ];
 
+      systemd.services."mediNix-crowdsec-blocklist-guard" =
+        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
+          {
+            description = "CrowdSec Community-Blockliste Frische-Gate (Alarm statt still)";
+            serviceConfig = policies.base // {
+              Type = "oneshot";
+              ExecStart = lib.getExe blocklistGuard;
+              User = "crowdsec";
+              Group = "crowdsec";
+              MemoryDenyWriteExecute = true;
+              PrivateDevices = true;
+            };
+            unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+          };
+      systemd.timers."mediNix-crowdsec-blocklist-guard" =
+        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
+          {
+            description = "CrowdSec Community-Blockliste Frische-Check";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnCalendar = "hourly";
+              Persistent = true;
+            };
+          };
+
+      systemd.services."mediNix-crowdsec-blocklist-sync" =
+        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
+          {
+            description = "CrowdSec Community-Blockliste ueber CAPI pruefen und Stamp aktualisieren";
+            after = [ "crowdsec.service" ];
+            wants = [ "crowdsec.service" ];
+            serviceConfig = policies.base // {
+              Type = "oneshot";
+              ExecStart = lib.getExe blocklistSync;
+              User = "crowdsec";
+              Group = "crowdsec";
+              ReadWritePaths = [ (builtins.dirOf centralApi.freshnessFile) ];
+              MemoryDenyWriteExecute = true;
+              PrivateDevices = true;
+            };
+            unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+          };
+      systemd.timers."mediNix-crowdsec-blocklist-sync" =
+        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
+          {
+            description = "CrowdSec Community-Blockliste stündlich ueber CAPI verifizieren";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnCalendar = "hourly";
+              Persistent = true;
+            };
+          };
+
       # Hardening-Injektion (kein Account: den besitzt die Engine, s. Manifest).
       # Kein RestrictNetworkInterfaces: die Engine laedt Hub-Szenarien und
       # Konsens-Daten aus dem Internet.
@@ -266,6 +419,14 @@ in
           ProtectKernelLogs = false;
           # S-07: CrowdSec LAPI lauscht auf Port 8080
           SocketBindAllow = [ "ipv4:tcp:8080" ];
+          # Sealed Credentials: Enroll-Key + CAPI-Credentials werden beim Start
+          # entschluesselt; kein Klartext im Store. Ohne sie startet die Engine
+          # nicht (fail-closed).
+          LoadCredential = lib.mkForce [ ];
+          LoadCredentialEncrypted = [
+            "enrollKeyFile:${cfg.crowdsec.centralApi.enrollKeyCredential}"
+            "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
+          ];
         };
       };
 

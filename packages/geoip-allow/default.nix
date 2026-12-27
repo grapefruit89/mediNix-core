@@ -1,6 +1,6 @@
 # ---
 # id: "pkg-geoip-allow"
-# title: "GeoIP-Allowlist-Generator (iptoasn + bad-asn-list, nftables)"
+# title: "GeoIP-Allowlist-Generator (IPinfo Lite + X4B, nftables)"
 # domain: 52
 # folder: "packages/geoip-allow"
 # status: active
@@ -34,7 +34,7 @@ writeShellApplication {
     nft -f "$out"
   '';
   meta = {
-    description = "GeoIP-Allowlist fuer nftables (iptoasn + bad-asn-list)";
+    description = "GeoIP-Allowlist fuer nftables (IPinfo Lite + X4B-Listen)";
     license = lib.licenses.mit;
     mainProgram = "mediNix-geoip-allow";
   };
