@@ -3269,6 +3269,35 @@
         "tools/checks/map_counts.py",
         "map.md"
       ]
+    },
+    {
+      "id": "security.network-fetch-gate",
+      "title": "Netzabruf-Gate (#169)",
+      "description": "Inventar aller fetch-Abrufe; Hash/Version Pflicht, kein builtins.fetch, rot bei @latest oder ungepinntem Abruf.",
+      "groups": [
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/network_fetch_gate.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/network_fetch_gate.py",
+        "tools/checks/network-fetch-inventory.json"
+      ]
     }
   ],
   "inventory": {
@@ -3358,6 +3387,9 @@
         ],
         "map_counts": [
           "governance.map-counts"
+        ],
+        "network_fetch_gate": [
+          "security.network-fetch-gate"
         ]
       },
       "eval": {
@@ -3496,6 +3528,9 @@
         ],
         "map_counts": [
           "governance.map-counts"
+        ],
+        "network_fetch_gate": [
+          "security.network-fetch-gate"
         ]
       },
       "secretsOnly": [

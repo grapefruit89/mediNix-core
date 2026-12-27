@@ -10,7 +10,7 @@
 4. [docs/gesetz/00-gesetz.md](docs/gesetz/00-gesetz.md) & [docs/gesetz/05-profil.md](docs/gesetz/05-profil.md) — Regelwerk & Header-Schema (`pruefer.py`).
 5. [docs/adr/llm-index.json](docs/adr/llm-index.json) — ADRs; Verfassung: [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md).
 6. [docs/agents/entscheidungsregeln.json](docs/agents/entscheidungsregeln.json) — Regeln + Register (vor Rückfragen).
-7. [tools/verify.sh](tools/verify.sh) — 3-Stufen-Leiter (`--fast` 27 / `--eval` 28 / `--full` 43).
+7. [tools/verify.sh](tools/verify.sh) — 3-Stufen-Leiter (`--fast` 28 / `--eval` 29 / `--full` 44).
 > **Pflicht-Einstieg vor TODO/ROADMAP:** [SCRATCHBOARD.md](SCRATCHBOARD.md).
 
 ## 2. Dekaden-Inventar (`5-medinix-core/`)
@@ -53,7 +53,7 @@
 
 ## 4. Gates & Budgets
 
-- Verify: `bash tools/verify.sh --fast` (27) / `--eval` (28) / `--full` (43).
+- Verify: `bash tools/verify.sh --fast` (28) / `--eval` (29) / `--full` (44).
 - Karten (`tools/gesetz/karte.py --write`): `5-medinix-core/**/_MAP.md`, `_QUELLEN.md`, `_MANIFEST.tsv`; `*/AGENTS.md` via `medinix-cli.py meta generate-docs` — generiert.
 - Cockpit: `AGENTS.md` ≤ 70 Z./650 W./6000 B.; `map.md` ≤ 100 Z./700 W./5500 B.
 - Verbindlich: lokal-only, UPG, systemd-first, Zero Docker, Zero Password, fail-closed.

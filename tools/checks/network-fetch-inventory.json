@@ -1,0 +1,35 @@
+{
+  "schema": "medinix-network-fetches/v1",
+  "entries": [
+    {
+      "path": "5-medinix-core/55-core/551-jellyfin.nix",
+      "helper": "fetchzip",
+      "id": "url:https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v${ssoPluginVersion}/sso-authentication_${ssoPluginVersion}.zip",
+      "hash": "sha256-QYzyg8pJvsLvmJbgOujhms7vY7BmLlqgcndxqNGyJcI="
+    },
+    {
+      "path": "5-medinix-core/56-player/561-player.nix",
+      "helper": "fetchurl",
+      "id": "url:https://github.com/Moonfin-Client/Moonfin-Core/releases/download/3.2.0/Moonfin_Linux_v3.2.0.AppImage",
+      "hash": "sha256-1JbG/Xu4RjJTN90dOdg3c2hpZDQXedXtfNghnQj+fMk="
+    },
+    {
+      "path": "packages/droppedneedle/default.nix",
+      "helper": "fetchFromGitHub",
+      "id": "github:DroppedNeedle/DroppedNeedle@v${version}",
+      "hash": "sha256-O56+yc3hoBx0udeCGj1h4+7vHvt9qGmYPkCZrOiuTMM="
+    },
+    {
+      "path": "packages/overlook/default.nix",
+      "helper": "fetchFromGitHub",
+      "id": "github:bnlqn/overlook@v${version}",
+      "hash": "sha256-12s1trYjpY2+v+o0YrFwq5EF0uhelzxZDhjsVHOLCgo="
+    },
+    {
+      "path": "packages/readmeabook/default.nix",
+      "helper": "fetchFromGitHub",
+      "id": "github:kikootwo/ReadMeABook@v${version}",
+      "hash": "sha256-4zxB3drVmPj8k0wrH6QOsBzwqZ0FGGkRyTipk+p67bY="
+    }
+  ]
+}
