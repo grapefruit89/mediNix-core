@@ -37,6 +37,7 @@
 #          bash tools/verify.sh --full          # alle Repo-Gates + Flake-Checks (no-build;
 #                                               #   Paket-/VM-Builds: nix flake check)
 #          bash tools/verify.sh --secrets-only  # nur der Secret-Scan (pre-push, CI)
+#          bash tools/verify.sh --secrets-history  # zusaetzlich gesamte Git-Historie
 #
 # Warum der Standard NICHT `nix flake check --no-build` ruft: dieser Befehl
 # evaluiert ALLE Checks (ueber 40 NixOS-Konfigurationen, negative Assertion-
@@ -55,12 +56,14 @@ cd "$ROOT" || exit 1
 
 MODE="fast"
 SECRETS_ONLY=0
+SECRETS_HISTORY=0
 for arg in "$@"; do
   case "$arg" in
     --full) MODE="full" ;;
     --fast) MODE="fast" ;;
     --eval) MODE="eval" ;;
     --secrets-only) SECRETS_ONLY=1 ;;
+    --secrets-history) SECRETS_ONLY=1; SECRETS_HISTORY=1 ;;
     *) echo "Unbekannte Option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -135,7 +138,8 @@ finish() {
   exit 1
 }
 
-# Secret-Scan (frueher tools/verify-no-secrets.sh): keine Schluessel im Git-Index.
+# Secret-Scan (frueher tools/verify-no-secrets.sh): keine Schluessel im Git-Index,
+# zusaetzlich gitleaks (Arbeitsbaum; mit --secrets-history die Git-Historie).
 check_secrets() {
   local rc=0
   if git rev-parse --git-dir >/dev/null 2>&1; then
@@ -152,6 +156,34 @@ check_secrets() {
       rc=1
     fi
   done
+  local gl report mode
+  if gl="$(resolve_lint_bin gitleaks)"; then
+    mode="dir"
+    [ "$SECRETS_HISTORY" -eq 1 ] && mode="git"
+    report="$(mktemp)" || return 1
+    if ! "$gl" "$mode" . --config .gitleaks.toml --no-banner --redact --exit-code 1 \
+      --report-format json --report-path "$report" >/dev/null 2>&1; then
+      echo "FAIL: gitleaks fand Secrets (${mode}; Werte redigiert):"
+      python3 - "$report" <<'PY'
+import json, sys
+try:
+    findings = json.load(open(sys.argv[1]))
+except Exception:
+    findings = []
+for x in findings[:40]:
+    commit = f" @{(x.get('Commit') or '')[:8]}" if x.get('Commit') else ""
+    print(f"  {x.get('RuleID')} {x.get('File')}:{x.get('StartLine')}{commit}")
+if len(findings) > 40:
+    print(f"  ... {len(findings) - 40} weitere")
+PY
+      rc=1
+    else
+      echo "OK: gitleaks ${mode} sauber (.gitleaks.toml)."
+    fi
+    rm -f -- "$report"
+  else
+    echo "HINWEIS: gitleaks nicht verfuegbar (nur Basis-Regex-Scan aktiv)."
+  fi
   [ "$rc" -eq 0 ] && echo "OK: Keine Secrets im Git-Index gefunden."
   return "$rc"
 }
@@ -402,11 +434,6 @@ sys.exit(1 if bad else 0)
   return "$rc"
 }
 
-if [ "$SECRETS_ONLY" -eq 1 ]; then
-  check_secrets
-  exit $?
-fi
-
 resolve_lint_bin() {
   local name="$1" key cache bin out
   if command -v "$name" >/dev/null 2>&1; then
@@ -427,6 +454,11 @@ resolve_lint_bin() {
   printf '%s\n' "$bin"
   return 0
 }
+
+if [ "$SECRETS_ONLY" -eq 1 ]; then
+  check_secrets
+  exit $?
+fi
 
 check_statix() {
   local bin out rc hits

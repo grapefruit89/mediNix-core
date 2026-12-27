@@ -1,0 +1,42 @@
+# gitleaks-Konfiguration fuer mediNix-core (Issue #67).
+# Standard-Regeln bleiben aktiv; mediNix-spezifische Formate kommen hinzu.
+# Allowlist-Eintraege sind eng begrenzt, begruendet und befristet:
+# NAECHSTE PRUEFUNG / ABLAUF: 2027-06-30 (danach entfernen oder neu begruenden).
+
+title = "mediNix-core secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "medinix-arr-api-key"
+description = "API-Key der *arr-Dienste (32 Hex-Zeichen) in Konfig/Code"
+regex = '''(?i)(?:api[_-]?key|apikey|arrApiKey)\s*[:=]\s*["']?([0-9a-f]{32})["']?'''
+secretGroup = 1
+
+[[rules]]
+id = "medinix-cloudflare-token"
+description = "Cloudflare API-/DDNS-Token"
+regex = '''(?i)(?:cloudflare[_-]?(?:api[_-]?)?token|cf[_-]?ddns[_-]?token|api[_-]?token)\s*[:=]\s*["']?([A-Za-z0-9_-]{30,})["']?'''
+secretGroup = 1
+
+[[rules]]
+id = "medinix-password-hash"
+description = "kryptografischer Passwort-Hash (crypt/yescrypt/bcrypt/argon2)"
+regex = '''(\$(?:2[aby]|1|5|6|7|y|gy|argon2(?:id|i|d))\$[A-Za-z0-9./$=+,]{20,})'''
+secretGroup = 1
+
+[[rules]]
+id = "medinix-systemd-cred-file"
+description = "systemd-creds-/sealed-Credential-Datei im Repository"
+path = '''(?i)(^|/)(credstore|credstore\.encrypted)(/|$)|\.cred$|\.cred\.encrypted$|\.encrypted$'''
+
+[allowlist]
+description = "Befristete Einzelausnahmen (Ablauf 2027-06-30): Test-Fixtures mit Platzhalter-Keys, archivierte Chat-Transkripte und ein entfernter Upstream-Doku-Ausschnitt zu sops-nix. Keine aktiven Zugangsdaten; bei neuen Funden nicht pauschal erweitern."
+paths = [
+  '''^packages/arr-provision/tests/test_(?:common|notifications_sync)\.py$''',
+  '''^lib/arr-provision/tests/test_(?:common|notifications_sync)\.py$''',
+  '''^docs/archive/todo/(?:_input|done)/.*DeepSeek_.*\.json$''',
+  '''^(?:docs/)?(?:archive/)?todo/done/chats-2-5/DeepSeek_.*\.json$''',
+  '''^docs/ARCHIVE-sops-nix-deprecated\.md$''',
+]
