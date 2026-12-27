@@ -18,11 +18,16 @@
   };
   wrap =
     drv:
-    drv.overrideAttrs (old: {
-      passthru = (old.passthru or { }) // {
-        meta = ((old.passthru or { }).meta or { }) // {
-          long = true;
-        };
+    let
+      marked = ((drv.passthru or { }).meta or { }) // {
+        long = true;
       };
-    });
+    in
+    drv
+    // {
+      meta = (drv.meta or { }) // marked;
+      passthru = (drv.passthru or { }) // {
+        meta = marked;
+      };
+    };
 }

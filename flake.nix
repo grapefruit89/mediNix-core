@@ -678,7 +678,11 @@
             inherit pkgs;
             inputs = { inherit self; };
           }).long;
-        checks.smoke-test = checks.vm-long;
+        checks.smoke-test =
+          (import ./tests/vm {
+            inherit pkgs;
+            inputs = { inherit self; };
+          }).long;
 
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
         checks."mediNix-example-simple" = mkExampleCheck ./5-medinix-core/host-examples/simple.nix;
@@ -2637,33 +2641,71 @@
             probe = extra: {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.manifest.probe = {
-                enable = true; num = 549; unitName = "probe"; transport = "tcp";
-                stateMode = "stateless"; realization = "module"; hardeningProfile = "base";
-                accessGroup = "internal"; hasDaemon = false; monitoring.enable = false;
-              } // extra;
+                enable = true;
+                num = 549;
+                unitName = "probe";
+                transport = "tcp";
+                stateMode = "stateless";
+                realization = "module";
+                hardeningProfile = "base";
+                accessGroup = "internal";
+                hasDaemon = false;
+                monitoring.enable = false;
+              }
+              // extra;
             };
-            evaluates = extra: (builtins.tryEval (builtins.deepSeq
-              (lib.nixosSystem { inherit system; modules = baseModules (probe extra); }).config.medinix.manifest.probe true)).success;
+            evaluates =
+              extra:
+              (builtins.tryEval (
+                builtins.deepSeq
+                  (lib.nixosSystem {
+                    inherit system;
+                    modules = baseModules (probe extra);
+                  }).config.medinix.manifest.probe
+                  true
+              )).success;
           in
-          if evaluates { ui.group = "Bogus"; } then throw "ankreuzbogen-group: Bogus akzeptiert"
-          else if !(evaluates { ui.group = "Observability"; }) then throw "ankreuzbogen-group: gueltig scheitert"
-          else pkgs.runCommand "negative-ankreuzbogen-group-ok" { } "echo ok > $out";
+          if evaluates { ui.group = "Bogus"; } then
+            throw "ankreuzbogen-group: Bogus akzeptiert"
+          else if !(evaluates { ui.group = "Observability"; }) then
+            throw "ankreuzbogen-group: gueltig scheitert"
+          else
+            pkgs.runCommand "negative-ankreuzbogen-group-ok" { } "echo ok > $out";
         checks.mediNix-negative-ankreuzbogen-ram =
           let
             probe = extra: {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.manifest.probe = {
-                enable = true; num = 549; unitName = "probe"; transport = "tcp";
-                stateMode = "stateless"; realization = "module"; hardeningProfile = "base";
-                accessGroup = "internal"; hasDaemon = false; monitoring.enable = false;
-              } // extra;
+                enable = true;
+                num = 549;
+                unitName = "probe";
+                transport = "tcp";
+                stateMode = "stateless";
+                realization = "module";
+                hardeningProfile = "base";
+                accessGroup = "internal";
+                hasDaemon = false;
+                monitoring.enable = false;
+              }
+              // extra;
             };
-            evaluates = extra: (builtins.tryEval (builtins.deepSeq
-              (lib.nixosSystem { inherit system; modules = baseModules (probe extra); }).config.medinix.manifest.probe true)).success;
+            evaluates =
+              extra:
+              (builtins.tryEval (
+                builtins.deepSeq
+                  (lib.nixosSystem {
+                    inherit system;
+                    modules = baseModules (probe extra);
+                  }).config.medinix.manifest.probe
+                  true
+              )).success;
           in
-          if evaluates { ops.ramBudget = "viel"; } then throw "ankreuzbogen-ram: viel akzeptiert"
-          else if !(evaluates { ops.ramBudget = "2.5G"; }) then throw "ankreuzbogen-ram: gueltig scheitert"
-          else pkgs.runCommand "negative-ankreuzbogen-ram-ok" { } "echo ok > $out";
+          if evaluates { ops.ramBudget = "viel"; } then
+            throw "ankreuzbogen-ram: viel akzeptiert"
+          else if !(evaluates { ops.ramBudget = "2.5G"; }) then
+            throw "ankreuzbogen-ram: gueltig scheitert"
+          else
+            pkgs.runCommand "negative-ankreuzbogen-ram-ok" { } "echo ok > $out";
         # F2 regression: *arr's AUTH__METHOD must follow the RESOLVED vhost
         # exposure — External only behind forward_auth (public), never on
         # internal (where 511 renders no forward_auth).
@@ -3182,17 +3224,32 @@
 
         # ── Vollstaendige Verbots-Ratsche: 5 Verstoesse scheitern einzeln ──
         # #176: ein Check pro Verstoss (eine NixOS-Eval pro Shard-Check).
-        checks.mediNix-negative-banned-docker = expectMinimalAssertion "banned-docker" "[mediNix/architecture] Docker-Daemon" { virtualisation.docker.enable = true; };
-        checks.mediNix-negative-banned-cron = expectMinimalAssertion "banned-cron" "[mediNix/architecture] services.cron" { services.cron.enable = true; };
-        checks.mediNix-negative-banned-tailscale = expectMinimalAssertion "banned-tailscale" "[mediNix/policy] VERBOTEN (Altlast/Policy)" { services.tailscale.enable = true; };
-        checks.mediNix-negative-banned-hd-idle = expectMinimalAssertion "banned-hd-idle" "[mediNix/policy] VERBOTEN (Altlast/Policy)" [
-          { options.services.hd-idle.enable = lib.mkOption { type = lib.types.bool; default = false; }; }
-          { services.hd-idle.enable = true; }
-        ];
-        checks.mediNix-negative-banned-openssh-root = expectMinimalAssertion "banned-openssh-root" "[mediNix/policy] VERBOTEN (Altlast/Policy)" {
-          services.openssh.enable = true;
-          services.openssh.settings.PermitRootLogin = "yes";
-        };
+        checks.mediNix-negative-banned-docker =
+          expectMinimalAssertion "banned-docker" "[mediNix/architecture] Docker-Daemon"
+            { virtualisation.docker.enable = true; };
+        checks.mediNix-negative-banned-cron =
+          expectMinimalAssertion "banned-cron" "[mediNix/architecture] services.cron"
+            { services.cron.enable = true; };
+        checks.mediNix-negative-banned-tailscale =
+          expectMinimalAssertion "banned-tailscale" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            { services.tailscale.enable = true; };
+        checks.mediNix-negative-banned-hd-idle =
+          expectMinimalAssertion "banned-hd-idle" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            [
+              {
+                options.services.hd-idle.enable = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                };
+              }
+              { services.hd-idle.enable = true; }
+            ];
+        checks.mediNix-negative-banned-openssh-root =
+          expectMinimalAssertion "banned-openssh-root" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            {
+              services.openssh.enable = true;
+              services.openssh.settings.PermitRootLogin = "yes";
+            };
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────
         # "Kein Fremd-Konto im reservierten Band projectDigit*1000..+999".
         # AB-040: geprueft wird das ABGELEITETE Ergebnis (users.users) -> das

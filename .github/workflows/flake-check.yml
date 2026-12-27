@@ -140,6 +140,11 @@ jobs:
           fetch-depth: 1
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Enable KVM permissions
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
       - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |
@@ -162,7 +167,7 @@ jobs:
           set -euo pipefail
           host_drv="$(nix eval --raw .#nixosConfigurations.installer.config.system.build.toplevel.drvPath)"
           echo "installer_host_drv=${host_drv}"
-          nix eval --raw .#checks.x86_64-linux --apply 'c: builtins.concatStringsSep "\n" (map (n: "${n} ${c.${n}.drvPath}") ["nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test"])'
+          nix eval --raw .#checks.x86_64-linux --apply 'c: builtins.concatStringsSep "\n" (map (n: "${n} ${c.${n}.drvPath}") ["nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" "vm-long"])'
 
       - name: Light checks real build (Shard ${{ matrix.shard }}/11, ohne schwere Eval/VM-Checks)
         if: matrix.leg == 'checks'
@@ -172,8 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           # Deterministische Shards ueber sortierte Check-Namen; schwere Checks
-          # (nixos-check, hosts/check, mediNix-stack-eval, smoke-test) bleiben full.
-          select='checks: let heavy = [ "nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" ]; names = builtins.sort builtins.lessThan (builtins.attrNames (builtins.removeAttrs checks heavy)); shard = '"$SHARD"'; shards = '"$SHARDS"'; picked = builtins.filter (i: (i - builtins.div i shards * shards) == shard) (builtins.genList (i: i) (builtins.length names)); in builtins.listToAttrs (map (i: let n = builtins.elemAt names i; in { name = n; value = checks.${n}; }) picked)'
+          # (nixos-check, hosts/check, mediNix-stack-eval, smoke-test, vm-long) bleiben full.
+          select='checks: let heavy = [ "nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" "vm-long" ]; names = builtins.sort builtins.lessThan (builtins.attrNames (builtins.removeAttrs checks heavy)); shard = '"$SHARD"'; shards = '"$SHARDS"'; picked = builtins.filter (i: (i - builtins.div i shards * shards) == shard) (builtins.genList (i: i) (builtins.length names)); in builtins.listToAttrs (map (i: let n = builtins.elemAt names i; in { name = n; value = checks.${n}; }) picked)'
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#checks.x86_64-linux' \
             --select "$select" \

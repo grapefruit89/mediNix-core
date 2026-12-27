@@ -28,6 +28,9 @@ testPkgs.testers.runNixOSTest {
         inputs.self.nixosModules.minimal
         vmStability.nodeModule
       ];
+      # Minimaler Headless-Boot: kein SSH-Zugang noetig, kein WLAN-Recovery-Stick.
+      medinix.security.sshGuard.allowDisable = true;
+      medinix.network.wlanRecovery.enable = false;
       virtualisation.memorySize = 1024;
       virtualisation.cores = 2;
       boot.loader.grub.enable = false;

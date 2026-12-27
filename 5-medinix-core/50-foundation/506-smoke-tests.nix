@@ -22,10 +22,7 @@
 # Manifest-Eintrag, gerenderte Caddy-Route, Loeschtest, Provisioning-Idempotenz)
 # auf einem parametrisierbaren Harness. Kein Bestandteil dieses Grundsteins;
 # Messung/Verifikation bewusst spaeter.
-{
-  pkgs,
-  inputs,
-}:
+{ ... }:
 {
   # NixOS-Modul: prueft die Registry-Werte im evaluierten System.
   module = # 50-foundation/506-smoke-tests.nix
