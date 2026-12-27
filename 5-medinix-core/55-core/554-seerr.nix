@@ -111,6 +111,13 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = lib.versionAtLeast (seerrPkg.version or "0") "3.5";
+          message = "[mediNix/554-seerr] Seerr >= 3.5 (Kompatibilitaets-Gate, major.minor) required; found ${seerrPkg.version or "?"}. CVE-Pruefung: #60/#119.";
+        }
+      ];
+
       systemd.tmpfiles.rules = [
         "d '${stateDir}' 0750 seerr seerr -"
         "d '${stateDir}/config' 0750 seerr seerr -"
