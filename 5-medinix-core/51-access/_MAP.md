@@ -15,7 +15,7 @@
 | [513-cloudflare-dns.nix](513-cloudflare-dns.nix) | cloudflare-dns | mod | 703 | Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511) | ddns | [service-factory](../lib/service-factory.nix), [ingress-access](../lib/ingress-access.nix), [framework](../lib/framework.nix) | [router-adapter-speedport.nix](../lib/router-adapter-speedport.nix) |
 | [514-acme.nix](514-acme.nix) | acme | mod | 150 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |
 | [515-blocky.nix](515-blocky.nix) | blocky | mod | 422 | Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi) | blocky | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | — |
-| [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 384 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [caddy](511-caddy.nix) | — |
+| [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 545 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [caddy](511-caddy.nix), [policies](../50-foundation/503-policies.nix) | — |
 | [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 213 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../lib/framework.nix) | — |
 | [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 190 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
 | [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 240 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
@@ -37,7 +37,7 @@
 ## Querverbindungen
 
 - **Dekaden-ADR:** [ADR-51-access.md](../../docs/adr/ADR-51-access.md)
-- **Ausgehende Dekaden:** —
+- **Ausgehende Dekaden:** [50-foundation](../50-foundation/_MAP.md)
 - **Eingehende Dekaden:** —
 - **Genutzte Pakete:** [packages/droppedneedle](../../packages/droppedneedle/default.nix) · [packages/readmeabook](../../packages/readmeabook/default.nix)
 

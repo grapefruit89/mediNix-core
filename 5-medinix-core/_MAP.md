@@ -23,8 +23,8 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 | Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |
 |---|---:|---:|---:|---|---|---|
-| [50-foundation](50-foundation/_MAP.md) | 10 | 0 | 5 | — | [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
-| [51-access](51-access/_MAP.md) | 9 | 0 | 4 | — | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
+| [50-foundation](50-foundation/_MAP.md) | 10 | 0 | 5 | — | [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
+| [51-access](51-access/_MAP.md) | 9 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
 | [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-ingestion](53-ingestion/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
 | [55-core](55-core/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
@@ -94,5 +94,5 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
-- Graph-Integrität: 92 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Graph-Integrität: 93 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)
