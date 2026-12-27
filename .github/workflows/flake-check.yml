@@ -2,12 +2,11 @@
 name: Flake Check
 
 on:
-  # Nur Branch-Pushes (keine Tag-Refs): sonst prueft ein `git push` eines
-  # Archiv-Tags den ALTEN Commit - Falsch-Rot ohne Aussage ueber main.
-  # Pfadfilter: der Job baut den Voll-Stack (5-10 min). Doku- oder
-  # Werkzeug-Aenderungen loesen ihn nicht mehr aus.
+  # D9/#151: kein Doppel-Trigger. PR -> nur pull_request; main -> nur push main.
+  # Full-Check (alle Checks + alle Pakete inkl. installer-img) nur main,
+  # nightly 03:17 UTC und manuell vor Deploy/Kanalwechsel (workflow_dispatch).
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'flake.nix'
       - 'flake.lock'
@@ -33,73 +32,225 @@ on:
       - 'tools/tests/banned-ratchet-nix-results.nix'
       - 'tools/tests/test_banned_ratchet.py'
       - '.github/workflows/**'
+  schedule:
+    # Nightly full check 03:17 UTC (inkl. installer-img).
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Pro Branch/PR nur der juengste Lauf; alte Laeufe desselben Refs sind
-  # ersetzbar und sollen keine Runner-Minuten verbrauchen.
+  # Pro PR nur der juengste Lauf (cancel-in-progress); main-Push nicht abbrechen.
   group: flake-check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  flake-check:
+  classify:
+    name: classify
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.detect.outputs.mode }}
+      installer: ${{ steps.detect.outputs.installer }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Detect mode and installer-relevant changes
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mode=standard
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/changed-files.txt
+            installer=false
+            if grep -Eq '^(packages/hostctl/|5-medinix-core/.*installer.*\.nix$|flake\.nix$)' /tmp/changed-files.txt; then
+              installer=true
+            fi
+            echo "PR changed files: $(wc -l < /tmp/changed-files.txt); installer=${installer}"
+          else
+            mode=full
+            installer=false
+            echo "Non-PR event ${EVENT_NAME}: full check"
+          fi
+          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+          echo "installer=${installer}" >> "$GITHUB_OUTPUT"
 
-      # Ubuntu 24.04 (ubuntu-latest) beschraenkt unprivileged User-Namespaces
-      # per AppArmor. Der Voll-Stack baut auch installer-img; make-disk-image/
-      # systemd-repart braucht unshare im Build (/proc/self/uid_map).
+  standard:
+    name: standard (${{ matrix.leg }})
+    needs: classify
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [eval, checks, packages]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
 
+      - name: Banned-Ratchet Policy- und Paritaetstests
+        if: matrix.leg == 'eval'
+        run: |
+          set -euo pipefail
+          nix eval --json -f tools/tests/banned-ratchet-nix-results.nix > /tmp/banned-ratchet-nix.json
+          python3 -B tools/tests/test_banned_ratchet.py --nix-results /tmp/banned-ratchet-nix.json
+
+      - name: Host-Eval drvPath (ohne Build)
+        if: matrix.leg == 'eval'
+        run: |
+          set -euo pipefail
+          host_drv="$(nix eval --raw .#nixosConfigurations.installer.config.system.build.toplevel.drvPath)"
+          echo "installer_host_drv=${host_drv}"
+          nix eval --raw .#checks.x86_64-linux --apply 'c: builtins.concatStringsSep "\n" (map (n: "${n} ${c.${n}.drvPath}") ["nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test"])'
+
+      - name: Light checks real build (ohne schwere Eval/VM-Checks)
+        if: matrix.leg == 'checks'
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#checks.x86_64-linux' \
+            --select 'checks: builtins.removeAttrs checks [ "nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" ]' \
+            --skip-cached --no-nom -j 4
+
+      - name: Packages real build (ohne installer-img)
+        if: matrix.leg == 'packages'
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#packages.x86_64-linux' \
+            --select 'packages: builtins.removeAttrs packages [ "installer-img" ]' \
+            --skip-cached --no-nom -j 4
+
+  installer:
+    name: installer-img
+    needs: classify
+    if: github.event_name == 'pull_request' && needs.classify.outputs.installer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Enable KVM permissions
         run: |
           if [ -e /dev/kvm ]; then
             sudo chmod 666 /dev/kvm
           fi
-
       - uses: cachix/install-nix-action@v27
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
+      - name: Build installer-img (Installer-PR)
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#packages.x86_64-linux' \
+            --select 'packages: { installer-img = packages.installer-img; }' \
+            --skip-cached --no-nom -j 4
 
-      # Kein Nix-Store-Cache mehr: magic-nix-cache-action lief wiederholt in
-      # GitHub-API-Rate-Limits (HTTP 418) und blockierte die CI. Nix laedt direkt
-      # von cache.nixos.org; Cache ist Bequemlichkeit, keine Wahrheit (Register D8).
-      # Kein Ersatz-Cache ohne neue Freigabe.
-
-      # Security-Ratsche: Python-Policy/Lock/Testfaelle + identische Nix-Auswertung.
+  full:
+    name: full
+    needs: classify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Enable KVM permissions
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+      - uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
       - name: Banned-Ratchet Policy- und Paritaetstests
         run: |
+          set -euo pipefail
           nix eval --json -f tools/tests/banned-ratchet-nix-results.nix > /tmp/banned-ratchet-nix.json
           python3 -B tools/tests/test_banned_ratchet.py --nix-results /tmp/banned-ratchet-nix.json
-
-      - run: nix flake check --print-build-logs
-
-      # `nix flake check` baut nur CHECKS, nicht PACKAGES — deshalb konnte
-      # packages.docs unbemerkt verrotten (Archiv 2026-10-15: docs_dir-Fehler).
-      # Die Paketliste wird aus dem Flake abgeleitet, damit sie nicht driftet.
-      # Alle Pakete gehen in EINEN nix-build-Aufruf: Nix kann dadurch
-      # unabhaengige Pakete und gemeinsame Abhaengigkeiten selbst parallel
-      # schedulen, statt sie in einer Shell-Schleife seriell abzuarbeiten.
-      - name: Build all flake packages
+      - name: Full checks (alle Checks, nix-fast-build --skip-cached)
         run: |
-          mapfile -t attrs < <(nix eval --raw .#packages.x86_64-linux --apply 'p: builtins.concatStringsSep "\n" (builtins.attrNames p)')
-          if [ "${#attrs[@]}" -eq 0 ]; then
-            echo "::error::No packages.x86_64-linux outputs found"
-            exit 1
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#checks.x86_64-linux' --skip-cached --no-nom -j 4
+      - name: Full packages (alle Pakete inkl. installer-img)
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#packages.x86_64-linux' --skip-cached --no-nom -j 4
+
+  flake-check:
+    name: flake-check
+    needs: [classify, standard, installer, full]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail-closed gate for active mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          MODE: ${{ needs.classify.outputs.mode }}
+          INSTALLER: ${{ needs.classify.outputs.installer }}
+          STANDARD_RESULT: ${{ needs.standard.result }}
+          INSTALLER_RESULT: ${{ needs.installer.result }}
+          FULL_RESULT: ${{ needs.full.result }}
+        run: |
+          set -euo pipefail
+          echo "event=${EVENT_NAME} classify=${CLASSIFY_RESULT} mode=${MODE} installer=${INSTALLER}"
+          echo "standard=${STANDARD_RESULT} installer=${INSTALLER_RESULT} full=${FULL_RESULT}"
+          [ "$CLASSIFY_RESULT" = "success" ] || { echo "FAIL: classify nicht success"; exit 1; }
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            [ "$MODE" = "standard" ] || { echo "FAIL: PR-Modus muss standard sein"; exit 1; }
+            [ "$STANDARD_RESULT" = "success" ] || { echo "FAIL: standard nicht success"; exit 1; }
+            if [ "$INSTALLER" = "true" ]; then
+              [ "$INSTALLER_RESULT" = "success" ] || { echo "FAIL: installer-img fuer Installer-PR nicht success"; exit 1; }
+            else
+              [ "$INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: installer job unerwartet gelaufen"; exit 1; }
+            fi
+            [ "$FULL_RESULT" = "skipped" ] || { echo "FAIL: full darf im PR nicht laufen"; exit 1; }
+          else
+            [ "$MODE" = "full" ] || { echo "FAIL: Full-Ereignis muss mode=full haben"; exit 1; }
+            [ "$FULL_RESULT" = "success" ] || { echo "FAIL: full nicht success"; exit 1; }
+            [ "$STANDARD_RESULT" = "skipped" ] || { echo "FAIL: standard unerwartet gelaufen"; exit 1; }
+            [ "$INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: installer unerwartet gelaufen"; exit 1; }
           fi
-          installables=()
-          for attr in "${attrs[@]}"; do
-            installables+=(".#packages.x86_64-linux.${attr}")
-          done
-          echo "::group::build ${#installables[@]} flake packages: ${attrs[*]}"
-          nix build --print-build-logs --keep-going "${installables[@]}"
-          echo "::endgroup::"
+          echo "OK: flake-check Gate erfuellt"

@@ -123,6 +123,15 @@
       "quellen": [
         "#148"
       ]
+    },
+    {
+      "id": "D9",
+      "datum": "2026-12-27",
+      "entscheidung": "Standard-CI ist kurz (Ziel 5-10 min): PR-Matrix eval/checks/packages parallel mit leichten Checks und Paketen ohne installer-img, installer-img nur bei Installer-PR, Full-Check (alle Checks plus alle Pakete inkl. installer-img) nur main, nightly 03:17 UTC und workflow_dispatch; Gate flake-check bleibt fail-closed.",
+      "grundlage": "E2 (zulaessig, umkehrbar, keine neuen Kosten oder Datenabfluesse, D8 bleibt unberuehrt): 33-43 min Standardlauf blockierten Reviews; seltene Full-Checks decken schwere Pfade ab, ohne das Wahrheits-Gate zu umgehen.",
+      "quellen": [
+        "#151"
+      ]
     }
   ],
   "rangfolge": [
