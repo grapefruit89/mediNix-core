@@ -93,7 +93,7 @@ Das System muss exakt fünf klar abgegrenzte Rollen unterstützen
 | `none` *(Default)* | Null Seiteneffekte | Das Importieren des Flake-Moduls darf ohne explizite Rollenwahl keinerlei NixOS-Optionen, Kernel-Parameter, Netzwerk-Units, Services oder Assertions verändern. |
 | `minimal` | Gehärtete Basis-Maschine | NTS-Zeit, DoT-DNS, `nftables`, LAN-Hotplug, SSH-Hardening — ohne Medien- oder Kiosk-Dienste. |
 | `server` | Voller Medien- & Infrastruktur-Stack | Ingress, Identity, Acquisition, Processing, Core-Medien, Exposition, Maintenance, Observability; lokaler Collector-Fallback. |
-| `player` | Schlanker Kiosk-Player | `cage` + `jellyfin-desktop --fullscreen --tv`, deklarative Input-Map, Cluster-Anbindung (Split-DNS), funktionierender S3-Suspend/Wakeup. |
+| `player` | Schlanker Kiosk-Player | `Labwc`-Wayland-Kiosk (`561-player`) mit Fladder, Moonfin, Moonlight, YouTube/VacuumTube, Modus-Umschalter (`562-moonlight`), LAN-only, Cluster-Anbindung (Split-DNS), funktionierender S3-Suspend/Wakeup. |
 | `observer` | Reine Observability-Maschine (z. B. VPS) | Kein Medien-Stack; Host-Baseline + Netzwerk-Hotplug; zentrale Observability im Tier `lite` (VictoriaLogs/Metrics, ntfy, Gatus). |
 
 Alle aktiven Rollen (`minimal`, `server`, `player`, `observer`) aktivieren
@@ -229,13 +229,16 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
   Server `initrd-ssh` auf Port `2222` mit separatem Host-Key.
   Siehe [[adr/ADR-52-security.md|ADR-52-security]] und [[anchors/least-privilege.md|least-privilege]].
 
-### 3.4 Player-Subsystem (`557-player.nix`) & Storage (`57-maintenance`)
+### 3.4 Player-Subsystem (`56-player`) & Storage (`57-maintenance`)
 
-- **Player:** `services.cage` + `jellyfin-desktop --fullscreen --tv`,
-  selbsttragender Default-User `medinix`, nicht-destruktives Config-Seeding
-  (erhält Login-Tokens), deklarativer Store-Symlink (`L+` mit vollem
-  Nix-String-Context) für `inputMapFile`, kein pauschales Sleep-Masking.
-  Siehe [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[HOST-PROFILES.md|HOST-PROFILES]].
+- **Player:** LAN-only Wayland-Kiosk (Labwc) in `56-player/561-player.nix` mit
+  Fladder, Moonfin, Moonlight-Qt und YouTube/VacuumTube; Modus-Umschalter,
+  Gamepad-Tastatur-Mapping und Moonlight-Ziel in `562-moonlight.nix`.
+  Selbsttragender Default-User `medinix`, PipeWire-Audio, Fladder-TV-Prefs
+  nicht-destruktiv; der Host liefert nur flache Werte (`modes`, `initialMode`,
+  `environment`, `remoteDevice`, `toggleKeyCodes`, `moonlight.*`). Kein
+  WAN-Eintrag (Gate 519), keine Player-Logik mehr in `55-core`.
+  Siehe [[adr/ADR-56-exposition.md|ADR-56-exposition]], [[adr/ADR-55-core.md|ADR-55-core]], [[adr/ADR-50-foundation.md|ADR-50-foundation]] und [[HOST-PROFILES.md|HOST-PROFILES]].
 - **Storage:** `ext4`, `smartd -n standby,q` zum Spindown-Erhalt,
   Atomic-Move zwischen NVMe-Cache und HDD-Archiv.
   Siehe [[adr/ADR-57-maintenance.md|ADR-57-maintenance]], [[arch/ARCH-57-impermanence-storage.md|ARCH-57-impermanence-storage]],

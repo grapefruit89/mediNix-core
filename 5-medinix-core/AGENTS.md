@@ -11,7 +11,7 @@
   - [50-foundation](50-foundation/AGENTS.md) · [51-access](51-access/AGENTS.md) ·
     [52-security](52-security/AGENTS.md) · [53-ingestion](53-ingestion/AGENTS.md) ·
     [54-processing](54-processing/AGENTS.md) · [55-core](55-core/AGENTS.md) ·
-    [56-exposition](56-exposition/AGENTS.md) · [57-maintenance](57-maintenance/AGENTS.md) ·
+    [56-player](56-player/AGENTS.md) · [57-maintenance](57-maintenance/AGENTS.md) ·
     [58-observability](58-observability/AGENTS.md) · [59-guardrails](59-guardrails/AGENTS.md)
 - **`lib/`** — gemeinsame Bibliotheken ohne Dienstnummer, u. a. `framework.nix`
   (Registry/Ableitung), `service-contract.nix`, `service-factory.nix`, `gpu.nix`.

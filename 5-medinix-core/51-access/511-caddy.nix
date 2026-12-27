@@ -572,6 +572,10 @@ in
         realization = "module";
         hardeningProfile = "network";
         accessGroup = "none";
+        # Edge-Ausnahme nach #121 (51-access/wan-policy.json): Caddy ist der
+        # zentrale Ingress und darf als einziger Nicht-55-Dienst neben Pocket ID
+        # (512) WAN sein; wanAllowed macht die Freigabe explizit.
+        wanAllowed = true;
         hasDaemon = false;
         role = "reverse-proxy";
         ui = {
@@ -663,7 +667,7 @@ in
         }
         {
           assertion = wanNotAllowed == { };
-          message = "[mediNix/511] WAN exposure is restricted to 55-core services and pocket-id (idp); offending: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
+          message = "[mediNix/511] WAN-Gate: WAN-Exposition nur fuer 55-core-Dienste mit expliziter Manifest-Freigabe (wanAllowed = true + WAN-Klasse) und die zentral deklarierten Edge-/IdP-Ausnahmen 511 Caddy / 512 Pocket ID; betroffen: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
         }
         {
           assertion = (wanEnabled == { }) || tlsEnabled;

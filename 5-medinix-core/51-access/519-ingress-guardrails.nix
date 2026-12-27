@@ -158,43 +158,72 @@ let
     }
   ) oidcPinned;
 
+  # Ehemalige Invariante (vor #121/#125, nur historische Notiz):
   # 55-core WAN-Invariante: alle Programme der Dekade 55 (551-556) sind zu
   # 100 % fuer WAN-Zugaenglichkeit konzipiert. Manifest und effektive Route
   # muessen WAN-Klasse behalten; ein Host-Override auf internal/none ist nur
   # waehrend eines modul-eigenen First-Run-Bootstraps (setupCompleted = false)
   # erlaubt. Danach bricht jede Herabstufung den Build.
-  coreServices = lib.filterAttrs (_: m: (m.enable or false) && ia.isCoreService m) (
-    cfg.manifest or { }
-  );
-  coreManifestBad = lib.filterAttrs (
-    _: m: !(m.wanAllowed or false) || !(ia.isWan (m.accessGroup or "none"))
-  ) coreServices;
-  coreEffectiveBad = lib.filterAttrs (
-    name: m:
-    let
-      svcCfg = cfg.${name} or { };
-      bootstrapPending = (svcCfg ? setupCompleted) && !(svcCfg.setupCompleted or false);
-    in
-    !(ia.isWan (ia.accessGroupOf cfg name m)) && !bootstrapPending
-  ) coreServices;
-  coreWanAssertions = [
+  #
+  # Geschaerfte WAN-Invariante (#121/#125): Nur 55-core-Dienste mit expliziter
+  # Manifest-Freigabe (wanAllowed = true UND WAN-Klasse im Manifest) duerfen
+  # WAN-exponiert sein; alle anderen Dekaden sind strikt LAN-only. Einzige
+  # Ausnahmen sind die zentral in 51-access/wan-policy.json benannten Edge-/IdP-
+  # Dienste 511 Caddy und 512 Pocket ID. Zusaetzlich gilt fuer WAN-Dienste:
+  # Homepage-/Landing-Link vorhanden, Link nur mit WAN-Allowlist-Eintrag,
+  # Pocket-ID-Client auf is_group_restricted + admins beschraenkt. Ausnahmen
+  # nur mit Begruendung und Ablaufdatum (Datumspruefung in
+  # tools/checks/wan_policy.py).
+  wanGate = ia.wanGateOf cfg (cfg.manifest or { });
+  wanAssertions = [
     {
-      assertion = coreManifestBad == { };
+      assertion = wanGate.outside == [ ];
       message = ''
-        [mediNix/519] 55-core WAN-Invariante verletzt: ${lib.concatStringsSep ", " (lib.attrNames coreManifestBad)}.
-        55-core (551-556) ist zu 100 % fuer WAN konzipiert: Manifest-accessGroup
-        muss eine WAN-Klasse (public/stream/idp) sein und wanAllowed = true tragen.
-        Kein Rueckbau auf internal/none.
+        [mediNix/519] WAN-Gate: WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen:
+        ${lib.concatStringsSep ", " wanGate.outside}.
+        Nur 55-core-Dienste mit expliziter Manifest-Freigabe (wanAllowed = true)
+        sowie die zentral deklarierten Ausnahmen 511 Caddy und 512 Pocket ID
+        duerfen WAN-exponiert sein. 56-player und alle anderen Dekaden sind
+        strikt LAN-only (fail-closed).
       '';
     }
     {
-      assertion = coreEffectiveBad == { };
+      assertion = wanGate.unapproved == [ ];
       message = ''
-        [mediNix/519] 55-core WAN-Invariante verletzt: ${lib.concatStringsSep ", " (lib.attrNames coreEffectiveBad)}
-        ist per ingress.vhosts.<name>.accessGroup auf eine Nicht-WAN-Gruppe
-        (internal/none) herabgestuft. 55-core ist zu 100 % WAN-faehig; ein
-        Host-Override darf die WAN-Klasse nicht entfernen. Domain/TLS in
-        511/514 konfigurieren statt Dienst auf LAN-only zu stellen.
+        [mediNix/519] WAN-Gate: WAN-Eintrag ohne Manifest-Freigabe:
+        ${lib.concatStringsSep ", " wanGate.unapproved}.
+        55-core-Dienste brauchen beides: accessGroup = public|stream|idp im
+        Manifest und wanAllowed = true. Edge-Ausnahmen (511/512) brauchen
+        wanAllowed = true. Fehlende/unklare WAN-Klasse ist LAN-only (fail-closed).
+      '';
+    }
+    {
+      assertion = wanGate.missingHomepage == [ ];
+      message = ''
+        [mediNix/519] WAN-Gate: Homepage-Link fehlt fuer WAN-Dienst(e):
+        ${lib.concatStringsSep ", " wanGate.missingHomepage}.
+        Jeder WAN-Dienst braucht einen Homepage-/Landing-Link
+        (ui.showOnLanding = true, kein vhosts.<name>.landing = false), sofern
+        keine befristete, begruendete Ausnahme in 51-access/wan-policy.json steht.
+      '';
+    }
+    {
+      assertion = wanGate.homepageWithoutAllowlist == [ ];
+      message = ''
+        [mediNix/519] WAN-Gate: Homepage-Link ohne WAN-Allowlist-Eintrag:
+        ${lib.concatStringsSep ", " wanGate.homepageWithoutAllowlist}.
+        Ein WAN-Homepage-Link (stream/public) darf nur erscheinen, wenn der
+        Dienst in der WAN-Allowlist (wanAllowed = true + zulaessige WAN-Klasse)
+        steht.
+      '';
+    }
+    {
+      assertion = wanGate.missingPocketGroup == [ ];
+      message = ''
+        [mediNix/519] WAN-Gate: is_group_restricted/admins-Gruppe fehlt fuer
+        WAN-Dienst(e): ${lib.concatStringsSep ", " wanGate.missingPocketGroup}.
+        Jeder WAN-Dienst deklariert pocketIdGroupRestricted = true
+        (is_group_restricted = 1) und pocketIdGroups = [ "admins" ]; sonst rot.
       '';
     }
   ];
@@ -203,9 +232,9 @@ lib.mkMerge [
   (lib.mkIf (cfg.enable && cfg.ingress.enable && g.enable) {
     assertions = legacyAssertions ++ keepAssertions;
   })
-  # Der OIDC-Pin haengt NICHT am Guardrails-Escape-Hatch: er ist eine
-  # Architektur-Invariante der Auth-Kette (ADR-51).
+  # OIDC-Pin und WAN-Gate haengen NICHT am Guardrails-Escape-Hatch: sie sind
+  # Architektur-Invarianten (ADR-51 / #121 / #125).
   (lib.mkIf cfg.enable {
-    assertions = oidcPinAssertions ++ coreWanAssertions;
+    assertions = oidcPinAssertions ++ wanAssertions;
   })
 ]

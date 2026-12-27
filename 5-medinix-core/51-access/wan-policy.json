@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "description": "Zentrale WAN-Ausnahmen (Issue #121/#125). Nur diese benannten Edge-/IdP-Dienste duerfen ausserhalb von 55-core WAN-exponiert werden. gateExceptions sind zeitlich befristete Ausnahmen fuer die Homepage-/Pocket-ID-Gruppen-Invariante; sie brauchen Begruendung und Ablaufdatum (YYYY-MM-DD) und werden von tools/checks/wan_policy.py gegen das heutige Datum geprueft.",
+  "edgeExceptions": [
+    {
+      "service": "caddy",
+      "num": 511,
+      "reason": "Edge-Reverse-Proxy (511): einziger Ingress-Punkt, strukturell fuer WAN-Zustellung noetig."
+    },
+    {
+      "service": "pocket-id",
+      "num": 512,
+      "reason": "OIDC-Identity-Provider (512): strukturell fuer WAN-Login noetig."
+    }
+  ],
+  "gateExceptions": []
+}

@@ -600,7 +600,7 @@ def run_nixmap(argv=None):
             "53-ingestion",
             "54-processing",
             "55-core",
-            "56-exposition",
+            "56-player",
             "57-maintenance",
             "58-observability",
             "59-guardrails",

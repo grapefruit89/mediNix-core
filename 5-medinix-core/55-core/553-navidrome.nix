@@ -103,6 +103,8 @@ in
         # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
         accessGroup = "public";
         wanAllowed = true;
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         transportClass = "stream";
         upstreamType = "uds";
         socketPath = sockPath;

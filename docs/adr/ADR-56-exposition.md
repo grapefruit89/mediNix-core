@@ -1,34 +1,70 @@
 ---
 id: "ADR-56"
-title: "Exposition: Anfrage-Apps (Seerr, ReadMeABook, DroppedNeedle)"
+title: "Dekade 56: Player (historisch Exposition)"
 domain: 56
 status: active
 complexity: 3
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-27
 links:
   adr: ADR-0000, ADR-51, ADR-52
 supersedes: [ADR-564, ADR-565, ADR-566]
 ---
 
-# ADR-56: Exposition: Anfrage-Apps (Seerr, ReadMeABook, DroppedNeedle)
+# ADR-56: Dekade 56 — Player (historisch Exposition)
 
-> **Dekaden-ADR.** Diese Datei buendelt alle Entscheidungen der Dekade 56
-> (`5-medinix-core/56-exposition/`). Die frueheren Einzel-ADRs sind als Abschnitte
-> erhalten; ihre IDs bleiben ueber explizite Anker (`#adr-<nummer>`) auffindbar.
-> Inhaltlich unveraendert — nur eine Gliederungsebene tiefer eingeordnet.
+> **Dekaden-ADR.** Die Dekade 56 heißt seit 2026-12-27 `56-player` und ist
+> **LAN-only**: hier liegt die komplette Player-Maschine (Wayland-Labwc-Kiosk
+> mit Fladder, Moonfin, Moonlight und YouTube/VacuumTube, Modus-Umschalter).
+> Die frühere Rolle `exposition` ist Geschichte; die Anfrage-Apps
+> `554-seerr`, `555-readmeabook`, `556-droppedneedle` leben unverändert in
+> `55-core`.
+> Die früheren Einzel-ADRs 564–566 sind als historische Abschnitte erhalten;
+> ihre IDs bleiben über explizite Anker (`#adr-<nummer>`) auffindbar.
 
 ## Inhalt
 
+- [ADR-56-Player — LAN-only TV-Kiosk in 56-player](#adr-56-player)
 - [ADR-564 — Seerr: Anfrage-Portal für Filme und Serien](#adr-564)
 - [ADR-565 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)](#adr-565)
 - [ADR-566 — DroppedNeedle: Musik-Anfragen und Bibliothek](#adr-566)
 
 ---
 
+<a id="adr-56-player"></a>
+## ADR-56-Player — LAN-only TV-Kiosk in 56-player
+
+### Status: active
+### Date: 2026-12-27
+### Related: ADR-51 (Ingress/WAN), ADR-50 (Foundation)
+
+### Context
+`557-player` und `558-moonlight` lagen in `55-core` und enthielten alte
+Jellyfin-Desktop-/Cage-Logik; Player-Apps sind aber Konsumenten und dürfen nie
+im WAN stehen. Die WAN-Invariante (#121/#125) verlangt: nur `55-core` mit
+explizitem Manifest-`wanAllowed` plus Edge-/IdP-Ausnahmen `511`/`512` dürfen
+WAN sein, alle anderen Dekaden sind LAN-only fail-closed.
+
+### Decision
+- Dekade 56 wird zu `56-player` (Rolle `player`), `561-player` (Labwc-Kiosk mit
+  Fladder, Moonfin, Moonlight, YouTube/VacuumTube) und `562-moonlight`
+  (Modus-Umschalter, Moonlight-Konfiguration, Gamepad-Tastatur-Mapping).
+- Die Player-Maschine (Apps, Wrapper, Kiosk-Unit, Fladder-TV-Prefs) liegt im
+  Core; der Host setzt nur flache Werte (`modes`, `initialMode`, `environment`,
+  `remoteDevice`, `toggleKeyCodes`, `moonlight.*`).
+- Kein WAN-Eintrag für `56-player`; `519` erzwingt das zusammen mit #125
+  (Homepage-Link, WAN-Allowlist, `is_group_restricted`/`admins`).
+
+### Consequences
+- ✅ Player-Logik im Core, Host-Repo dünn.
+- ✅ Player-Apps sind strukturell LAN-only; WAN-Mutationen brechen den Build.
+- ✅ `55-core` bleibt der Kern (Wiedergabe + Anfrage, 551–556).
+
+---
+
 <a id="adr-564"></a>
 ## ADR-564 — Seerr: Anfrage-Portal für Filme und Serien
 
-**Nummern-Hinweis:** Modul und Port 5640 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/564-seerr.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5640 sind unveraendert, das Modul liegt seit 2026-12-27 in `5-medinix-core/55-core/554-seerr.nix` (historisch 564/`56-exposition`).
 
 ### Status: active
 ### Date: 2026-08-11
@@ -42,8 +78,8 @@ supersedes: [ADR-564, ADR-565, ADR-566]
 ### Context
 Seerr handles user requests for media, integrates with Sonarr/Radarr and
 notifies Jellyfin. Domain `55-core` is the canonical slot for requests and API gateways.
-Seit dem Umbau 2026-12-01 liegt Seerr als `564` im Kern (`55-core`, Paar zu Jellyfin 551);
-der Ordner `56-exposition` bleibt als leere Reserve bestehen und traegt keinen Dienst mehr.
+Seit dem Umbau 2026-12-01 liegt Seerr als `554` im Kern (`55-core`, Paar zu Jellyfin 551);
+der Ordner `56-player` ist die LAN-only-Player-Dekade und traegt keinen Anfrage-Dienst mehr.
 Die Optionspfade (`medinix.seerr.*`) bleiben unveraendert — sie sind Vertrag mit der Host-Config.
 
 ### Decision
@@ -66,7 +102,7 @@ Die Optionspfade (`medinix.seerr.*`) bleiben unveraendert — sie sind Vertrag m
 <a id="adr-565"></a>
 ## ADR-565 — ReadMeABook: Hörbuch-Anfragen (Next.js + Prisma)
 
-**Nummern-Hinweis:** Modul und Port 5650 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/565-readmeabook.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5550 sind unveraendert, das Modul liegt seit 2026-12-27 in `5-medinix-core/55-core/555-readmeabook.nix` (historisch 565/`56-exposition`).
 
 ### Status: active
 ### Date: 2026-12-01
@@ -137,7 +173,7 @@ Upstream-Vorgabe, keine Repo-Entscheidung).
 <a id="adr-566"></a>
 ## ADR-566 — DroppedNeedle: Musik-Anfragen und Bibliothek
 
-**Nummern-Hinweis:** Modul und Port 5660 sind unveraendert, das Modul liegt seit 2026-12-11 in `5-medinix-core/56-exposition/566-droppedneedle.nix` (vorher 55-core).
+**Nummern-Hinweis:** Modul und Port 5560 sind unveraendert, das Modul liegt seit 2026-12-27 in `5-medinix-core/55-core/556-droppedneedle.nix` (historisch 566/`56-exposition`).
 
 ### Status: active
 ### Date: 2026-12-01

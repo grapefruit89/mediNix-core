@@ -2016,10 +2016,10 @@
               medinix.manifest.audiobookshelf.authMode = lib.mkForce "forward-auth";
             };
 
-        # 55-core WAN-Invariante: weder Manifest- noch Vhost-Herabstufung auf
-        # LAN-only darf durchgehen.
+        # Geschaerfte WAN-Invariante (#121/#125): 55-Dienst mit WAN-Eintrag
+        # braucht explizite Manifest-Freigabe (wanAllowed = true + WAN-Klasse).
         checks.mediNix-negative-core-wan-manifest =
-          expectAssertion "core-wan-manifest" "[mediNix/519] 55-core WAN-Invariante"
+          expectAssertion "core-wan-manifest" "[mediNix/519] WAN-Gate: WAN-Eintrag ohne Manifest-Freigabe"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2027,13 +2027,78 @@
               medinix.manifest.jellyfin.wanAllowed = lib.mkForce false;
             };
 
-        checks.mediNix-negative-core-wan-override =
-          expectAssertion "core-wan-override" "[mediNix/519] 55-core WAN-Invariante"
+        checks.mediNix-negative-wan-core-no-class =
+          expectAssertion "wan-core-no-class" "[mediNix/519] WAN-Gate: WAN-Eintrag ohne Manifest-Freigabe"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
               medinix.jellyfin.sso.enable = true;
-              medinix.ingress.vhosts."jellyfin".accessGroup = "internal";
+              medinix.manifest.jellyfin.accessGroup = lib.mkForce "internal";
+              medinix.ingress.vhosts."jellyfin".accessGroup = lib.mkForce "public";
+            };
+
+        # Ein 55-Dienst ohne WAN-Freigabe darf LAN-only bleiben (nicht mehr
+        # pauschal "jeder 55-Dienst muss WAN sein", Luigi-Klarstellung
+        # 2026-12-27). Positivtest: Override auf internal erzeugt eval-faehige
+        # Konfiguration; die Assertion-Liste enthaelt keinen WAN-Gate-Fehler.
+        checks.mediNix-negative-core-wan-lan-only-allowed =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+                  medinix.jellyfin.enable = true;
+                  medinix.jellyfin.sso.enable = true;
+                  medinix.ingress.vhosts."jellyfin".accessGroup = "internal";
+                };
+              }).config;
+            wanFailures = lib.filter (a: !a.assertion && lib.hasInfix "WAN-Gate" a.message) c.assertions;
+          in
+          if wanFailures == [ ] then
+            pkgs.runCommand "core-wan-lan-only-allowed-ok" { } "echo 'ok: 55 LAN-only override allowed' > $out"
+          else
+            throw "Positive test core-wan-lan-only-allowed: unexpected WAN-Gate failure(s): ${
+              lib.concatStringsSep "; " (map (a: a.message) wanFailures)
+            }";
+
+        # #125 Homepage-/Pocket-ID-Gruppen-Invarianten: jede Mutation einzeln rot.
+        checks.mediNix-negative-wan-gate-homepage-missing =
+          expectAssertion "wan-gate-homepage-missing" "[mediNix/519] WAN-Gate: Homepage-Link fehlt"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.ingress.vhosts."jellyfin".landing = false;
+            };
+
+        checks.mediNix-negative-wan-gate-homepage-without-allowlist =
+          expectAssertion "wan-gate-homepage-without-allowlist"
+            "[mediNix/519] WAN-Gate: Homepage-Link ohne WAN-Allowlist-Eintrag"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.sonarr.enable = true;
+              medinix.ingress.vhosts."sonarr".accessGroup = "public";
+            };
+
+        checks.mediNix-negative-wan-gate-group-restricted =
+          expectAssertion "wan-gate-group-restricted"
+            "[mediNix/519] WAN-Gate: is_group_restricted/admins-Gruppe fehlt"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.pocketIdGroupRestricted = lib.mkForce false;
+            };
+
+        checks.mediNix-negative-wan-gate-admins-group =
+          expectAssertion "wan-gate-admins-group"
+            "[mediNix/519] WAN-Gate: is_group_restricted/admins-Gruppe fehlt"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.pocketIdGroups = lib.mkForce [ "familie" ];
             };
 
         # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
@@ -2339,14 +2404,33 @@
               medinix.ingress.vhosts."seerr".accessGroup = "stream";
             };
 
-        # WAN ist ausschliesslich fuer 55-core plus pocket-id erlaubt; ein
+        # WAN ist ausschliesslich fuer 55-core mit expliziter Manifest-Freigabe
+        # plus die zentralen Edge-/IdP-Ausnahmen 511/512 erlaubt; ein
         # Vhost-Override darf keinen Zulieferer-Dienst ins WAN heben.
         checks.mediNix-negative-wan-non-core =
-          expectAssertion "wan-non-core" "WAN exposure is restricted to 55-core services"
+          expectAssertion "wan-non-core"
+            "[mediNix/519] WAN-Gate: WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;
               medinix.ingress.vhosts."sonarr".accessGroup = "public";
+            };
+
+        # #121: Player-Apps sind LAN-only in 56-player; ein WAN-Eintrag in
+        # jeder Dekade (hier 561) muss rot sein.
+        checks.mediNix-negative-wan-player-app =
+          expectAssertion "wan-player-app"
+            "[mediNix/519] WAN-Gate: WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.manifest.player-wan-test = {
+                enable = true;
+                num = 561;
+                hasDaemon = false;
+                accessGroup = "public";
+                wanAllowed = true;
+                monitoring.enable = false;
+              };
             };
 
         checks.mediNix-negative-wan-without-tls = expectAssertion "wan-without-tls" "ohne aktives TLS" {

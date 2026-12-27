@@ -85,7 +85,7 @@ zweites Vokabular und damit ein zweiter Ableitungsort (Art. 2 Abs. 2).
 | 3 | `ingestion` | `53-ingestion` |
 | 4 | `processing` | `54-processing` |
 | 5 | `core` | `55-core` |
-| 6 | `exposition` | `56-exposition` |
+| 6 | `player` | `56-player` |
 | 7 | `maintenance` | `57-maintenance` |
 | 8 | `observability` | `58-observability` |
 | 9 | `guardrails` | `59-guardrails` |
@@ -380,7 +380,7 @@ Empfehlung: Was in der rechten Spalte steht, darf nicht im Anker stehen.
 | `_3` | ingestion | Eingangsverzeichnisse, Indexer-/Quellanbindung, Read-Only-Mounts | Transcoding, Ausgangs-APIs |
 | `_4` | processing | `medinix.processing.*`, Worker/Pipeline, Hardware-Beschleunigung | Dienst-Aktivierung, Backup-Timer |
 | `_5` | core | `services.<name>.enable`, primäre Fachkonfiguration, **Unit des Dienstes mit Dekade 5** | Ingress, Firewall, Assertions |
-| `_6` | exposition | `medinix.exposition.*`, Bind-Adresse, UDS-Pfade, ausgehende APIs/Webhooks | interne Datenbankpfade, UPG-Definitionen |
+| `_6` | player | `medinix.player.*`, Bind-Adresse, UDS-Pfade, ausgehende APIs/Webhooks | interne Datenbankpfade, UPG-Definitionen |
 | `_7` | maintenance | `medinix.maintenance.*`, `stateDirectory`, `StateDirectory`, `systemd.tmpfiles`, Backup/Cleanup | Ingress, Monitoring-Endpunkte |
 | `_8` | observability | Healthchecks, Exporter-Anbindung, Log-Level, Alerts | Fachlogik, Secret-Bereitstellung |
 | `_9` | guardrails | `assertions`, `warnings` | jede Ressourcen-Erzeugung |
@@ -443,9 +443,9 @@ dekaden × blaetter` gebildet; min/max ergeben das Band, `len` die Kapazität.
 | Feld | Wert |
 |---|---|
 | `approved_by` | **Moritz** |
-| `approved_at` | **2026-12-16** |
+| `approved_at` | **2026-12-27** |
 | `approved_fassung` | **3.1** |
-| `fingerprint` | **gesetz=40f8c34a28ca30843e08cba1908cae306ab0fc31dd2094ccd42ea5c481c39ec3,profil=7aab1151e5b55a5b45cec1a3f511dd63afcf490f55a856811c92869fae8a66fe,pruefer=83e81b433a80a65af880cae6c0c9a9315dcb5c2dbf543e7328dc891038b9fc86** |
+| `fingerprint` | **gesetz=4620b28e36a57aad0facf4f57adb32ff455406264d5218de80901f68e5895893,profil=ea7916f8008ec2063671082e21a14f1866a79ee5660a778353fba3702539de9f,pruefer=39b14e2c77cad0f02474ee72e38015141f91b568e17f229ba8f98504d637baf8** |
 
 Alle vier Felder sind Pflicht (Gesetz Art. 11 Abs. 7). Fehlt eines, ist das Profil **nicht**
 freigegeben — ein selbst eingetragenes `approved_by` genügt nicht.

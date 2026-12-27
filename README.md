@@ -82,7 +82,8 @@ Hand gepflegt, sondern über `python3 -B tools/medinix-cli.py meta generate-docs
 | `52-security` | Credentials, Deploy-Lockdown, WireGuard/Killswitch, Zonen, SSH-Guard, GeoIP |
 | `53-ingestion` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
 | `54-processing` | SABnzbd (Usenet-Confinement) |
-| `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle, Player/Moonlight |
+| `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle (WAN-fähige Dekade, nur per Manifest-Freigabe) |
+| `56-player` | LAN-only TV-Kiosk: Fladder, Moonfin, Moonlight, YouTube (VacuumTube) |
 | `57-maintenance` | Storage-Tiering, SQLite-WAL, Update-Notifier, Backup, Hygiene, Admin-Trigger |
 | `58-observability` | VictoriaMetrics/Logs, ntfy, Gatus, Runtime-Guard, Watchdog, Exporter, VPN-Selftest, Disk-Health, Overlook |
 | `59-guardrails` | Cross-Domain- und Architektur-Invarianten |

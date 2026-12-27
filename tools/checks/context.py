@@ -212,7 +212,7 @@ def run_bundle(argv=None):
         for rel, p in files:
             if rel.parts[0] not in [f'{n}-{s}' for n, s in [
                 (50, 'core'), (51, 'ingress'), (52, 'security'), (53, 'acquisition'),
-                (54, 'processing'), (55, 'playback'), (56, 'exposition'),
+                (54, 'processing'), (55, 'playback'), (56, 'player'),
                 (57, 'maintenance'), (58, 'observability'), (59, 'guardrails'),
             ]]:
                 continue

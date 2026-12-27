@@ -37,10 +37,21 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 
 `accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
 
-**WAN-Invariante (519, verbindlich):** **Alle** Dienste in `55-core` (551–556) sind zu 100 % für WAN-Zugänglichkeit konzipiert. Manifest `wanAllowed = true` + WAN-`accessGroup` (`stream`/`public`) bleiben Pflicht; ein Host-Override auf `internal`/`none` bricht den Build. Eine LAN-only-Herabstufung ist ausschließlich während des modul-eigenen First-Run-Bootstraps (`setupCompleted = false` bei 552/553/555/556) zulässig — niemals dauerhaft und niemals für 551 Jellyfin oder 554 Seerr.
+**WAN-Invariante (519, verbindlich, #121/#125):** Nur `55-core` ist eine
+WAN-taugliche Dekade — und auch hier ist **kein Dienst automatisch WAN**.
+Ein `55-core`-Dienst darf nur dann WAN-exponiert sein (`stream`/`public`/`idp`),
+wenn sein Manifest beides deklariert: `wanAllowed = true` **und** eine
+WAN-`accessGroup`. Fehlt eines, ist der Dienst effektiv LAN-only oder der Build
+bricht. Alle anderen Dekaden (`56-player`, Zulieferer, Observability usw.) sind
+strikt LAN-only; einzige WAN-Ausnahmen sind die zentral in
+`51-access/wan-policy.json` benannten Edge-/IdP-Dienste `511` Caddy und `512`
+Pocket ID. Jeder WAN-Dienst braucht zusätzlich Homepage-/Landing-Link
+(`ui.showOnLanding`), einen WAN-Allowlist-Eintrag und einen auf
+`is_group_restricted = 1` + `admins` beschränkten Pocket-ID-Client
+(`pocketIdGroupRestricted = true`, `pocketIdGroups = [ "admins" ]`).
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
-- **Player:** `557-player` (`medinix.player.*`) ist der blechfreie TV-Kiosk (Wayland `cage` + `jellyfin-desktop`), Rolle `player`; GPU-Familie, Decoder-Auswahl und Treiberumgebung kommen generisch aus `medinix.host.gpu.vendor` (`lib/gpu.nix`: VAAPI bei Intel/AMD, NVDEC bei NVIDIA, `copy`-Pfad fuer libmpv), Audio laeuft ueber PipeWire (ALSA/Pulse inkl. HDMI), der User-Manager startet per `linger` vor dem Kiosk.
+- **Player:** Liegt nicht mehr in `55-core`, sondern in `56-player` (`561-player`, `562-moonlight`, LAN-only); siehe `56-player/AGENTS.md`.
 
 **Nicht verantwortlich für:**
 - Zugangskontrolle → `51-access`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
@@ -62,7 +73,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur ExtAuth per Header. `553` ist deshalb `public` hinter Caddy-`forward_auth` (Pocket ID); Caddy strippt Client-Identitaetsheader vor `forward_auth` und kopiert `X-Auth-Request-User`; Navidrome vertraut per `ND_EXTAUTH_TRUSTEDSOURCES = "@"` ausschliesslich dem Caddy-Unix-Socket. Subsonic-Clients brauchen weiterhin einen proxyfaehigen Weg oder bleiben LAN-only — kein unauthentifizierter `/rest/*`-Bypass.
 - **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
 - **`555`/`556` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur ein sealed `databaseUrlCredential` mit `DATABASE_URL` (plus optionalem `configEncryptionKeyCredential`). DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
-- **Die Anfrage-Module liegen ebenfalls in `55-core`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt Wiedergabe (551–553) und Anfrage (554–556). `56-exposition` ist eine leere Reserve-Dekade ohne Module. `exposition` ist nur noch historischer Ordnername, nicht im Optionspfad.
+- **Die Anfrage-Module liegen ebenfalls in `55-core`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt Wiedergabe (551–553) und Anfrage (554–556). `56-player` ist die LAN-only-Player-Dekade (`561-player`, `562-moonlight`); `exposition` ist nur noch historischer ADR-Name, nicht im Optionspfad.
 
 **Kern vs. Zulieferer:**
 Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle anderen Dekaden existieren primär, um diesen Kern mit Inhalten, Sicherheit, Infrastruktur und Wartung zu versorgen. Das erklärt das bewusste architektonische Verhältnis: Der Kern bleibt kompakt und fokussiert, während die Zulieferer- und Wartungsdomänen breiter aufgestellt sind.
@@ -80,9 +91,7 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 | `audiobookshelf` | [`552-audiobookshelf.nix`](552-audiobookshelf.nix) | active | -/5 | - |
 | `droppedneedle` | [`556-droppedneedle.nix`](556-droppedneedle.nix) | active | -/5 | - |
 | `jellyfin` | [`551-jellyfin.nix`](551-jellyfin.nix) | active | -/5 | - |
-| `moonlight` | [`558-moonlight.nix`](558-moonlight.nix) | active | -/5 | - |
 | `navidrome` | [`553-navidrome.nix`](553-navidrome.nix) | active | -/5 | - |
-| `player` | [`557-player.nix`](557-player.nix) | active | -/5 | - |
 | `readmeabook` | [`555-readmeabook.nix`](555-readmeabook.nix) | active | -/5 | - |
 | `seerr` | [`554-seerr.nix`](554-seerr.nix) | active | -/5 | - |
 
@@ -90,7 +99,6 @@ Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle an
 
 Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
-- `player`
 
 ## Dependency Graph
 
@@ -99,9 +107,7 @@ graph TD
   audiobookshelf["audiobookshelf"]
   droppedneedle["droppedneedle"]
   jellyfin["jellyfin"]
-  moonlight["moonlight"] --> player["player"]
   navidrome["navidrome"]
-  player["player"]
   readmeabook["readmeabook"]
   seerr["seerr"]
 ```

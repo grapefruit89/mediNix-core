@@ -156,8 +156,33 @@ in
               default = false;
               description = ''
                 Erlaubt diesem Dienst WAN-Exposition (public/stream/idp).
-                Nur 55-core-Dienste (551-556) und pocket-id (512) setzen dies
-                explizit; 511 und 513 leiten daraus ihre WAN-Allowlist ab.
+                Nur 55-core-Dienste (551-556) mit WAN-Klasse im Manifest sowie
+                die zentral in 51-access/wan-policy.json benannten Edge-/IdP-
+                Ausnahmen (511 Caddy, 512 Pocket ID) duerfen dies setzen;
+                511 und 513 leiten daraus ihre WAN-Allowlist ab. Default false =
+                LAN-only (fail-closed).
+              '';
+            };
+
+            pocketIdGroupRestricted = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                Deklariert fuer den Pocket-ID-OIDC-Client dieses WAN-Dienstes
+                `is_group_restricted = 1` (Issue #125). Jeder WAN-Dienst muss
+                dies zusammen mit `pocketIdGroups = [ "admins" ]` setzen;
+                fehlende Beschraenkung bricht das WAN-Gate (519).
+              '';
+            };
+
+            pocketIdGroups = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+              description = ''
+                Pocket-ID-Gruppen, auf die der OIDC-Client dieses WAN-Dienstes
+                beschraenkt ist. Fuer WAN-Dienste muss "admins" enthalten sein
+                (Issue #125); das WAN-Gate (519) prueft dies zusammen mit
+                `pocketIdGroupRestricted = true`.
               '';
             };
 

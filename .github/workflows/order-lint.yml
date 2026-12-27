@@ -102,6 +102,11 @@ jobs:
       - name: "Banned-Ratchet Policy- und Testfaelle (Python)"
         run: python3 -B tools/tests/test_banned_ratchet.py
 
+      # WAN-Ausnahmen-Policy (#121/#125): Edge-Ausnahmen 511/512, befristete
+      # Gate-Ausnahmen mit Begruendung + Ablaufdatum (abgelaufen = rot).
+      - name: "WAN-Policy-Ausnahmen gueltig? (tools/checks/wan_policy.py)"
+        run: python3 -B tools/checks/wan_policy.py --self-test
+
       # Zero-Polling & Anti-Sleep Invariante (ADR-0010 / ADR-5000)
       - name: "Zero-Polling & Anti-Sleep? (medinix-cli gate polling)"
         run: python3 -B tools/medinix-cli.py gate polling

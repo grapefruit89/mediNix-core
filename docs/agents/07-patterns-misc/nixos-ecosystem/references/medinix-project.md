@@ -118,7 +118,7 @@ Definiert in `5-medinix-core/lib/framework.nix` (`decadeNames`):
 | `3` | `53-ingestion` | `ingestion` | *arr-Stack (Sonarr, Radarr, Lidarr, Prowlarr), Recyclarr (537), Provisioning (538) |
 | `3` | `53-ingestion` | `ingestion` | SABnzbd Usenet-Downloader (539), Indexer und Arr-Suite |
 | `5` | `55-core` | `core` | Jellyfin Medienserver (551), Audiobookshelf (552), Navidrome (553) |
-| `6` | `56-exposition` | `exposition` | leer/Reserve (Expositions-Apps `564`–`566` in `56-exposition`) |
+| `6` | `56-player` | `player` | LAN-only TV-Kiosk (561) mit Fladder, Moonfin, Moonlight, YouTube/VacuumTube; Modus-Umschalter (562) |
 | `7` | `57-maintenance` | `maintenance` | Storage/SetGID (570), SQLite-WAL (571), Restic Backup (576), Drift (577) |
 | `8` | `58-observability` | `observability` | ntfy (581), Gatus (582), Exporter (585), Update-Notifier (588) |
 | `9` | `59-guardrails` | `guardrails` | Cross-Domain-Assertions (591) |

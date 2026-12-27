@@ -8,7 +8,7 @@
 # ---
 # 5-medinix-core/host-examples/player.nix — anonymes, rein synthetisches
 # Player-Beispiel. Keine echten Host-Werte; Adressen sind RFC 5737.
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 {
   imports = [ inputs.mediNix-core.nixosModules.player ];
 
@@ -44,5 +44,8 @@
       serverLanIp = "192.0.2.10";
       playerLanIp = "192.0.2.20";
     };
+
+    # Synthetisches Kiosk-Kommando, damit das Beispiel keinen App-Build zieht.
+    player.kioskCommand = "${pkgs.coreutils}/bin/true";
   };
 }

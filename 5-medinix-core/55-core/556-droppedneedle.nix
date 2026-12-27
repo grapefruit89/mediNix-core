@@ -129,6 +129,8 @@ in
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
         wanAllowed = true;
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";
         needsSharedGroup = true; # liest Bibliothek (BindReadOnlyPaths), D5
 

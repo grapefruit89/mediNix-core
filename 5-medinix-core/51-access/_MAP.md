@@ -10,15 +10,15 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [511-caddy.nix](511-caddy.nix) | caddy | mod | 814 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
+| [511-caddy.nix](511-caddy.nix) | caddy | mod | 818 | Caddy Chameleon Ingress — Manifest-driven Reverse Proxy (Dual-Mode & Split-Horizon) | caddy | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | [516-crowdsec.nix](516-crowdsec.nix), [518-landingpage.nix](518-landingpage.nix), [519-ingress-guardrails.nix](519-ingress-guardrails.nix) |
 | [512-pocket-id.nix](512-pocket-id.nix) | pocket-id | mod | 278 | Pocket ID — self-hosted OIDC IdP (native systemd) | pocket-id | [ingress-access](../lib/ingress-access.nix), [framework](../lib/framework.nix), [service-factory](../lib/service-factory.nix) | — |
 | [513-cloudflare-dns.nix](513-cloudflare-dns.nix) | cloudflare-dns | mod | 703 | Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511) | ddns | [service-factory](../lib/service-factory.nix), [ingress-access](../lib/ingress-access.nix), [framework](../lib/framework.nix) | [router-adapter-speedport.nix](../lib/router-adapter-speedport.nix) |
 | [514-acme.nix](514-acme.nix) | acme | mod | 150 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |
 | [515-blocky.nix](515-blocky.nix) | blocky | mod | 422 | Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi) | blocky | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix) | — |
 | [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 384 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [caddy](511-caddy.nix) | — |
 | [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 213 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../lib/framework.nix) | — |
-| [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 191 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
-| [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 211 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
+| [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 190 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
+| [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 240 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
 
 ## Metadaten-Header
 
@@ -44,6 +44,7 @@
 ## Begleitdateien
 
 - [510-ingress-SERVICE.md](510-ingress-SERVICE.md) (11K)
-- [AGENTS.md](AGENTS.md) (10K)
+- [AGENTS.md](AGENTS.md) (11K)
 - [README.md](README.md) (25K)
 - [ingress-snippet.md](ingress-snippet.md) (22K)
+- [wan-policy.json](wan-policy.json) (0.7K)

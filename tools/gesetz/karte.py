@@ -225,6 +225,7 @@ DEKADEN_ROLLEN = {
     "53-ingestion": "Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge.",
     "54-processing": "Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers.",
     "55-core": "Der Kern des Systems — Wiedergabe und Anfrage, paarweise.",
+    "56-player": "Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube).",
     "57-maintenance": "Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering.",
     "58-observability": "Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde.",
     "59-guardrails": "Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann.",

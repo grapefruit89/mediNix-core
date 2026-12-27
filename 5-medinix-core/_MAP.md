@@ -10,14 +10,14 @@ Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
 ## Inhalt
 
-- [Dekaden](#dekaden) (8)
+- [Dekaden](#dekaden) (9)
 - [Wurzel & Beispiele](#wurzel--beispiele) (8 Beispiele)
 - [Pakete & Beziehungen](#pakete--beziehungen) (10 Pakete)
 - [Agentenführung](#agentenführung)
 - [Regeln & Invarianten](#regeln--invarianten)
 - [Datenqualität](#datenqualität)
 
-Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
+Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [56-player](56-player/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
 
 ## Dekaden
 
@@ -27,7 +27,8 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 | [51-access](51-access/_MAP.md) | 9 | 0 | 4 | — | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
 | [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-ingestion](53-ingestion/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
-| [55-core](55-core/_MAP.md) | 8 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
+| [55-core](55-core/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
+| [56-player](56-player/_MAP.md) | 2 | 0 | 2 | — | — | Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube). |
 | [57-maintenance](57-maintenance/_MAP.md) | 7 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
 | [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | [50-foundation](50-foundation/_MAP.md) | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
 | [59-guardrails](59-guardrails/_MAP.md) | 3 | 0 | 2 | — | — | Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann. |
@@ -39,16 +40,16 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [lib/creds.nix](lib/creds.nix) (67 Z)
 - [lib/framework.nix](lib/framework.nix) (301 Z)
 - [lib/gpu.nix](lib/gpu.nix) (273 Z)
-- [lib/ingress-access.nix](lib/ingress-access.nix) (199 Z)
+- [lib/ingress-access.nix](lib/ingress-access.nix) (307 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (604 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (629 Z)
 - [lib/service-factory.nix](lib/service-factory.nix) (272 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (148 Z)
 - [host-template.nix](host-examples/host-template.nix) (87 Z)
 - [mergerfs-tiering.nix](host-examples/mergerfs-tiering.nix) (105 Z)
 - [observer.nix](host-examples/observer.nix) (44 Z)
-- [player.nix](host-examples/player.nix) (48 Z)
+- [player.nix](host-examples/player.nix) (51 Z)
 - [server.nix](host-examples/server.nix) (59 Z)
 - [simple.nix](host-examples/simple.nix) (80 Z)
 - [vpn-confinement.nix](host-examples/vpn-confinement.nix) (128 Z)
