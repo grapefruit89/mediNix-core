@@ -1,5 +1,7 @@
 # mediNix — Administrator Handoff & Host Integration
 
+> **Einstieg:** [ONBOARDING.md](ONBOARDING.md) §0 (5-Minuten-Pfad) → diese Host-Anbindung.
+
 Das mediNix-Flake-Modul verwendet das "Publish-Don't-Apply"-Prinzip. Es diktiert keine globalen Systemeinstellungen wie Sysctls oder Firewalls ungefragt, sondern stellt sie als hochgradig optimierte Empfehlungen bereit, die du in deiner Host-Konfiguration bewusst importierst.
 
 Für Kern-Komponenten (Reverse-Proxy, Firewall/nftables, Storage) bietet mediNix einen Tri-State-Schalter:

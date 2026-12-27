@@ -4,7 +4,7 @@ title: "mediNix-core — Architektur & Onboarding Guide"
 domain: 50
 status: active
 complexity: 2
-last_reviewed: 2026-10-12
+last_reviewed: 2026-12-27
 tags:
   - architecture
   - onboarding
@@ -15,6 +15,13 @@ links:
 ---
 
 # mediNix-core — Architektur & Onboarding Guide
+
+## 0. Einstieg in 5 Minuten
+
+1. **Was ist mediNix?** Ein containerfreier, deklarativer NixOS-Media-Stack mit host-agnostischem Core: Architektur und Regeln stehen hier in den Abschnitten 1–7, die Site-/Hardware-Werte kommen aus dem Host-Wrapper.
+2. **Wo steht was?** Aufgabe → Dateien: [NAVIGATION.md](NAVIGATION.md); Frage → Ort: [INDEX.md](INDEX.md); Gesetz/Profil: [gesetz/00-gesetz.md](gesetz/00-gesetz.md); Entscheidungen: [adr/llm-index.json](adr/llm-index.json); Projektstand: [SCRATCHBOARD.md](../SCRATCHBOARD.md).
+3. **Im Notfall:** [RUNBOOK.md](RUNBOOK.md) §3/§5 und `medinix triage <bereich|service|symptom>`.
+4. **Host anbinden:** [ADMIN-HANDOFF.md](ADMIN-HANDOFF.md) (Publish-Don't-Apply, Tri-State, minimale Host-Integration).
 
 Willkommen bei `mediNix-core`. Dieses Repository ist kein herkömmliches "Docker-Compose-Ersatzlager", sondern eine **containerfreie, deklarative, dendritisch organisierte Linux-Plattform**.
 
