@@ -44,11 +44,11 @@ Einstieg `python3 -B tools/medinix-cli.py gate …` (17 Checks) und
 
 | Profil | Checks | Herkunft | Bedeutung |
 | :--- | ---: | :--- | :--- |
-| `fast` | 19 | `verify.sh --fast` (15 Jobs) | Schnelle tägliche Prüfung; Aggregate wie `security` sind in einzelne Check-IDs aufgelöst. |
-| `eval` | 20 | `verify.sh --eval` | Fast plus `nix.stack-eval` (Auswertung von `mediNix-stack-eval`). |
-| `full` | 33 | `verify.sh --full` (31 Jobs) | Alle Repository-Gates plus `nix.flake-eval`; **evaluiert** die 80 Flake-Checks, baut sie aber nicht. |
+| `fast` | 22 | `verify.sh --fast` (18 Jobs) | Schnelle tägliche Prüfung; Aggregate wie `security` sind in einzelne Check-IDs aufgelöst. |
+| `eval` | 23 | `verify.sh --eval` | Fast plus `nix.stack-eval` (Auswertung von `mediNix-stack-eval`). |
+| `full` | 36 | `verify.sh --full` (34 Jobs) | Alle Repository-Gates plus `nix.flake-eval`; **evaluiert** die 80 Flake-Checks, baut sie aber nicht. |
 | `flake` | 80 | `flake.nix` / CI `flake-check.yml` | Die 80 Flake-Checks einschließlich Builds (heute in der CI). |
-| `all` | 121 | Vereinigung `fast ∪ eval ∪ full ∪ flake` | Zielbild der gesamten regulären Prüfstrecke. |
+| `all` | 124 | Vereinigung `fast ∪ eval ∪ full ∪ flake` | Zielbild der gesamten regulären Prüfstrecke. |
 
 Profile sind in der Registry explizit definiert (`all` als Vereinigung). Die
 Zielbeziehung `fast ⊆ eval ⊆ full ⊆ all` ist noch **nicht** erfüllt; die

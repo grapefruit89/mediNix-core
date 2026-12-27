@@ -46,5 +46,5 @@
 - [510-ingress-SERVICE.md](510-ingress-SERVICE.md) (11K)
 - [AGENTS.md](AGENTS.md) (11K)
 - [README.md](README.md) (25K)
-- [ingress-snippet.md](ingress-snippet.md) (22K)
+- [ingress-wissensbasis.md](ingress-wissensbasis.md) (22K)
 - [wan-policy.json](wan-policy.json) (0.7K)

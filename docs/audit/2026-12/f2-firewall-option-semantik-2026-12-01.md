@@ -1,5 +1,8 @@
 # F2 — Semantik von `medinix.hostIntegration.nftables`
 
+> **Audit-Status (Issue #80):** abgeschlossen, Entscheidungsvorlage; offene Punkte sind Entscheidungen des Auftraggebers, keine aktive Arbeitsliste. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
+
+
 > **Auftrag:** Sonderauftrag F2. Vollständige Untersuchung der Option
 > `medinix.hostIntegration.nftables` und eigenständige Entscheidungsvorlage.
 >

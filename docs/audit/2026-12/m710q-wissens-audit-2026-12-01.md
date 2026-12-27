@@ -1,5 +1,8 @@
 # Wissens-Audit M710q → mediNix-core (2026-12-01)
 
+> **Audit-Status (Issue #80):** abgeschlossen, Wissens-Migration dokumentiert; Quelle bleibt Vault, Ziel ist Code/Doku im Repo. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
+
+
 > **Auftrag:** Wissens-Audit des Vault-Bestands `Nobara-PC: /home/moritz/Obsidian/Linux/m710q`
 > gegen die kanonische Entwicklungsquelle `Nobara-PC: /home/moritz/repos/mediNix-core`
 > und kontrollierte, belegte Dokumentations-Synchronisation.

@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 type: harvest
 tags: [medinix, infrastruktur, muster, legacy, portierbar, abgearbeitet]
 source_repos:
@@ -9,6 +9,11 @@ summary: "Generische Infrastruktur-Muster aus den Legacy-Repos, die in einen rei
 ---
 
 # LEGACY-REPO-HARVEST — medienflake-taugliche Infrastruktur-Muster
+
+> **Historisch (Issue #80, Stand 2026-12-27):** Alle Punkte abgearbeitet
+> (siehe Abarbeitungsstand unten). Diese Datei ist Provenienz der Ernte,
+> keine aktive Arbeitsliste; aktive Wahrheiten stehen in den verlinkten
+> Modulen und in `docs/meta/antipatterns.md`.
 
 > **Scope-Regel:** `mediNix-core` ist ein **Medien- & Infrastruktur-Flake (`50`–`59`)**.
 > Diese Datei enthält deshalb **nur** generische, dienstunabhängige Muster.

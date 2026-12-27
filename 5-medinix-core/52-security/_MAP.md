@@ -41,4 +41,4 @@
 
 - [AGENTS.md](AGENTS.md) (3.2K)
 - [README.md](README.md) (19K)
-- [security-snippet.md](security-snippet.md) (9.8K)
+- [security-wissensbasis.md](security-wissensbasis.md) (10K)

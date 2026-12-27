@@ -208,6 +208,14 @@ check_wan_policy() {
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/wan_policy.py --self-test
 }
 
+check_mkforce_inventory() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/mkforce_inventory.py
+}
+
+check_caddy_headers() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/caddy_headers.py
+}
+
 check_systemd_hygiene() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py --strict
 }
@@ -609,6 +617,8 @@ run_fast_stage() {
   echo "== Stufe 1: Fast-Gates (parallel) ==========================="
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
+  run "mkforce_inventory" check_mkforce_inventory
+  run "caddy_headers" check_caddy_headers
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
   run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
@@ -648,6 +658,8 @@ echo "== Stufe 1: Alle Repo-Gates (parallel) ======================="
 CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
+run "mkforce_inventory" check_mkforce_inventory
+run "caddy_headers" check_caddy_headers
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
 run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
 run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py

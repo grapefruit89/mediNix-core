@@ -1,5 +1,8 @@
 # Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22
 
+> **Audit-Status (Issue #80):** abgeschlossen, Luecken F-01 bis F-05 behoben (Status-Nachtrag im Bericht); aktive Nachweise in ADR-52-security verlinkt. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
+
+
 > **Auftrag:** Abschluss des Credential-Audits über API-Keys hinaus, Speicherung
 > des Ergebnisses und Vorbereitung der dauerhaften Secret-Management-Entscheidung.
 >
@@ -229,7 +232,7 @@ nicht.
   versiegelt, Entschlüsselung geprüft und Klartextdatei entfernt (Wert nicht
   gelesen).
 - [x] **F-05:** `hostctl`-Versiegelung explizit auf `host+tpm2` (falls TPM)
-  bzw. `host`; PCR-Policy dokumentiert; `security-snippet.md` korrigiert.
+  bzw. `host`; PCR-Policy dokumentiert; `security-wissensbasis.md` korrigiert.
 - [ ] **F-06:** Runbook §10 ist vorhanden; praktischer Recovery-/Restore-Test
   (Restic/Offsite, Pocket-ID-Key, rclone) und externe Escrow stehen als
   Owner-/Betriebsnachweis aus.
