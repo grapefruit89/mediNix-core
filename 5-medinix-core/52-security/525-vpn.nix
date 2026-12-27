@@ -46,6 +46,21 @@ let
     lib.attrNames activeInstances
   );
 
+  # #118: allowedLanCidrs darf den Killswitch nicht ueberbreit aushebeln.
+  # Nur exakte Host-Ziele (/32 IPv4 bzw. /128 IPv6) sind erlaubt.
+  isExactHostCidr =
+    cidr:
+    let
+      parts = lib.splitString "/" cidr;
+      ip = lib.head parts;
+      prefixText = if builtins.length parts >= 2 then lib.elemAt parts 1 else "";
+      prefixOk = builtins.match "[0-9]{1,3}" prefixText != null;
+      prefix = if prefixOk then lib.toInt prefixText else -1;
+      isV4 = builtins.match "[0-9]{1,3}(\\.[0-9]{1,3}){3}" ip != null;
+      isV6 = lib.hasInfix ":" ip;
+    in
+    builtins.length parts == 2 && prefixOk && ((isV4 && prefix == 32) || (isV6 && prefix == 128));
+
   # Loopback-East-West: Ziel-IP aus der Registry zum erlaubten Port ableiten.
   # Unbekannte Ports bleiben auf das Loopback-Netz begrenzt (fail-closed).
   localAllowRule =
@@ -258,6 +273,16 @@ in
         {
           assertion = lib.all (n: lib.hasAttr n config.systemd.services) (lib.attrNames activeInstances);
           message = "vpnKillSwitch.instances.<name> must match an existing systemd service name.";
+        }
+        {
+          assertion = lib.all (name: lib.all isExactHostCidr activeInstances.${name}.allowedLanCidrs) (
+            lib.attrNames activeInstances
+          );
+          message = ''
+            [mediNix/525] allowedLanCidrs enthaelt eine zu breite/ungueltige CIDR.
+            Erlaubt sind nur exakte Host-Ziele (/32 IPv4 bzw. /128 IPv6), keine
+            Default-Routen oder LAN-/WAN-Netze (Killswitch-Aushebelung, #118).
+          '';
         }
         {
           assertion = identityBroken == [ ];

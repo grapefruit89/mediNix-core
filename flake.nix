@@ -2231,6 +2231,27 @@
           medinix.usenet-confinement.enable = true;
           medinix.sabnzbd.enable = true;
         };
+        # #118: zu breite allowedLanCidrs (Default-Route/LAN-Netz) muessen abbrechen.
+        checks.mediNix-negative-vpn-allowedlan-wide =
+          expectAssertion "vpn-allowedlan-wide" "allowedLanCidrs enthaelt"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.vpn.enable = true;
+              medinix.usenet-confinement.enable = true;
+              medinix.sabnzbd.enable = true;
+              medinix.vpn.interface = "wg0";
+              services.vpnKillSwitch.instances.sabnzbd.allowedLanCidrs = [ "192.168.0.0/16" ];
+            };
+        # #118: allowConfigWrite darf nicht auf true gedreht werden (Config-as-Code).
+        checks.mediNix-negative-sabnzbd-configwrite =
+          expectAssertion "sabnzbd-configwrite" "allowConfigWrite muss false bleiben"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.usenet-confinement.enable = true;
+              medinix.sabnzbd.enable = true;
+              medinix.sabnzbd.allowUnconfinedEgress = false;
+              services.sabnzbd.allowConfigWrite = lib.mkForce true;
+            };
         # Poka-Yoke: SABnzbd ohne usenet-confinement und ohne allowUnconfinedEgress muss scheitern
         checks.mediNix-negative-sabnzbd-unconfined =
           expectAssertion "sabnzbd-unconfined" "POKA-YOKE: FEHLBEDIENUNGSSCHUTZ AKTIV"
