@@ -1,6 +1,6 @@
 # mediNix-core — map.md (Navigation)
 
-> Regeln: [AGENTS.md](AGENTS.md) · Budget: ≤ 100 Z. / ≤ 700 W. / ≤ 5500 B. (`medinix-cli.py gate cockpit`).
+> Regeln: [AGENTS.md](AGENTS.md) · ≤ 100 Z./700 W./5500 B. (`gate cockpit`).
 
 ## 1. O(1)-Einstieg (keine Suche)
 
@@ -9,7 +9,7 @@
 3. [.agent-state.json](.agent-state.json) — Korridor (`locked_invariants`, `dead_ends_and_failures`).
 4. [docs/gesetz/00-gesetz.md](docs/gesetz/00-gesetz.md) & [docs/gesetz/05-profil.md](docs/gesetz/05-profil.md) — Regelwerk & Header-Schema (`pruefer.py`).
 5. [docs/adr/llm-index.json](docs/adr/llm-index.json) — ADRs; Verfassung: [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md).
-6. [docs/agents/entscheidungsregeln.json](docs/agents/entscheidungsregeln.json) — Entscheidungsregeln E1–E5 + Register (vor Rückfragen lesen).
+6. [docs/agents/entscheidungsregeln.json](docs/agents/entscheidungsregeln.json) — Regeln + Register (vor Rückfragen).
 7. [tools/verify.sh](tools/verify.sh) — 3-Stufen-Leiter (`--fast` 16 / `--eval` 17 / `--full` 32).
 > **Pflicht-Einstieg vor TODO/ROADMAP:** [SCRATCHBOARD.md](SCRATCHBOARD.md).
 
@@ -29,7 +29,7 @@
 | [59-guardrails](5-medinix-core/59-guardrails/_MAP.md) | Guardrails | 591 Cross-Domain · 592 Architektur-Guardrails & Ratsche |
 | `packages/` | Pakete | `hostctl`, `arr-provision`, `droppedneedle`, `overlook`, `readmeabook`, `learn-remote` |
 | `tools/` | Werkzeuge | `verify.sh` · `medinix-cli.py` · `gesetz/` (`karte.py`, `pruefer.py`, `freigeben.py`) · `checks/` |
-| `docs/` | Wissen | [NAVIGATION.md](docs/NAVIGATION.md) · [RUNBOOK.md](docs/RUNBOOK.md) · [CONVENTIONS.md](docs/CONVENTIONS.md) · [TERMINOLOGY.md](docs/TERMINOLOGY.md) · [NIXOS-ANCHORS.md](docs/NIXOS-ANCHORS.md) |
+| `docs/` | Wissen | [NAVIGATION.md](docs/NAVIGATION.md) · [RUNBOOK.md](docs/RUNBOOK.md) · [CONVENTIONS.md](docs/CONVENTIONS.md) · [TERMINOLOGY.md](docs/TERMINOLOGY.md) |
 | [flake.nix](flake.nix) | Outputs | Modul-/Paket-Exports, `lib.mkHostTooling`, Checks & Negativtests |
 
 ## 3. Task-to-File-Matrix
@@ -54,6 +54,6 @@
 ## 4. Gates & Budgets
 
 - Verify: `bash tools/verify.sh --fast` (16) / `--eval` (17) / `--full` (32).
-- Generierte Karten: `5-medinix-core/**/_MAP.md`, `_QUELLEN.md`, `_MANIFEST.tsv` (`tools/gesetz/karte.py --write`) & `*/AGENTS.md` (`medinix-cli.py meta generate-docs`) — nie von Hand editieren.
-- Cockpit: `AGENTS.md` ≤ 70 Z. / ≤ 650 W. / ≤ 6000 B., `map.md` ≤ 100 Z. / ≤ 700 W. / ≤ 5500 B.
-- Verbindlich: lokal-only, Dezimalrahmen/UPG, systemd-first, Zero Docker, Zero Password, fail-closed.
+- Karten (`tools/gesetz/karte.py --write`): `5-medinix-core/**/_MAP.md`, `_QUELLEN.md`, `_MANIFEST.tsv`; `*/AGENTS.md` via `medinix-cli.py meta generate-docs` — generiert.
+- Cockpit: `AGENTS.md` ≤ 70 Z./650 W./6000 B.; `map.md` ≤ 100 Z./700 W./5500 B.
+- Verbindlich: lokal-only, UPG, systemd-first, Zero Docker, Zero Password, fail-closed.

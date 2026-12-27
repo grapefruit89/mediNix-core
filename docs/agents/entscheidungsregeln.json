@@ -16,7 +16,7 @@
     {
       "id": "E2",
       "regel": "Ist mehreres zulässig, wähle, was auf Jahre trägt, entscheide, nenne in einem Satz die Grundlage und mach weiter.",
-      "pruefkriterium": "Zulässig heißt: kein Widerspruch zu E1. Dann keine Rückfrage; Maßstab ist Tragfähigkeit über Jahre, nicht kleinster Aufwand. Grundlage in einem Satz im Issue oder Commit.",
+      "pruefkriterium": "Zulässig heißt: kein Widerspruch zu E1. Dann keine Rückfrage; Maßstab ist Tragfähigkeit über Jahre, nicht kleinster Aufwand. Grundlage in einem Satz als neuer Register-Eintrag in dieser Datei.",
       "beispiele": [
         "GeoIP-Anbieter IPinfo Lite + X4B-Listen: austauschbare Datenquelle, Agent entscheidet.",
         "Backup-Ziel als Default im Profil statt Zwang im Core."
@@ -25,7 +25,7 @@
     {
       "id": "E3",
       "regel": "Jede Entscheidung an einem Ort im Repo festhalten und vor jeder Rückfrage lesen.",
-      "pruefkriterium": "Entscheidungen stehen im Register dieser Datei (oder als Kommentar im tragenden Issue mit Register-Verweis). Vor jeder Rückfrage Register und Issue-Kommentare lesen; steht die Antwort dort, wird nicht gefragt.",
+      "pruefkriterium": "Jede Entscheidung steht ausschließlich im Register dieser Datei; Issue-Kommentare verweisen nur darauf und sind Beleg, kein eigener Ort. Vor jeder Rückfrage Register lesen; steht die Antwort dort, wird nicht gefragt.",
       "beispiele": [
         "Signal-Sharing steht in #87/#88 und als Register-Eintrag D1."
       ]
