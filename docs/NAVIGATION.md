@@ -7,6 +7,8 @@ sections: [1-neuen-dienst-anlegen, 2-ingress-zugang-eines-dienstes-aendern, 3-cr
 
 > **Einstieg:** [ONBOARDING.md](ONBOARDING.md) §0 (5-Minuten-Pfad) → [AGENTS.md](../AGENTS.md) → [SCRATCHBOARD.md](../SCRATCHBOARD.md) → verlinkte Verträge/Specs → TODO/ROADMAP → Code.
 
+[Generierte Gesamt-Navigation](NAVIGATION-INDEX.md) listet jede aktive Doku (#187/#189).
+
 [`INDEX.md`](INDEX.md) beantwortet **„welche Frage → welcher Ort"**. Diese Datei
 beantwortet **„welche Aufgabe → welche Dateien, in welcher Reihenfolge"**.
 
