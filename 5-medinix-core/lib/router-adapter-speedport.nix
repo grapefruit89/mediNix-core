@@ -39,7 +39,7 @@ let
   ddns = cfg.dns.ddns;
 
   # speedport-api 0.6.0 komplett inline gebaut (kein separates Helfer-Modul mehr)
-  speedportPkg = pkgs.python312Packages.buildPythonPackage rec {
+  speedportPkg = pkgs.python3Packages.buildPythonPackage rec {
     pname = "speedport-api";
     version = "0.6.0";
     pyproject = true;
@@ -47,15 +47,15 @@ let
       inherit pname version;
       hash = "sha256-QVewcFQeSfhSNHE++jEVI9ZWTew5hfl9Un47//oIx6c=";
     };
-    build-system = [ pkgs.python312Packages.setuptools ];
+    build-system = [ pkgs.python3Packages.setuptools ];
     propagatedBuildInputs = [
-      pkgs.python312Packages.aiohttp
-      pkgs.python312Packages.pycryptodome
+      pkgs.python3Packages.aiohttp
+      pkgs.python3Packages.pycryptodome
     ];
     doCheck = false;
   };
 
-  pythonEnv = pkgs.python312.withPackages (_: [ speedportPkg ]);
+  pythonEnv = pkgs.python3.withPackages (_: [ speedportPkg ]);
 
   speedportClient = pkgs.writeText "speedport-client.py" ''
     import asyncio

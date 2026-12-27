@@ -15,7 +15,7 @@
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 43 | Lidarr — Music Download Manager (53-ingestion, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 294 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |
 | [538-provisioning.nix](538-provisioning.nix) | provisioning | mod | 566 | Arr API provisioning oneshot | provisioning | [policies](../50-foundation/503-policies.nix) | — |
-| [539-sabnzbd.nix](539-sabnzbd.nix) | sabnzbd | mod | 366 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
+| [539-sabnzbd.nix](539-sabnzbd.nix) | sabnzbd | mod | 367 | SABnzbd — Usenet Downloader (Optimized with RestrictNetworkInterfaces) | sabnzbd | [policies](../50-foundation/503-policies.nix), [creds-helper](../lib/creds.nix), [framework](../lib/framework.nix) | — |
 
 ## Metadaten-Header
 
