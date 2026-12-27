@@ -97,6 +97,16 @@ in
               description = "stateful = eigener StateDir /var/lib/<name>; stateless = null.";
             };
 
+            persist = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = ''
+                Deklariert, ob der StateDir dieses Dienstes in die generierte
+                Persistenz-Liste (Issue #59/#89) aufgenommen wird. Stateless-
+                Dienste sind ohnehin nie enthalten; Wipe bleibt Host-Sache.
+              '';
+            };
+
             realization = lib.mkOption {
               type = lib.types.enum df.manifest.realizations;
               default = "module";
