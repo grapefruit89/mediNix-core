@@ -42,7 +42,7 @@ INVENTORY: dict[str, tuple[int, str, str]] = {
         "recovery",
         "BindReadOnlyPaths der Recovery-Unit gegen geerbte Bind-Mounts.",
     ),
-    "5-medinix-core/50-foundation/506-smoke-tests.nix": (
+    "tests/vm/long.nix": (
         3,
         "test-fixture",
         "Smoke-Test-Fixtures neutralisieren Credentials/RestrictFileSystems "
