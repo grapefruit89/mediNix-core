@@ -77,6 +77,15 @@
       "quellen": [
         "#92"
       ]
+    },
+    {
+      "id": "D8",
+      "datum": "2026-12-27",
+      "entscheidung": "CI cacht den Nix-Store nicht mehr ueber eine GitHub-Actions-Action: magic-nix-cache-action wird aus allen Workflows entfernt, nix flake check laeuft direkt ueber cache.nixos.org; kein Ersatz-Cache ohne neue Freigabe.",
+      "grundlage": "E2 (zulaessig, umkehrbar, keine neuen Kosten oder Datenabfluesse): HTTP 418/Rate-Limit der magic-nix-cache-Action blockierte die CI wiederholt; Cache ist Bequemlichkeit, keine Wahrheit — ein langsamer gruener Check traegt ueber Jahre, ein schneller roter nicht.",
+      "quellen": [
+        "#148"
+      ]
     }
   ],
   "rangfolge": [
