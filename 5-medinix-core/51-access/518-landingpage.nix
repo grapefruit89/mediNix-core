@@ -148,16 +148,11 @@ let
   wanIndexHtml = mkIndexHtml wanTilesHtml;
   lanIndexHtml = mkIndexHtml lanTilesHtml;
 
-  # Repo copy lives at 50-foundation/icons.svg (logorepo dist/icons.svg).
-  # Fetch pin until that file is in the tree; 518 still only copies it.
-  iconsSvg =
-    if builtins.pathExists ../50-foundation/icons.svg then
-      ../50-foundation/icons.svg
-    else
-      pkgs.fetchurl {
-        url = "https://cdn.jsdelivr.net/gh/grapefruit89/logorepo@7172697e434ff45ba9d2b2374e32919486cb545e/dist/icons.svg";
-        hash = "sha256-qisWUumOeQ6NM/+UeIx04sP+DB0EMgjq9BZRcvMAfyg=";
-      };
+  # Repo copy lives at 50-foundation/icons.svg (logorepo dist/icons.svg,
+  # sha256-qisWUumOeQ6NM/+UeIx04sP+DB0EMgjq9BZRcvMAfyg=).
+  # Bewusst lokal: kein jsdelivr-Netzabruf im Build/CI (12 parallele Shards
+  # liefen wiederholt in HTTP 403); fehlt die Datei, bricht der Build fail-closed.
+  iconsSvg = ../50-foundation/icons.svg;
 
   landingRoot = pkgs.runCommand "medinix-landing" { } ''
     mkdir -p $out
