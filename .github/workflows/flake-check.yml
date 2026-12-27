@@ -87,7 +87,8 @@ jobs:
     needs: classify
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Harte Obergrenze fuer den PR-Standard: 10 Minuten (Ziel 5 Minuten).
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -132,13 +133,31 @@ jobs:
             --select 'checks: builtins.removeAttrs checks [ "nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" ]' \
             --skip-cached --no-nom -j 4
 
-      - name: Packages real build (ohne installer-img)
+      - name: Packages real build (ohne schwere Custom-Pakete)
         if: matrix.leg == 'packages'
+        env:
+          # Explizite Ausschlussliste fuer den PR-Standard (Ziel 5, max 10 min):
+          # - installer-img: nur Installer-PR und Full (main/nightly/dispatch)
+          # - droppedneedle: Custom-Rust-Release-Build ~13-15 min, nicht in cache.nixos.org
+          # Alles andere wird hier echt gebaut; kein stilles Ueberspringen.
+          HEAVY_PACKAGES: "installer-img droppedneedle"
         run: |
           set -euo pipefail
+          heavy_nix=""
+          for pkg in $HEAVY_PACKAGES; do
+            heavy_nix="${heavy_nix} \"${pkg}\""
+          done
+          select="packages: builtins.removeAttrs packages [${heavy_nix} ]"
+          attrs="$(nix eval --raw .#packages.x86_64-linux --apply "p: builtins.concatStringsSep \" \" (builtins.attrNames (${select}))")"
+          if [ -z "$attrs" ]; then
+            echo "::error::No light packages found"
+            exit 1
+          fi
+          echo "standard_heavy_packages_excluded=${HEAVY_PACKAGES}"
+          echo "standard_packages_expected=$(echo "$attrs" | wc -w): ${attrs}"
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#packages.x86_64-linux' \
-            --select 'packages: builtins.removeAttrs packages [ "installer-img" ]' \
+            --select "$select" \
             --skip-cached --no-nom -j 4
 
   installer:
@@ -211,9 +230,10 @@ jobs:
           set -euo pipefail
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#checks.x86_64-linux' --skip-cached --no-nom -j 4
-      - name: Full packages (alle Pakete inkl. installer-img)
+      - name: Full packages (alle Pakete inkl. schwerer Custom-Pakete)
         run: |
           set -euo pipefail
+          echo "full_covers_all_packages=true (inkl. installer-img und droppedneedle)"
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#packages.x86_64-linux' --skip-cached --no-nom -j 4
 
