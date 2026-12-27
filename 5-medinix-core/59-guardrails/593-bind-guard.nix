@@ -25,7 +25,12 @@
 # Grenzen (bewusst): gilt nur fuer System-Units (keine User-/Cron-Prozesse)
 # und nur bei medinix.security.bindGuard.enable = true. Der Host entscheidet
 # (Publish-Don't-Apply); Default false aendert nichts.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.medinix;
@@ -65,12 +70,18 @@ in
       }
     ];
 
-    environment.etc."systemd/system/service.d/10-medinix-bind-guard.conf".text = ''
-      # Generiert von mediNix 593 (Issue #12): Fremdbind-Schutz fuer die
-      # exakten Registry-Ports aktiver mediNix-TCP-Dienste. Units mit
-      # passender SocketBindAllow-Regel bleiben erlaubt.
-      [Service]
-      ${denyLines}
-    '';
+    # systemd.packages: NixOS sammelt lib/systemd/system/<dir> rekursiv in
+    # system-units; ein environment.etc-Eintrag unter systemd/system/service.d
+    # wuerde dagegen am system-units-Symlink scheitern (EACCES). NixOS reloaded
+    # die Units beim Aktivieren automatisch.
+    systemd.packages = [
+      (pkgs.writeTextDir "lib/systemd/system/service.d/10-medinix-bind-guard.conf" ''
+        # Generiert von mediNix 593 (Issue #12): Fremdbind-Schutz fuer die
+        # exakten Registry-Ports aktiver mediNix-TCP-Dienste. Units mit
+        # passender SocketBindAllow-Regel bleiben erlaubt.
+        [Service]
+        ${denyLines}
+      '')
+    ];
   };
 }

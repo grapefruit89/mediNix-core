@@ -12,7 +12,7 @@
 |---|---|---|---:|---|---|---|---|
 | [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 398 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
 | [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 453 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | — | — |
-| [593-bind-guard.nix](593-bind-guard.nix) | bind-guard | mod | 76 | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) | — | [framework](../lib/framework.nix) | — |
+| [593-bind-guard.nix](593-bind-guard.nix) | bind-guard | mod | 87 | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) | — | [framework](../lib/framework.nix) | — |
 
 ## Metadaten-Header
 

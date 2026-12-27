@@ -174,6 +174,10 @@ in
       accessGroup = "internal";
       hasDaemon = false; # Oneshot als root, kein Dienstkonto (UPG)
       capabilities = [ "CAP_NET_ADMIN" ];
+      monitoring = {
+        enable = false;
+        type = "none";
+      };
       sources = {
         upstream = "https://iptoasn.com/";
         repo = "https://github.com/brianhama/bad-asn-list";
