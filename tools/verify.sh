@@ -605,6 +605,7 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "backup_policy" python3 -B tools/tests/test_backup_policy.py
   run "crowdsec_sharing" python3 -B tools/tests/test_crowdsec_sharing.py
   run "geoip_policy" python3 -B tools/tests/test_geoip.py
   run "channel_policy" python3 -B tools/tests/test_channel_policy.py
@@ -640,6 +641,7 @@ CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+run "backup_policy" python3 -B tools/tests/test_backup_policy.py
 run "crowdsec_sharing" python3 -B tools/tests/test_crowdsec_sharing.py
 run "geoip_policy" python3 -B tools/tests/test_geoip.py
 run "channel_policy" python3 -B tools/tests/test_channel_policy.py

@@ -161,6 +161,33 @@ let
     '';
   };
 
+  restoreDrillCmd = pkgs.writeShellApplication {
+    name = "mediNix-backup-restore-drill";
+    runtimeInputs = [
+      pkgs.restic
+      pkgs.coreutils
+    ];
+    text = ''
+      set -euo pipefail
+      target="''${MEDINIX_RESTORE_DRILL_TARGET:?MEDINIX_RESTORE_DRILL_TARGET fehlt}"
+      case "$target" in
+        /|/var|/var/lib|/nix|/nix/store)
+          echo "FAIL: Restore-Drill darf nicht in Live-Pfade schreiben: $target" >&2
+          exit 1
+          ;;
+      esac
+      mkdir -p "$target"
+      restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" \
+        restore latest --target "$target" --verify
+      count="$(find "$target" -type f | wc -l)"
+      if [ "$count" -lt 1 ]; then
+        echo "FAIL: Restore-Drill hat keine Dateien wiederhergestellt" >&2
+        exit 1
+      fi
+      echo "OK: Restore-Drill: $count Dateien wiederhergestellt und verifiziert (Ziel $target)"
+    '';
+  };
+
   # SSH-Pull Units & Polkit
   units = lib.mapAttrsToList (_: s: "${s.unitName}.service") stateful;
   unitList = lib.concatMapStringsSep ", " (u: "\"${u}\"") units;
@@ -187,12 +214,33 @@ in
           message = "mediNix: maintenance.backup.offsite.passwordCredentialPath must be set when offsite backup is enabled.";
         }
         {
+          assertion =
+            !bkp.offsite.enable
+            || (
+              bkp.offsite.provider != ""
+              && bkp.offsite.objectLock
+              && bkp.offsite.encryption
+              && bkp.offsite.objectLockRetentionDays > 0
+              && bkp.offsite.costCapEur > 0
+              && bkp.offsite.maxStorageGb > 0
+            );
+          message = "mediNix: Offsite braucht Provider (aus dem Host-Profil), Object Lock, Verschluesselung, positives Retention-Ziel, Kosten-Deckel > 0 und positives maxStorageGb (#91).";
+        }
+        {
+          assertion = mediaStateDirs != [ ];
+          message = "mediNix: Backup aktiv, aber keine stateful Dienste aus dem Manifest ableitbar (leere Kern-State-Liste).";
+        }
+        {
           # G11: restic akzeptiert <n>%, <n>K|M|G|T oder <n>/<m>. Ein Tippfehler
           # hier macht sonst erst der Timer-Lauf sichtbar — also beim Build brechen.
           assertion = builtins.match "^[0-9]+(%|[KMGT]|[0-9]+/[0-9]+)$" bkp.checkDataSubset != null;
           message = "mediNix: maintenance.backup.checkDataSubset muss '<n>%', '<n>K|M|G|T' oder '<n>/<m>' sein (restic --read-data-subset), gegeben: '${bkp.checkDataSubset}'.";
         }
       ];
+
+      warnings =
+        lib.optional (bkp.offsite.enable && bkp.offsite.maxStorageGb > 10)
+          "mediNix: Offsite maxStorageGb > 10 GB (${toString bkp.offsite.maxStorageGb} GB) — Warnung, kein Abbruch (#91).";
 
       services.restic.backups.mediNix = {
         inherit (bkp) repository;
@@ -217,6 +265,21 @@ in
           "--exclude=Backups"
         ];
       };
+
+      environment.etc."medinix/backup-state-list.json".text = builtins.toJSON {
+        source = "manifest";
+        services = lib.attrNames enabledStateful;
+        paths = mediaStateDirs;
+        secrets = cfg.secrets.secretsDir;
+        offsite = lib.optionalAttrs bkp.offsite.enable {
+          provider = bkp.offsite.provider;
+          objectLock = bkp.offsite.objectLock;
+          objectLockRetentionDays = bkp.offsite.objectLockRetentionDays;
+          costCapEur = bkp.offsite.costCapEur;
+          maxStorageGb = bkp.offsite.maxStorageGb;
+        };
+      };
+      environment.systemPackages = [ restoreDrillCmd ];
 
       systemd.services."restic-backups-mediNix".serviceConfig = {
         LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";

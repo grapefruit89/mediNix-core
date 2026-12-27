@@ -432,6 +432,40 @@ in
             default = null;
             description = "rclone.conf, falls offsite.repository mit rclone: beginnt (z.B. Koofr WebDAV remote).";
           };
+          provider = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = ''
+              Offsite-Anbieter als freier Bezeichner (z.B. scaleway, b2, r2).
+              Der konkrete Default und Endpoint stehen im Host-Profil, nicht im
+              Core (#91); der Core erzwingt keinen Anbieter.
+            '';
+          };
+          objectLock = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Object Lock am Offsite-Bucket ist Pflicht (fail-closed, #91).";
+          };
+          encryption = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Verschluesselte Offsite-Ablage (restic-Repo mit Passwort) ist Pflicht (#91).";
+          };
+          objectLockRetentionDays = lib.mkOption {
+            type = lib.types.int;
+            default = 30;
+            description = "Object-Lock-Aufbewahrung in Tagen (muss positiv sein).";
+          };
+          costCapEur = lib.mkOption {
+            type = lib.types.int;
+            default = 5;
+            description = "Harter Kosten-Deckel fuer den Offsite-Speicher in EUR/Monat.";
+          };
+          maxStorageGb = lib.mkOption {
+            type = lib.types.int;
+            default = 10;
+            description = "Groessen-Richtwert fuer den Offsite-Speicher in GB; ueber 10 GB nur Warnung, kein Abbruch (#91).";
+          };
         };
       };
       sqliteOptimize = {
