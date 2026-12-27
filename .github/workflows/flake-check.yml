@@ -131,6 +131,7 @@ jobs:
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#checks.x86_64-linux' \
             --select 'checks: builtins.removeAttrs checks [ "nixos-check" "hosts/check" "mediNix-stack-eval" "smoke-test" ]' \
+            --eval-workers 2 --eval-max-memory-size 2048 \
             --skip-cached --no-nom -j 4
 
       - name: Packages real build (ohne schwere Custom-Pakete)
