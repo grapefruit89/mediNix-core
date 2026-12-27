@@ -355,8 +355,8 @@
                     system.stateVersion = "24.11";
                     nixpkgs.config.allowUnfree = true;
                   }
-                  extra
-                ];
+                ]
+                ++ lib.toList extra;
               }).config.assertions;
             hit = lib.findFirst (a: !a.assertion && lib.hasInfix msgNeedle a.message) null asrt;
           in

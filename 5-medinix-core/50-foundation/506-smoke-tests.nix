@@ -22,8 +22,7 @@
 # Manifest-Eintrag, gerenderte Caddy-Route, Loeschtest, Provisioning-Idempotenz)
 # auf einem parametrisierbaren Harness. Kein Bestandteil dieses Grundsteins;
 # Messung/Verifikation bewusst spaeter.
-{ ... }:
-{
+_: {
   # NixOS-Modul: prueft die Registry-Werte im evaluierten System.
   module = # 50-foundation/506-smoke-tests.nix
     # Smoke-Test für mediNix-core — läuft in `nix flake check` via flake.nix checks.mediNix-smoke
