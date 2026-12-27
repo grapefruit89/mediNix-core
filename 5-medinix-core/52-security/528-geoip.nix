@@ -12,17 +12,25 @@
 # Zonen-Firewall (priority -10) und laesst nur Quellen aus der Allowlist an
 # die oeffentlichen Ports.
 #
-# Zwei bewusste Eigenschaften:
+# Zwei bewusste Eigenschaften (Entscheidung Luigi 2026-12-27, #87/#88):
 #
-#  1) FAIL-OPEN. Die Tabelle existiert deklarativ, aber ihre Kette enthaelt im
-#     Auslieferungszustand NUR die interne Freigabe (Policy accept). Die
-#     Drop-Regeln schreibt erst der Oneshot — und zwar erst NACH erfolgreichem
-#     Download und plausibler CIDR-Zahl. Ein kaputter Lauf, ein leeres Set
-#     oder ein fehlendes Land hinterlaesst deshalb eine offene Kette, statt
-#     den Host von aussen zu verschliessen.
+#  1) FAIL-CLOSED. Die Tabelle existiert deklarativ mit interner Freigabe und
+#     einer Drop-Regel fuer die oeffentlichen Ports. Erst ein vollstaendiger
+#     Lauf (IPinfo Lite + X4B-Listen) ersetzt die Kette durch Allowlist-Regeln.
+#     Fehlt der Token, bricht ein Download oder ist die CIDR-Zahl zu klein,
+#     bleibt die Kette ZU (LAN/Tailscale bleiben immer erlaubt).
 #  2) INTERN ZUERST. LAN, Loopback, Link-Local, CGNAT und VPN stehen als
 #     explizite accept-Regel vor jedem Drop — auch dann, wenn die Allowlist
 #     gerade leer ist.
+#
+# Erst `mode = "log-only"` (Default, Uebergang): die Allowlist wird angewendet,
+# wuerde-Block-Verkehr aber nur geloggt und angenommen. `enforce` droppt ihn
+# erst, wenn eine Evidenzdatei das Scharfschalt-Kriterium belegt: mindestens
+# `enforceAfterDays` Tage Beobachtung, 0 geblockte legitime DE/AT/LT-
+# Privatanschluesse, nachweislich korrekt durchgelassene Zugriffe aus DE/AT/LT
+# ueber Mobilfunk und Festnetz sowie dokumentierte Trefferquote. Ohne gueltige Evidenz
+# bricht der Lauf ab (fail-closed). Signal-Sharing ist D1 und liegt in 516;
+# GeoIP teilt selbst nichts.
 #
 # Herkunft: die Quelle aendert sich taeglich; ein gepinnter Build-Hash wuerde
 # brechen. Deshalb erzeugt ein Oneshot das Set zur Laufzeit. `refresh = null`
@@ -104,9 +112,66 @@ in
       default = 5000;
       description = ''
         Untergrenze fuer die Plausibilitaet. Liefert die Quelle weniger, wird
-        nichts angewendet und die Kette bleibt offen (fail-open statt
-        Aussperren).
+        nichts angewendet und die Kette bleibt zu (fail-closed statt Aussperren).
       '';
+    };
+
+    mode = lib.mkOption {
+      type = lib.types.enum [
+        "log-only"
+        "enforce"
+      ];
+      default = "log-only";
+      description = ''
+        `log-only` ist Uebergang: Allowlist wird geladen, wuerde-Blocks nur
+        geloggt und angenommen. `enforce` droppt sie nur mit gueltiger
+        Evidenzdatei (Scharfschalt-Kriterium: Beobachtungstage, 0 legitime
+        DE/AT/LT-Privatanschluesse geblockt, nachweislich korrekt
+        durchgelassene Zugriffe aus DE/AT/LT ueber Mobilfunk und Festnetz,
+        dokumentierte Trefferquote).
+      '';
+    };
+
+    enforceAfterDays = lib.mkOption {
+      type = lib.types.int;
+      default = 7;
+      description = ''
+        Mindest-Beobachtungsdauer in `log-only`, bevor `enforce` zulaessig ist.
+        Kuerzere Evidenz bricht den Lauf fail-closed ab.
+      '';
+    };
+
+    enforceEvidenceFile = lib.mkOption {
+      type = lib.types.str;
+      default = "/var/lib/geoip-allow/enforce-evidence.json";
+      description = ''
+        JSON-Evidenz aus der log-only-Phase mit `observation_days`,
+        `legit_private_blocked`, `allowed_mobile_connections`,
+        `allowed_landline_connections`, `would_block_hits`,
+        `hit_rate_percent` und `documented_note`. Pflicht fuer `mode = "enforce"`.
+      '';
+    };
+
+    ipinfoTokenCredential = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = ''
+        Pfad zu einem sealed Credential (systemd-creds) mit dem IPinfo-Lite-
+        Token. Pflicht bei enable: ohne Token bricht der Oneshot ab und die
+        deklarative Kette bleibt fail-closed zu.
+      '';
+    };
+
+    x4bDatacenterUrl = lib.mkOption {
+      type = lib.types.str;
+      default = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt";
+      description = "X4B-Datacenter-Liste (IPv4-CIDRs, Hosting blockieren).";
+    };
+
+    x4bVpnUrl = lib.mkOption {
+      type = lib.types.str;
+      default = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt";
+      description = "X4B-VPN-Liste (IPv4-CIDRs, VPN/Proxy blockieren).";
     };
   };
 
@@ -118,6 +183,14 @@ in
           [mediNix/528] medinix.security.geoip.ports enthaelt 22. SSH ist
           nicht Teil dieses Filters; 527 regelt Port 22 ausschliesslich ueber
           die internen Netze.
+        '';
+      }
+      {
+        assertion = cfg.ipinfoTokenCredential != null && cfg.ipinfoTokenCredential != "";
+        message = ''
+          [mediNix/528] GeoIP ist aktiv, aber ipinfoTokenCredential fehlt.
+          IPinfo Lite braucht ein Token (sealed systemd-credential); ohne Token
+          bleibt die Kette fail-closed zu.
         '';
       }
     ];
@@ -159,6 +232,8 @@ in
 
           ip saddr @medinix_internal_v4 counter accept
           ip6 saddr @medinix_internal_v6 counter accept
+          tcp dport { ${lib.concatStringsSep ", " (map toString cfg.ports)} } counter drop
+          ${lib.optionalString (builtins.elem 443 cfg.ports) "udp dport 443 counter drop"}
         }
       '';
     };
@@ -179,8 +254,8 @@ in
         type = "none";
       };
       sources = {
-        upstream = "https://iptoasn.com/";
-        repo = "https://github.com/brianhama/bad-asn-list";
+        upstream = "https://ipinfo.io/products/free-ip-database";
+        repo = "https://github.com/X4BNet/lists_vpn";
       };
     };
 
@@ -194,6 +269,7 @@ in
       wants = [ "network-online.target" ];
       # Tabelle und Set muessen existieren, bevor geschrieben wird.
       requires = [ "nftables.service" ];
+      unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
         Type = "oneshot";
         ExecStart = lib.getExe generator;
@@ -202,9 +278,18 @@ in
           "MEDINIX_GEOIP_OUT=/var/lib/geoip-allow/allow.nft"
           "MEDINIX_GEOIP_COUNTRIES=${lib.concatStringsSep "," cfg.countries}"
           "MEDINIX_GEOIP_PORTS=${lib.concatMapStringsSep "," toString cfg.ports}"
-          "MEDINIX_GEOIP_EXCLUDE_ASNS=${if cfg.excludeHostingAsns then "1" else "0"}"
+          "MEDINIX_GEOIP_MODE=${cfg.mode}"
+          "MEDINIX_GEOIP_ENFORCE_AFTER_DAYS=${toString cfg.enforceAfterDays}"
+          "MEDINIX_GEOIP_EVIDENCE_FILE=${cfg.enforceEvidenceFile}"
           "MEDINIX_GEOIP_MIN_CIDRS=${toString cfg.minCidrs}"
+          "MEDINIX_GEOIP_EXCLUDE_ASNS=${if cfg.excludeHostingAsns then "1" else "0"}"
+          "MEDINIX_GEOIP_IPINFO_TOKEN_FILE=%d/ipinfo-token"
+          "MEDINIX_GEOIP_X4B_DATACENTER_URL=${cfg.x4bDatacenterUrl}"
+          "MEDINIX_GEOIP_X4B_VPN_URL=${cfg.x4bVpnUrl}"
         ];
+        LoadCredentialEncrypted = lib.optional (
+          cfg.ipinfoTokenCredential != null
+        ) "ipinfo-token:${toString cfg.ipinfoTokenCredential}";
         # nft -f allow.nft schreibt in die Host-nftables-Tabelle (initialer Netz-Namespace).
         # Daher: keine PrivateUsers/Namespace-Kapselung, sondern CAP_NET_ADMIN im Host-Netns.
         PrivateUsers = false;

@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 18 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 20 Jobs).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 34 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 36 Jobs; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -3008,6 +3008,65 @@
         "tools/tests/test_channel_policy.py",
         "release-policy.json"
       ]
+    },
+    {
+      "id": "security.crowdsec-sharing",
+      "title": "CrowdSec Signal-Sharing + Community-Blockliste (#87)",
+      "description": "Prueft Central-API-Sharing, CAPI-Pull, nur Signal-Metadaten und Frische-Alarm der Community-Blockliste.",
+      "groups": [
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_crowdsec_sharing.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "5-medinix-core/51-access/516-crowdsec.nix",
+        "tools/tests/test_crowdsec_sharing.py"
+      ]
+    },
+    {
+      "id": "security.geoip-policy",
+      "title": "GeoIP-Allowlist mit Evidenz-Gate (#88)",
+      "description": "Prueft IPinfo Lite + X4B, fail-closed, log-only und Scharfschalt-Evidenz fuer enforce.",
+      "groups": [
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_geoip.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "5-medinix-core/52-security/528-geoip.nix",
+        "packages/geoip-allow/build_allow_sets.py",
+        "tools/tests/test_geoip.py"
+      ]
     }
   ],
   "inventory": {
@@ -3070,6 +3129,12 @@
         ],
         "channel_policy": [
           "release.channel-policy"
+        ],
+        "crowdsec_sharing": [
+          "security.crowdsec-sharing"
+        ],
+        "geoip_policy": [
+          "security.geoip-policy"
         ]
       },
       "eval": {
@@ -3181,6 +3246,12 @@
         ],
         "channel_policy": [
           "release.channel-policy"
+        ],
+        "crowdsec_sharing": [
+          "security.crowdsec-sharing"
+        ],
+        "geoip_policy": [
+          "security.geoip-policy"
         ]
       },
       "secretsOnly": [

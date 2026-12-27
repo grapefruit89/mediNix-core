@@ -79,6 +79,15 @@
       ]
     },
     {
+      "id": "D4",
+      "datum": "2026-12-27",
+      "entscheidung": "GeoIP bleibt log-only nur als Uebergang; enforce erst mit Evidenz: mindestens 7 Tage Beobachtung, 0 geblockte legitime DE/AT/LT-Privatanschluesse, nachweislich korrekt durchgelassene Zugriffe aus DE/AT/LT ueber Mobilfunk und Festnetz sowie dokumentierte Trefferquote.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): D1 verlangt GeoIP-Allowlist DE/AT/LT fail-closed; eine Woche ohne geblockte Fehltreffer beweist ohne echte Zugriffe nichts — Mobilfunk- und Festnetz-Freigaben im Fenster sind Pflichtnachweis vor enforce.",
+      "quellen": [
+        "#88"
+      ]
+    },
+    {
       "id": "D8",
       "datum": "2026-12-27",
       "entscheidung": "CI cacht den Nix-Store nicht mehr ueber eine GitHub-Actions-Action: magic-nix-cache-action wird aus allen Workflows entfernt, nix flake check laeuft direkt ueber cache.nixos.org; kein Ersatz-Cache ohne neue Freigabe.",
