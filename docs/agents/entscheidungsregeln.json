@@ -1,0 +1,64 @@
+{
+  "schema": "medinix-entscheidungsregeln/v1",
+  "stand": "2026-12-27",
+  "zweck": "Jede Frage zuerst aus Gesetz, Profil, ADRs und dokumentierten Entscheidungen ableiten; Luigi nur bei neuen Kosten, neuem Datenabfluss, Unumkehrbarkeit, fehlenden Fakten oder echtem Regelwiderspruch fragen. Diese Datei ist die einzige Quelle der Regeln und des Entscheidungsregisters; andere Dokumente verweisen nur hierher.",
+  "regeln": [
+    {
+      "id": "E1",
+      "regel": "Leite jede Frage aus Gesetz, Profil, ADRs und dokumentierten Entscheidungen ab; nichts darf widersprechen.",
+      "pruefkriterium": "Vor jeder Entscheidung die tragenden Quellen benennen (Gesetz/Profil/ADR/Register-Eintrag). Widerspricht ein Vorschlag einer Quelle, ist er erledigt oder ein echter Regelwiderspruch nach E4.",
+      "beispiele": [
+        "WAN außerhalb 55-core ohne wanAllowed: durch WAN-Policy verboten, keine offene Frage.",
+        "Downgrade unter aktuelle Major-Version: durch Versions-Ratsche verboten, Kanalfrage beantwortet.",
+        "Container: durch Zero-Docker verboten."
+      ]
+    },
+    {
+      "id": "E2",
+      "regel": "Ist mehreres zulässig, wähle, was auf Jahre trägt, entscheide, nenne in einem Satz die Grundlage und mach weiter.",
+      "pruefkriterium": "Zulässig heißt: kein Widerspruch zu E1. Dann keine Rückfrage; Maßstab ist Tragfähigkeit über Jahre, nicht kleinster Aufwand. Grundlage in einem Satz im Issue oder Commit.",
+      "beispiele": [
+        "GeoIP-Anbieter IPinfo Lite + X4B-Listen: austauschbare Datenquelle, Agent entscheidet.",
+        "Backup-Ziel als Default im Profil statt Zwang im Core."
+      ]
+    },
+    {
+      "id": "E3",
+      "regel": "Jede Entscheidung an einem Ort im Repo festhalten und vor jeder Rückfrage lesen.",
+      "pruefkriterium": "Entscheidungen stehen im Register dieser Datei (oder als Kommentar im tragenden Issue mit Register-Verweis). Vor jeder Rückfrage Register und Issue-Kommentare lesen; steht die Antwort dort, wird nicht gefragt.",
+      "beispiele": [
+        "Signal-Sharing steht in #87/#88 und als Register-Eintrag D1."
+      ]
+    },
+    {
+      "id": "E4",
+      "regel": "Nur fragen bei neuen Kosten, neuem Datenabfluss, unumkehrbar, fehlenden Fakten oder echtem Regelwiderspruch.",
+      "pruefkriterium": "Trifft keiner der fünf Fälle zu, gilt E2. Trifft einer zu, genau diese Frage stellen, mit Empfehlung und Konsequenz.",
+      "beispiele": [
+        "CrowdSec Signal-Sharing: neuer Datenabfluss, Luigi-Entscheidung, gefallen: ja.",
+        "Offsite-Anbieter: neue Kosten, Luigi-Entscheidung, gefallen: erst Scaleway.",
+        "s740 online/offline: fehlende Fakten, entschieden: bleibt vorerst offline."
+      ]
+    },
+    {
+      "id": "E5",
+      "regel": "Fragen sammeln und gebündelt stellen, weiterarbeiten.",
+      "pruefkriterium": "Offene E4-Fragen blockieren nur den betroffenen Teil; alles andere läuft weiter. Fragen werden als ein Bündel vorgelegt, nicht im Sekundentakt.",
+      "beispiele": [
+        "Entscheidungs-Bündel 2026-12-27: fünf große Fragen in einem Durchgang beantwortet."
+      ]
+    }
+  ],
+  "register": [
+    {
+      "id": "D1",
+      "datum": "2026-12-27",
+      "entscheidung": "CrowdSec mit Signal-Sharing, kein Tailscale.",
+      "grundlage": "Luigi-Entscheidung nach E4 (neuer Datenabfluss): Angreifer-IP, Szenario und Zeitstempel an CrowdSec Central API, dafür Community-Blockliste; keine Inhalte, Passwörter oder Medien. Kein Tailscale im Stack, LAN-Allow zuerst, dann GeoIP-Whitelist DE/AT/LT nur Privatanschlüsse, fail-closed.",
+      "quellen": [
+        "#87",
+        "#88"
+      ]
+    }
+  ]
+}
