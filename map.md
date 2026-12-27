@@ -9,7 +9,8 @@
 3. [.agent-state.json](.agent-state.json) — Korridor (`locked_invariants`, `dead_ends_and_failures`).
 4. [docs/gesetz/00-gesetz.md](docs/gesetz/00-gesetz.md) & [docs/gesetz/05-profil.md](docs/gesetz/05-profil.md) — Regelwerk & Header-Schema (`pruefer.py`).
 5. [docs/adr/llm-index.json](docs/adr/llm-index.json) — ADRs; Verfassung: [ADR-0000](docs/adr/ADR-0000-dezimalrahmen-verfassung.md).
-6. [tools/verify.sh](tools/verify.sh) — 3-Stufen-Leiter (`--fast` 16 / `--eval` 17 / `--full` 32).
+6. [docs/agents/entscheidungsregeln.json](docs/agents/entscheidungsregeln.json) — Entscheidungsregeln E1–E5 + Register (vor Rückfragen lesen).
+7. [tools/verify.sh](tools/verify.sh) — 3-Stufen-Leiter (`--fast` 16 / `--eval` 17 / `--full` 32).
 > **Pflicht-Einstieg vor TODO/ROADMAP:** [SCRATCHBOARD.md](SCRATCHBOARD.md).
 
 ## 2. Dekaden-Inventar (`5-medinix-core/`)
