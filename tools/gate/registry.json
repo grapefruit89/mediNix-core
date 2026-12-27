@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle Repository-Prüfungen und gezielte lokale Tests (verify.sh --fast, 15 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 18 Jobs).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 31 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 34 Jobs; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -2920,6 +2920,94 @@
         "flake.nix"
       ],
       "flakeName": "statix-check"
+    },
+    {
+      "id": "security.wan-policy",
+      "title": "WAN-Policy und Ausnahmen (#121/#125)",
+      "description": "Nur 55-core mit wanAllowed und WAN-Klasse ist WAN-faehig, Edge-Ausnahmen nur 511/512, befristete Gate-Ausnahmen mit Begruendung und Ablaufdatum.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/wan_policy.py",
+          "--self-test"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/wan_policy.py",
+        "5-medinix-core/51-access/wan-policy.json"
+      ]
+    },
+    {
+      "id": "law.verfassungs-gate",
+      "title": "Verfassungs-Gate (#131)",
+      "description": "Prueft Vorrang Gesetz > Profil > Pruefer > Befund, relative Links und vorhandene Backtick-Pfade mit Mutationstests.",
+      "groups": [
+        "law",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_verfassung_gate.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/verfassung_gate.py",
+        "tools/tests/test_verfassung_gate.py"
+      ]
+    },
+    {
+      "id": "release.channel-policy",
+      "title": "Kanalregel kein Downgrade (#92)",
+      "description": "Prueft release-policy.json und Flake-Pin auf no-downgrade-Regel; kein pauschales Kanalverbot.",
+      "groups": [
+        "law",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_channel_policy.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/release_policy.py",
+        "tools/tests/test_channel_policy.py",
+        "release-policy.json"
+      ]
     }
   ],
   "inventory": {
@@ -2973,6 +3061,15 @@
         ],
         "shellcheck": [
           "quality.shellcheck"
+        ],
+        "wan_policy": [
+          "security.wan-policy"
+        ],
+        "verfassung_gate": [
+          "law.verfassungs-gate"
+        ],
+        "channel_policy": [
+          "release.channel-policy"
         ]
       },
       "eval": {
@@ -3075,6 +3172,15 @@
         ],
         "flake-checks": [
           "nix.flake-eval"
+        ],
+        "wan_policy": [
+          "security.wan-policy"
+        ],
+        "verfassung_gate": [
+          "law.verfassungs-gate"
+        ],
+        "channel_policy": [
+          "release.channel-policy"
         ]
       },
       "secretsOnly": [

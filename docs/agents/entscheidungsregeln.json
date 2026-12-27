@@ -59,6 +59,24 @@
         "#87",
         "#88"
       ]
+    },
+    {
+      "id": "D2",
+      "datum": "2026-12-27",
+      "entscheidung": "Verfassungs-Gate prueft Vorrangordnung, relative Links und im Gesetz vorhandene Backtick-Pfade; das Gesetz wird dafuer nicht umgeschrieben.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #131 verlangt mechanische Verfassungspruefung mit Mutationstests; Backtick-Pfade sind die vorhandene Referenzform des Gesetzes, ein Umbau zu Markdown-Links waere eine Gesetzesaenderung nur fuer den Test.",
+      "quellen": [
+        "#131"
+      ]
+    },
+    {
+      "id": "D3",
+      "datum": "2026-12-27",
+      "entscheidung": "Kanalregel ist kein Downgrade: Kanalwechsel nur, solange kein Programm unter seine Major-Baseline faellt; kein pauschales Verbot einzelner Kanaele wie 26.11.",
+      "grundlage": "E1 aus Versions-Ratsche (#119) und Luigi-Korrektur zu #92: geprueft wird der Rueckfall unter die Baseline, nicht ein Kanalname; nixos-unstable bleibt aktueller Pin.",
+      "quellen": [
+        "#92"
+      ]
     }
   ],
   "rangfolge": [
