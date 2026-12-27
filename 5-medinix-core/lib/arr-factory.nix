@@ -43,7 +43,7 @@ let
           if lib.isAttrs val then
             lib.concatMapAttrs (k: v: go (path ++ [ k ]) v) val
           else
-            { "${prefix}__${lib.concatStringsSep "__" (map lib.toUpper path)}" = toString val; };
+            { "${prefix}__${lib.concatStringsSep "__" (map lib.toUpper path)}" = if lib.isBool val then lib.boolToString val else toString val; };
       in
       go [ ] settings;
 
@@ -147,7 +147,7 @@ let
         "prowlarr"
       ],
       healthPath ? "/api/${apiVersion}/system/status",
-      updateMechanism ? if role == "indexer" then "External" else "BuiltIn",
+      updateMechanism ? "External",
       offloadMediaCover ? role == "media-manager",
       opsNotes ? "Arr-${title}-Management mit Prowlarr- und SABnzbd-Kopplung.",
       enableDescription ? "${title} Manager",
@@ -287,11 +287,25 @@ let
                   requires = [ "network.target" ];
                   wantedBy = [ "multi-user.target" ];
                   onFailure = [ "alert-ntfy@%p.service" ];
-                  environment = arrSettings.mkArrEnv (lib.toUpper name) {
+                  environment = {
+                    DOTNET_EnableDiagnostics = "0";
+                  } // arrSettings.mkArrEnv (lib.toUpper name) {
                     server = {
                       inherit port;
                       bindAddress = meta.ip;
                       urlBase = "";
+                      # #117: Host-Header-Allowlist aus Ingress-Ableitung,
+                      # nie Handliste. Loopback/IP fuer Provisioner/Prowlarr.
+                      allowedHosts = lib.concatStringsSep "," (
+                        lib.unique (
+                          [
+                            "localhost"
+                            meta.ip
+                            name
+                          ]
+                          ++ (import ./ingress-access.nix { inherit lib; }).hostnamesOf svc name
+                        )
+                      );
                     };
                     auth = {
                       method = authMethod;
@@ -300,10 +314,14 @@ let
                     app = {
                       theme = "dark";
                       instanceName = title;
+                      analyticsEnabled = false;
                     };
                     log.level = "info";
                     log.consoleLevel = "debug";
-                    update.mechanism = updateMechanism;
+                    update = {
+                      mechanism = updateMechanism;
+                      automatically = false;
+                    };
                   };
                 }
                 (lib.mkIf (apiKeyFile != null) {

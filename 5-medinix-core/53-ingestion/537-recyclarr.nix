@@ -109,7 +109,7 @@ let
         ];
       }
     ];
-    reset_unmatched_scores.enabled = true;
+    reset_unmatched_scores.enabled = false; # #117: Nutzer-Scores nie anfassen
   };
 
   englishProfile = {
@@ -130,7 +130,7 @@ let
         ];
       }
     ];
-    reset_unmatched_scores.enabled = true;
+    reset_unmatched_scores.enabled = false; # #117: Nutzer-Scores nie anfassen
   };
 
   web1080pSizeLimits = [
@@ -253,7 +253,7 @@ lib.mkIf cfg.enable {
         sonarr.sonarr = {
           base_url = "http://${ipSonarr}:${toString portSonarr}";
           api_key = keyPlaceholder "sonarr";
-          delete_old_custom_formats = true;
+          delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
           quality_definition = seriesQualityDefinition;
           quality_profiles = [
             germanProfile
@@ -266,7 +266,7 @@ lib.mkIf cfg.enable {
         radarr.radarr = {
           base_url = "http://${ipRadarr}:${toString portRadarr}";
           api_key = keyPlaceholder "radarr";
-          delete_old_custom_formats = true;
+          delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
           quality_definition = movieQualityDefinition;
           quality_profiles = [
             germanProfile
