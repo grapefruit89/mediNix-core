@@ -112,6 +112,7 @@ lib.mkMerge [
     systemd.services.ntfy.unitConfig.RequiresMountsFor = [ stateDir ];
 
     medinix.manifest.ntfy = {
+      packageVersion = pkgs.ntfy-sh.version;
       inherit (cfg) enable;
       num = 581;
       unitName = "ntfy";

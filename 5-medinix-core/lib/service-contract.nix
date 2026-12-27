@@ -16,6 +16,7 @@
 let
   cfg = config.medinix;
   df = import ./framework.nix { inherit lib; };
+  ratchet = import ./version-ratchet.nix { inherit lib; };
 in
 {
   options.medinix.schemaVersion = lib.mkOption {
@@ -111,6 +112,35 @@ in
               type = lib.types.enum df.manifest.realizations;
               default = "module";
               description = "Realisierung: module | factory | external.";
+            };
+
+            # --- VERSIONS-RATSCHE (#119): Defaults aus der Baseline
+            # (50-foundation/version-ratchet.json, eine Quelle). Module
+            # deklarieren nur packageVersion des wirksamen Pakets.
+            minMajor = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default =
+                let
+                  e = ratchet.entryFor name;
+                in
+                if e == null then null else e.minMajor;
+              description = "Aktuelle Major-Version als Untergrenze (0.x: Minor). Default aus version-ratchet.json.";
+            };
+
+            minVersion = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default =
+                let
+                  e = ratchet.entryFor name;
+                in
+                if e == null then null else e.minVersion;
+              description = "Mindestversion (Maximum aus Major-Ratsche und CVE-Fix). Default aus version-ratchet.json.";
+            };
+
+            packageVersion = lib.mkOption {
+              type = lib.types.nullOr lib.types.str;
+              default = null;
+              description = "Version des wirksamen Pakets, vom Dienstmodul deklariert (Ratschen-Assertion).";
             };
 
             hardeningProfile = lib.mkOption {
@@ -617,6 +647,25 @@ in
         (lib.mapAttrsToList (name: m: {
           assertion = df.leafOf m.num != 0 || !(m.hasDaemon or true);
           message = "[mediNix/manifest] Dienst '${name}': Slot 0 ist reserviert (Block-ID, ADR-0000 §2) — hier ist kein Daemon zulaessig.";
+        }) cfg.manifest)
+
+        # 8. Versions-Ratsche (#119): kein Programm unter seine Major-
+        # Version. Baseline-Eintrag + aktives Programm => packageVersion
+        # Pflicht und >= minVersion; minVersion darf nicht unter Baseline.
+        (lib.mapAttrsToList (name: m: {
+          assertion =
+            let
+              e = ratchet.entryFor name;
+            in
+            e == null
+            || !m.enable
+            || (
+              m.minVersion != null
+              && lib.versionAtLeast m.minVersion e.minVersion
+              && m.packageVersion != null
+              && lib.versionAtLeast m.packageVersion m.minVersion
+            );
+          message = "[mediNix/version-ratchet] '${name}' unter Baseline oder ohne packageVersion (minVersion=${toString m.minVersion}, packageVersion=${toString m.packageVersion}). Kein Downgrade: vorwaerts fixen oder Programm entfernen (#119).";
         }) cfg.manifest)
 
         # 7. Ankreuzbogen-Invariante: die Auswahlfelder werden hier bewusst

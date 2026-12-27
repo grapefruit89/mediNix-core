@@ -60,6 +60,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.seerr = {
+        packageVersion = seerrPkg.version or null;
         inherit (cfg) enable;
         num = 554;
         unitName = "seerr";
@@ -116,10 +117,6 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
-        {
-          assertion = lib.versionAtLeast (seerrPkg.version or "0") "3.5";
-          message = "[mediNix/554-seerr] Seerr >= 3.5 (Kompatibilitaets-Gate, major.minor) required; found ${seerrPkg.version or "?"}. CVE-Pruefung: #60/#119.";
-        }
       ];
 
       systemd.tmpfiles.rules = [

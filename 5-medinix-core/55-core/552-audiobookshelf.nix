@@ -96,6 +96,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.audiobookshelf = {
+        packageVersion = package.version or null;
         inherit (cfg) enable;
         num = 552;
         needsSharedGroup = true; # Bibliothek lesen, D5
@@ -135,10 +136,6 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
-        {
-          assertion = lib.versionAtLeast (package.version or "0") "3.0";
-          message = "[mediNix/552-audiobookshelf] Audiobookshelf >= 3.0 (Kompatibilitaets-Gate, major.minor) required; found ${package.version or "?"}. CVE-Pruefung: #60/#119.";
-        }
         {
           assertion =
             meta.authMode == "oidc-native"

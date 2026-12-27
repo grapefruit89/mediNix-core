@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "policy": "Versions-Ratsche (Luigi 2026-12-27): kein Programm unter seine aktuelle Major-Version; Baseline steigt nur, Senken/Loeschen = rot; bei Bruch vorwaerts fixen oder Programm entfernen, kein Downgrade, keine Ausnahme.",
+  "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+  "programs": {
+    "caddy": {
+      "package": "caddy",
+      "minMajor": "2",
+      "minVersion": "2.11.9",
+      "module": "5-medinix-core/51-access/511-caddy.nix",
+      "pinnedVersion": "2.11.9"
+    },
+    "pocket-id": {
+      "package": "pocket-id",
+      "minMajor": "3",
+      "minVersion": "3.0",
+      "module": "5-medinix-core/51-access/512-pocket-id.nix",
+      "pinnedVersion": "3.3.0"
+    },
+    "blocky": {
+      "package": "blocky",
+      "minMajor": "0.38",
+      "minVersion": "0.38",
+      "module": "5-medinix-core/51-access/515-blocky.nix",
+      "pinnedVersion": "0.38.0"
+    },
+    "crowdsec": {
+      "package": "crowdsec",
+      "minMajor": "1",
+      "minVersion": "1.7.8",
+      "module": "5-medinix-core/51-access/516-crowdsec.nix",
+      "pinnedVersion": "1.8.2"
+    },
+    "oauth2-proxy": {
+      "package": "oauth2-proxy",
+      "minMajor": "7",
+      "minVersion": "7.15.6",
+      "module": "5-medinix-core/51-access/517-oauth2-proxy.nix",
+      "pinnedVersion": "7.15.6"
+    },
+    "sonarr": {
+      "package": "sonarr",
+      "minMajor": "5",
+      "minVersion": "5.0",
+      "module": "5-medinix-core/lib/arr-factory.nix",
+      "pinnedVersion": "5.0.0.2997"
+    },
+    "radarr": {
+      "package": "radarr",
+      "minMajor": "7",
+      "minVersion": "7.0",
+      "module": "5-medinix-core/lib/arr-factory.nix",
+      "pinnedVersion": "7.0.3.10918"
+    },
+    "prowlarr": {
+      "package": "prowlarr",
+      "minMajor": "3",
+      "minVersion": "3.2",
+      "module": "5-medinix-core/lib/arr-factory.nix",
+      "pinnedVersion": "3.2.1.5871"
+    },
+    "readarr": {
+      "package": "readarr",
+      "minMajor": "0.4",
+      "minVersion": "0.4",
+      "module": "5-medinix-core/lib/arr-factory.nix",
+      "pinnedVersion": "0.4.18.2805"
+    },
+    "lidarr": {
+      "package": "lidarr",
+      "minMajor": "3",
+      "minVersion": "3.1",
+      "module": "5-medinix-core/lib/arr-factory.nix",
+      "pinnedVersion": "3.1.6.5079"
+    },
+    "recyclarr": {
+      "package": "recyclarr",
+      "minMajor": "8",
+      "minVersion": "8.8",
+      "module": "5-medinix-core/53-ingestion/537-recyclarr.nix",
+      "pinnedVersion": "8.8.1"
+    },
+    "sabnzbd": {
+      "package": "sabnzbd",
+      "minMajor": "5",
+      "minVersion": "5.2.0",
+      "module": "5-medinix-core/53-ingestion/539-sabnzbd.nix",
+      "pinnedVersion": "5.2.0"
+    },
+    "jellyfin": {
+      "package": "jellyfin",
+      "minMajor": "12",
+      "minVersion": "12.0",
+      "module": "5-medinix-core/55-core/551-jellyfin.nix",
+      "pinnedVersion": "12.4"
+    },
+    "audiobookshelf": {
+      "package": "audiobookshelf",
+      "minMajor": "3",
+      "minVersion": "3.0",
+      "module": "5-medinix-core/55-core/552-audiobookshelf.nix",
+      "pinnedVersion": "3.0.1"
+    },
+    "navidrome": {
+      "package": "navidrome",
+      "minMajor": "0.66",
+      "minVersion": "0.66",
+      "module": "5-medinix-core/55-core/553-navidrome.nix",
+      "pinnedVersion": "0.66.0"
+    },
+    "seerr": {
+      "package": "seerr",
+      "minMajor": "3",
+      "minVersion": "3.5",
+      "module": "5-medinix-core/55-core/554-seerr.nix",
+      "pinnedVersion": "3.5.2"
+    },
+    "readmeabook": {
+      "package": "readmeabook",
+      "minMajor": "1",
+      "minVersion": "1.3",
+      "module": "5-medinix-core/55-core/555-readmeabook.nix",
+      "pinnedVersion": "1.3.0"
+    },
+    "droppedneedle": {
+      "package": "droppedneedle",
+      "minMajor": "3",
+      "minVersion": "3.2",
+      "module": "5-medinix-core/55-core/556-droppedneedle.nix",
+      "pinnedVersion": "3.2.0"
+    },
+    "fladder": {
+      "package": "fladder",
+      "minMajor": "0.12",
+      "minVersion": "0.12",
+      "module": "5-medinix-core/56-player/561-player.nix",
+      "pinnedVersion": "0.12.1"
+    },
+    "moonlight": {
+      "package": "moonlight-qt",
+      "minMajor": "6",
+      "minVersion": "6.2",
+      "module": "5-medinix-core/56-player/562-moonlight.nix",
+      "pinnedVersion": "6.2.0"
+    },
+    "restic": {
+      "package": "restic",
+      "minMajor": "0.20",
+      "minVersion": "0.20",
+      "module": "5-medinix-core/57-maintenance/576-backup.nix",
+      "pinnedVersion": "0.20.0"
+    },
+    "rclone": {
+      "package": "rclone",
+      "minMajor": "1",
+      "minVersion": "1.76",
+      "module": "5-medinix-core/57-maintenance/576-backup.nix",
+      "pinnedVersion": "1.76.1"
+    },
+    "victoriametrics": {
+      "package": "victoriametrics",
+      "minMajor": "1",
+      "minVersion": "1.159",
+      "module": "5-medinix-core/58-observability/580-victoria.nix",
+      "pinnedVersion": "1.159.0"
+    },
+    "ntfy": {
+      "package": "ntfy-sh",
+      "minMajor": "2",
+      "minVersion": "2.39",
+      "module": "5-medinix-core/58-observability/581-ntfy.nix",
+      "pinnedVersion": "2.39.0"
+    },
+    "gatus": {
+      "package": "gatus",
+      "minMajor": "5",
+      "minVersion": "5.38",
+      "module": "5-medinix-core/58-observability/582-gatus.nix",
+      "pinnedVersion": "5.38.0"
+    },
+    "exportarr": {
+      "package": "exportarr",
+      "minMajor": "2",
+      "minVersion": "2.3",
+      "module": "5-medinix-core/58-observability/585-exporters.nix",
+      "pinnedVersion": "2.3.0"
+    },
+    "overlook": {
+      "package": "overlook",
+      "minMajor": "0.9",
+      "minVersion": "0.9",
+      "module": "5-medinix-core/58-observability/589-overlook.nix",
+      "pinnedVersion": "0.9.0"
+    }
+  }
+}

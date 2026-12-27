@@ -10,8 +10,8 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [561-player.nix](561-player.nix) | player | mod | 387 | TV-Kiosk-Player (Wayland Labwc, LAN-only) | player | [50-foundation-gpu](../lib/gpu.nix) | [562-moonlight.nix](562-moonlight.nix) |
-| [562-moonlight.nix](562-moonlight.nix) | moonlight | mod | 601 | Player-Modi, Modus-Umschalter und Moonlight-Konfiguration | moonlight | [player](561-player.nix) | — |
+| [561-player.nix](561-player.nix) | player | mod | 390 | TV-Kiosk-Player (Wayland Labwc, LAN-only) | player | [50-foundation-gpu](../lib/gpu.nix), [version-ratchet](../lib/version-ratchet.nix) | [562-moonlight.nix](562-moonlight.nix) |
+| [562-moonlight.nix](562-moonlight.nix) | moonlight | mod | 605 | Player-Modi, Modus-Umschalter und Moonlight-Konfiguration | moonlight | [player](561-player.nix), [version-ratchet](../lib/version-ratchet.nix) | — |
 
 ## Metadaten-Header
 

@@ -111,6 +111,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.sabnzbd = {
+        packageVersion = config.services.sabnzbd.package.version;
         inherit (cfg) enable;
         num = 539;
         unitName = "sabnzbd";
@@ -171,10 +172,6 @@ in
             Oder falls dieser unverschluesselte Egress wirklich beabsichtigt ist:
               medinix.sabnzbd.allowUnconfinedEgress = true;
           '';
-        }
-        {
-          assertion = lib.versionAtLeast config.services.sabnzbd.package.version "5.1.3";
-          message = "[mediNix/539-sabnzbd] SABnzbd >= 5.1.3 required (#118/#119 security fixes); found ${config.services.sabnzbd.package.version}.";
         }
         {
           assertion = config.services.sabnzbd.allowConfigWrite == false;

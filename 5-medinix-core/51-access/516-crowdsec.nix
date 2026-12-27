@@ -148,6 +148,7 @@ in
       # UPG nach ADR-0000 §4). extraGroups systemd-journal: die Engine muss die
       # Journal-Eintraege von caddy-media lesen duerfen.
       medinix.manifest.crowdsec = {
+        packageVersion = config.services.crowdsec.package.version;
         enable = active;
         num = 516;
         unitName = "crowdsec";
@@ -183,10 +184,6 @@ in
 
     (lib.mkIf active {
       assertions = [
-        {
-          assertion = lib.versionAtLeast config.services.crowdsec.package.version "1.7";
-          message = "[mediNix/516-crowdsec] CrowdSec >= 1.7 (Kompatibilitaets-Gate, major.minor) required; found ${config.services.crowdsec.package.version}. CVE-Pruefung: #60/#119.";
-        }
         {
           # Ohne ingress.enable existiert keine Caddy-Unit — die Engine liefe
           # ohne Datenquelle und bannte nichts (fail-open durch Stille).

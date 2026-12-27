@@ -85,6 +85,11 @@ let
 in
 {
   config = {
+    assertions = [
+      ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "exportarr"
+        pkgs.exportarr.version
+      )
+    ];
     systemd.services = lib.listToAttrs (lib.mapAttrsToList mkExportarrService exportarrServices);
 
     # ABSICHT (ADR-040): die Engine leitet daraus die Konten ab.

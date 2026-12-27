@@ -291,6 +291,11 @@ check_host_hygiene() {
   return "$rc"
 }
 
+check_version_ratchet() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/version_ratchet.py || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_ratchet.py
+}
+
 check_banned_ratchet_tests() {
   local nix_results rc
   if command -v nix >/dev/null 2>&1; then
@@ -617,6 +622,7 @@ run_fast_stage() {
   run "security" check_security_fast
   run "hygiene" check_host_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests
+  run "version-ratchet" check_version_ratchet
   run "scratchboard" check_scratchboard
   run "network-contract" check_network_contract
   run "nixfmt-changed" check_nixfmt_changed
@@ -667,6 +673,7 @@ run "anchors"       "${CLI[@]}" anchors
 run "banned" "${CLI[@]}" banned
 run "hygiene" check_host_hygiene
 run "banned-ratchet-tests" check_banned_ratchet_tests
+run "version-ratchet" check_version_ratchet
 run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
 run "systemd"    "${CLI[@]}" systemd

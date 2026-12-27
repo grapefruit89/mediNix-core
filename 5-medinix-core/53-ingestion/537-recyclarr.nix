@@ -241,6 +241,11 @@ let
 
 in
 lib.mkIf cfg.enable {
+  assertions = [
+    ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "recyclarr"
+      config.services.recyclarr.package.version
+    )
+  ];
   services.recyclarr = {
     enable = true;
     configuration = lib.mkMerge [

@@ -88,10 +88,6 @@ in
   config = lib.mkIf oa.enable {
     assertions = [
       {
-        assertion = lib.versionAtLeast config.services.oauth2-proxy.package.version "7.15";
-        message = "[mediNix/517] oauth2-proxy >= 7.15 (Kompatibilitaets-Gate, major.minor) required; found ${config.services.oauth2-proxy.package.version}. CVE-Pruefung: #60/#119.";
-      }
-      {
         assertion = oa.oidcIssuerUrl != "";
         message = ''
           [mediNix/517] oauth2Proxy.enable = true, aber oidcIssuerUrl fehlt.
@@ -170,6 +166,7 @@ in
     # leitet daraus automatisch users.users.oauth2-proxy (UID 5170) und
     # users.groups.oauth2-proxy (GID 5170) ab.
     medinix.manifest.oauth2-proxy = {
+      packageVersion = config.services.oauth2-proxy.package.version;
       inherit (oa) enable;
       num = 517;
       unitName = "oauth2-proxy";

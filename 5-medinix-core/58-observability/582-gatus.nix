@@ -290,6 +290,7 @@ in
     # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
     {
       medinix.manifest.gatus = {
+        packageVersion = pkgs.gatus.version;
         enable = active;
         num = 582;
         unitName = "gatus";
