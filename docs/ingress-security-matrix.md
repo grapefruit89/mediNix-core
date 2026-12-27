@@ -78,6 +78,12 @@ is still pending (see 51-access README).
 | RT-8 | DOCUMENTED / fixed | Zone≠domain wildcard gap (F6-allowed config yields service FQDNs the one-level wildcard cannot cover) documented at `dns.ddns.zone` + 513; 519 escape hatch is now selective (`allow` silences a single keepOn requirement instead of forcing `enable = false`). |
 | RT-9 | OPEN (design) | Loopback is treated as a trusted zone (e.g. ntfy listens read-write on 127.0.0.1:5810 without auth — a compromised service can read/phish notifications). Cross-domain design topic for a future round. |
 
+## Decisions
+
+| ID | Decision | Rationale |
+| --- | --- | --- |
+| D1 | **IPv4-only WAN DNS** (2026-12-26, #42) | 513 publishes only `wan.<zone>` A + explicit CNAMEs; managed `mediNix-core/513` AAAA records are pruned. No homelab advantage over IPv4 today (no CGNAT/IPv6-only uplink); avoids dynamic-prefix, firewall-pinhole and dual-stack failure modes. Revisit only on concrete need (e.g. loss of public IPv4); LAN IPv6 is independent. |
+
 ## Runtime access matrix
 | Source        | Host                | accessGroup | Expectation                    |
 | ------------- | ------------------- | ----------- | ------------------------------ |

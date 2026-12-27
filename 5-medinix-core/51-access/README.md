@@ -370,6 +370,14 @@ It must not maintain a second list of applications. There is **no wildcard or
 apex CNAME**; LAN-only names and `.lan` stay private. ACME (514) still issues
 the wildcard certificate `*.domain` independently via DNS-01.
 
+**IPv4-only (Decision 2026-12-26, Issue #42):** 513 intentionally publishes
+only the `wan.<zone>` A anchor and explicit CNAMEs; managed-by=mediNix-core/513
+AAAA records are pruned. WAN IPv6 is deferred until a concrete homelab need
+exists (for example no public IPv4 / CGNAT); LAN IPv6 is independent. For this
+homelab there is no current advantage over IPv4: no CGNAT/IPv6-only uplink,
+while dynamic prefixes, firewall pinholes and dual-stack failure modes add
+moving parts.
+
 The DNS credential is explicitly scoped to the DDNS operation.
 
 ## 514 — ACME
