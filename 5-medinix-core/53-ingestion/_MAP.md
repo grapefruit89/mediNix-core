@@ -10,7 +10,7 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 92 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs, sonarr, radarr, prowlarr | [arr-factory](../lib/arr-factory.nix) | — |
+| [531-core-arrs.nix](531-core-arrs.nix) | core-arrs | mod | 93 | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) | core-arrs, sonarr, radarr, prowlarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [534-readarr.nix](534-readarr.nix) | readarr | mod | 43 | Readarr — Book Management (53-ingestion, Service 534) | readarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [535-lidarr.nix](535-lidarr.nix) | lidarr | mod | 43 | Lidarr — Music Download Manager (53-ingestion, Service 535) | lidarr | [arr-factory](../lib/arr-factory.nix) | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | recyclarr | mod | 294 | Recyclarr - TRaSH-Guides Sync (Declarative) | recyclarr | [framework](../lib/framework.nix) | — |

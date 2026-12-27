@@ -117,6 +117,10 @@ in
     (lib.mkIf active {
       assertions = [
         {
+          assertion = lib.versionAtLeast config.services.crowdsec.package.version "1.7";
+          message = "[mediNix/516-crowdsec] CrowdSec >= 1.7 (Kompatibilitaets-Gate, major.minor) required; found ${config.services.crowdsec.package.version}. CVE-Pruefung: #60/#119.";
+        }
+        {
           # Ohne ingress.enable existiert keine Caddy-Unit — die Engine liefe
           # ohne Datenquelle und bannte nichts (fail-open durch Stille).
           # Ref: Review 2026-10-17, Finding 13.

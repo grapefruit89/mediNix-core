@@ -218,6 +218,10 @@ in
     # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
     assertions = [
       {
+        assertion = lib.versionAtLeast config.services.blocky.package.version "0.38";
+        message = "[mediNix/515-blocky] Blocky >= 0.38 (Kompatibilitaets-Gate, major.minor) required; found ${config.services.blocky.package.version}. CVE-Pruefung: #60/#119.";
+      }
+      {
         assertion = mappingCollisions == [ ];
         message = "[mediNix/515-blocky] blocky.localRecords kollidiert mit generierten Split-DNS-Namen: ${lib.concatStringsSep ", " mappingCollisions}.";
       }
