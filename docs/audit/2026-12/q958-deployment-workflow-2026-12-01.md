@@ -1,5 +1,8 @@
 # Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten
 
+> **Audit-Status (Issue #80):** abgeschlossen, Ist-Aufnahme 2026-12-01; durch signierten q958-Deploy 2026-12-27 ueberholt, nur noch Provenienz. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
+
+
 > **Auftrag:** vollständige Bestandsaufnahme und Reverse-Engineering des Q958-Deployment-Workflows.
 > **Charakter:** reine Analyse. Es wurde nichts implementiert, nichts deployt, nichts committet.
 > **q958 wurde nicht kontaktiert** (kein SSH, kein `ssh -n`, kein `rsync` gegen den Host). Alles über

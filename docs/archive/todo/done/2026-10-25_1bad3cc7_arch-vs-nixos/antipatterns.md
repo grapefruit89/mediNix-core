@@ -1,5 +1,10 @@
 # Anti-Pattern-Register (mediNix-core)
 
+> **ARCHIV — keine aktive Quelle (Issue #75).** Snapshot A-01 bis A-30.
+> Kanonisch ist allein `docs/meta/antipatterns.md` (A-01 bis A-101).
+> Diese Kopie bleibt nur als Provenienz stehen und wird nicht gepflegt;
+> Verweise hierher sind auf die kanonische Quelle umzubiegen.
+
 > Aggregiert alle verworfenen Ideen und Anti-Patterns aus den 14 Analyse-Blöcken.
 > Dient als Warnkatalog für Entwickler und Coding-Agenten, um bekannte Sackgassen zu vermeiden.
 

@@ -47,7 +47,7 @@
     "fast": {
       "kind": "explicit",
       "title": "Schnelle tägliche Prüfung",
-      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 24 Jobs).",
+      "description": "Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast, 26 Jobs).",
       "source": "tools/verify.sh --fast"
     },
     "eval": {
@@ -59,7 +59,7 @@
     "full": {
       "kind": "explicit",
       "title": "Vollständige Repository-Prüfung",
-      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 40 Jobs; baut die Flake-Checks nicht).",
+      "description": "Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 42 Jobs; baut die Flake-Checks nicht).",
       "source": "tools/verify.sh --full"
     },
     "flake": {
@@ -3185,6 +3185,61 @@
         "tools/tests/test_version_ratchet.py",
         "5-medinix-core/50-foundation/version-ratchet.json"
       ]
+    },
+    {
+      "id": "architecture.mkforce-inventory",
+      "title": "mkForce-Inventar und Ratsche (#55)",
+      "description": "Jede mkForce-Stelle dateiweise inventarisiert und begruendet; neue oder uninventarisierte Stellen machen das Gate rot.",
+      "groups": [
+        "architecture"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/mkforce_inventory.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/mkforce_inventory.py"
+      ]
+    },
+    {
+      "id": "security.caddy-headers",
+      "title": "Caddy Header- und TLS-Zielwerte (#68)",
+      "description": "Lokaler Check der Security-Header, HSTS und WAN-ohne-TLS-Assertion gegen 511-caddy.nix statt externer Scanner.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/caddy_headers.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/caddy_headers.py",
+        "5-medinix-core/51-access/511-caddy.nix"
+      ]
     }
   ],
   "inventory": {
@@ -3265,6 +3320,12 @@
         ],
         "version-ratchet": [
           "security.version-ratchet"
+        ],
+        "mkforce_inventory": [
+          "architecture.mkforce-inventory"
+        ],
+        "caddy_headers": [
+          "security.caddy-headers"
         ]
       },
       "eval": {
@@ -3394,6 +3455,12 @@
         ],
         "version-ratchet": [
           "security.version-ratchet"
+        ],
+        "mkforce_inventory": [
+          "architecture.mkforce-inventory"
+        ],
+        "caddy_headers": [
+          "security.caddy-headers"
         ]
       },
       "secretsOnly": [

@@ -1,5 +1,14 @@
 # Anti-Pattern-Register (mediNix-core)
 
+> **Einzige aktive Quelle (Issue #75, Stand 2026-12-27).** Dieses Register
+> (A-01 bis A-101, A-31 bleibt unbesetzt) ist die kanonische Wahrheit.
+> Die Kopien unter `docs/archive/todo/antipatterns.md` (A-01 bis A-49) und
+> `docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/antipatterns.md`
+> (A-01 bis A-30) sind Archiv-Snapshots, keine zweite Wahrheit; ihr Inhalt
+> ist hier enthalten beziehungsweise durch die detaillierten Begruendungen
+> unten ersetzt. Neue Anti-Pattern nur hier eintragen, naechste freie
+> Nummer fortlaufend, keine Wiederverwendung.
+
 > Aggregiert alle verworfenen Ideen und Anti-Patterns aus allen 27 Analyse-Blöcken.
 > Dient als verbindlicher Warnkatalog für Entwickler und Coding-Agenten, um bekannte Sackgassen zu vermeiden.
 

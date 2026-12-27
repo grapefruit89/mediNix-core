@@ -1,4 +1,11 @@
-# Ingress-Snippets aus der NotebookLM-Wissensbasis
+# Ingress-Wissensbasis aus der NotebookLM-Wissensbasis
+
+> **Aufgeloest (Issue #76, Stand 2026-12-27):** Kein Snippet mehr, sondern
+> die Wissensbasis der Dekade 51-access (511-519). Jeder Block unten hat ein Ziel:
+> umgesetzt im genannten Modul, als Fallstrick-Notiz hier auffindbar oder
+> begruendet verworfen (Kurzfazit-Tabelle pro Programm). Uebernahme in Code
+> nur ueber den normalen Modul-Contract; neue Erkenntnisse hier mit
+> Zielort eintragen statt neue Snippet-Dateien anzulegen.
 
 **Quelle:** NotebookLM `❄️NixOs Knowledge Base` (Stand der Quellen: März 2026, 274 Quellen, Schwerpunkt Caddy/NixOS-Wiki/Discourse/GitHub).
 **Abgleich:** gegen `5-medinix-core/51-access/` (511–519, ingress-access) am 2026-12-22 aktualisiert.

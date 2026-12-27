@@ -87,9 +87,16 @@ let
   alertUnit = config.medinix.observability.alertUnit or "alert-ntfy@%p.service";
   isUds = svc.uds_socket or false;
   targetPort = if port != null then port else (svc.port or null);
-  # D6 (Issue #11): Capabilities kommen ausschliesslich aus dem Manifest
+  # D6 (Issue #11/#40): Capabilities kommen ausschliesslich aus dem Manifest
   # (SSoT) und werden hier injiziert. Ambient + Bounding identisch, damit der
   # Dienst genau die deklarierten Caps hat und keine weiteren erben kann.
+  # Grenze (bewusst, #40): D6 gilt nur fuer Manifest-Dienste, die diese
+  # Factory durchlaufen. Nicht-Manifest-Root-Units (systemd-/NixOS-eigene
+  # Units, Host-Units aus mediNix-hosts) werden hier nicht erfasst und
+  # koennen rohe Capabilities tragen; sie sind Host-/Upstream-Verantwortung
+  # und werden ueber systemd_security-Baseline und Host-Audit beobachtet,
+  # nicht per Assertion in der Factory. Eine Erweiterung auf alle Root-Units
+  # waere ein eigener Guardrail (59) mit eigener Baseline, kein D6-Nachtrag.
   manifestCaps = (manifest.${name} or { }).capabilities or [ ];
   capsConfig = lib.optionalAttrs (manifestCaps != [ ]) {
     AmbientCapabilities = lib.mkForce manifestCaps;
