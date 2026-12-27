@@ -42,5 +42,6 @@ Reviews, harvest pipelines, and "we should use native services" one-liners. Thos
 - `docs/meta/ADR-0000-v2-draft.md`: debate draft, **not** in force.
   Expiry: 2027-01-31 — adopt into the constitution, or delete the draft.
   Until then it must never be cited as a rule.
-- `llm-index.json` is the generated-style index; update it in the same
-  commit as any ADR addition, rename or status change.
+- `llm-index.json` is currently a hand-maintained index (generator and drift
+  gate are still open, tracked as rest); update it in the same commit as any
+  ADR addition, rename or status change.
