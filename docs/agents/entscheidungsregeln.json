@@ -16,7 +16,7 @@
     {
       "id": "E2",
       "regel": "Ist mehreres zulässig, wähle, was auf Jahre trägt, entscheide, nenne in einem Satz die Grundlage und mach weiter.",
-      "pruefkriterium": "Zulässig heißt: kein Widerspruch zu E1. Dann keine Rückfrage; Maßstab ist Tragfähigkeit über Jahre, nicht kleinster Aufwand. Grundlage in einem Satz im Issue oder Commit.",
+      "pruefkriterium": "Zulässig heißt: kein Widerspruch zu E1. Dann keine Rückfrage; Maßstab ist Tragfähigkeit über Jahre, nicht kleinster Aufwand. Grundlage in einem Satz als neuer Register-Eintrag in dieser Datei.",
       "beispiele": [
         "GeoIP-Anbieter IPinfo Lite + X4B-Listen: austauschbare Datenquelle, Agent entscheidet.",
         "Backup-Ziel als Default im Profil statt Zwang im Core."
@@ -25,7 +25,7 @@
     {
       "id": "E3",
       "regel": "Jede Entscheidung an einem Ort im Repo festhalten und vor jeder Rückfrage lesen.",
-      "pruefkriterium": "Entscheidungen stehen im Register dieser Datei (oder als Kommentar im tragenden Issue mit Register-Verweis). Vor jeder Rückfrage Register und Issue-Kommentare lesen; steht die Antwort dort, wird nicht gefragt.",
+      "pruefkriterium": "Jede Entscheidung steht ausschließlich im Register dieser Datei; Issue-Kommentare verweisen nur darauf und sind Beleg, kein eigener Ort. Vor jeder Rückfrage Register lesen; steht die Antwort dort, wird nicht gefragt.",
       "beispiele": [
         "Signal-Sharing steht in #87/#88 und als Register-Eintrag D1."
       ]
@@ -60,5 +60,19 @@
         "#88"
       ]
     }
+  ],
+  "rangfolge": [
+    "1 Luigi ausdrückliche Entscheidung",
+    "2 Gesetz/Profil/ADRs (normativ, .nix)",
+    "3 Register dieser Datei",
+    "4 ISSUE-PROTOCOL und AGENTS.md (Verfahren)",
+    "5 Issue-Kommentare (Beleg, kein eigener Rang)"
+  ],
+  "abgrenzung": [
+    "E2 erlaubt keine Rechte aus ISSUE-PROTOCOL: Scratch zu TODO, Schließen und Pattern-Entscheidung bleiben Luigi.",
+    "E2 erlaubt keinen Merge, Push, Remote-Zugriff oder Host-Deploy ohne Freigabe (AGENTS Lokal-First); Alarmregel bleibt: Widerspruch oder Schadensrisiko heißt stoppen und melden, Pflicht statt E4-Fragenfall.",
+    "E2 gilt nur für Umkehrbares ohne Architektur- oder Sicherheitsentscheid; schwere Sachen (Architektur, Sicherheit, Umbenennung, Löschung, Migration, neue Werkzeuge) nach 80/20 parken und gebündelt vorlegen.",
+    "Dokumentations-Regel bleibt: Besprochenes wird Issue oder Kommentar; das Register ersetzt kein Issue, es ist der eine Ort für die Entscheidung selbst, das Issue ist Beleg und Umsetzung.",
+    "E3 ein Ort heißt: Register ist kanonisch, Issue-Kommentar verweist darauf; bei Abweichung gilt das Register, die Abweichung ist Drift-Alarm."
   ]
 }
