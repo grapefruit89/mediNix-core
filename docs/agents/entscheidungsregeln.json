@@ -97,6 +97,16 @@
       ]
     },
     {
+      "id": "D6",
+      "datum": "2026-12-27",
+      "entscheidung": "Impermanence-ready: Persistenzliste wird aus dem Manifest (stateDir + persist-Flag) generiert; Wipe bleibt Host-Schicht, nie Core-Zwang.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #59/#89 verlangen host-agnostische Persistenz ohne Datenverlust; keine Wipe-Logik im Core, Host entscheidet ueber tmpfs/Btrfs-Rollback.",
+      "quellen": [
+        "#59",
+        "#89"
+      ]
+    },
+    {
       "id": "D8",
       "datum": "2026-12-27",
       "entscheidung": "CI cacht den Nix-Store nicht mehr ueber eine GitHub-Actions-Action: magic-nix-cache-action wird aus allen Workflows entfernt, nix flake check laeuft direkt ueber cache.nixos.org; kein Ersatz-Cache ohne neue Freigabe.",
