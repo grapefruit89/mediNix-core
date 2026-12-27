@@ -315,6 +315,7 @@ in
         ];
 
         medinix.manifest.overlook = {
+          packageVersion = overlook.version or null;
           inherit (cfg) enable;
           num = 589;
           unitName = "overlook";

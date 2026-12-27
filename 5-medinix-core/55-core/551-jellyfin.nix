@@ -332,6 +332,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.jellyfin = {
+        packageVersion = package.version or null;
         inherit (cfg) enable;
         num = 551;
         needsSharedGroup = true; # Bibliothek lesen (551 auch loeschen), D5
@@ -415,10 +416,6 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
-        {
-          assertion = lib.versionAtLeast (package.version or "0") "10.11";
-          message = "[mediNix/551-jellyfin] Jellyfin >= 10.11 (Kompatibilitaets-Gate, major.minor) required; found ${package.version or "?"}. CVE-Pruefung: #60/#119.";
-        }
         {
           assertion = cfg.sso.enable;
           message = ''

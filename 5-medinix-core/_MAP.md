@@ -4,7 +4,7 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 60 Module · 9 Libs · 11 Daten · 31 Docs · 8 Beispiele · 10 Pakete
+**Bestand:** 60 Module · 10 Libs · 11 Daten · 31 Docs · 8 Beispiele · 10 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
@@ -36,14 +36,15 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 ## Wurzel & Beispiele
 
 - [default.nix](default.nix) (1655 Z)
-- [lib/arr-factory.nix](lib/arr-factory.nix) (341 Z)
+- [lib/arr-factory.nix](lib/arr-factory.nix) (337 Z)
 - [lib/creds.nix](lib/creds.nix) (67 Z)
 - [lib/framework.nix](lib/framework.nix) (301 Z)
 - [lib/gpu.nix](lib/gpu.nix) (273 Z)
 - [lib/ingress-access.nix](lib/ingress-access.nix) (307 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (639 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (688 Z)
 - [lib/service-factory.nix](lib/service-factory.nix) (272 Z)
+- [lib/version-ratchet.nix](lib/version-ratchet.nix) (45 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (148 Z)
 - [host-template.nix](host-examples/host-template.nix) (87 Z)
@@ -94,5 +95,5 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
-- Graph-Integrität: 94 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Graph-Integrität: 101 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

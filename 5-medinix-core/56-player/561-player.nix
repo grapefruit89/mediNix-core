@@ -231,6 +231,9 @@ in
 
   config = lib.mkIf p.enable {
     assertions = [
+      ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "fladder"
+        p.fladderPackage.version
+      )
       {
         assertion = cfg.host.gpu.vendor != "none";
         tag = "mediNix-player-561";

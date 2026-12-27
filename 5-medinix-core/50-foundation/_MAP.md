@@ -57,3 +57,4 @@
 - [banned-ratchet.json](banned-ratchet.json) (65K)
 - [banned-ratchet.lock.json](banned-ratchet.lock.json) (9.8K)
 - [host-hygiene-rules.json](host-hygiene-rules.json) (4.3K)
+- [version-ratchet.json](version-ratchet.json) (5.6K)

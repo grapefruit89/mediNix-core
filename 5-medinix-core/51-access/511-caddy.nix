@@ -564,6 +564,7 @@ in
     # via service-factory), aber Backup/Guardrails/Watchdog sehen den Dienst.
     {
       medinix.manifest.caddy = {
+        packageVersion = caddyPackage.version;
         enable = true;
         num = 511;
         unitName = "caddy";
@@ -602,10 +603,6 @@ in
     }
     (lib.mkIf ingressActive {
       assertions = [
-        {
-          assertion = lib.versionAtLeast caddyPackage.version "2.11.9";
-          message = "[mediNix/511] Caddy >= 2.11.9 required (#116/#119 security fixes 2.11.5-2.11.9); found ${caddyPackage.version}.";
-        }
         {
           assertion = !(cfg.ingress.tls.acmeHost != null && cfg.ingress.tls.certFile != null);
           message = "[mediNix] Do not set both acmeHost and certFile.";

@@ -151,7 +151,6 @@ let
       offloadMediaCover ? role == "media-manager",
       opsNotes ? "Arr-${title}-Management mit Prowlarr- und SABnzbd-Kopplung.",
       enableDescription ? "${title} Manager",
-      minVersion ? null,
       extraOptions ? { },
       extraServiceConfig ? { },
       extraSystemdService ? { },
@@ -208,6 +207,7 @@ let
         # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
         {
           medinix.manifest.${name} = {
+            packageVersion = package.version or null;
             inherit (cfg) enable;
             inherit num;
             unitName = name;
@@ -255,10 +255,6 @@ let
           lib.mkMerge [
             {
               users.groups.media.gid = sharedGid;
-              assertions = lib.optional (minVersion != null) {
-                assertion = lib.versionAtLeast (package.version or "0") minVersion;
-                message = "[mediNix/arr-${name}] ${title} >= ${minVersion} (Kompatibilitaets-Gate, major.minor) required; found ${package.version or "?"}. CVE-Pruefung: #60/#119.";
-              };
             }
             (mkService {
               inherit

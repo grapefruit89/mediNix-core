@@ -90,6 +90,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.navidrome = {
+        packageVersion = package.version or null;
         inherit (cfg) enable;
         num = 553;
         needsSharedGroup = true; # Bibliothek lesen, D5

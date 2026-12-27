@@ -53,3 +53,16 @@ Es gilt die Rangfolge Gesetz (`docs/gesetz/00-gesetz.md`) > Profil
 Links und die im Gesetz vorhandenen Backtick-Pfade; Mutationstests belegen
 Rot bei toten Backtick-Pfaden/Links, vertauschter Reihenfolge, fehlender
 Schicht oder fehlendem Rang-Satz. Das Gesetz bleibt dafür unverändert.
+
+## 6. Versions-Ratsche der Programme
+
+Kein Programm rutscht unter seine aktuelle Major-Version zurück (Luigi
+2026-12-27, Aufbau-Modus, keine Ausnahme). Einzige Quelle ist
+`5-medinix-core/50-foundation/version-ratchet.json`; dieses Dokument kopiert
+keine Werte. Neues Programm steigt mit seiner aktuellen Major-Version in die
+Baseline ein und deklariert `packageVersion` im Manifest (oder
+`assertionFor` aus `lib/version-ratchet.nix`). Baseline steigt nur: Senken
+oder Löschen macht `tools/checks/version_ratchet.py` rot. Bricht ein neuer
+Stand, wird vorwärts gefixt oder das Programm entfernt — Downgrade ist kein
+Weg. CVE-Mindestversionen (#119) können über der Major-Grenze liegen; es gilt
+das Maximum.

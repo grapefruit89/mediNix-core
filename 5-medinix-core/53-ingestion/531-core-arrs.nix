@@ -33,7 +33,6 @@
       description = "Serien-Verwaltung & Automatisierung";
       binaryName = "Sonarr";
       enableDescription = "Sonarr TV Series Manager";
-      minVersion = "4.0";
       category = "tv";
       ramBudget = "1.5G";
       opsNotes = "Arr-Serien-Management mit Prowlarr- und SABnzbd-Kopplung.";

@@ -132,6 +132,7 @@ in
   config = lib.mkMerge [
     {
       medinix.manifest.pocket-id = {
+        packageVersion = pkgs.pocket-id.version;
         enable = active;
         num = 512;
         unitName = "pocket-id";

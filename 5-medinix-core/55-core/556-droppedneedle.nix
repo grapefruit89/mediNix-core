@@ -115,6 +115,7 @@ in
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.droppedneedle = {
+        packageVersion = if cfg.package != null then cfg.package.version or null else null;
         inherit (cfg) enable;
         num = 556;
         unitName = "droppedneedle";

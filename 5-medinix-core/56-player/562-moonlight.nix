@@ -30,6 +30,7 @@
 
 let
   p = config.medinix.player;
+  moonlightPackage = if p.moonlight.package != null then p.moonlight.package else pkgs.moonlight-qt;
 
   systemctlBin = "${pkgs.systemd}/bin/systemctl";
   modeFile = "/run/medinix-player-mode";
@@ -502,6 +503,9 @@ in
 
     (lib.mkIf p.enable {
       assertions = [
+        ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "moonlight"
+          moonlightPackage.version
+        )
         {
           assertion = lib.all (m: builtins.elem m validModes) p.modes;
           tag = "mediNix-moonlight-562";

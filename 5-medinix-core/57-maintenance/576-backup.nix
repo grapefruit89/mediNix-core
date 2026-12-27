@@ -197,6 +197,8 @@ in
     # ── Restic Backup Engine ─────────────────────────────────────────────────
     (lib.mkIf bkp.enable {
       assertions = [
+        ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "restic" pkgs.restic.version)
+        ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "rclone" pkgs.rclone.version)
         {
           assertion = bkp.repository != "";
           message = "mediNix: maintenance.backup.repository must be set when backup is enabled.";

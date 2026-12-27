@@ -173,6 +173,9 @@ in
     lib.mkMerge [
       {
         assertions = [
+          ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "victoriametrics"
+            pkgs.victoriametrics.version
+          )
           {
             assertion =
               !(vcfg.metrics.extraScrapeTargets != [ ] && !extraScrapeAllIpv4 && allowedLanCidrs == [ ]);
