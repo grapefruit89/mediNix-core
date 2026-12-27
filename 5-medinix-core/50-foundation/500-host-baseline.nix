@@ -29,6 +29,24 @@ let
   hasSni = s: lib.hasInfix "#" s && builtins.match ".*#.+" s != null;
   lanRouteMetric = 100;
   wlanRouteMetric = 600;
+  persistPaths =
+    let
+      manifest = cfg.manifest or { };
+      statePaths = lib.concatLists (
+        lib.mapAttrsToList (
+          _name: meta:
+          lib.optional (
+            (meta.enable or false) && (meta.stateDir or null) != null && (meta.persist or true)
+          ) meta.stateDir
+        ) manifest
+      );
+    in
+    lib.unique (statePaths ++ (cfg.persist.extraPaths or [ ]) ++ [ cfg.secrets.secretsDir ]);
+  persistServices = lib.attrNames (
+    lib.filterAttrs (_name: meta: (meta.enable or false) && (meta.stateMode or "") == "stateful") (
+      cfg.manifest or { }
+    )
+  );
   # Einzige, eng begrenzte Klartext-DNS-Ausnahme: expliziter LAN-Resolver
   # fuer explizite Routing-Domains; alle anderen Links/Domains bleiben DoT.
   localDnsTlsMode = if cfg.network.localDns.enable then "no" else "yes";
@@ -1359,5 +1377,29 @@ in
           ];
       }
     ))
+
+    (lib.mkIf (baselineActive && cfg.persist.enable) {
+      assertions = [
+        {
+          assertion = lib.all (p: builtins.isString p && lib.hasPrefix "/" p) persistPaths;
+          message = "[mediNix/persist] Jeder Persistenz-Pfad muss absolut sein.";
+        }
+        {
+          assertion = lib.all (p: !(lib.hasPrefix "/tmp" p) && !(lib.hasPrefix "/run" p)) persistPaths;
+          message = "[mediNix/persist] Persistenz-Liste darf keine fluechtigen /tmp- oder /run-Pfade enthalten.";
+        }
+        {
+          assertion = lib.all (p: builtins.isString p) persistServices;
+          message = "[mediNix/persist] Dienstnamen muessen Strings sein.";
+        }
+      ];
+      environment.etc."medinix/persist-paths.json".text = builtins.toJSON {
+        wipe = false;
+        paths = persistPaths;
+        services = persistServices;
+      };
+    })
+
+
   ];
 }
