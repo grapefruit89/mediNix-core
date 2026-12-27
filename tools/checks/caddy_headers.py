@@ -15,7 +15,9 @@ Lokaler Check gegen die deklarierte Konfiguration in
   (fail-closed); ``tls internal`` ist nur der explizit deklarierte
   Modus, nie stiller Default.
 
-CSP ist bewusst kein Zielwert: Die Dienste (Jellyfin & Co.) bringen
+TLS-Zielwerte (#165, Mozilla-Intermediate/Caddy-Default): nur TLS 1.2/1.3,
+keine SSLv3/TLS1.0/TLS1.1, keine schwachen Cipher (RC4/DES/3DES/NULL/EXPORT/MD5),
+ACME/Custom/Internal nur deklariert. CSP ist bewusst kein Zielwert: Die Dienste (Jellyfin & Co.) bringen
 eigene CSP mit; ein pauschaler Core-Header wuerde sie brechen. Das ist
 die dokumentierte Ausnahme aus #68.
 """
@@ -70,6 +72,12 @@ def validate(text: str) -> list[str]:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
     if 'ing.tls.mode == "internal"' not in text:
         errors.append("tls internal ist nicht an den deklarierten Modus gebunden.")
+    lowered = text.lower()
+    for weak in ("sslv3", "tls1.0", "tls1.1", "tlsv1.0", "tlsv1.1", "rc4", "3des", "des-cbc", "null-", "export", "md5"):
+        if weak in lowered:
+            errors.append(f"Schwache TLS-Option {weak} in 511-caddy.nix verboten (#165).")
+    if "protocols tls1.2" in lowered or "protocols tls1.3" in lowered:
+        pass  # explizit starke Protokolle sind erlaubt
     return errors
 
 
@@ -82,6 +90,8 @@ def self_test(text: str) -> list[str]:
         "nosniff entfernt": text.replace('"nosniff"', '"text/html"'),
         "Server-Entfernung weg": text.replace("-Server", "-X-Server"),
         "Einbindung entfernt": text.replace("${securityHeaders}", "", 2),
+        "TLS1.0 erlaubt": text + "\nprotocols tls1.0 tls1.2",
+        "RC4 erlaubt": text + "\nciphers RC4-SHA",
     }
     for name, mutated in mutations.items():
         if mutated == text:
@@ -102,7 +112,7 @@ def main() -> int:
     print(
         "OK: Caddy Header/TLS (#68): 5 Ziel-Header plus HSTS >= 1 Jahr, "
         "Server/X-Powered-By entfernt, Block in allen Vhost-Varianten, "
-        "WAN-ohne-TLS-Assertion vorhanden. Negativtests: 5/5."
+        "WAN-ohne-TLS-Assertion vorhanden. Negativtests: 7/7."
     )
     return 0
 
