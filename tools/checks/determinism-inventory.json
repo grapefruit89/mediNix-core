@@ -1,0 +1,32 @@
+{
+  "entries": [
+    {
+      "file": "packages/arr-provision/tests/test_events.py",
+      "line": 142,
+      "kind": "sleep",
+      "reason": "Test-Setup wartet auf Prozess-/Event-Zustand; kein Polling im Produktcode",
+      "replacement": "Event/Condition-Wait statt fester Schlafzeit, bei naechster Testanfassung"
+    },
+    {
+      "file": "packages/arr-provision/tests/test_events.py",
+      "line": 199,
+      "kind": "sleep",
+      "reason": "Test-Setup wartet auf Prozess-/Event-Zustand; kein Polling im Produktcode",
+      "replacement": "Event/Condition-Wait statt fester Schlafzeit, bei naechster Testanfassung"
+    },
+    {
+      "file": "packages/arr-provision/tests/test_events.py",
+      "line": 290,
+      "kind": "sleep",
+      "reason": "Test-Setup wartet auf Prozess-/Event-Zustand; kein Polling im Produktcode",
+      "replacement": "Event/Condition-Wait statt fester Schlafzeit, bei naechster Testanfassung"
+    },
+    {
+      "file": "packages/arr-provision/tests/test_events.py",
+      "line": 336,
+      "kind": "sleep",
+      "reason": "Test-Setup wartet auf Prozess-/Event-Zustand; kein Polling im Produktcode",
+      "replacement": "Event/Condition-Wait statt fester Schlafzeit, bei naechster Testanfassung"
+    }
+  ]
+}

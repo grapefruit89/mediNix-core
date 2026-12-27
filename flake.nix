@@ -355,8 +355,8 @@
                     system.stateVersion = "24.11";
                     nixpkgs.config.allowUnfree = true;
                   }
-                  extra
-                ];
+                ]
+                ++ lib.toList extra;
               }).config.assertions;
             hit = lib.findFirst (a: !a.assertion && lib.hasInfix msgNeedle a.message) null asrt;
           in
@@ -668,11 +668,21 @@
 
         checks.nixos-check = nixosConfigurations.check.config.system.build.toplevel;
         checks."hosts/check" = nixosConfigurations.check.config.system.build.toplevel;
-        checks.smoke-test =
-          (import ./5-medinix-core/50-foundation/506-smoke-tests.nix {
+        checks.vm-fast =
+          (import ./tests/vm {
             inherit pkgs;
             inputs = { inherit self; };
-          }).vmTest;
+          }).fast;
+        checks.vm-long =
+          (import ./tests/vm {
+            inherit pkgs;
+            inputs = { inherit self; };
+          }).long;
+        checks.smoke-test =
+          (import ./tests/vm {
+            inherit pkgs;
+            inputs = { inherit self; };
+          }).long;
 
         # Beispiel-Ratsche: beide vollstaendigen Host-Beispiele muessen bauen.
         checks."mediNix-example-simple" = mkExampleCheck ./5-medinix-core/host-examples/simple.nix;
@@ -2624,14 +2634,12 @@
         # Format-Pattern. Das sind TYPfehler (kein Assertion-Pfad) - und NixOS-Typen
         # sind lazy. Deshalb prueft dieser Test ein PAAR: kaputt muss scheitern UND
         # korrigiert muss durchlaufen (sonst waere "gruen aus dem falschen Grund").
-        checks.mediNix-negative-ankreuzbogen =
+        # #176: gesplittet (group/ram) und nur Manifest-Wert statt
+        # toplevel-Closure evaluieren -> Eval-Spitze pro Check statt kumulativ.
+        checks.mediNix-negative-ankreuzbogen-group =
           let
             probe = extra: {
-              # trustedCidrs ist Pflicht (eigener Negativtest): ohne ihn bricht
-              # jede Konfiguration - dann bewiese der Testpaar-Vergleich nichts.
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              # Synthetischer Manifest-Dienst (kein Konflikt mit echten Modulen;
-              # hasDaemon = false braucht keine Unit/kein Konto).
               medinix.manifest.probe = {
                 enable = true;
                 num = 549;
@@ -2649,29 +2657,55 @@
             evaluates =
               extra:
               (builtins.tryEval (
-                builtins.seq
+                builtins.deepSeq
                   (lib.nixosSystem {
                     inherit system;
                     modules = baseModules (probe extra);
-                  }).config.system.build.toplevel.drvPath
+                  }).config.medinix.manifest.probe
                   true
               )).success;
-            groupBroken = evaluates { ui.group = "Bogus"; };
-            groupFixed = evaluates { ui.group = "Observability"; };
-            ramBroken = evaluates { ops.ramBudget = "viel"; };
-            ramFixed = evaluates { ops.ramBudget = "2.5G"; };
           in
-          if groupBroken then
-            throw "Negative test ankreuzbogen: ui.group = \"Bogus\" wurde akzeptiert - das Enum feuert nicht."
-          else if !groupFixed then
-            throw "Negative test ankreuzbogen: ui.group = \"Observability\" scheitert - der Test beweist nichts."
-          else if ramBroken then
-            throw "Negative test ankreuzbogen: ops.ramBudget = \"viel\" wurde akzeptiert - das Format-Pattern feuert nicht."
-          else if !ramFixed then
-            throw "Negative test ankreuzbogen: ops.ramBudget = \"2.5G\" scheitert - der Test beweist nichts."
+          if evaluates { ui.group = "Bogus"; } then
+            throw "ankreuzbogen-group: Bogus akzeptiert"
+          else if !(evaluates { ui.group = "Observability"; }) then
+            throw "ankreuzbogen-group: gueltig scheitert"
           else
-            pkgs.runCommand "negative-ankreuzbogen-ok" { }
-              "echo 'ok: Enums und Format-Pattern lehnen falsche Werte ab und akzeptieren gueltige' > $out";
+            pkgs.runCommand "negative-ankreuzbogen-group-ok" { } "echo ok > $out";
+        checks.mediNix-negative-ankreuzbogen-ram =
+          let
+            probe = extra: {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.manifest.probe = {
+                enable = true;
+                num = 549;
+                unitName = "probe";
+                transport = "tcp";
+                stateMode = "stateless";
+                realization = "module";
+                hardeningProfile = "base";
+                accessGroup = "internal";
+                hasDaemon = false;
+                monitoring.enable = false;
+              }
+              // extra;
+            };
+            evaluates =
+              extra:
+              (builtins.tryEval (
+                builtins.deepSeq
+                  (lib.nixosSystem {
+                    inherit system;
+                    modules = baseModules (probe extra);
+                  }).config.medinix.manifest.probe
+                  true
+              )).success;
+          in
+          if evaluates { ops.ramBudget = "viel"; } then
+            throw "ankreuzbogen-ram: viel akzeptiert"
+          else if !(evaluates { ops.ramBudget = "2.5G"; }) then
+            throw "ankreuzbogen-ram: gueltig scheitert"
+          else
+            pkgs.runCommand "negative-ankreuzbogen-ram-ok" { } "echo ok > $out";
         # F2 regression: *arr's AUTH__METHOD must follow the RESOLVED vhost
         # exposure — External only behind forward_auth (public), never on
         # internal (where 511 renders no forward_auth).
@@ -3189,74 +3223,33 @@
               "echo 'ok: Interaktive Passwoerter werden abgewiesen' > $out";
 
         # ── Vollstaendige Verbots-Ratsche: 5 Verstoesse scheitern einzeln ──
-        checks.mediNix-negative-banned-tech =
-          let
-            minimalBase = {
-              boot.loader.grub.enable = false;
-              fileSystems."/" = {
-                device = "none";
-                fsType = "tmpfs";
-              };
-              system.stateVersion = "24.11";
-              nixpkgs.config.allowUnfree = true;
-            };
-            mustFail =
-              name: needle: extra:
-              let
-                asrt =
-                  (lib.nixosSystem {
-                    inherit system;
-                    modules = [
-                      self.nixosModules.minimal
-                      minimalBase
-                    ]
-                    ++ lib.toList extra;
-                  }).config.assertions;
-                hit = lib.findFirst (a: !a.assertion && lib.hasInfix needle a.message) null asrt;
-              in
-              if hit == null then
-                throw "Negative test banned-tech/${name}: assertion containing '${needle}' not found."
-              else if hit.assertion then
-                throw "Negative test banned-tech/${name}: assertion '${needle}' evaluated true (not enforced)."
-              else
-                true;
-            results = [
-              (mustFail "docker" "[mediNix/architecture] Docker-Daemon" {
-                virtualisation.docker = {
-                  enable = true;
+        # #176: ein Check pro Verstoss (eine NixOS-Eval pro Shard-Check).
+        checks.mediNix-negative-banned-docker =
+          expectMinimalAssertion "banned-docker" "[mediNix/architecture] Docker-Daemon"
+            { virtualisation.docker.enable = true; };
+        checks.mediNix-negative-banned-cron =
+          expectMinimalAssertion "banned-cron" "[mediNix/architecture] services.cron"
+            { services.cron.enable = true; };
+        checks.mediNix-negative-banned-tailscale =
+          expectMinimalAssertion "banned-tailscale" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            { services.tailscale.enable = true; };
+        checks.mediNix-negative-banned-hd-idle =
+          expectMinimalAssertion "banned-hd-idle" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            [
+              {
+                options.services.hd-idle.enable = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
                 };
-              })
-              (mustFail "cron" "[mediNix/architecture] services.cron" {
-                services.cron = {
-                  enable = true;
-                };
-              })
-              (mustFail "tailscale" "[mediNix/policy] VERBOTEN (Altlast/Policy)" {
-                services.tailscale.enable = true;
-              })
-              (mustFail "hd-idle" "[mediNix/policy] VERBOTEN (Altlast/Policy)" [
-                {
-                  options.services.hd-idle.enable = lib.mkOption {
-                    type = lib.types.bool;
-                    default = false;
-                  };
-                }
-                {
-                  services.hd-idle.enable = true;
-                }
-              ])
-              (mustFail "openssh-root" "[mediNix/policy] VERBOTEN (Altlast/Policy)" {
-                services.openssh.enable = true;
-                services.openssh.settings.PermitRootLogin = "yes";
-              })
+              }
+              { services.hd-idle.enable = true; }
             ];
-          in
-          if lib.all (x: x) results then
-            pkgs.runCommand "negative-banned-tech-ok" { }
-              "echo 'ok: alle 5 Verbots-Verstoesse scheitern einzeln an minimal-Assertions' > $out"
-          else
-            throw "Negative test banned-tech: mindestens ein Verstoss wurde nicht abgewiesen.";
-
+        checks.mediNix-negative-banned-openssh-root =
+          expectMinimalAssertion "banned-openssh-root" "[mediNix/policy] VERBOTEN (Altlast/Policy)"
+            {
+              services.openssh.enable = true;
+              services.openssh.settings.PermitRootLogin = "yes";
+            };
         # ── Frameband-Guardrail (ADR-0000 §4, L-048) ────────────────────────
         # "Kein Fremd-Konto im reservierten Band projectDigit*1000..+999".
         # AB-040: geprueft wird das ABGELEITETE Ergebnis (users.users) -> das

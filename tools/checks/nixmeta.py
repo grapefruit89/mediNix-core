@@ -181,6 +181,8 @@ def run_nixmeta(argv=None):
         # host-examples/** (unter der Dekaden-Wurzel): Vorlagen, die bewusst
         # NICHT in den Default-Modulen haengen, aber von `nix flake check`
         # gebaut werden.
+        if p.startswith("tests/vm/"):
+            return "test"
         if p.startswith("tools/"):
             return "tooling"
         if p.startswith("host-examples/"):
