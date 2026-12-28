@@ -102,6 +102,8 @@ try:
 except SystemExit:
     expect("enforce-ohne-datei-rot", True)
 
+expect("stale-guard-212", "mediNix-geoip-stale-guard" in module_text and "maxAgeHours" in module_text and "GeoIP-Allowlist veraltet" in module_text)
+
 if failures:
     print(f"FAIL geoip-tests: {failures} ({checks} Checks)")
     raise SystemExit(1)

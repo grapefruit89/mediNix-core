@@ -230,6 +230,13 @@ in
       # ── Engine (nativ) ────────────────────────────────────────────────
       services.crowdsec = {
         enable = true;
+        # #212: Hub-Update-Verhalten gepinnt: taeglicher
+        # autoUpdateService-Timer statt geerbtem Aus-Default.
+        # Boot ohne Netz bleibt Rest: das Setup laedt Hub-Collections
+        # beim Start (nixpkgs kennt in der gepinnten Rev kein
+        # hub.updateOnStart, CI-Eval PR #214); Fehlschlag wird per
+        # OnFailure unten laut statt still blind.
+        autoUpdateService = true;
         # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy,
         # zieht crowdsecurity/base-http-scenarios inkl. http-probing nach).
         hub.collections = [
@@ -313,6 +320,9 @@ in
       # Schwester-Units ohne eigenen State-Dir-Mount (Setup, Bouncer-Register)
       # scheitern an cscli ("mkdir /var/lib/crowdsec: file exists").
       # Alle drei Units laufen daher mit dem statischen Account.
+      # #212: Setup-/Hub-Update-Fehlschlag wird laut statt still.
+      systemd.services.crowdsec-setup.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      systemd.services.crowdsec-update-hub.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       systemd.services.crowdsec-setup.serviceConfig = {
         DynamicUser = lib.mkForce false;
         NoNewPrivileges = true;

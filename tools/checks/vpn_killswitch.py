@@ -4,7 +4,8 @@
 Statisches Gate gegen die Scratch-Patterns aus #29: Per-UID-Mark,
 DNS-Lock, Default-Drop, uidrange-Fallback und unreachable-Default
 muessen in 525-vpn.nix vorhanden bleiben. Kein Ersatz fuer den
-VM-Leak-Test (Tunnel stoppen, tcpdump auf WAN) — der bleibt Rest.
+VM-Leak-Test (tests/vm/long.nix: tcpdump-Null-Leak + Negativ-
+kontrolle + Tunnel-Stopp) — dessen gruener Full-Lauf bleibt der Beweis.
 Endpoint-Allow-Regel ist bewusst keine Invariante: der WireGuard-
 Handshake laeuft nicht unter der konfinierten Dienst-UID.
 """

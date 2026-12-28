@@ -130,7 +130,7 @@ Provenance: `docs/archive/todo/blocks/39-notfallzugang-initrd.json`.
 - `users.groups.media.gid`, `users.users.media`
 - `users.users.root.openssh.authorizedKeys.keys` (additive)
 - `users.users.media-admin`, `security.sudo.extraConfig`
-- `boot.initrd.systemd.enable`, `boot.initrd.luks.devices."root"`
+- `boot.initrd.luks.devices."root"` (systemd Stage 1 ist in 26.11 der einzige Pfad, #212)
 - `networking.wireguard.interfaces.<if>` (525)
 - `networking.nftables.tables.medinix_vpn_{mark,filter}` (526 — written only
   while `networking.nftables.enable`)

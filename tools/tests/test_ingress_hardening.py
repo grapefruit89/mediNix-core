@@ -21,5 +21,31 @@ class TestIngress(unittest.TestCase):
         ]
         for c, p in muts:
             self.assertTrue(ih.validate(c, p))
+class TestRest212Pins(unittest.TestCase):
+    """#212/#168: gepinnte Defaults statt geerbter Upstream-Werte."""
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[2]
+        cls.oauth = (root / "5-medinix-core/51-access/517-oauth2-proxy.nix").read_text()
+        cls.acme = (root / "5-medinix-core/51-access/514-acme.nix").read_text()
+        cls.blocky = (root / "5-medinix-core/51-access/515-blocky.nix").read_text()
+        cls.core_sec = (root / "5-medinix-core/52-security/520-core-security.nix").read_text()
+    def test_oauth_pins(self):
+        for needle in ("emailDomains", "email.domains = oa.emailDomains",
+                       "trustedProxyIP", "127.0.0.1",
+                       'code-challenge-method = "S256"'):
+            self.assertIn(needle, self.oauth)
+    def test_acme_pins(self):
+        for needle in ("validMinDays = 30", 'renewInterval = "daily"',
+                       'renewIntervalFailed = "1h"', "alert-ntfy@%p.service"):
+            self.assertIn(needle, self.acme)
+    def test_blocky_phishing_hash_pin(self):
+        self.assertIn("fetchurl", self.blocky)
+        self.assertIn("phishing_army_blocklist_extended.txt", self.blocky)
+        self.assertNotIn('"https://phishing.army/download/phishing_army_blocklist_extended.txt"\n    ];', self.blocky)
+        self.assertIn("kein ungehashter Laufzeit-Abruf", self.blocky)
+    def test_core_security_2611(self):
+        self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
+        self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
 if __name__ == "__main__":
     unittest.main(verbosity=2)

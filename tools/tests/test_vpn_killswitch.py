@@ -15,6 +15,11 @@ class TestVpnKillswitch(unittest.TestCase):
     def test_repo_green(self):
         self.assertEqual(vk.validate(self.text), [])
 
+    def test_vm_leak_test_present(self):
+        vm = (Path(__file__).resolve().parents[2] / "tests/vm/long.nix").read_text()
+        for needle in ("tcpdump", "wan-leak.pcap", "Negativkontrolle", "53999"):
+            self.assertIn(needle, vm)
+
     def test_mutations_red(self):
         mutations = [
             self.text.replace("meta skuid", "meta skgid"),

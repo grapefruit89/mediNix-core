@@ -107,6 +107,17 @@ in
       '';
     };
 
+    maxAgeHours = lib.mkOption {
+      type = lib.types.int;
+      default = 72;
+      description = ''
+        Maximales Alter des zuletzt angewendeten Allowlist-Sets
+        (/var/lib/geoip-allow/allow.nft), bevor der Stale-Guard Alarm
+        ausloest (#212). Ohne Refresh-Termin altert das Set sonst
+        still; der Guard macht das laut, statt die Kette zu oeffnen.
+      '';
+    };
+
     minCidrs = lib.mkOption {
       type = lib.types.int;
       default = 5000;
@@ -184,6 +195,10 @@ in
           nicht Teil dieses Filters; 527 regelt Port 22 ausschliesslich ueber
           die internen Netze.
         '';
+      }
+      {
+        assertion = cfg.maxAgeHours > 0;
+        message = "[mediNix/528] GeoIP-Stale-Guard braucht ein positives maxAgeHours (> 0).";
       }
       {
         assertion = cfg.ipinfoTokenCredential != null && cfg.ipinfoTokenCredential != "";
@@ -302,6 +317,41 @@ in
           "AF_UNIX"
           "AF_NETLINK"
         ];
+      };
+    };
+
+    # #212: Stale-Guard wie der CrowdSec-Blocklist-Guard (516):
+    # stuendlich pruefen, bei fehlendem/veraltetem Set fehlschlagen
+    # und per OnFailure alarmieren. Die Kette bleibt dabei zu
+    # (fail-closed), sie wird nur nicht mehr still alt.
+    systemd.services.mediNix-geoip-stale-guard = lib.mkIf managed {
+      description = "GeoIP-Allowlist Frische-Gate (Alarm statt still alt)";
+      unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
+        Type = "oneshot";
+        ExecStart = pkgs.writeShellScript "mediNix-geoip-stale-guard" ''
+          set -eu
+          file=/var/lib/geoip-allow/allow.nft
+          max_age=$(( ${toString cfg.maxAgeHours} * 3600 ))
+          if [ ! -s "$file" ]; then
+            echo "FAIL: GeoIP-Allowlist fehlt ($file); Kette bleibt fail-closed zu." >&2
+            exit 1
+          fi
+          now="$(${pkgs.coreutils}/bin/date +%s)"
+          mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
+          if [ $((now - mtime)) -gt "$max_age" ]; then
+            echo "FAIL: GeoIP-Allowlist veraltet ($file aelter als ${toString cfg.maxAgeHours}h)." >&2
+            exit 1
+          fi
+        '';
+      };
+    };
+    systemd.timers.mediNix-geoip-stale-guard = lib.mkIf managed {
+      description = "GeoIP-Allowlist Frische-Check";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "hourly";
+        Persistent = true;
       };
     };
 

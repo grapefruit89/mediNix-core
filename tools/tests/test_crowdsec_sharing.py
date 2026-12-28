@@ -25,6 +25,9 @@ expect("capi-sharing-und-pull-aktiv", "sharing = true" in MOD and "pull.communit
 expect("blocklist-sync-ueber-cscli", "mediNix-crowdsec-blocklist-sync" in MOD and "--origin CAPI" in MOD)
 expect("kein-fail-open-ohne-capi", "Enroll-Key" in MOD and "fail-closed" in MOD and "maxListAgeHours > 0" in MOD)
 
+expect("hub-pins-212", "autoUpdateService = true;" in MOD)
+expect("setup-onfailure-212", "crowdsec-setup.unitConfig.OnFailure" in MOD and "crowdsec-update-hub.unitConfig.OnFailure" in MOD)
+
 if failures:
     print(f"FAIL crowdsec-sharing-tests: {failures} ({checks} Checks)")
     raise SystemExit(1)

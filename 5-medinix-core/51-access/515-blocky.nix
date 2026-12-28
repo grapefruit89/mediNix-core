@@ -80,13 +80,25 @@ let
   # (Assertion unten gegen @latest, loading.strategy = "fast").
   # Luigi 2026-12-27: gambling/popupads/leere ads-Gruppe entfernt.
   hageziPin = "e3ecf06ea1f0fb55d552796dcfc1ac38c73a4bef";
+  # #168/#212: phishing.army hat keine immutable URL (taegliche
+  # Neuveroeffentlichung). Deshalb Hash-Pin als fixed-output fetchurl:
+  # die Liste liegt im Store (letzte bekannte gepinnte Liste bleibt
+  # Fallback, laufende Generation behaelt sie), Hash-Abweichung beim
+  # Bauen ist der Update-Alarm (CI/Build rot) statt stillem Laufzeit-
+  # Abruf. Update = neuen SHA-256 aus dem Manifest
+  # (phishing.army/download/phishing-army-manifest.json) hier eintragen.
+  # Stand: Manifest generated_at 2026-12-28T14:00:25Z, 146990 Eintraege.
+  phishingList = pkgs.fetchurl {
+    url = "https://phishing.army/download/phishing_army_blocklist_extended.txt";
+    sha256 = "de4e02226129f0a091eb89d2f3c7951f5241e2a44c9f4a42a5f61f183ec32646";
+  };
   defaultDenylists = {
     threats = [
       "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/tif.mini.txt"
       "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/fake.txt"
     ];
     phishing = [
-      "https://phishing.army/download/phishing_army_blocklist_extended.txt"
+      "${phishingList}"
     ];
     ads_hagezi_light = [
       "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/light.txt"
@@ -222,6 +234,21 @@ in
           lib.attrValues effectiveDenylists
         );
         message = "[mediNix/515-blocky] Denylists duerfen kein @latest enthalten (#168, immutable Pins).";
+      }
+      {
+        # #168/#212: Kein ungehashter Laufzeit-Abruf mehr. HTTP(S)-
+        # Denylist-URLs sind nur als jsdelivr-Commit-Pin erlaubt;
+        # alles andere kommt als Store-Pfad (fetchurl-Hash-Pin) oder
+        # Host-Datei herein.
+        assertion = lib.all (
+          urls:
+          lib.all (
+            u:
+            !(lib.hasPrefix "http://" u || lib.hasPrefix "https://" u)
+            || builtins.match "https://cdn\.jsdelivr\.net/gh/[^@]+@[0-9a-f]{40}/.*" u != null
+          ) urls
+        ) (lib.attrValues effectiveDenylists);
+        message = "[mediNix/515-blocky] HTTP-Denylists nur als jsdelivr-Commit-Pin (40 Hex) oder Store-/Host-Pfad (#168, kein ungehashter Laufzeit-Abruf).";
       }
       {
         assertion = mappingCollisions == [ ];
