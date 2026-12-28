@@ -12,21 +12,21 @@
 # requires: ["framework"]
 # package: "oauth2-proxy"
 # ---
-# 51-access/517-oauth2-proxy.nix — Forward-Auth-Bruecke (ADR-51)
+# 51-access/517-oauth2-proxy.nix — forward-auth bridge (ADR-51)
 #
-# Rolle: Caddy (511) fragt diesen Proxy per `forward_auth`, der Proxy fragt das
-# IdP (Pocket ID, 512) per OIDC. Kein eigener vhost: 511 reicht `/oauth2/*`
-# jedes geschuetzten vhosts hierher durch.
+# Role: Caddy (511) asks this proxy for `forward_auth`; the proxy asks the
+# IdP (Pocket ID, 512) via OIDC. No dedicated vhost: 511 forwards `/oauth2/*`
+# from every protected vhost to this module.
 #
-# Vertrag mit 511:
-#   517 liefert: Prozess auf Unix-Socket `unix:///run/oauth2-proxy/oauth2-proxy.sock`,
-#     `authProxyPresent = true` und den Default-Upstream
+# Contract with 511:
+#   517 provides: process on Unix socket `unix:///run/oauth2-proxy/oauth2-proxy.sock`,
+#     `authProxyPresent = true`, and the default upstream
 #     `unix//run/oauth2-proxy/oauth2-proxy.sock`.
-#   517 liefert NICHT: TCP-Listener, TLS, vhosts, DNS, Caddyfiles — das bleibt bei 511.
-#   (Port 5170 ist nur die abgeleitete Identitaets-/UID-Groesse, kein Listener.)
+#   517 does NOT provide: TCP listener, TLS, vhosts, DNS, Caddyfiles — that stays in 511.
+#   (Port 5170 is only the derived identity/UID value, not a listener.)
 #
-# Secrets sind versiegelt (ADR-52): der Klartext lebt nur im
-# Credential-Verzeichnis der Unit (`%d`); der Store sieht nur Pfade.
+# Secrets are sealed (ADR-52): plaintext lives only in the unit's credential
+# directory (`%d`); the Nix store only sees paths.
 {
   config,
   lib,
@@ -45,9 +45,8 @@ in
       type = lib.types.bool;
       default = false;
       description = ''
-        Forward-Auth-Proxy starten. Wer ihn einschaltet, verdrahtet 511
-        mit: `authProxyPresent` wird wahr und
-        `ingress.auth.forwardAuthUpstream` defaultet auf
+        Start the forward-auth proxy. Enabling it wires 511: `authProxyPresent`
+        becomes true and `ingress.auth.forwardAuthUpstream` defaults to
         `unix//run/oauth2-proxy/oauth2-proxy.sock` (ADR-51).
       '';
     };
@@ -56,24 +55,24 @@ in
       default = "";
       example = "https://id.example.com";
       description = ''
-        OIDC-Issuer, den der Browser erreicht (oeffentliche URL des IdP). Muss
-        gesetzt sein, wenn `enable` true ist.
+        OIDC issuer reachable by the browser (public URL of the IdP). Must be
+        set when `enable` is true.
       '';
     };
     clientID = lib.mkOption {
       type = lib.types.str;
       default = "mediNix";
       description = ''
-        OIDC-Client-ID, die beim Issuer registriert ist.
+        OIDC client ID registered with the issuer.
       '';
     };
     clientSecretCredential = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
       description = ''
-        Pfad zum **versiegelten** Credential (systemd-Credential-Format,
-        ADR-52) mit dem OIDC-Client-Secret. Wird als `LoadCredentialEncrypted`
-        geladen und ueber `%d/client-secret` gelesen; nie als Klartext.
+        Path to the **sealed** credential (systemd credential format, ADR-52)
+        containing the OIDC client secret. Loaded via `LoadCredentialEncrypted`
+        and read from `%d/client-secret`; never plaintext.
       '';
     };
     emailDomains = lib.mkOption {
@@ -81,28 +80,26 @@ in
       default = [ ];
       example = [ "example.com" ];
       description = ''
-        Erlaubte E-Mail-Domains fuer den Login (oauth2-proxy
-        `email.domains`). Pflicht bei `enable` (Assertion): kein
-        geerbter Upstream-Default und kein stilles "*". Wer bewusst
-        jede vom IdP authentifizierte Adresse zulassen will, setzt
-        "*" ausdruecklich im Host — dann ist Pocket ID (512) die
-        alleinige Zugangsschranke.
+        Allowed email domains for login (oauth2-proxy `email.domains`).
+        Required when `enable` is true (assertion): no inherited upstream
+        default and no silent "*". To deliberately allow every address
+        authenticated by the IdP, set "*" explicitly on the host — then
+        Pocket ID (512) is the sole access gate.
       '';
     };
     cookieSecretCredential = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
       description = ''
-        Pfad zum **versiegelten** Credential (ADR-52) mit dem
-        Cookie-Signing-Secret (32 Byte). Wird ueber `%d/cookie-secret` gelesen.
+        Path to the **sealed** credential (ADR-52) containing the cookie
+        signing secret (32 bytes). Read from `%d/cookie-secret`.
       '';
     };
   };
 
   # _1 access
-  # ADR-0000 / UPG: Manifest-Eintrag registrieren. Die Engine (501)
-  # leitet daraus automatisch users.users.oauth2-proxy (UID 5170) und
-  # users.groups.oauth2-proxy (GID 5170) ab.
+  # ADR-0000 / UPG: register the manifest entry. The engine (501) derives
+  # users.users.oauth2-proxy (UID 5170) and users.groups.oauth2-proxy (GID 5170).
   config.medinix.manifest.oauth2-proxy = lib.mkIf oa.enable {
     packageVersion = config.services.oauth2-proxy.package.version;
     inherit (oa) enable;
@@ -119,7 +116,7 @@ in
     role = "auth-proxy";
     ui = {
       title = "OAuth2-Proxy";
-      description = "Forward-Auth-Brücke";
+      description = "Forward-auth bridge";
       icon = "oauth2-proxy";
       group = "Security";
       showOnLanding = false;
@@ -130,7 +127,7 @@ in
     ops = {
       priority = "high";
       ramBudget = "128M";
-      notes = "Forward-Auth-Proxy für Caddy (511) und Pocket-ID (512).";
+      notes = "Forward-auth proxy for Caddy (511) and Pocket-ID (512).";
     };
     sources = {
       upstream = "https://oauth2-proxy.github.io/oauth2-proxy/";
@@ -144,26 +141,25 @@ in
     provider = "oidc";
     inherit (oa) clientID oidcIssuerUrl;
     httpAddress = "unix://${sockPath}";
-    # 511 setzt die X-Forwarded-*-Header; ohne reverseProxy verwirft der
-    # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
+    # 511 sets the X-Forwarded-* headers; without reverseProxy the proxy
+    # discards them, and without setXauthrequest the backend sees no user.
     reverseProxy = true;
-    # #212: X-Forwarded-* nur von Loopback vertrauen statt Upstream-
-    # Default 0.0.0.0/0 + ::/0. Der Listener ist UDS-only (Socket-
-    # Gruppe oauth2-proxy, RuntimeDirectoryMode 0770); Caddy (511)
-    # ist der einzige regulaere Peer. Ob oauth2-proxy UDS-Peers als
-    # 127.0.0.1 wertet, ist upstream nicht dokumentiert — deshalb
-    # bleibt das ein Host-/Live-Beweis (Login-Test), kein Eval-Fakt.
-    # Faellt der Login damit aus, ist die Korrektur eine bewusste
-    # Erweiterung hier, kein Rueckfall auf den Alles-Trust-Default.
+    # #212: trust X-Forwarded-* only from loopback instead of the upstream
+    # default 0.0.0.0/0 + ::/0. The listener is UDS-only (socket group
+    # oauth2-proxy, RuntimeDirectoryMode 0770); Caddy (511) is the only
+    # regular peer. Whether oauth2-proxy treats UDS peers as 127.0.0.1 is not
+    # documented upstream — therefore this remains a host/live check (login
+    # test), not an eval fact. If login fails, the fix is a deliberate
+    # extension here, never a fallback to the trust-all default.
     trustedProxyIP = [
       "127.0.0.1"
       "::1/128"
     ];
     setXauthrequest = true;
     email.domains = oa.emailDomains;
-    # #115: Auth-Defaults explizit pinnen statt Upstream-Defaults zu erben.
-    # Scope bewusst minimal (OIDC + E-Mail + Profil fuer Remote-Groups);
-    # email.domains kommt als Pflicht-Host-Option von oben (#212).
+    # #115: pin auth defaults explicitly instead of inheriting upstream defaults.
+    # Scope is deliberately minimal (OIDC + email + profile for remote groups);
+    # email.domains comes from the required host option above (#212).
     scope = "openid email profile";
     cookie = {
       secure = true;
@@ -171,25 +167,24 @@ in
       expire = "168h0m0s";
       name = "_oauth2_proxy";
     };
-    # Nutzlast kommt ueber das Credential-Verzeichnis (`%d`). Die
-    # nixpkgs-Optionen clientSecretFile/cookie.secretFile bleiben bewusst
-    # null: daraus baut das Modul ein UNVERSIEGELTES LoadCredential, das die
-    # verschluesselte Datei nur kopieren wuerde.
-    # Flacher Key "cookie-secret-file" statt `cookie = { secret-file = ...; }`:
-    # das Modul merged extraConfig per flachem // und wuerde sonst den
-    # gesamten cookie-Attrset (secure/httponly/expire/name/refresh) ersetzen.
+    # Payload comes via the credential directory (`%d`). The nixpkgs options
+    # clientSecretFile/cookie.secretFile deliberately stay null: they build an
+    # UNSEALED LoadCredential that would only copy the encrypted file.
+    # Flat key "cookie-secret-file" instead of `cookie = { secret-file = ...; }`:
+    # the module merges extraConfig with flat `//` and would otherwise replace
+    # the entire cookie attrset (secure/httponly/expire/name/refresh).
     extraConfig = {
-      # #212: PKCE S256 pinnen statt geerbtem Aus-Default. Pocket ID
-      # muss PKCE am Client erlauben; Live-Login bleibt Host-Beweis.
+      # #212: pin PKCE S256 instead of inheriting the off default. Pocket ID
+      # must allow PKCE for the client; live login remains a host proof.
       code-challenge-method = "S256";
       client-secret-file = "%d/client-secret";
       "cookie-secret-file" = "%d/cookie-secret";
     };
   };
 
-  # F19: kein manueller Spiegel mehr. Wer 517 einschaltet, hat einen
-  # Auth-Proxy, und 511 zeigt automatisch auf ihn - beides mkDefault, der Host
-  # kann (z. B. auf einen externen Proxy) ueberschreiben.
+  # F19: no manual mirror anymore. Whoever enables 517 has an auth proxy,
+  # and 511 points to it automatically — both are mkDefault, so the host can
+  # override (e.g. to an external proxy).
   config.medinix.authProxyPresent = lib.mkIf oa.enable (lib.mkDefault true);
   config.medinix.ingress.auth.forwardAuthUpstream = lib.mkIf oa.enable (
     lib.mkDefault "unix/${sockPath}"
@@ -201,9 +196,9 @@ in
     "client-secret:${oa.clientSecretCredential}"
     "cookie-secret:${oa.cookieSecretCredential}"
   ];
-  # ADR-50-Baseline. Bewusst OHNE `RestrictNetworkInterfaces`: der Proxy
-  # muss den Issuer erreichen koennen (Netz + DNS). Die Abschottung nach
-  # aussen macht der Loopback-Listener plus 511 als einziges WAN-Gesicht.
+  # ADR-50 baseline. Deliberately WITHOUT `RestrictNetworkInterfaces`: the
+  # proxy must reach the issuer (network + DNS). External isolation is
+  # provided by the loopback listener plus 511 as the only WAN face.
   config.systemd.services.oauth2-proxy.serviceConfig.ProtectSystem = lib.mkIf oa.enable "strict";
   config.systemd.services.oauth2-proxy.serviceConfig.ProtectHome = lib.mkIf oa.enable true;
   config.systemd.services.oauth2-proxy.serviceConfig.PrivateTmp = lib.mkIf oa.enable true;
@@ -211,9 +206,9 @@ in
   config.systemd.services.oauth2-proxy.serviceConfig.CapabilityBoundingSet = lib.mkIf oa.enable [
     ""
   ];
-  # UDS-Ratsche: Reiner Unix Domain Socket, bind() auf TCP verboten
+  # UDS ratchet: pure Unix domain socket, bind() to TCP forbidden.
   config.systemd.services.oauth2-proxy.serviceConfig.SocketBindDeny = lib.mkIf oa.enable [ "any" ];
-  # S-03: Dateisystem-Sandboxing (kein FUSE/MergerFS)
+  # S-03: filesystem sandboxing (no FUSE/MergerFS).
   config.systemd.services.oauth2-proxy.serviceConfig.RestrictFileSystems = lib.mkIf oa.enable [
     "@basic-api"
     "@common-block"
@@ -234,34 +229,33 @@ in
     {
       assertion = oa.oidcIssuerUrl != "";
       message = ''
-        [mediNix/517] oauth2Proxy.enable = true, aber oidcIssuerUrl fehlt.
-        Was: Der Auth-Proxy hat keinen OIDC-Issuer.
-        Warum: Der Browser wird zum Issuer umgeleitet; ohne URL kein Login -
-          also auch kein forward_auth fuer die geschuetzten Dienste.
-        Wie: medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>" setzen.
+        [mediNix/517] oauth2Proxy.enable = true, but oidcIssuerUrl is missing.
+        What: the auth proxy has no OIDC issuer.
+        Why: the browser is redirected to the issuer; without a URL there is no
+          login, and therefore no forward_auth for protected services.
+        How: set medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>".
       '';
     }
     {
       assertion = oa.emailDomains != [ ];
       message = ''
-        [mediNix/517] oauth2Proxy.enable = true, aber emailDomains ist leer.
-        Was: oauth2-proxy haette keinen gepinnten email.domains-Wert.
-        Warum: Der Upstream-Default darf nicht still entscheiden, wer
-          hereinkommt (Rest aus #115/#212).
-        Wie: medinix.oauth2Proxy.emailDomains = [ "<domain>" ] setzen,
-          oder bewusst [ "*" ] wenn nur Pocket ID die Schranke ist.
+        [mediNix/517] oauth2Proxy.enable = true, but emailDomains is empty.
+        What: oauth2-proxy would have no pinned email.domains value.
+        Why: the upstream default must not silently decide who gets in
+          (remaining item from #115/#212).
+        How: set medinix.oauth2Proxy.emailDomains = [ "<domain>" ],
+          or deliberately [ "*" ] when only Pocket ID is the gate.
       '';
     }
     {
       assertion = oa.clientSecretCredential != null && oa.cookieSecretCredential != null;
       message = ''
-        [mediNix/517] oauth2Proxy.enable = true, aber die versiegelten
-        Credential-Pfade fehlen.
-        Was: clientSecretCredential und cookieSecretCredential muessen gesetzt sein.
-        Warum: Secrets kommen nur versiegelt herein (ADR-52) - kein Klartext im
-          Store und kein stiller Fallback auf ein leeres Secret.
-        Wie: beide Optionen auf die vom Host erzeugten, versiegelten
-          Credential-Dateien zeigen lassen.
+        [mediNix/517] oauth2Proxy.enable = true, but the sealed credential paths
+        are missing.
+        What: clientSecretCredential and cookieSecretCredential must be set.
+        Why: secrets only enter in sealed form (ADR-52) — no plaintext in the
+          store and no silent fallback to an empty secret.
+        How: point both options at the host-generated sealed credential files.
       '';
     }
   ];
