@@ -11,8 +11,8 @@
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
 | [500-host-baseline.nix](500-host-baseline.nix) | host-baseline | mod | 1507 | Host Hygiene, Network & Systemd Journald Baseline | — | [policies](503-policies.nix) | — |
-| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 286 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
-| [502-host.nix](502-host.nix) | host | mod | 364 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
+| [501-decimal-engine.nix](501-decimal-engine.nix) | decimal-engine | mod | 287 | Decimal Framework All-in-One Engine, Validation & UPG Injection (ADR-0000) | — | [framework](../lib/framework.nix) | — |
+| [502-host.nix](502-host.nix) | host | mod | 375 | Host Settings, Domain Baseline & Chameleon Host Integration | — | — | — |
 | [503-policies.nix](503-policies.nix) | policies | mod | 486 | Systemd-Policies: Haertung, Speicher/OOM, On-Demand-HTTP (eine Datei) | — | — | [500-host-baseline.nix](500-host-baseline.nix), [516-crowdsec.nix](../51-access/516-crowdsec.nix), [528-geoip.nix](../52-security/528-geoip.nix) [+18](#volle-rücklinks--3-verbraucher) |
 | [504-roles.nix](504-roles.nix) | roles | mod | 125 | Rollen-Preset: medinix.role (none\|minimal\|server\|player\|observer) | — | — | — |
 | [505-network-recovery.nix](505-network-recovery.nix) | network-recovery | mod | 1256 | Generic WLAN recovery: powersave, wpa_supplicant runtime, reset, S3 resume | — | — | — |

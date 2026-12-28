@@ -25,7 +25,9 @@ let
   sshCfg = cfg.security.backupSsh;
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   df = import ../lib/framework.nix { inherit lib; };
-  services = df.deriveServices (config.medinix.manifest or { });
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
 
   optEnable =
     name:
@@ -41,6 +43,19 @@ let
   enabledStateful = lib.filterAttrs (n: _: optEnable n) stateful;
 
   mediaStateDirs = lib.mapAttrsToList (_: s: s.stateDir) enabledStateful;
+  # #84: Excludes kommen aus dem Manifest (Muster + Begruendung), nicht aus
+  # einer zweiten Handliste in diesem Modul.
+  backupExcludeEntries = lib.sort (a: b: a.pattern < b.pattern) (
+    lib.unique (
+      lib.concatMap (
+        n:
+        lib.map (e: {
+          service = n;
+          inherit (e) pattern reason;
+        }) (enabledStateful.${n}.backupExcludes or [ ])
+      ) (lib.attrNames enabledStateful)
+    )
+  );
 
   stoppable = lib.filterAttrs (n: _: n != "caddy") enabledStateful;
   mediaServices = lib.mapAttrsToList (_: s: "${s.unitName}.service") stoppable;
@@ -256,22 +271,15 @@ in
           "--keep-weekly 4"
           "--keep-monthly 6"
         ];
-        extraBackupArgs = [
-          "--exclude=transcodes"
-          "--exclude=cache"
-          "--exclude=Cache"
-          "--exclude=incomplete"
-          "--exclude=Downloads"
-          "--exclude=logs"
-          "--exclude=MediaCover"
-          "--exclude=Backups"
-        ];
+        extraBackupArgs = lib.map (e: "--exclude=${e.pattern}") backupExcludeEntries;
       };
 
       environment.etc."medinix/backup-state-list.json".text = builtins.toJSON {
         source = "manifest";
         services = lib.attrNames enabledStateful;
         paths = mediaStateDirs;
+        excludes = backupExcludeEntries;
+        stateRoot = cfg.host.stateRoot or "/var/lib";
         secrets = cfg.secrets.secretsDir;
         offsite = lib.optionalAttrs bkp.offsite.enable {
           provider = bkp.offsite.provider;

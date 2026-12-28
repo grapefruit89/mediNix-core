@@ -7,7 +7,7 @@
 ## Inhalt
 
 - [Externe Upstreams (20)](#externe-upstreams)
-- [Interne Module (40)](#interne-module)
+- [Interne Module (41)](#interne-module)
 
 ## Externe Upstreams
 
@@ -78,3 +78,4 @@
 | cross-domain | [591-cross-domain.nix](59-guardrails/591-cross-domain.nix) | Fail-closed assertions across domains |
 | architecture-guardrails | [592-architecture-guardrails.nix](59-guardrails/592-architecture-guardrails.nix) | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot |
 | bind-guard | [593-bind-guard.nix](59-guardrails/593-bind-guard.nix) | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) |
+| agent-guard | [594-agent-guard.nix](59-guardrails/594-agent-guard.nix) | Repo-Guard: destructive disko actions only with explicit human override |

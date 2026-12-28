@@ -35,7 +35,9 @@
 let
   cfg = config.medinix;
   df = import ../lib/framework.nix { inherit lib; };
-  svcReg = df.deriveServices (config.medinix.manifest or { });
+  svcReg = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
 
   # Dieselbe Menge wie die 591-SocketBindAllow-Invariante: aktive
   # TCP-Manifest-Dienste mit Daemon und abgeleitetem Port, keine UDS.

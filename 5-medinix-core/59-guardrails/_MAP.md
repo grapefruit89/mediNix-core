@@ -10,9 +10,10 @@
 
 | Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |
 |---|---|---|---:|---|---|---|---|
-| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 398 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
+| [591-cross-domain.nix](591-cross-domain.nix) | cross-domain | mod | 400 | Fail-closed assertions across domains | — | [framework](../lib/framework.nix) | — |
 | [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | architecture-guardrails | mod | 453 | Globale Architektur-Guardrails: Zero-Container, SQLite-Schutz, Netns-Verbot | — | — | — |
-| [593-bind-guard.nix](593-bind-guard.nix) | bind-guard | mod | 87 | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) | — | [framework](../lib/framework.nix) | — |
+| [593-bind-guard.nix](593-bind-guard.nix) | bind-guard | mod | 89 | Opt-in global SocketBindDeny for registry ports (foreign-bind guard) | — | [framework](../lib/framework.nix) | — |
+| [594-agent-guard.nix](594-agent-guard.nix) | agent-guard | mod | 34 | Repo-Guard: destructive disko actions only with explicit human override | — | — | — |
 
 ## Metadaten-Header
 
@@ -21,6 +22,7 @@
 | [591-cross-domain.nix](591-cross-domain.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
 | [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
 | [593-bind-guard.nix](593-bind-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
+| [594-agent-guard.nix](594-agent-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [EMERGENCY-RECOVERY](../../docs/EMERGENCY-RECOVERY.md) |
 
 ## Querverbindungen
 
@@ -33,3 +35,4 @@
 
 - [AGENTS.md](AGENTS.md) (2.8K)
 - [README.md](README.md) (2.1K)
+- [disko-guard.sh](disko-guard.sh) (0.6K)

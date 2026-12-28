@@ -23,7 +23,9 @@ let
   cfg = config.medinix.maintenance.recyclarr;
   svc = config.medinix;
   df = import ../lib/framework.nix { inherit lib; };
-  services = df.deriveServices (config.medinix.manifest or { });
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
   portRadarr = (services.radarr or { }).port or null;
   portSonarr = (services.sonarr or { }).port or null;
   ipRadarr = (services.radarr or { ip = "127.0.0.1"; }).ip;

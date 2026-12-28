@@ -81,6 +81,17 @@ in
   ];
 
   options.medinix.host = {
+    stateRoot = lib.mkOption {
+      type = lib.types.strMatching "^/[A-Za-z0-9._/-]+$";
+      default = "/var/lib";
+      example = "/data/state";
+      description = ''
+        Einzige State-Wurzel (#84). Default /var/lib haelt das gewachsene
+        Layout /var/lib/<name> unveraendert. Ein opt-in gesetzter stateRoot
+        (z. B. /data/state) leitet pro Dienst <stateRoot>/<num>-<name> ab;
+        Migration erfolgt dienstweise, kein Big Bang.
+      '';
+    };
     gpu.vendor = lib.mkOption {
       type = lib.types.enum [
         "none"
