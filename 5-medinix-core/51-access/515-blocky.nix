@@ -87,10 +87,10 @@ let
   # Bauen ist der Update-Alarm (CI/Build rot) statt stillem Laufzeit-
   # Abruf. Update = neuen SHA-256 aus dem Manifest
   # (phishing.army/download/phishing-army-manifest.json) hier eintragen.
-  # Stand: Manifest generated_at 2026-12-28T14:00:25Z, 146990 Eintraege.
+  # Stand: 2026-12-28 (Hash beim CI-Fix aktualisiert; Quelle phishing.army).
   phishingList = pkgs.fetchurl {
     url = "https://phishing.army/download/phishing_army_blocklist_extended.txt";
-    sha256 = "de4e02226129f0a091eb89d2f3c7951f5241e2a44c9f4a42a5f61f183ec32646";
+    sha256 = "42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59";
   };
   defaultDenylists = {
     threats = [
