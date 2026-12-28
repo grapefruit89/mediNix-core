@@ -254,6 +254,14 @@ def cmd_bundle(args: argparse.Namespace) -> int:
     return proc.returncode
 
 
+def cmd_sections(args: argparse.Namespace) -> int:
+    module = TOOLS / "gesetz" / "sektionen.py"
+    proc = subprocess.run(
+        [*PYTHON, str(module), *args.section_args], cwd=REPO, check=False
+    )
+    return proc.returncode
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="medinix-cli",
@@ -288,10 +296,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_bundle = sub.add_parser("bundle", help="LLM-Kontextbundle auf stdout")
     p_bundle.set_defaults(func=cmd_bundle)
 
+    p_sections = sub.add_parser("sections", help="Nano-Sektionen: Index, Check, Rollen-Slices")
+    p_sections.add_argument("section_args", nargs=argparse.REMAINDER)
+    p_sections.set_defaults(func=cmd_sections)
+
     return parser
 
 
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "sections":
+        module = TOOLS / "gesetz" / "sektionen.py"
+        proc = subprocess.run(
+            [*PYTHON, str(module), *argv[1:]], cwd=REPO, check=False
+        )
+        return proc.returncode
     args = build_parser().parse_args(argv)
     return args.func(args)
 

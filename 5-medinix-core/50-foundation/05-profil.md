@@ -372,16 +372,23 @@ Empfehlung: Was in der rechten Spalte steht, darf nicht im Anker stehen.
 
 | Anker | Rolle | Zulässig (Einschluss) | Unzulässig (Ausschluss) |
 |:---:|---|---|---|
-| `_0` | foundation | `medinix.foundation.*`, `medinix.identitaeten.*`, `options.*`, reine Hilfsfunktionen | Laufzeitdienste, Firewall, Secrets |
-| `_1` | access | `medinix.ingress.*`, VirtualHosts, OIDC/Forward-Auth, DNS/ACME | `users.*`, Capabilities, Credentials |
-| `_2` | security | `users`, `groups`, `security`, `networking`, `boot`, `medinix.security`, `medinix.secrets`, `medinix.vpn`, `services`, `systemd.services`, `environment` | App-Fachkonfiguration, Ingress-Domains |
-| `_3` | ingestion | Eingangsverzeichnisse, Indexer-/Quellanbindung, Read-Only-Mounts | Transcoding, Ausgangs-APIs |
-| `_4` | processing | `medinix.processing.*`, Worker/Pipeline, Hardware-Beschleunigung | Dienst-Aktivierung, Backup-Timer |
-| `_5` | core | `services.<name>.enable`, primäre Fachkonfiguration, **Unit des Dienstes mit Dekade 5** | Ingress, Firewall, Assertions |
-| `_6` | player | `medinix.player.*`, Bind-Adresse, UDS-Pfade, ausgehende APIs/Webhooks | interne Datenbankpfade, UPG-Definitionen |
-| `_7` | maintenance | `medinix.maintenance.*`, `stateDirectory`, `StateDirectory`, `systemd.tmpfiles`, Backup/Cleanup | Ingress, Monitoring-Endpunkte |
-| `_8` | observability | Healthchecks, Exporter-Anbindung, Log-Level, Alerts | Fachlogik, Secret-Bereitstellung |
+| `_0` | foundation | `options`, `medinix.foundation`, `medinix.identitaeten` | Laufzeitdienste, Firewall, Secrets |
+| `_1` | access | `medinix.ingress`, `security.acme` | `users`, Capabilities, Credentials |
+| `_2` | security | `users`, `groups`, `security`, `networking`, `boot`, `medinix.security`, `medinix.secrets`, `medinix.vpn`, `environment` | App-Fachkonfiguration, Ingress-Domains, Trägerdienste |
+| `_3` | ingestion | `medinix.ingestion` | Transcoding, Ausgangs-APIs |
+| `_4` | processing | `medinix.processing` | Dienst-Aktivierung, Backup-Timer |
+| `_5` | core | `medinix.core` | Ingress, Firewall, Assertions |
+| `_6` | player | `medinix.player` | interne Datenbankpfade, UPG-Definitionen |
+| `_7` | maintenance | `medinix.maintenance`, `systemd.tmpfiles` | Ingress, Monitoring-Endpunkte |
+| `_8` | observability | `medinix.observability` | Fachlogik, Secret-Bereitstellung |
 | `_9` | guardrails | `assertions`, `warnings` | jede Ressourcen-Erzeugung |
+
+**Träger- und Service-Schlüssel.** `medinix.manifest`, `services` und `systemd.services`
+folgen dem Trägeranker `_<D>` der Datei (Dekade der Nummer, §4.7); sie sind keine
+Mitglieder einer festen Rolle. Spezifischere Tabellenpräfixe gewinnen (z. B.
+`security.acme` → `_1` vor `security` → `_2`). Ein ungeteilter Mehrrollenblock bleibt
+ein Verstoß; seine Teile werden als punktierte Bindungen oder `lib.mkMerge` mit einer
+Sektion je Rolle geschrieben.
 
 **Grenzfall Port:** Der **Wert** des Ports folgt aus Art. 2 (`num × 10`). Seine
 **Verwendung** als Bind-Adresse steht in `_6`. Beides ist kein Widerspruch: `_6` bindet

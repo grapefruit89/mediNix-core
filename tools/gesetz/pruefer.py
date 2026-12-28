@@ -197,7 +197,10 @@ def lies_profil(pfad=None):
         muster = [x.strip() for x in re.findall(r"`([^`]+)`", erlaubt)]
         sektionen[int(d)] = {"rolle": rolle, "muster": muster}
 
-    grammatik = wert(t, "ankergrammatik") or r"^\s*#\s+_([0-9])\s+([a-z][a-z-]*)\s*$"
+    grammatik = (wert(t, "ankergrammatik") or r"^\s*#\s+_([0-9])\s+([a-z][a-z-]*)\s*$")
+    grammatik = grammatik.strip().strip("'\"")
+    # YAML-Doppelquote-Escapes (\\s) auf Regex-Ebene normalisieren.
+    grammatik = grammatik.replace("\\\\", "\\")
 
     freigabe = {}
     for feld in ("approved_by", "approved_at", "approved_fassung", "fingerprint"):
@@ -421,25 +424,30 @@ def koerper_start(text):
     return letzte
 
 
-def anker_von(text):
+def anker_von(text, grammatik=None):
     """Anker nur als reiner Kommentar: nicht in Zeichenkette, nicht im Blockkommentar."""
+    regex = grammatik or r"^\s*#\s+_([0-9])\s+([a-z][a-z-]*)\s*$"
+    try:
+        muster = re.compile(regex)
+    except re.error:
+        muster = re.compile(r"^\s*#\s+_([0-9])\s+([a-z][a-z-]*)\s*$")
     aus = []
     in_string, in_block = False, 0
     for i, z in enumerate(text.splitlines(), 1):
         war_string, war_block = in_string, in_block
         code, in_string, in_block = _nix_code(z, in_string, in_block)
-        m = re.match(r"^\s*#\s+_(\d)\s+([a-z][a-z-]*)\s*$", z)
+        m = muster.match(z)
         if m and not war_string and not war_block and not code.strip():
             aus.append((i, int(m.group(1)), m.group(2)))
     return aus
 
 
-def sektionen_von(text):
+def sektionen_von(text, grammatik=None):
     zeilen = text.splitlines()
     start = koerper_start(text)
     if start is None:
         return [], None
-    anker = anker_von(text)
+    anker = anker_von(text, grammatik)
     out = []
     for n, (zeile, ziffer, rolle) in enumerate(anker):
         ende = anker[n + 1][0] - 1 if n + 1 < len(anker) else len(zeilen)
@@ -1181,8 +1189,19 @@ def a8(repo, dateien, reg, p):
                 kategorie.append({
                     "file": d["datei"], "line": 1,
                     "msg": "keine Kategorie (Profil §7): kein provides, Blatt != 0"})
-        anker = anker_von(d["text"])
+        grammatik = p.get("grammatik")
+        anker = anker_von(d["text"], grammatik)
         start = koerper_start(d["text"])
+        erkannt = {z for z, _, _ in anker}
+        in_string, in_block = False, 0
+        for nr, z in enumerate(d["text"].splitlines(), 1):
+            war_string, war_block = in_string, in_block
+            code, in_string, in_block = _nix_code(z, in_string, in_block)
+            if war_string or war_block or code.strip():
+                continue
+            if re.match(r"^\s*#\s*_[0-9]\b", z) and nr not in erkannt:
+                fund.append({"file": d["datei"], "line": nr,
+                             "msg": "Anker verletzt Grammatik oder Rolle"})
         if start is None:
             geruestfund.append({"file": d["datei"], "line": 1,
                                 "msg": "Geruest nicht erkennbar "
@@ -1204,7 +1223,7 @@ def a8(repo, dateien, reg, p):
         if vor:
             fund.append({"file": d["datei"], "line": start + 1,
                          "msg": "Inhalt vor dem ersten Anker"})
-        sektionen, _ = sektionen_von(d["text"])
+        sektionen, _ = sektionen_von(d["text"], grammatik)
         sektionszeilen = set()
         for s in sektionen:
             sektionszeilen.update(range(s["zeile"] + 1,
@@ -1223,7 +1242,7 @@ def a8(repo, dateien, reg, p):
             if soll and rolle != soll:
                 fund.append({"file": d["datei"], "line": zeile,
                              "msg": f"Rolle {rolle!r} != {soll!r}"})
-        sektionen, _ = sektionen_von(d["text"])
+        sektionen, _ = sektionen_von(d["text"], grammatik)
         for s in sektionen:
             if s["leer"]:
                 fund.append({"file": d["datei"], "line": s["zeile"], "msg": "leere Sektion"})
@@ -1254,20 +1273,31 @@ def a8(repo, dateien, reg, p):
 
 # ── A9 — Sektionen haben Inhalt ────────────────────────────────────────────
 
-def _dekade_der_zeile(code, p):
-    treffer = set()
+TRAEGER_SCHLUESSEL = ("medinix.manifest", "services", "systemd.services")
+
+
+def _dekade_der_zeile(code, p, traeger=None):
+    """Dekade(n) eines Schluessels; laengstes passendes Praefix gewinnt."""
+    if traeger is not None and any(
+            code == k or code.startswith(k + ".") for k in TRAEGER_SCHLUESSEL):
+        return {traeger}
+    nach_laenge = {}
     for ziffer, s in p["sektionen"].items():
         for muster in s["muster"]:
             kern = muster.rstrip(".*")
-            if code == kern or code.startswith(kern + ".") or code.startswith(kern):
-                treffer.add(ziffer)
-    return treffer
+            if kern and (code == kern or code.startswith(kern + ".")):
+                nach_laenge.setdefault(len(kern), set()).add(ziffer)
+    if not nach_laenge:
+        return set()
+    return nach_laenge[max(nach_laenge)]
 
 
 def a9(repo, dateien, reg, p):
     fund, offen, doppelt = [], 0, []
     for d in dateien:
-        sektionen, _ = sektionen_von(d["text"])
+        grammatik = p.get("grammatik")
+        sektionen, _ = sektionen_von(d["text"], grammatik)
+        traeger = zahl(d["num"])[1] if d["num"] else None
         gesehen = {}
         for s in sektionen:
             for z in s["inhalt"]:
@@ -1298,7 +1328,7 @@ def a9(repo, dateien, reg, p):
                     schluessel = schluessel[len("config."):]
                 if schluessel == "imports":
                     continue
-                treffer = _dekade_der_zeile(schluessel, p)
+                treffer = _dekade_der_zeile(schluessel, p, traeger)
                 if not treffer:
                     offen += 1
                 elif len(treffer) > 1:

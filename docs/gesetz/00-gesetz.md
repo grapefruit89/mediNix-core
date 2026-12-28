@@ -39,8 +39,9 @@ updated: 2026-12-19
 | 7 | **Datei** — Name und Nummer | Ablage | Art. 1, 4 |
 | 8 | **Sektion** innerhalb der Datei | Inhalt | Art. 8, 9 |
 
-**Dendritisch.** Dieselbe **Dekade** wirkt an drei Stellen: als Ordner, als Trägeranker der
-Datei und als Ziffer im Nummernraum. Weitere Ebenen hat die Ordnung nicht.
+**Dendritisch.** Dieselbe **Dekade** wirkt als Ordner, als Trägeranker der Datei, als
+Ziffer im Nummernraum und als Rolle ihrer Sektionen. Weitere Ebenen hat die Ordnung
+nicht: Die Wiederholung ist endlich und auf diese Wirkungsorte begrenzt.
 
 **Deterministisch.** Die Ressourcen folgen aus der Nummer; Name und Rolle werden
 deklariert (Art. 1 und 8). Nicht nachschlagen, nicht raten.
@@ -79,9 +80,12 @@ Einsortierung, Benennung, inneren Aufbau und Prüfung dieser Dateien.
 
 **(2)** Es gilt **nicht** für andere Projekte, **nicht** für Dokumentationsordnungen
 außerhalb der NixOS-Konfiguration und **nicht** für Dateisysteme außerhalb des
-Repositories. Es gibt **keine universelle und keine fraktale Grammatik**. Der Rahmen ist
-eine Entscheidung für NixOS; jede Aussage darüber hinaus ist nicht Gegenstand dieses
-Gesetzes und darf ihm nicht als Begründung dienen.
+Repositories. Es gibt **keine universelle Grammatik und keine unendliche
+Selbstähnlichkeit**. Die Ordnung ist endlich und dendritisch: Dieselbe Dekadenrolle
+wiederholt sich nur an den in diesem Gesetz genannten Wirkungsorten. „Fraktal“ ist dafür
+höchstens ein Bild, keine Regel. Der Rahmen ist eine Entscheidung für NixOS; jede Aussage
+darüber hinaus ist nicht Gegenstand dieses Gesetzes und darf ihm nicht als Begründung
+dienen.
 
 **(2a)** **Nicht Gegenstand** sind Dateien, die kein Modul zurückgeben: Flake-Ausgaben,
 Paketableitungen, Testdefinitionen, Werkzeuge und Dokumentation. Sie tragen **keine**

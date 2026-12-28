@@ -221,16 +221,21 @@ check_systemd_hygiene() {
 }
 
 check_gesetz_fast() {
-  local json
+  local json rc=0
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/gesetz/test_sektionen.py || rc=1
   json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
   printf '%s' "$json" | PYTHONDONTWRITEBYTECODE=1 python3 -c '
-import json, sys
+import json, pathlib, sys
 raw = sys.stdin.read()
 try:
     r = json.loads(raw)
 except Exception as e:
     print(f"FAIL: pruefer.py lieferte kein gueltiges JSON: {e}")
     sys.exit(1)
+try:
+    baseline = set(json.loads(pathlib.Path("tools/gate-policy.json").read_text()).get("sections_baseline") or [])
+except Exception:
+    baseline = set()
 arts = r.get("artikel", [])
 if isinstance(arts, dict):
     arts = list(arts.values())
@@ -238,7 +243,7 @@ def norm(x):
     s = str(x).strip().upper()
     return s if s.startswith("A") else "A" + s
 by = {norm(a.get("id")): a for a in arts}
-req = ["A0", "A3", "A4", "A5", "A9"]
+req = ["A0", "A3", "A4", "A5", "A8", "A9"]
 bad = 0
 for aid in req:
     a = by.get(aid)
@@ -249,11 +254,18 @@ for aid in req:
     st = a.get("status")
     f = a.get("findings") or []
     n = len(f) if isinstance(f, list) else 1
+    if aid in ("A8", "A9"):
+        offen = [x for x in f if x.get("file") not in baseline] if isinstance(f, list) else []
+        print(f"PFLICHT {aid}: status={st} findings={n} ausserhalb_baseline={len(offen)}")
+        if offen:
+            bad = 1
+        continue
     print(f"PFLICHT {aid}: status={st} findings={n}")
     if st == "ROT" or n > 0:
         bad = 1
 sys.exit(1 if bad else 0)
-'
+' || rc=1
+  return $rc
 }
 
 check_security_fast() {
@@ -407,24 +419,31 @@ check_flake_all() {
 }
 
 # Gesetz-Gate (ersetzt NIXMETA-v3-Header-Gate):
-# Pflicht: Selbsttest, Ratschen und pruefer.py A0/A3/A4/A5/A9 ohne Findings und nicht ROT.
-# Informativ (nicht blockierend): spaetere Migrationsphasen A1/A2/A6/A8/A11.
+# Pflicht: Selbsttest, Ratschen, Sektionsindex und pruefer.py A0/A3/A4/A5/A8/A9
+# (A8/A9 mit schrumpfender sections_baseline in tools/gate-policy.json).
+# Informativ (nicht blockierend): spaetere Migrationsphasen A1/A2/A6/A11.
 check_gesetz() {
   local rc=0 json
   echo "-- tools/gesetz/test_pruefer.py"
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/test_pruefer.py || rc=1
+  echo "-- tools/gesetz/test_sektionen.py"
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/test_sektionen.py || rc=1
   echo "-- tools/gesetz/ratschen.py"
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/ratschen.py || rc=1
   echo "-- tools/gesetz/pruefer.py --bestand 5-medinix-core --json"
   json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
   printf '%s' "$json" | PYTHONDONTWRITEBYTECODE=1 python3 -c '
-import json, sys
+import json, pathlib, sys
 raw = sys.stdin.read()
 try:
     r = json.loads(raw)
 except Exception as e:
     print(f"FAIL: pruefer.py lieferte kein gueltiges JSON: {e}")
     sys.exit(1)
+try:
+    baseline = set(json.loads(pathlib.Path("tools/gate-policy.json").read_text()).get("sections_baseline") or [])
+except Exception:
+    baseline = set()
 arts = r.get("artikel", [])
 if isinstance(arts, dict):
     arts = list(arts.values())
@@ -432,7 +451,7 @@ def norm(x):
     s = str(x).strip().upper()
     return s if s.startswith("A") else "A" + s
 by = {norm(a.get("id")): a for a in arts}
-req = ["A0", "A3", "A4", "A5", "A9"]
+req = ["A0", "A3", "A4", "A5", "A8", "A9"]
 bad = 0
 for aid in req:
     a = by.get(aid)
@@ -443,6 +462,12 @@ for aid in req:
     st = a.get("status")
     f = a.get("findings") or []
     n = len(f) if isinstance(f, list) else 1
+    if aid in ("A8", "A9"):
+        offen = [x for x in f if x.get("file") not in baseline] if isinstance(f, list) else []
+        print(f"PFLICHT {aid}: status={st} findings={n} ausserhalb_baseline={len(offen)}")
+        if offen:
+            bad = 1
+        continue
     print(f"PFLICHT {aid}: status={st} findings={n}")
     if st == "ROT" or n > 0:
         bad = 1
