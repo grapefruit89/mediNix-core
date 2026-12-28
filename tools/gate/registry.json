@@ -3662,6 +3662,17 @@
       ]
     },
     {
+      "id": "security.vpn-killswitch",
+      "title": "VPN-Killswitch-Invarianten (#29)",
+      "description": "525: skuid-Mark/Filter, DNS-Lock, Default-Drop, uidrange-Fallback, unreachable-Default.",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/tests/test_vpn_killswitch.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/vpn_killswitch.py", "tools/tests/test_vpn_killswitch.py", "5-medinix-core/52-security/525-vpn.nix"]
+    },
+    {
       "id": "docs.rest182-gates",
       "title": "Rest #182-#186 Generatoren/Skill/Fuzz/VM",
       "description": "ADR-Index- und Gate-Inventory-Drift, Skill-Regel-Inventar, Fuzz-Vertrag ohne Timer, VM-Timeouts/Serial-Filter.",
@@ -3841,6 +3852,9 @@
         "ingress_hardening": [
           "security.ingress-hardening"
         ],
+        "vpn_killswitch": [
+          "security.vpn-killswitch"
+        ],
         "rest182_gates": [
           "docs.rest182-gates"
         ],
@@ -4014,6 +4028,9 @@
         ],
         "ingress_hardening": [
           "security.ingress-hardening"
+        ],
+        "vpn_killswitch": [
+          "security.vpn-killswitch"
         ],
         "rest182_gates": [
           "docs.rest182-gates"
