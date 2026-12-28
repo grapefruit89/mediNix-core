@@ -33,7 +33,7 @@ def top_jobs(text: str) -> dict[str, str]:
 flake_text = FLAKE.read_text()
 jobs = top_jobs(flake_text)
 expect("classify-hat-volle-historie", "fetch-depth: 0" in jobs.get("classify", ""))
-for job in ("standard", "installer", "full"):
+for job in ("standard", "installer", "droppedneedle", "full-checks", "full-packages", "full-installer"):
     block = jobs.get(job, "")
     expect(f"{job}-depth-1", "fetch-depth: 1" in block and "fetch-depth: 0" not in block)
 expect("nur-ein-depth-0", flake_text.count("fetch-depth: 0") == 1)

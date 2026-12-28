@@ -218,9 +218,9 @@ in
     # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
     assertions = [
       {
-        assertion = lib.all (
-          urls: lib.all (u: !(lib.hasInfix "@latest" u)) urls
-        ) (lib.attrValues effectiveDenylists);
+        assertion = lib.all (urls: lib.all (u: !(lib.hasInfix "@latest" u)) urls) (
+          lib.attrValues effectiveDenylists
+        );
         message = "[mediNix/515-blocky] Denylists duerfen kein @latest enthalten (#168, immutable Pins).";
       }
       {

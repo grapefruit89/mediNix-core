@@ -21,7 +21,11 @@ expect("classify-pfad", "^packages/droppedneedle/" in WF and "droppedneedle=true
 expect("eigene-job-leg", "  droppedneedle:\n" in WF and "if: github.event_name == 'pull_request' && needs.classify.outputs.droppedneedle == 'true'" in WF)
 expect("selektiert-nur-paket", "--select 'packages: { droppedneedle = packages.droppedneedle; }'" in WF)
 expect("standard-bleibt-ohne-droppedneedle", 'HEAVY_PACKAGES: "installer-img droppedneedle"' in WF)
-expect("gate-fail-closed", "needs: [classify, standard, installer, droppedneedle, full]" in WF and "DROPPEDNEEDLE_RESULT" in WF and "FAIL: droppedneedle-Leg nicht success" in WF)
+expect("gate-fail-closed", "needs: [classify, standard, installer, droppedneedle, full-checks, full-packages, full-installer]" in WF and "DROPPEDNEEDLE_RESULT" in WF and "FAIL: droppedneedle-Leg nicht success" in WF)
+expect("full-split-drei-legs", "  full-checks:\n" in WF and "  full-packages:\n" in WF and "  full-installer:\n" in WF)
+expect("full-gate-alle-drei", "FULL_CHECKS_RESULT" in WF and "FULL_PACKAGES_RESULT" in WF and "FULL_INSTALLER_RESULT" in WF and "FAIL: full-checks nicht success" in WF and "FAIL: full-packages nicht success" in WF and "FAIL: full-installer nicht success" in WF)
+expect("full-packages-ohne-installer", 'removeAttrs packages [ "installer-img" ]' in WF)
+expect("sha-pins", "@v" not in "\n".join(l for l in WF.splitlines() if "uses:" in l))
 expect("kein-cache", "cache-nix-action" not in WF and "magic-nix-cache" not in WF)
 
 if failures:
