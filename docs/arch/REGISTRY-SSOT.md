@@ -14,9 +14,9 @@ Keine kanonische `registry.json` als zweiter Wahrheitsort. SSOT bleibt
 Die Registry ist eine deterministisch generierte Sicht daraus
 (`tools/checks/registry_ssot.py`), mit Input-Hash und GENERATED-Charakter.
 Grundlage E2: zulässig, umkehrbar, kein Datenabfluss; trägt über Jahre, weil
-Identität genau einmal deklariert bleibt. Register-Eintrag D10 ist beim Merge
-in `docs/agents/entscheidungsregeln.json` nachzutragen (bewusst nicht in
-diesem PR, um Parallel-PRs #192–#196 nicht zu kollidieren).
+Identität genau einmal deklariert bleibt. Register-Eintrag D10 steht seit #201 P1 als `proposed` in
+`docs/agents/entscheidungsregeln.json` (Lebenszyklus-Gate
+`tools/checks/landkarte.py`); `accepted` erst mit Luigis Bestaetigung.
 
 ## Namensräume (#16)
 

@@ -1,6 +1,6 @@
 {
   "schema": "medinix-entscheidungsregeln/v1",
-  "stand": "2026-12-27",
+  "stand": "2026-12-28",
   "zweck": "Jede Frage zuerst aus Gesetz, Profil, ADRs und dokumentierten Entscheidungen ableiten; Luigi nur bei neuen Kosten, neuem Datenabfluss, Unumkehrbarkeit, fehlenden Fakten oder echtem Regelwiderspruch fragen. Diese Datei ist die einzige Quelle der Regeln und des Entscheidungsregisters; andere Dokumente verweisen nur hierher.",
   "regeln": [
     {
@@ -58,7 +58,10 @@
       "quellen": [
         "#87",
         "#88"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "betrieb"
     },
     {
       "id": "D2",
@@ -67,7 +70,10 @@
       "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #131 verlangt mechanische Verfassungspruefung mit Mutationstests; Backtick-Pfade sind die vorhandene Referenzform des Gesetzes, ein Umbau zu Markdown-Links waere eine Gesetzesaenderung nur fuer den Test.",
       "quellen": [
         "#131"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "ci"
     },
     {
       "id": "D3",
@@ -76,7 +82,10 @@
       "grundlage": "E1 aus Versions-Ratsche (#119) und Luigi-Korrektur zu #92: geprueft wird der Rueckfall unter die Baseline, nicht ein Kanalname; nixos-unstable bleibt aktueller Pin.",
       "quellen": [
         "#92"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "ci"
     },
     {
       "id": "D4",
@@ -85,7 +94,10 @@
       "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): D1 verlangt GeoIP-Allowlist DE/AT/LT fail-closed; eine Woche ohne geblockte Fehltreffer beweist ohne echte Zugriffe nichts — Mobilfunk- und Festnetz-Freigaben im Fenster sind Pflichtnachweis vor enforce.",
       "quellen": [
         "#88"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "betrieb"
     },
     {
       "id": "D5",
@@ -94,7 +106,10 @@
       "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #91 verlangt tragfaehigen Core ohne Scaleway-Bindung; Schutz (Object Lock, Verschluesselung) bleibt Pflicht, Groesse ist Betriebs-Warnung statt Build-Abbruch.",
       "quellen": [
         "#91"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "betrieb"
     },
     {
       "id": "D6",
@@ -104,7 +119,10 @@
       "quellen": [
         "#59",
         "#89"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "host"
     },
     {
       "id": "D7",
@@ -113,7 +131,10 @@
       "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): #103 und NTS-Pflicht (592) schliessen unauth NTP aus; LAN-Notbetrieb mit Alarm haelt den Host bei toter CMOS/Zeit trotzdem erreichbar.",
       "quellen": [
         "#103"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "host"
     },
     {
       "id": "D8",
@@ -122,7 +143,10 @@
       "grundlage": "E2 (zulaessig, umkehrbar, keine neuen Kosten oder Datenabfluesse): HTTP 418/Rate-Limit der magic-nix-cache-Action blockierte die CI wiederholt; Cache ist Bequemlichkeit, keine Wahrheit — ein langsamer gruener Check traegt ueber Jahre, ein schneller roter nicht.",
       "quellen": [
         "#148"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "ci"
     },
     {
       "id": "D9",
@@ -131,7 +155,26 @@
       "grundlage": "E2 (zulaessig, umkehrbar, keine neuen Kosten oder Datenabfluesse, D8 bleibt unberuehrt): droppedneedle baut allein >13-15 min und installer-img ist schwer, waehrend der Standard auf 5-10 min begrenzt sein muss; Full/Nightly/main deckt schwere Pakete vollstaendig ab.",
       "quellen": [
         "#151"
-      ]
+      ],
+      "status": "accepted",
+      "superseded_by": null,
+      "beweisstufe": "ci"
+    },
+    {
+      "id": "D10",
+      "datum": "2026-12-28",
+      "entscheidung": "Registry ist abgeleitete Sicht, keine kanonische registry.json als zweiter Wahrheitsort; SSOT bleibt medinix.manifest.* plus nixmeta-Header.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss): Identitaet genau einmal deklariert, Registry/Route-Cards/Resolver deterministisch generiert mit Input-Hash (PR #200, docs/arch/REGISTRY-SSOT.md). Als proposed eingetragen (#201 P1), bis Luigi sie als accepted bestaetigt; kein Schweben in PRs.",
+      "quellen": [
+        "#16",
+        "#130",
+        "#132",
+        "#105",
+        "#201"
+      ],
+      "status": "proposed",
+      "superseded_by": null,
+      "beweisstufe": "ci"
     }
   ],
   "rangfolge": [
@@ -146,6 +189,7 @@
     "E2 erlaubt keinen Merge, Push, Remote-Zugriff oder Host-Deploy ohne Freigabe (AGENTS Lokal-First); Alarmregel bleibt: Widerspruch oder Schadensrisiko heißt stoppen und melden, Pflicht statt E4-Fragenfall.",
     "E2 gilt nur für Umkehrbares ohne Architektur- oder Sicherheitsentscheid; schwere Sachen (Architektur, Sicherheit, Umbenennung, Löschung, Migration, neue Werkzeuge) nach 80/20 parken und gebündelt vorlegen.",
     "Dokumentations-Regel bleibt: Besprochenes wird Issue oder Kommentar; das Register ersetzt kein Issue, es ist der eine Ort für die Entscheidung selbst, das Issue ist Beleg und Umsetzung.",
-    "E3 ein Ort heißt: Register ist kanonisch, Issue-Kommentar verweist darauf; bei Abweichung gilt das Register, die Abweichung ist Drift-Alarm."
+    "E3 ein Ort heißt: Register ist kanonisch, Issue-Kommentar verweist darauf; bei Abweichung gilt das Register, die Abweichung ist Drift-Alarm.",
+    "Register-Lebenszyklus (#201 P1): jeder Eintrag traegt status proposed/accepted/superseded, superseded_by (null oder existierende D-ID, Kette nie im Kreis) und Mindest-Beweisstufe code/ci/host/betrieb; Gate tools/checks/landkarte.py, generierte Sicht docs/LANDKARTE.md."
   ]
 }
