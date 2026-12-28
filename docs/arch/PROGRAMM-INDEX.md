@@ -14,16 +14,16 @@ Gesteuert wird an der Quelle, nicht in der Sicht (#201).
 
 | Feld | Eigentuemer |
 |---|---|
-| Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/version-ratchet.json` |
-| Upstream-Repo, Dokumentation, API, NixOS-Referenz | Manifest `sources.*` im Dienstmodul, sonst `tools/upstream-sources.json` |
-| Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `tools/upstream-sources.json` (recherchierte Fakten, Stand im Feld `stand`) |
-| CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `tools/checks/cve-policy.json` |
+| Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/programm-register.json` |
+| Upstream-Repo, Dokumentation, API, NixOS-Referenz | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.upstream/docs/api`) |
+| Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `5-medinix-core/50-foundation/programm-register.json` (recherchierte Fakten, `stand`) |
+| CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `5-medinix-core/50-foundation/programm-register.json` (`cve_politik`, `wan`, `cve_policy`) |
 | Ist-Version | Schnappschuss in der Ratsche, ehrlich als solcher markiert |
 | Security-Baseline | Platzhalter `nicht-gemessen`, bis der NixOS-Security-Check misst und einfriert (#201) |
 
 Fehlende Fakten stehen als `null` mit Grund in `fehlende_felder`.
 Upstream-Informationen werden recherchiert, nicht generiert;
-generiert wird nur die Sicht aus den Quellen. GitHub-Standardrouten
+generiert wird nur die Sicht aus dem Register. GitHub-Standardrouten
 (`/releases`, `/security/advisories`, `/releases.atom`) sind aus dem
 verifizierten Repo abgeleitet.
 
@@ -41,7 +41,7 @@ verifizierten Repo abgeleitet.
   "nixpkgs": {"attribut": "jellyfin", "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"},
   "context7": {"library_id": "/websites/deepwiki_jellyfin_jellyfin", "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"},
   "lizenz": "GPL-2.0",
-  "mindestversion": {"min_major": "12", "min_version": "12.0", "quelle": "5-medinix-core/50-foundation/version-ratchet.json"},
+  "mindestversion": {"min_major": "12", "min_version": "12.0", "quelle": "5-medinix-core/50-foundation/programm-register.json"},
   "cve": {"policy_status": "mindestversion-ratsche", "wan": true, "wan_cvss_min_fail_closed": 7.0,
           "security_url": "https://github.com/jellyfin/jellyfin/security/advisories",
           "quellen_global": ["NVD", "OSV", "GHSA", "NixOS-Security-Tracker"]},
@@ -84,11 +84,10 @@ python3 -m unittest tools/tests/test_programm_index.py
 
 ## Reste
 
-- Verdrahtung in `tools/verify.sh`, Gate-Registry und `map.md`
-  erst nach Merge der Parallel-PRs.
+- Verdrahtung in `tools/verify.sh`, Gate-Registry und `map.md` ist erfolgt.
 - Manifest-`sources` fuer Module ohne Eintrag nachziehen
   (Arr-Factory, Backup, Observability, Player), danach
-  `tools/upstream-sources.json` auf Zusatzfelder schrumpfen.
+  entfallen; die alte Quelldatei ist im Register aufgegangen.
 - Security-Baseline einmal messen und einfrieren; Verschlechterung
   wird dann sofort rot (#201).
 - Readarr-Ersatz und Exportarr-Fork als eigene Entscheidung.

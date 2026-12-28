@@ -305,6 +305,7 @@ check_version_ratchet() {
 }
 
 check_programm_versionen() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/programm_register.py --check || return 1
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/version_watch.py --check || return 1
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/programm_index.py --check || return 1
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_watch.py || return 1
@@ -625,7 +626,6 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
   run "map_counts" python3 -B tools/checks/map_counts.py
-run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "network_fetch_gate" python3 -B tools/checks/network_fetch_gate.py
   run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
@@ -685,6 +685,7 @@ CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
 run "map_counts" python3 -B tools/checks/map_counts.py
+run "landkarte" python3 -B tools/checks/landkarte.py --check
 run "network_fetch_gate" python3 -B tools/checks/network_fetch_gate.py
 run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
 run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py

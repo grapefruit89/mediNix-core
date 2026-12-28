@@ -1,0 +1,6 @@
+{
+  "schema": "medinix-bloat/v1",
+  "stand": "2026-12-28",
+  "policy": "Append-only Entscheidungsprotokoll fuer abgelehnte oder nur beobachtete Programme (Bloat). Keine Nummer, keine Version, keine Konfiguration. Aufnahme in das Programmregister nur ueber eigenen Eintrag mit Nummer; hier wird dann aufgenommen_in gesetzt.",
+  "eintraege": []
+}

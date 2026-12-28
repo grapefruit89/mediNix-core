@@ -8,7 +8,7 @@ status: active
 Generiert aus `docs/agents/entscheidungsregeln.json`,
 `docs/agents/invarianten.json` und
 `tools/gate/registry.json`, nie von Hand editieren.
-Input-Hash: `d7b8104ce1c32034`. Gate:
+Input-Hash: `a12b253577235841`. Gate:
 `tools/checks/landkarte.py --check` (#201 P1).
 
 Jede Zahl hier ist aus ihrer SSO-Quelle gezaehlt,
@@ -63,7 +63,7 @@ Lebenszyklus-Regeln, vom Gate erzwungen:
 ## Invarianten und Gates, gezaehlt
 
 - Invarianten: 12 (code=0, ci=10, host=1, betrieb=1); Ausnahmen mit Ablauf: 2.
-- Verify-Jobs aus der Gate-Registry: fast=43, eval=44, full=59.
+- Verify-Jobs aus der Gate-Registry: fast=44, eval=45, full=60.
 - Details: `docs/VERFASSUNG.md` (Invarianten),
   `docs/gate-inventory.md` (Gates).
 

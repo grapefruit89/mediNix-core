@@ -58,7 +58,7 @@ Schicht oder fehlendem Rang-Satz. Das Gesetz bleibt dafür unverändert.
 
 Kein Programm rutscht unter seine aktuelle Major-Version zurück (Luigi
 2026-12-27, Aufbau-Modus, keine Ausnahme). Einzige Quelle ist
-`5-medinix-core/50-foundation/version-ratchet.json`; dieses Dokument kopiert
+`5-medinix-core/50-foundation/programm-register.json`; dieses Dokument kopiert
 keine Werte. Neues Programm steigt mit seiner aktuellen Major-Version in die
 Baseline ein und deklariert `packageVersion` im Manifest (oder
 `assertionFor` aus `lib/version-ratchet.nix`). Baseline steigt nur: Senken

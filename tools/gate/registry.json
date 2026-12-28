@@ -3118,7 +3118,7 @@
     {
       "id": "security.version-ratchet",
       "title": "Versions-Ratsche (#119)",
-      "description": "Prueft version-ratchet.json, Modul-Paketversionen und verhindert Major-Downgrades; Baseline steigt nur.",
+      "description": "Prueft programm-register.json, Modul-Paketversionen und verhindert Major-Downgrades; Baseline steigt nur.",
       "groups": [
         "security",
         "tests"
@@ -3138,7 +3138,39 @@
         "tools/verify.sh",
         "tools/checks/version_ratchet.py",
         "tools/tests/test_version_ratchet.py",
-        "5-medinix-core/50-foundation/version-ratchet.json"
+        "5-medinix-core/50-foundation/programm-register.json"
+      ]
+    },
+    {
+      "id": "security.programm-versionen",
+      "title": "Programmregister + Upstream-Versionen",
+      "description": "Programmregister-Gate (Schema, Identitaet, Nix-Abgleich, Bloat-Trennung), Upstream-Versionswaechter und generierte Sicht docs/_PROGRAMME.json.",
+      "groups": [
+        "security",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "verify-function",
+        "entry": "tools/verify.sh:check_programm_versionen"
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/programm_register.py",
+        "tools/checks/version_watch.py",
+        "tools/checks/programm_index.py",
+        "tools/tests/test_version_watch.py",
+        "tools/tests/test_programm_index.py",
+        "5-medinix-core/50-foundation/programm-register.json",
+        "5-medinix-core/50-foundation/bloat.json",
+        "tools/upstream-versions.json",
+        "docs/_PROGRAMME.json"
       ]
     },
     {
@@ -4029,6 +4061,9 @@
         ],
         "bundle1_meta": [
           "governance.bundle1-meta"
+        ],
+        "programm-versionen": [
+          "security.programm-versionen"
         ]
       },
       "eval": {
@@ -4215,6 +4250,9 @@
         ],
         "bundle1_meta": [
           "governance.bundle1-meta"
+        ],
+        "programm-versionen": [
+          "security.programm-versionen"
         ]
       },
       "secretsOnly": [

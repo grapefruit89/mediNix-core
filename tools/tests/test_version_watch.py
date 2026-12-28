@@ -23,11 +23,11 @@ SPEC.loader.exec_module(version_watch)
 def fixture(root: Path) -> None:
     (root / "5-medinix-core/50-foundation").mkdir(parents=True)
     (root / "tools/checks").mkdir(parents=True)
-    (root / "tools/upstream-sources.json").write_text(json.dumps({
-        "projects": {"demo": {"upstream": "https://github.com/example/demo"}}
-    }))
-    (root / "5-medinix-core/50-foundation/version-ratchet.json").write_text(json.dumps({
-        "programs": {"demo": {"pinnedVersion": "1.2.3"}}
+    (root / "5-medinix-core/50-foundation/programm-register.json").write_text(json.dumps({
+        "programs": {"demo": {
+            "pinnedVersion": "1.2.3",
+            "upstream": "https://github.com/example/demo",
+        }}
     }))
     (root / "tools/upstream-versions.json").write_text(json.dumps({
         "schema": "medinix-upstream-versions/v1",

@@ -177,7 +177,7 @@ behandeln.
 
 ### 8.3 Stufe 3 — Quellen maschinenlesbar und im Modul pflegen
 
-- **`tools/upstream-sources.json`**: Eintrag `projects.<dienst>` ergänzen.
+- **`5-medinix-core/50-foundation/programm-register.json`**: Eintrag `programs.<dienst>` ergänzen (Quellen, Identität, Version, WAN); abgelehnte Kandidaten in `bloat.json`.
   Vorhandenes Schema übernehmen: mindestens `upstream`, `docs`, `changelog`,
   `security`, `version_source` und `nixpkgs` (`attribute` + `url`); optional
   `api`, `security_policy` und `context7`. Nur vollständig geprüfte URLs

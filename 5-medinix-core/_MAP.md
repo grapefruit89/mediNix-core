@@ -35,7 +35,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1666 Z)
+- [default.nix](default.nix) (1659 Z)
 - [lib/arr-factory.nix](lib/arr-factory.nix) (359 Z)
 - [lib/creds.nix](lib/creds.nix) (67 Z)
 - [lib/framework.nix](lib/framework.nix) (350 Z)

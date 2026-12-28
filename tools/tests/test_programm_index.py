@@ -33,15 +33,21 @@ def fixture(root: Path) -> None:
         'sources = {\n  upstream = "https://example.invalid/docs/";\n'
         '  repo = "https://example.invalid/repo";\n};\n'
     )
-    (root / "5-medinix-core/50-foundation/version-ratchet.json").write_text(json.dumps({
+    (root / "5-medinix-core/50-foundation/programm-register.json").write_text(json.dumps({
         "nixpkgsRev": "abc",
+        "cve_politik": {"stand": "2026-12-28", "quellen": ["NVD"],
+                        "regel": "mindestens", "wan_cvss_min_fail_closed": 7.0},
         "programs": {"demo": {
+            "num": 551, "rolle": "dienst",
             "package": "demo", "minMajor": "1", "minVersion": "1.2",
             "module": "5-medinix-core/55-core/551-demo.nix",
             "pinnedVersion": "1.2.3",
+            "wan": False, "cve_policy": "mindestversion-ratsche",
+            "upstream": "https://github.com/example/demo",
+            "changelog": None, "docs": None, "api": None, "security": None,
+            "license": "MIT",
         }},
     }))
-    (root / "tools/upstream-sources.json").write_text(json.dumps({"projects": {}}))
     (root / "tools/upstream-versions.json").write_text(json.dumps({
         "schema": "medinix-upstream-versions/v1",
         "checked_at": "2026-12-28",
@@ -51,9 +57,6 @@ def fixture(root: Path) -> None:
             "url": "https://github.com/example/demo/releases/tag/v1.3.0",
             "source": "github-release",
         }},
-    }))
-    (root / "tools/checks/cve-policy.json").write_text(json.dumps({
-        "dienste": [], "quellen": ["NVD"], "wan_cvss_min_fail_closed": 7.0,
     }))
 
 
@@ -95,7 +98,7 @@ class ProgrammIndexTest(unittest.TestCase):
             programm_index.main(["--root", str(self.root), "--check"]), 1)
 
     def test_mutation_fehlende_mindestversion_wird_rot(self) -> None:
-        pfad = self.root / "5-medinix-core/50-foundation/version-ratchet.json"
+        pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
         daten = json.loads(pfad.read_text())
         del daten["programs"]["demo"]["minVersion"]
         pfad.write_text(json.dumps(daten))
@@ -103,9 +106,10 @@ class ProgrammIndexTest(unittest.TestCase):
             programm_index.baue(self.root)
 
     def test_mutation_erfundener_http_link_wird_rot(self) -> None:
-        pfad = self.root / "tools/upstream-sources.json"
-        pfad.write_text(json.dumps({"projects": {"demo": {
-            "changelog": "http://example.invalid/releases"}}}))
+        pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
+        daten = json.loads(pfad.read_text())
+        daten["programs"]["demo"]["changelog"] = "http://example.invalid/releases"
+        pfad.write_text(json.dumps(daten))
         with self.assertRaises(programm_index.Fehler):
             programm_index.baue(self.root)
 

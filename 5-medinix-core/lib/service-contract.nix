@@ -135,7 +135,7 @@ in
             };
 
             # --- VERSIONS-RATSCHE (#119): Defaults aus der Baseline
-            # (50-foundation/version-ratchet.json, eine Quelle). Module
+            # (50-foundation/programm-register.json, eine Quelle). Module
             # deklarieren nur packageVersion des wirksamen Pakets.
             minMajor = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
@@ -144,7 +144,7 @@ in
                   e = ratchet.entryFor name;
                 in
                 if e == null then null else e.minMajor;
-              description = "Aktuelle Major-Version als Untergrenze (0.x: Minor). Default aus version-ratchet.json.";
+              description = "Aktuelle Major-Version als Untergrenze (0.x: Minor). Default aus programm-register.json.";
             };
 
             minVersion = lib.mkOption {
@@ -154,7 +154,7 @@ in
                   e = ratchet.entryFor name;
                 in
                 if e == null then null else e.minVersion;
-              description = "Mindestversion (Maximum aus Major-Ratsche und CVE-Fix). Default aus version-ratchet.json.";
+              description = "Mindestversion (Maximum aus Major-Ratsche und CVE-Fix). Default aus programm-register.json.";
             };
 
             packageVersion = lib.mkOption {

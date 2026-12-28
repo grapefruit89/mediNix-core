@@ -2,8 +2,8 @@
 """Upstream-Versionswächter: tagesaktuellste Version je Programm.
 
 Quellen (eine Wahrheit, eine Ableitungsstufe):
-- ``tools/upstream-sources.json``: Programmliste + GitHub-Repo-URL.
-- ``5-medinix-core/50-foundation/version-ratchet.json``: gepinnte/mindeste Version.
+- ``5-medinix-core/50-foundation/programm-register.json``: Programmliste + GitHub-Repo-URL.
+- ``5-medinix-core/50-foundation/programm-register.json``: gepinnte/mindeste Version.
 - ``tools/upstream-versions.json``: generierter Tages-Schnappschuss (nie Handpflege).
 
 Befehle:
@@ -31,8 +31,8 @@ from pathlib import Path
 
 SCHEMA = "medinix-upstream-versions/v1"
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES_REL = "tools/upstream-sources.json"
-RATCHET_REL = "5-medinix-core/50-foundation/version-ratchet.json"
+SOURCES_REL = "tools/programm-register.json"
+RATCHET_REL = "5-medinix-core/50-foundation/programm-register.json"
 OUT_REL = "tools/upstream-versions.json"
 GITHUB_RE = re.compile(r"^https://github\.com/([^/]+)/([^/#]+?)(?:\.git)?/?$")
 VERSION_RE = re.compile(r"(\d+(?:\.\d+)+)")
@@ -117,14 +117,14 @@ def check_schema(data: dict, root: Path = ROOT) -> list[str]:
     if not isinstance(projects, dict) or not projects:
         errors.append("projects fehlt oder leer")
         return errors
-    quellen = lade_json(root, SOURCES_REL).get("projects", {})
     ratchet = lade_json(root, RATCHET_REL).get("programs", {})
+    quellen = ratchet
     for name in sorted(set(quellen) | set(ratchet)):
         if name not in projects:
             errors.append(f"{name}: fehlt in upstream-versions.json")
     for name, eintrag in sorted(projects.items()):
         if name not in quellen:
-            errors.append(f"{name}: kein Eintrag in upstream-sources.json")
+            errors.append(f"{name}: kein Eintrag im Programmregister")
         if not isinstance(eintrag, dict):
             errors.append(f"{name}: Eintrag kein Objekt")
             continue
@@ -202,14 +202,14 @@ def fetch_latest(repo: str, token: str | None = None) -> dict:
 
 
 def update(root: Path = ROOT, token: str | None = None) -> dict:
-    quellen = lade_json(root, SOURCES_REL).get("projects", {})
     ratchet = lade_json(root, RATCHET_REL).get("programs", {})
+    quellen = ratchet
     projects: dict[str, dict] = {}
     for name in sorted(quellen):
         repo = github_repo(quellen[name].get("upstream", ""))
         projects[name] = fetch_latest(repo, token)
     for name in sorted(set(ratchet) - set(projects)):
-        raise Fehler(f"{name}: in Ratsche, aber nicht in upstream-sources.json")
+        raise Fehler(f"{name}: in Ratsche, aber nicht in programm-register.json")
     data = {
         "schema": SCHEMA,
         "checked_at": dt.datetime.now(dt.timezone.utc).date().isoformat(),

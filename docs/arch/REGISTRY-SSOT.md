@@ -54,7 +54,7 @@ Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
   `governance.registry-ssot` in `tools/gate/registry.json`, Meta-Gate
   `governance.bundle1-meta`. map-Zaehler bleiben generiert auf main.
 - Externe Projektfelder aus #16 (Lizenz, Docs, Security) nur nach verifizierter
-  Recherche je Projekt, nicht geraten; `tools/upstream-sources.json` traegt sie,
+  Recherche je Projekt, nicht geraten; `5-medinix-core/50-foundation/programm-register.json` traegt sie,
   `docs/_PROGRAMME.json` fuehrt sie mit `fehlende_felder` ehrlich zusammen.
 - Tagesaktuelle Upstream-Versionen: `tools/upstream-versions.json` ist der
   generierte GitHub-Schnappschuss (`tools/checks/version_watch.py --update`),

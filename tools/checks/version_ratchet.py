@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Versions-Ratsche-Gate (Luigi 2026-12-27, #119).
 
-Eine Quelle: 5-medinix-core/50-foundation/version-ratchet.json.
+Eine Quelle: 5-medinix-core/50-foundation/programm-register.json.
 Regeln, fail-closed, keine Ausnahme:
   * Baseline steigt nur: gegen origin/main darf kein Eintrag sinken oder
     verschwinden (Programm entfernen = Eintrag UND Modul weg, dann ist der
@@ -23,8 +23,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / "5-medinix-core/50-foundation/version-ratchet.json"
-BASELINE_REL = "5-medinix-core/50-foundation/version-ratchet.json"
+BASELINE = ROOT / "5-medinix-core/50-foundation/programm-register.json"
+BASELINE_REL = "5-medinix-core/50-foundation/programm-register.json"
 
 
 def parse_version(v: str) -> tuple[int, ...]:

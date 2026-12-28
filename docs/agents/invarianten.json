@@ -16,8 +16,8 @@
     {
       "id": "I2",
       "titel": "Versions-Ratsche nur vorwaerts, kein Downgrade",
-      "eigentuemer": "version-ratchet.json",
-      "quelle": "5-medinix-core/50-foundation/version-ratchet.json",
+      "eigentuemer": "programm-register.json",
+      "quelle": "5-medinix-core/50-foundation/programm-register.json",
       "gate": "version_ratchet",
       "beweisstufe": "ci",
       "messgroesse": "Programme unter Mindestversion",
