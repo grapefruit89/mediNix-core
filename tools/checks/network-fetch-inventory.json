@@ -2,12 +2,6 @@
   "schema": "medinix-network-fetches/v1",
   "entries": [
     {
-      "path": "5-medinix-core/51-access/515-blocky.nix",
-      "helper": "fetchurl",
-      "id": "url:https://phishing.army/download/phishing_army_blocklist_extended.txt",
-      "hash": "42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59"
-    },
-    {
       "path": "5-medinix-core/55-core/551-jellyfin.nix",
       "helper": "fetchzip",
       "id": "url:https://github.com/K0lin/jellyfin-plugin-sso/releases/download/v${ssoPluginVersion}/sso-authentication_${ssoPluginVersion}.zip",

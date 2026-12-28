@@ -3605,34 +3605,82 @@
       "id": "law.vorrang-matrix",
       "title": "Vorrang-Matrix (#159)",
       "description": "Vorrang-Matrix (#159)",
-      "groups": ["security"],
-      "profiles": ["fast", "eval", "full"],
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
       "blocking": true,
       "legacy": false,
-      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/vorrang_matrix.py"]},
-      "sources": ["tools/verify.sh", "tools/checks/vorrang_matrix.py"]
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/vorrang_matrix.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/vorrang_matrix.py"
+      ]
     },
     {
       "id": "security.cve-policy",
       "title": "CVE-Policy (#160)",
       "description": "CVE-Policy (#160)",
-      "groups": ["security"],
-      "profiles": ["fast", "eval", "full"],
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
       "blocking": true,
       "legacy": false,
-      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/cve_policy.py"]},
-      "sources": ["tools/verify.sh", "tools/checks/cve_policy.py"]
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/cve_policy.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/cve_policy.py"
+      ]
     },
     {
       "id": "security.bind-guard-probe",
       "title": "Bind-Guard-Probe Dry-Run (#163)",
       "description": "Bind-Guard-Probe Dry-Run (#163)",
-      "groups": ["security"],
-      "profiles": ["fast", "eval", "full"],
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
       "blocking": true,
       "legacy": false,
-      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/bind_guard_probe.py"]},
-      "sources": ["tools/verify.sh", "tools/checks/bind_guard_probe.py"]
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/bind_guard_probe.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/bind_guard_probe.py"
+      ]
     },
     {
       "id": "docs.spiderweb",
@@ -3698,12 +3746,30 @@
       "id": "security.vpn-killswitch",
       "title": "VPN-Killswitch-Invarianten (#29)",
       "description": "525: skuid-Mark/Filter, DNS-Lock, Default-Drop, uidrange-Fallback, unreachable-Default.",
-      "groups": ["security"],
-      "profiles": ["fast", "eval", "full"],
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
       "blocking": true,
       "legacy": false,
-      "execution": {"kind": "command", "command": ["python3", "-B", "tools/tests/test_vpn_killswitch.py"]},
-      "sources": ["tools/verify.sh", "tools/checks/vpn_killswitch.py", "tools/tests/test_vpn_killswitch.py", "5-medinix-core/52-security/525-vpn.nix"]
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_vpn_killswitch.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/vpn_killswitch.py",
+        "tools/tests/test_vpn_killswitch.py",
+        "5-medinix-core/52-security/525-vpn.nix"
+      ]
     },
     {
       "id": "docs.rest182-gates",
@@ -3764,6 +3830,67 @@
         "5-medinix-core/59-guardrails/594-agent-guard.nix",
         "5-medinix-core/59-guardrails/disko-guard.sh",
         "docs/EMERGENCY-RECOVERY.md"
+      ]
+    },
+    {
+      "id": "governance.registry-ssot",
+      "title": "Registry-SSOT Sicht verdrahtet (#210)",
+      "description": "registry_ssot.py --check: Registry als abgeleitete Sicht aus Manifest+nixmeta, D10 proposed.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/registry_ssot.py",
+          "--check"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/registry_ssot.py",
+        "tools/tests/test_registry_ssot.py",
+        "docs/arch/REGISTRY-SSOT.md"
+      ]
+    },
+    {
+      "id": "governance.bundle1-meta",
+      "title": "Buendel-1-Meta-Gate (#201 #210 #202 #45)",
+      "description": "Allowlist-Ablauf/Ratsche, Doku-Drift-Ratsche, Invarianten/Ausnahmen, Register-Lebenszyklus, Verdrahtung.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_bundle1_meta.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/bundle1_meta.py",
+        "tools/tests/test_bundle1_meta.py",
+        "tools/checks/docs-spiderweb-allowlist.json"
       ]
     }
   ],
@@ -3896,6 +4023,12 @@
         ],
         "agent_guard": [
           "security.agent-guard"
+        ],
+        "registry_ssot": [
+          "governance.registry-ssot"
+        ],
+        "bundle1_meta": [
+          "governance.bundle1-meta"
         ]
       },
       "eval": {
@@ -4076,6 +4209,12 @@
         ],
         "agent_guard": [
           "security.agent-guard"
+        ],
+        "registry_ssot": [
+          "governance.registry-ssot"
+        ],
+        "bundle1_meta": [
+          "governance.bundle1-meta"
         ]
       },
       "secretsOnly": [

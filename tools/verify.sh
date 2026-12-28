@@ -635,6 +635,8 @@ run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
   run "agent_guard" python3 -B tools/tests/test_agent_guard.py
   run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
+  run "registry_ssot" python3 -B tools/checks/registry_ssot.py --check
+  run "bundle1_meta" python3 -B tools/tests/test_bundle1_meta.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
@@ -691,6 +693,8 @@ run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
   run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
   run "agent_guard" python3 -B tools/tests/test_agent_guard.py
 run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
+run "registry_ssot" python3 -B tools/checks/registry_ssot.py --check
+run "bundle1_meta" python3 -B tools/tests/test_bundle1_meta.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py

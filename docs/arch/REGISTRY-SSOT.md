@@ -49,8 +49,10 @@ Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
 
 ## Reste, bewusst gesplittet
 
-- Verify-/Gate-Registry-Verdrahtung (`tools/verify.sh`, `tools/gate/registry.json`,
-  map-Zähler) erst nach Merge der Parallel-PRs #192–#196, sonst Konflikt-Orgie.
+- Verify-/Gate-Registry-Verdrahtung erledigt (Buendel 1, Refs #210):
+  `registry_ssot --check` in `tools/verify.sh` (fast+full), Eintrag
+  `governance.registry-ssot` in `tools/gate/registry.json`, Meta-Gate
+  `governance.bundle1-meta`. map-Zaehler bleiben generiert auf main.
 - Externe Projektfelder aus #16 (Lizenz, Docs, Security) nur nach verifizierter
   Recherche je Projekt, nicht geraten; `tools/upstream-sources.json` traegt sie,
   `docs/_PROGRAMME.json` fuehrt sie mit `fehlende_felder` ehrlich zusammen.
