@@ -626,6 +626,7 @@ run_fast_stage() {
   run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
   run "cve_policy" python3 -B tools/checks/cve_policy.py
@@ -677,6 +678,7 @@ run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
 run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
   run "cve_policy" python3 -B tools/checks/cve_policy.py

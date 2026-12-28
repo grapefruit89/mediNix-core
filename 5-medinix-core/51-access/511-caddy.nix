@@ -147,6 +147,27 @@ let
     }
   '';
 
+  # Baseline ohne HSTS fuer .lan/Catch-All (#30): HSTS gehoert nur auf HTTPS,
+  # die uebrigen Header gelten auf jeder Route.
+  baselineHeaders = ''
+    header {
+      X-Content-Type-Options "nosniff"
+      X-Frame-Options "SAMEORIGIN"
+      Referrer-Policy "strict-origin-when-cross-origin"
+      Permissions-Policy "geolocation=(), microphone=(), camera=()"
+      -Server
+      -X-Powered-By
+    }
+  '';
+
+  # Einheitliche Fehlerantwort (#30): keine Upstream-Banner, fail-closed.
+  errorHandler = ''
+    handle_errors {
+      header -Server
+      respond "Error {err.status_code}" {err.status_code}
+    }
+  '';
+
   # request_header: Strip client-supplied identity headers on EVERY route.
   # R19: die Liste MUSS ein Superset von copy_headers sein — Caddy reicht sonst
   # ALLE uebrigen Client-Header an den Upstream durch, und ein Dienst, der z. B.
@@ -249,6 +270,7 @@ let
   # weiterhin als fertige Dateien geladen und brauchen keine Automatik.
   globalOptions = ''
     ${adminEndpoint}
+    persist_config off
     ${if ing.tls.mode == "internal" then "auto_https disable_redirects" else "auto_https off"}
     servers {
       timeouts {
@@ -269,6 +291,9 @@ let
           request>uri regexp "\?.*" "?"
           request>headers>Authorization delete
           request>headers>Cookie delete
+          request>headers>Referer delete
+          request>headers>X-Api-Key delete
+          request>headers>X-Auth-Request-Access-Token delete
         }
       }
     }
@@ -348,6 +373,8 @@ let
           "http://${m.ip}:${toString m.port}";
     in
     ''
+      ${errorHandler}
+      ${lib.optionalString isLocal baselineHeaders}
       ${lib.optionalString (!isStream) "encode zstd gzip"}
       ${oauth2Block}
       handle {
@@ -490,7 +517,7 @@ let
 
   # 4. Catch-All Abort für unbekannte WAN-Subdomains
   catchAllSites = lib.optionals (domain != null) (
-    [ (mkSite "http://*.${domain}" ''respond "Get off my lawn" 404'') ]
+    [ (mkSite "http://*.${domain}" "${baselineHeaders}\nrespond \"Get off my lawn\" 404") ]
     ++ lib.optionals tlsEnabled [
       (mkSite "*.${domain}" ''
         ${tlsDirective}

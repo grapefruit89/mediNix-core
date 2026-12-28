@@ -3630,6 +3630,36 @@
         "tools/checks/docs-spiderweb-allowlist.json",
         "docs/NAVIGATION-INDEX.md"
       ]
+    },
+    {
+      "id": "security.ingress-hardening",
+      "title": "Ingress-Haertung (#21/#30/#100/#31)",
+      "description": "Baseline-Header, handle_errors, persist_config off, Log-Redaktion, Pocket-ID-Defaults explizit.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_ingress_hardening.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/ingress_hardening.py",
+        "tools/tests/test_ingress_hardening.py",
+        "5-medinix-core/51-access/511-caddy.nix",
+        "5-medinix-core/51-access/512-pocket-id.nix"
+      ]
     }
   ],
   "inventory": {
@@ -3746,6 +3776,9 @@
         ],
         "docs_spiderweb": [
           "docs.spiderweb"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ]
       },
       "eval": {
@@ -3911,6 +3944,9 @@
         ],
         "docs_spiderweb": [
           "docs.spiderweb"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ]
       },
       "secretsOnly": [
