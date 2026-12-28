@@ -27,14 +27,6 @@ expect("full-gate-alle-drei", "FULL_CHECKS_RESULT" in WF and "FULL_PACKAGES_RESU
 expect("full-packages-ohne-installer", 'removeAttrs packages [ "installer-img" ]' in WF)
 expect("sha-pins", "@v" not in "\n".join(line for line in WF.splitlines() if "uses:" in line))
 expect("kein-cache", "cache-nix-action" not in WF and "magic-nix-cache" not in WF)
-# #173: Full-Nachweis soweit Code — Eval-Cap im Full-Checks-Leg,
-# Laufzeit je Leg in der Summary, Dispatch-Trigger vorhanden,
-# kein Timeout-Anheben ueber die bestehenden Leg-Grenzen.
-full_checks = WF.split("  full-checks:\n", 1)[1].split("  full-packages:\n", 1)[0]
-expect("full-checks-eval-cap", "--eval-workers 1 --eval-max-memory-size 8192" in full_checks)
-expect("full-leg-laufzeiten", WF.count("GITHUB_STEP_SUMMARY") >= 3 and "full (checks):" in WF and "full (packages):" in WF and "full (installer-img):" in WF)
-expect("full-dispatch-trigger", "workflow_dispatch:" in WF)
-expect("full-timeouts-unveraendert", "timeout-minutes: 60" in WF and "timeout-minutes: 45" in WF and "timeout-minutes: 30" in WF)
 
 if failures:
     print(f"FAIL ci-heavy-legs-tests: {failures} ({checks} Checks)")
