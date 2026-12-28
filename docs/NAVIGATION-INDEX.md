@@ -30,6 +30,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Release-Policy (Gesetz)](RELEASE-POLICY.md) — `docs/RELEASE-POLICY.md` · Status: active
 - [Runtime-Toolbox — medinix-ops, Stream-Guard und Systemkleber](RUNTIME-TOOLBOX.md) — `docs/RUNTIME-TOOLBOX.md` · Status: active
 - [TERMINOLOGY — etablierte Begriffe (Semantic Anchors)](TERMINOLOGY.md) — `docs/TERMINOLOGY.md` · Status: —
+- [Verfassung](VERFASSUNG.md) — `docs/VERFASSUNG.md` · Status: active
 - [docs/ — Einstieg in die Wissensbasis](AGENTS.md) — `docs/AGENTS.md` · Status: —
 - [mediNix — Administrator Handoff & Host Integration](ADMIN-HANDOFF.md) — `docs/ADMIN-HANDOFF.md` · Status: —
 - [mediNix-core Knowledge Base](INDEX.md) — `docs/INDEX.md` · Status: —
