@@ -88,7 +88,9 @@ in
   options.medinix.ports.audiobookshelf = lib.mkOption {
     type = lib.types.port;
     default =
-      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "audiobookshelf" 552).derivedPort;
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "audiobookshelf" (
+        (import ../lib/programm-register.nix).numOf "audiobookshelf"
+      )).derivedPort;
     description = "Port für audiobookshelf (Num × 10, ADR-50).";
   };
 

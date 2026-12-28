@@ -547,7 +547,7 @@ let
 
   caddyStandalone =
     let
-      caddyIdent = df.deriveIdentity "caddy-media" 511; # UID 5110, StateDir /var/lib/caddy-media
+      caddyIdent = df.deriveIdentity "caddy-media" ((import ../lib/programm-register.nix).numOf "caddy"); # UID 5110, StateDir /var/lib/caddy-media
     in
     (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
       name = "caddy-media";
@@ -581,7 +581,8 @@ in
 {
   options.medinix.ports.caddy = lib.mkOption {
     type = lib.types.port;
-    default = (df.deriveIdentity "caddy" 511).derivedPort;
+    default =
+      (df.deriveIdentity "caddy" ((import ../lib/programm-register.nix).numOf "caddy")).derivedPort;
     description = "Port für caddy (Num × 10, ADR-50).";
   };
 

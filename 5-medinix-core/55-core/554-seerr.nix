@@ -52,7 +52,10 @@ in
 
   options.medinix.ports.seerr = lib.mkOption {
     type = lib.types.port;
-    default = ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "seerr" 554).derivedPort;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "seerr" (
+        (import ../lib/programm-register.nix).numOf "seerr"
+      )).derivedPort;
     description = "Port für seerr (Num × 10, ADR-50).";
   };
 

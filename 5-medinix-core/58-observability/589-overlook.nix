@@ -32,7 +32,13 @@ let
   df = import ../lib/framework.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
   services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") manifest;
-  meta = manifest.overlook or (df.deriveIdentity "overlook" 589 // { socketPath = null; });
+  meta =
+    manifest.overlook or (
+      df.deriveIdentity "overlook" ((import ../lib/programm-register.nix).numOf "overlook")
+      // {
+        socketPath = null;
+      }
+    );
   inherit (meta)
     uid
     ip
@@ -300,7 +306,8 @@ in
 
   options.medinix.ports.overlook = lib.mkOption {
     type = lib.types.port;
-    default = (df.deriveIdentity "overlook" 589).derivedPort;
+    default =
+      (df.deriveIdentity "overlook" ((import ../lib/programm-register.nix).numOf "overlook")).derivedPort;
     description = "Port für overlook (Num × 10, ADR-50).";
   };
 

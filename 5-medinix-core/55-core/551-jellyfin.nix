@@ -324,7 +324,9 @@ in
   options.medinix.ports.jellyfin = lib.mkOption {
     type = lib.types.port;
     default =
-      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "jellyfin" 551).derivedPort;
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "jellyfin" (
+        (import ../lib/programm-register.nix).numOf "jellyfin"
+      )).derivedPort;
     description = "Port für jellyfin (Num × 10, ADR-50).";
   };
 

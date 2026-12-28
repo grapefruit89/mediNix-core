@@ -166,7 +166,9 @@ in
   options.medinix.ports.readmeabook = lib.mkOption {
     type = lib.types.port;
     default =
-      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "readmeabook" 555).derivedPort;
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "readmeabook" (
+        (import ../lib/programm-register.nix).numOf "readmeabook"
+      )).derivedPort;
     description = "Port für readmeabook (Num × 10, ADR-50).";
   };
 
