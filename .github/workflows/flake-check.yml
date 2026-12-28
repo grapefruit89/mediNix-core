@@ -19,19 +19,9 @@ on:
       - 'tools/tests/banned-ratchet-nix-results.nix'
       - 'tools/tests/test_banned_ratchet.py'
       - '.github/workflows/**'
+  # Standard-CI fuer JEDEN PR (auch tools-/docs-only), damit kein PR am
+  # Standard-Gate vorbei merged. Push-Filter fuer Full bleibt eng (D9).
   pull_request:
-    paths:
-      - 'flake.nix'
-      - 'flake.lock'
-      - '5-medinix-core/**'
-      - 'examples/**'
-      - 'packages/**'
-      - 'tools/checks/banned_ratchet.py'
-      - 'tools/checks/banned-ratchet-eval.nix'
-      - 'tools/tests/banned-ratchet-cases.json'
-      - 'tools/tests/banned-ratchet-nix-results.nix'
-      - 'tools/tests/test_banned_ratchet.py'
-      - '.github/workflows/**'
   schedule:
     # Nightly full check 03:17 UTC (inkl. installer-img).
     - cron: '17 3 * * *'
