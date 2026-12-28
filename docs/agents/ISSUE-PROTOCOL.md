@@ -55,6 +55,29 @@ Die Skizze hatte `area:learning` doppelt zu `kind:learning`; `area:learning` ist
 - Scratch nennt `resolved by TODO #Q`.
 - Scratch bleibt auch nach dem Schließen als Herkunftsnachweis bestehen.
 
+## Beweisstufen (#201 P1)
+
+`code != ci != host != betrieb`: gebaut/lokal geprüft, in CI auf dem
+gemergten Stand grün, auf dem Ziel-Host deployt und gemessen, im
+laufenden Betrieb über Zeit bewiesen. Eine niedrigere Stufe beweist
+die höhere nie.
+
+- Jedes TODO nennt seine Mindest-Beweisstufe; geschlossen wird nur,
+  wenn sie erreicht und im Abschlusskommentar mit Zahl/Link belegt
+  ist (`Beweis: ci` bzw. `host`/`betrieb`).
+- Jeder Bericht nennt seine Stufe, damit ein Code-Stand nie als
+  Host- oder Betriebsbeweis liest (GeoIP-enforce, Offsite-Restore,
+  Signal-Sharing-Deploy schließen nicht auf `code`/`ci`).
+- Fortschritt netto berichten: gemergt/geschlossen gegen neu
+  eröffnet, blockierter Anteil benannt — keine Rohzahl, keine
+  Handzähler in Meta #97 oder Doku. Generierte Landkarte:
+  `docs/LANDKARTE.md` (`tools/checks/landkarte.py --check`);
+  Live-Zahlen nur per GitHub-Abfrage, Meta #97 ist Zeiger.
+- Entscheidungen leben im Register
+  (`docs/agents/entscheidungsregeln.json`) mit Status
+  `proposed/accepted/superseded` + `superseded_by`; ein
+  `proposed`-Eintrag schwebt nicht in einem PR.
+
 ## Altbestand
 
 - #7, #9, #11 und #12 sind vor dem Protokoll entstanden (Altformat).

@@ -3226,6 +3226,39 @@
       ]
     },
     {
+      "id": "governance.landkarte",
+      "title": "Generierte Landkarte, Register-Lebenszyklus, Beweisstufen (#201 P1)",
+      "description": "Generiert docs/LANDKARTE.md eine Stufe aus Entscheidungsregister, Invarianten und Gate-Registry; prueft status/superseded_by/Beweisstufe und Drift statt Handzaehler.",
+      "groups": [
+        "governance",
+        "docs"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/checks/landkarte.py",
+          "--check"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/landkarte.py",
+        "tools/tests/test_landkarte.py",
+        "docs/LANDKARTE.md",
+        "docs/agents/entscheidungsregeln.json",
+        "docs/agents/invarianten.json"
+      ]
+    },
+    {
       "id": "security.network-fetch-gate",
       "title": "Netzabruf-Gate (#169)",
       "description": "Inventar aller fetch-Abrufe; Hash/Version Pflicht, kein builtins.fetch, rot bei @latest oder ungepinntem Abruf.",
@@ -3831,6 +3864,9 @@
         "map_counts": [
           "governance.map-counts"
         ],
+        "landkarte": [
+          "governance.landkarte"
+        ],
         "network_fetch_gate": [
           "security.network-fetch-gate"
         ],
@@ -4007,6 +4043,9 @@
         ],
         "map_counts": [
           "governance.map-counts"
+        ],
+        "landkarte": [
+          "governance.landkarte"
         ],
         "network_fetch_gate": [
           "security.network-fetch-gate"

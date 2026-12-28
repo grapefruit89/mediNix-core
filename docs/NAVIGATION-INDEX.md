@@ -16,6 +16,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [CONVENTIONS — mediNix-core Ordnung](CONVENTIONS.md) — `docs/CONVENTIONS.md` · Status: —
 - [Host-Rollen und Zwei-Repo-Modell](HOST-PROFILES.md) — `docs/HOST-PROFILES.md` · Status: —
 - [Ingress Security Matrix (Red-Team R1–R20)](ingress-security-matrix.md) — `docs/ingress-security-matrix.md` · Status: —
+- [Landkarte](LANDKARTE.md) — `docs/LANDKARTE.md` · Status: active
 - [Lasten- & Pflichtenheft: mediNix](LASTEN-PFLICHTENHEFT.md) — `docs/LASTEN-PFLICHTENHEFT.md` · Status: —
 - [MCP-Server und die Kante Skills -> MCP](MCP-SETUP.md) — `docs/MCP-SETUP.md` · Status: active
 - [Modulseiten — Vorlage und Regel](MODULE-PAGES.md) — `docs/MODULE-PAGES.md` · Status: active

@@ -19,6 +19,7 @@
 | [`RELEASE-POLICY.md`](RELEASE-POLICY.md), [`../release-policy.json`](../release-policy.json) | Release-Gesetz `YY.MM.DD` + maschinenlesbare SSoT |
 | [`UPSTREAM-SOURCES.md`](UPSTREAM-SOURCES.md) | Quellen-/Upstream-Register |
 | [`INDEX.md`](INDEX.md), [`NAVIGATION.md`](NAVIGATION.md) | Einstieg (Frage → Ort) und Lese-Reihenfolge |
+| [`VERFASSUNG.md`](VERFASSUNG.md), [`LANDKARTE.md`](LANDKARTE.md) | generiert (#201): Invarianten bzw. Register-Lebenszyklus/Beweisstufen/Zähler, nie von Hand |
 | [`CONVENTIONS.md`](CONVENTIONS.md), [`AUDIT-LEDGER.md`](AUDIT-LEDGER.md) | Ordnungsregeln, Befund-Gedächtnis |
 | [`../AGENTS.md`](../AGENTS.md), [`../SCRATCHBOARD.md`](../SCRATCHBOARD.md) | Verfassung/Arbeitsregeln, Projektstand |
 | [`../.agent-state.json`](../.agent-state.json) | Entscheidungs-Korridor (Whitelist/Blacklist) |

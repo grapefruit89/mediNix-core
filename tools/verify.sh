@@ -618,6 +618,8 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
   run "map_counts" python3 -B tools/checks/map_counts.py
+run "landkarte" python3 -B tools/checks/landkarte.py --check
+  run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "network_fetch_gate" python3 -B tools/checks/network_fetch_gate.py
   run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
   run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py
