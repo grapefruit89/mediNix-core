@@ -30,7 +30,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "68c90bdcca6cadb20d49bce28966eff1f78d84c6827646b5fefafad5e6c23636",
+  "input_hash": "a609c79c5423984ab9f7010f2e5746ea5aa7bf9ed6cad5d27b032337c4f756f3",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {
@@ -70,7 +70,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.0.1"
       },
       "kategorie": "main",
@@ -141,7 +141,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.38.0"
       },
       "kategorie": "support",
@@ -212,7 +212,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.11.9"
       },
       "kategorie": "support",
@@ -283,7 +283,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.8.2"
       },
       "kategorie": "support",
@@ -353,7 +353,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.2.0"
       },
       "kategorie": "main",
@@ -423,7 +423,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.3.0"
       },
       "kategorie": "support",
@@ -493,7 +493,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.12.1"
       },
       "kategorie": "support",
@@ -564,7 +564,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.38.0"
       },
       "kategorie": "support",
@@ -635,7 +635,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "12.4"
       },
       "kategorie": "main",
@@ -706,7 +706,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.1.6.5079"
       },
       "kategorie": "support",
@@ -778,7 +778,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "6.2.0"
       },
       "kategorie": "support",
@@ -849,7 +849,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.66.0"
       },
       "kategorie": "main",
@@ -920,7 +920,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.39.0"
       },
       "kategorie": "support",
@@ -991,7 +991,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "7.15.6"
       },
       "kategorie": "support",
@@ -1062,7 +1062,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.9.0"
       },
       "kategorie": "support",
@@ -1101,13 +1101,13 @@
         "checked_at": "2026-12-28",
         "latest_version": "3.5.0",
         "major_hinterher": false,
-        "pinned_version": "3.5.0",
+        "pinned_version": "3.3.0",
         "published_at": "2026-12-27T21:09:39Z",
         "source": "github-release",
         "source_url": "https://github.com/pocket-id/pocket-id/releases/tag/v3.5.0",
-        "status": "aktuell",
+        "status": "minor",
         "tag": "v3.5.0",
-        "version_hinterher": false
+        "version_hinterher": true
       },
       "api": "https://pocket-id.org/docs/api",
       "changelog": "https://github.com/pocket-id/pocket-id/releases",
@@ -1131,8 +1131,8 @@
       "fehlende_felder": {},
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
-        "pinned_version": "3.5.0"
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.3.0"
       },
       "kategorie": "support",
       "lizenz": "BSD-2-Clause",
@@ -1143,7 +1143,7 @@
       },
       "mindestversion": {
         "min_major": "3",
-        "min_version": "3.5.0",
+        "min_version": "3.0",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
       "modul": "5-medinix-core/51-access/512-pocket-id.nix",
@@ -1153,7 +1153,7 @@
         "attribut": "pocket-id",
         "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
       },
-      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: Mindestversion 3.5.0 (K-01, #225).",
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump.",
       "num": 512,
       "programm": "pocket-id",
       "rolle": "dienst",
@@ -1202,7 +1202,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.2.1.5871"
       },
       "kategorie": "support",
@@ -1273,7 +1273,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "7.0.3.10918"
       },
       "kategorie": "support",
@@ -1344,7 +1344,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.76.1"
       },
       "kategorie": "support",
@@ -1413,7 +1413,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.4.18.2805"
       },
       "kategorie": "support",
@@ -1484,7 +1484,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.3.0"
       },
       "kategorie": "main",
@@ -1555,7 +1555,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "8.8.1"
       },
       "kategorie": "support",
@@ -1626,7 +1626,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.20.0"
       },
       "kategorie": "support",
@@ -1695,7 +1695,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.2.0"
       },
       "kategorie": "support",
@@ -1766,7 +1766,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.5.2"
       },
       "kategorie": "main",
@@ -1837,7 +1837,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.0.0.2997"
       },
       "kategorie": "support",
@@ -1908,7 +1908,7 @@
       },
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.159.0"
       },
       "kategorie": "support",
