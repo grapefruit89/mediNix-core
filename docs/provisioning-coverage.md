@@ -1,3 +1,7 @@
+---
+title: Provisioning-Abdeckung (#69)
+status: active
+---
 # Provisioning-Abdeckung: nie wieder UI klicken (#69)
 
 Stand: deklarativ = Code ist Source of Truth, zweiter Lauf ohne Änderung

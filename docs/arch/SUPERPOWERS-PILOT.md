@@ -1,3 +1,7 @@
+---
+title: Superpowers-Pilot (#108–#112)
+status: active
+---
 # Superpowers-Pilot (#108–#112)
 
 Karte: #108. Dieser Pilot aktiviert **nichts** auf einem Host. Er fixiert

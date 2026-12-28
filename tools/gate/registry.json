@@ -3600,6 +3600,36 @@
       "legacy": false,
       "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/bind_guard_probe.py"]},
       "sources": ["tools/verify.sh", "tools/checks/bind_guard_probe.py"]
+    },
+    {
+      "id": "docs.spiderweb",
+      "title": "Doku-Spinnennetz-Gate (#187-#191)",
+      "description": "Orphan/Navigation/Frontmatter/Backlink, Allowlist-Ratsche.",
+      "groups": [
+        "docs",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_docs_spiderweb.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/docs_spiderweb.py",
+        "tools/checks/docs-spiderweb-allowlist.json",
+        "docs/NAVIGATION-INDEX.md"
+      ]
     }
   ],
   "inventory": {
@@ -3713,6 +3743,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "docs_spiderweb": [
+          "docs.spiderweb"
         ]
       },
       "eval": {
@@ -3875,6 +3908,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "docs_spiderweb": [
+          "docs.spiderweb"
         ]
       },
       "secretsOnly": [
