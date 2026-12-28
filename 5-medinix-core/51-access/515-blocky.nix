@@ -84,7 +84,7 @@ let
   # Neuveroeffentlichung, Expires 4h). Ein fetchurl-Hash-Pin auf die
   # bewegliche URL macht jede CI nach dem naechsten Upstream-Lauf rot
   # (hash mismatch, #214-Folge). Deshalb eingecheckter Snapshot:
-  # data/phishing-army-extended.txt, Stand Manifest generated_at
+  # phishing-army-extended.txt, Stand Manifest generated_at
   # 2026-12-28T17:00:53Z, 147135 Eintraege, 3193801 Bytes,
   # sha256 42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59.
   # Fallback: Snapshot bleibt letzte bekannte Liste, kein Laufzeit-
@@ -94,7 +94,7 @@ let
   # (phishing.army/download/phishing-army-manifest.json), Datei laden,
   # sha256 gegen Manifest pruefen, Snapshot ersetzen, Stand-Zeilen
   # hier und Hash im Test aktualisieren, verify + CI gruen.
-  phishingList = ./data/phishing-army-extended.txt;
+  phishingList = ./phishing-army-extended.txt;
   defaultDenylists = {
     threats = [
       "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/tif.mini.txt"

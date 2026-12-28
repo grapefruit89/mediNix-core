@@ -41,12 +41,12 @@ class TestRest212Pins(unittest.TestCase):
                        'renewIntervalFailed = "1h"', "alert-ntfy@%p.service"):
             self.assertIn(needle, self.acme)
     def test_blocky_phishing_snapshot(self):
-        snap = Path(__file__).resolve().parents[2] / "5-medinix-core/51-access/data/phishing-army-extended.txt"
+        snap = Path(__file__).resolve().parents[2] / "5-medinix-core/51-access/phishing-army-extended.txt"
         data = snap.read_bytes()
         self.assertEqual(len(data), 3193801)
         self.assertEqual(hashlib.sha256(data).hexdigest(), "42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59")
         self.assertIn(b"Phishing Army", data[:400])
-        self.assertIn("phishingList = ./data/phishing-army-extended.txt;", self.blocky)
+        self.assertIn("phishingList = ./phishing-army-extended.txt;", self.blocky)
         self.assertNotIn("url = \"https://phishing.army/download/phishing_army_blocklist_extended.txt\";", self.blocky)
         self.assertIn("kein Laufzeit-", self.blocky)
     def test_core_security_2611(self):
