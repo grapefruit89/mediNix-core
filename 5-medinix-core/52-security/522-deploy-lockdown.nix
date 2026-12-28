@@ -149,6 +149,11 @@ let
     fi
     if /run/current-system/sw/bin/systemctl is-active --quiet caddy-media.service; then
       exec /run/current-system/sw/bin/systemctl reload caddy-media.service
+    elif /run/current-system/sw/bin/systemctl is-active --quiet caddy.service; then
+      exec /run/current-system/sw/bin/systemctl reload caddy.service
+    else
+      echo "FATAL: weder caddy-media.service noch caddy.service aktiv; Reload nicht moeglich." >&2
+      exit 1
     fi
   '';
 in

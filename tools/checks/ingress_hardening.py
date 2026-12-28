@@ -14,10 +14,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CADDY = ROOT / "5-medinix-core/51-access/511-caddy.nix"
 POCKET = ROOT / "5-medinix-core/51-access/512-pocket-id.nix"
+DEPLOY = ROOT / "5-medinix-core/52-security/522-deploy-lockdown.nix"
 CADDY_NEED = ["baselineHeaders", "errorHandler", "handle_errors",
  "persist_config off", "request>headers>Referer delete",
  "request>headers>X-Api-Key delete",
  "request>headers>X-Auth-Request-Access-Token delete",
+ "request>headers>X-Emby-Token delete",
+ "request>headers>X-Emby-Authorization delete",
+ "request>headers>X-MediaBrowser-Token delete",
+ "request>headers>X-ND-Authorization delete",
+ "handle_response @unauth",
+ "redir * /oauth2/sign_in?rd={scheme}://{host}{uri}",
+ "header_up X-Forwarded-Uri {uri}",
  "${lib.optionalString isLocal baselineHeaders}"]
 POCKET_NEED = ['healthPath = "/healthz"', "ANALYTICS_DISABLED = true",
  "VERSION_CHECK_DISABLED = true", "LOG_JSON = true",
@@ -29,9 +37,42 @@ def validate(caddy: str, pocket: str) -> list[str]:
     errors += [f"512: {n} fehlt" for n in POCKET_NEED if n not in pocket]
     if "Strict-Transport-Security" in caddy.split("baselineHeaders = ''")[1].split("'';")[0] if "baselineHeaders = ''" in caddy else False:
         errors.append("511: HSTS in Baseline (gehoert nur auf HTTPS)")
+    # #223 F1: globale unauthenticatedPaths muessen die Ack-Pflicht ausloesen.
+    if "vhostBypassPathsOf n m) != [ ]" in caddy:
+        errors.append("511: publicBypassPaths prueft nur vhost-Bypass statt unauthenticatedPathsOf (#223 F1)")
+    # #223 F3: Global-Caddy braucht bei managed-Firewall ebenfalls 80/443.
+    if "!useGlobal && cfg.hostIntegration.firewall" in caddy:
+        errors.append("511: Firewall-Ports im Global-Modus nicht geoeffnet (#223 F3)")
+    # #223 F4: Identity-Strip auch im oauth2-Block.
+    if caddy.count("${stripAuthHeaders}") < 2:
+        errors.append("511: oauth2Block ohne stripAuthHeaders (#223 F2/F4)")
+    if caddy.count("header_up X-Real-IP {client_ip}") < 2:
+        errors.append("511: oauth2Block ohne header_up X-Real-IP (#223 F4)")
+    # #223 F6: Baseline auch in Catch-All-TLS und landingLanHeaders.
+    if caddy.count("${baselineHeaders}") < 3:
+        errors.append("511: baselineHeaders nicht in Catch-All-TLS/Landing-LAN (#223 F6)")
+    # #223 F7: UDS-Ratsche darf nicht global per IP-Prefix pruefen.
+    if 'lib.hasInfix "reverse_proxy http://${ip}:"' in caddy:
+        errors.append("511: UDS-Ratsche prueft globalen IP-Prefix (#223 F7)")
+    if 'http://${ip}:${toString port}' not in caddy or "port = m.port or null;" not in caddy:
+        errors.append("511: UDS-Ratsche ohne exakten Port-Vergleich (#223 F7)")
+    if 'ing.mode != "standalone" || !config.services.caddy.enable' not in caddy:
+        errors.append("511: F11-Konflikt standalone/services.caddy.enable nicht geprueft")
+    # #223 Doku-Drift: WAN-Fehlermeldungen duerfen nicht dieselbe Menge zeigen.
+    if "wanWithoutTls = lib.attrNames wanEnabled;" in caddy or "wanWithoutDomain = lib.attrNames wanEnabled;" in caddy:
+        errors.append("511: wanWithoutTls/wanWithoutDomain identisch (#223)")
     return errors
+def validate_reload(text: str) -> list[str]:
+    errors = []
+    for needle in ("reload caddy-media.service", "reload caddy.service",
+                   "weder caddy-media.service noch caddy.service aktiv", "exit 1"):
+        if needle not in text:
+            errors.append(f"522 reload: {needle} fehlt (#223 F5)")
+    return errors
+
 def main() -> int:
     errors = validate(CADDY.read_text(), POCKET.read_text())
+    errors += validate_reload(DEPLOY.read_text())
     for e in errors: print(f"FAIL: {e}")
     if errors: return 1
     print("OK: Ingress-Haertung (#21/#30/#100/#31): Baseline/handle_errors/persist_config/Log-Redaktion + Pocket-Defaults explizit.")
