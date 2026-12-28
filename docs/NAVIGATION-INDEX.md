@@ -22,6 +22,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [NAVIGATION — Aufgabe → Lese-Reihenfolge](NAVIGATION.md) — `docs/NAVIGATION.md` · Status: —
 - [NixOS-Anchors - Vokabular mit Belegen](NIXOS-ANCHORS.md) — `docs/NIXOS-ANCHORS.md` · Status: active
 - [Pocket ID v3 — Prüfbericht und Migrationsbündel](pocket-id-v3-migration.md) — `docs/pocket-id-v3-migration.md` · Status: —
+- [Provisioning-Abdeckung (#69)](provisioning-coverage.md) — `docs/provisioning-coverage.md` · Status: active
 - [Prüf-Inventar (Arbeitspaket 1)](gate-inventory.md) — `docs/gate-inventory.md` · Status: —
 - [Prüfwerkzeugkasten (Gate-Toolbox)](GATE-TOOLBOX.md) — `docs/GATE-TOOLBOX.md` · Status: —
 - [RUNBOOK — mediNix-core (Betrieb & Triage)](RUNBOOK.md) — `docs/RUNBOOK.md` · Status: —
@@ -186,6 +187,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Architecture Decision Record: DNS and Ingress Strategy (Domain 51)](arch/ARCH-51-dns-and-ingress-strategy.md) — `docs/arch/ARCH-51-dns-and-ingress-strategy.md` · Status: —
 - [Decimal Framework — Framework Appendix (arc42, ISO 25010, STRIDE, Quality Gates)](arch/ARCH-0000-framework-appendix.md) — `docs/arch/ARCH-0000-framework-appendix.md` · Status: active
 - [Dienstmodul-Muster (Grundstein, ungetestet)](arch/Dienstmodul-Muster.md) — `docs/arch/Dienstmodul-Muster.md` · Status: draft
+- [Superpowers-Pilot (#108–#112)](arch/SUPERPOWERS-PILOT.md) — `docs/arch/SUPERPOWERS-PILOT.md` · Status: active
 
 ## audit
 

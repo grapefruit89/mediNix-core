@@ -73,23 +73,23 @@ let
     mapping = customMapping;
   };
 
+  # #168: Hagezi-Listen auf immutable Commit gepinnt (kein @latest).
+  # Update = Pin bewusst anheben + CI; Fallback: Blocky-Download-Cache
+  # (loading.downloads.cachePath) behaelt letzte bekannte Liste, Refresh
+  # 24h; Abruf-/Hash-Fehler darf keine stille leere Liste erzeugen
+  # (Assertion unten gegen @latest, loading.strategy = "fast").
+  # Luigi 2026-12-27: gambling/popupads/leere ads-Gruppe entfernt.
+  hageziPin = "e3ecf06ea1f0fb55d552796dcfc1ac38c73a4bef";
   defaultDenylists = {
     threats = [
-      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/tif.mini.txt"
-      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/fake.txt"
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/tif.mini.txt"
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/fake.txt"
     ];
     phishing = [
       "https://phishing.army/download/phishing_army_blocklist_extended.txt"
     ];
-    ads = [ ];
     ads_hagezi_light = [
-      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/light.txt"
-    ];
-    popupads = [
-      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/popupads.txt"
-    ];
-    gambling = [
-      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/gambling.medium.txt"
+      "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/light.txt"
     ];
   };
 
@@ -217,6 +217,12 @@ in
     # Ein Pfad im Nix-Store waere nach dem naechsten Rebuild unsichtbar (neuer
     # Hash) und wuerde die Liste stillschweigend auf den Build-Stand einfrieren.
     assertions = [
+      {
+        assertion = lib.all (urls: lib.all (u: !(lib.hasInfix "@latest" u)) urls) (
+          lib.attrValues effectiveDenylists
+        );
+        message = "[mediNix/515-blocky] Denylists duerfen kein @latest enthalten (#168, immutable Pins).";
+      }
       {
         assertion = mappingCollisions == [ ];
         message = "[mediNix/515-blocky] blocky.localRecords kollidiert mit generierten Split-DNS-Namen: ${lib.concatStringsSep ", " mappingCollisions}.";

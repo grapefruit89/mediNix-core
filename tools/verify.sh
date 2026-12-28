@@ -627,6 +627,9 @@ run_fast_stage() {
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
+  run "cve_policy" python3 -B tools/checks/cve_policy.py
+  run "bind_guard_probe" python3 -B tools/checks/bind_guard_probe.py
   run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
   run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
   run "backup_policy" python3 -B tools/tests/test_backup_policy.py
@@ -675,6 +678,9 @@ run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
+  run "cve_policy" python3 -B tools/checks/cve_policy.py
+  run "bind_guard_probe" python3 -B tools/checks/bind_guard_probe.py
 run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
 run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
 run "backup_policy" python3 -B tools/tests/test_backup_policy.py
