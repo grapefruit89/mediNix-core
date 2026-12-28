@@ -135,10 +135,18 @@ let
     ) (config.systemd.services or { })
   );
 
+  # #115: Nur mediNix-eigene Units (Manifest + Factory) pruefen; Upstream-
+  # NixOS-Units (z. B. systemd-tmpfiles-resetup mit ImportCredential) sind
+  # nicht Teil des mediNix-Credential-Vertrags.
+  isMediNixUnit =
+    svc:
+    lib.hasAttr svc (config.medinix.manifest or { })
+    || lib.hasAttr svc (config.medinix.factoryUnits or { });
+
   forbiddenCredentialSettingChecks = lib.concatLists (
     lib.mapAttrsToList (
       svc: unit:
-      if unscannableService svc then
+      if unscannableService svc || !(isMediNixUnit svc) then
         [ ]
       else
         let
