@@ -18,7 +18,6 @@
     "51-access/514-acme.nix",
     "51-access/515-blocky.nix",
     "51-access/516-crowdsec.nix",
-    "51-access/517-oauth2-proxy.nix",
     "51-access/518-landingpage.nix",
     "51-access/519-ingress-guardrails.nix",
     "52-security/520-core-security.nix",

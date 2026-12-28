@@ -39,6 +39,7 @@ let
   sockPath = "/run/oauth2-proxy/oauth2-proxy.sock";
 in
 {
+  # _0 foundation
   options.medinix.oauth2Proxy = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -98,163 +99,170 @@ in
     };
   };
 
-  config = lib.mkIf oa.enable {
-    assertions = [
-      {
-        assertion = oa.oidcIssuerUrl != "";
-        message = ''
-          [mediNix/517] oauth2Proxy.enable = true, aber oidcIssuerUrl fehlt.
-          Was: Der Auth-Proxy hat keinen OIDC-Issuer.
-          Warum: Der Browser wird zum Issuer umgeleitet; ohne URL kein Login -
-            also auch kein forward_auth fuer die geschuetzten Dienste.
-          Wie: medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>" setzen.
-        '';
-      }
-      {
-        assertion = oa.emailDomains != [ ];
-        message = ''
-          [mediNix/517] oauth2Proxy.enable = true, aber emailDomains ist leer.
-          Was: oauth2-proxy haette keinen gepinnten email.domains-Wert.
-          Warum: Der Upstream-Default darf nicht still entscheiden, wer
-            hereinkommt (Rest aus #115/#212).
-          Wie: medinix.oauth2Proxy.emailDomains = [ "<domain>" ] setzen,
-            oder bewusst [ "*" ] wenn nur Pocket ID die Schranke ist.
-        '';
-      }
-      {
-        assertion = oa.clientSecretCredential != null && oa.cookieSecretCredential != null;
-        message = ''
-          [mediNix/517] oauth2Proxy.enable = true, aber die versiegelten
-          Credential-Pfade fehlen.
-          Was: clientSecretCredential und cookieSecretCredential muessen gesetzt sein.
-          Warum: Secrets kommen nur versiegelt herein (ADR-52) - kein Klartext im
-            Store und kein stiller Fallback auf ein leeres Secret.
-          Wie: beide Optionen auf die vom Host erzeugten, versiegelten
-            Credential-Dateien zeigen lassen.
-        '';
-      }
-    ];
-
-    services.oauth2-proxy = {
-      enable = true;
-      provider = "oidc";
-      inherit (oa) clientID oidcIssuerUrl;
-      httpAddress = "unix://${sockPath}";
-      # 511 setzt die X-Forwarded-*-Header; ohne reverseProxy verwirft der
-      # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
-      reverseProxy = true;
-      # #212: X-Forwarded-* nur von Loopback vertrauen statt Upstream-
-      # Default 0.0.0.0/0 + ::/0. Der Listener ist UDS-only (Socket-
-      # Gruppe oauth2-proxy, RuntimeDirectoryMode 0770); Caddy (511)
-      # ist der einzige regulaere Peer. Ob oauth2-proxy UDS-Peers als
-      # 127.0.0.1 wertet, ist upstream nicht dokumentiert — deshalb
-      # bleibt das ein Host-/Live-Beweis (Login-Test), kein Eval-Fakt.
-      # Faellt der Login damit aus, ist die Korrektur eine bewusste
-      # Erweiterung hier, kein Rueckfall auf den Alles-Trust-Default.
-      trustedProxyIP = [
-        "127.0.0.1"
-        "::1/128"
-      ];
-      setXauthrequest = true;
-      email.domains = oa.emailDomains;
-      # #115: Auth-Defaults explizit pinnen statt Upstream-Defaults zu erben.
-      # Scope bewusst minimal (OIDC + E-Mail + Profil fuer Remote-Groups);
-      # email.domains kommt als Pflicht-Host-Option von oben (#212).
-      scope = "openid email profile";
-      cookie = {
-        secure = true;
-        httpOnly = true;
-        expire = "168h0m0s";
-        name = "_oauth2_proxy";
-      };
-      # Nutzlast kommt ueber das Credential-Verzeichnis (`%d`). Die
-      # nixpkgs-Optionen clientSecretFile/cookie.secretFile bleiben bewusst
-      # null: daraus baut das Modul ein UNVERSIEGELTES LoadCredential, das die
-      # verschluesselte Datei nur kopieren wuerde.
-      # Flacher Key "cookie-secret-file" statt `cookie = { secret-file = ...; }`:
-      # das Modul merged extraConfig per flachem // und wuerde sonst den
-      # gesamten cookie-Attrset (secure/httponly/expire/name/refresh) ersetzen.
-      extraConfig = {
-        # #212: PKCE S256 pinnen statt geerbtem Aus-Default. Pocket ID
-        # muss PKCE am Client erlauben; Live-Login bleibt Host-Beweis.
-        code-challenge-method = "S256";
-        client-secret-file = "%d/client-secret";
-        "cookie-secret-file" = "%d/cookie-secret";
-      };
+  # _1 access
+  # ADR-0000 / UPG: Manifest-Eintrag registrieren. Die Engine (501)
+  # leitet daraus automatisch users.users.oauth2-proxy (UID 5170) und
+  # users.groups.oauth2-proxy (GID 5170) ab.
+  config.medinix.manifest.oauth2-proxy = lib.mkIf oa.enable {
+    packageVersion = config.services.oauth2-proxy.package.version;
+    inherit (oa) enable;
+    num = (import ../lib/programm-register.nix).numOf "oauth2-proxy";
+    unitName = "oauth2-proxy";
+    transport = "uds";
+    stateMode = "stateful";
+    realization = "module";
+    hardeningProfile = "network";
+    accessGroup = "none";
+    upstreamType = "uds";
+    socketPath = sockPath;
+    hasDaemon = true;
+    role = "auth-proxy";
+    ui = {
+      title = "OAuth2-Proxy";
+      description = "Forward-Auth-Brücke";
+      icon = "oauth2-proxy";
+      group = "Security";
+      showOnLanding = false;
     };
-
-    systemd.services.oauth2-proxy.serviceConfig = {
-      RuntimeDirectory = "oauth2-proxy";
-      RuntimeDirectoryMode = "0770";
-      UMask = "0007";
-      StateDirectory = "oauth2-proxy";
-      StateDirectoryMode = "0700";
-      LoadCredentialEncrypted = [
-        "client-secret:${oa.clientSecretCredential}"
-        "cookie-secret:${oa.cookieSecretCredential}"
-      ];
-      # ADR-50-Baseline. Bewusst OHNE `RestrictNetworkInterfaces`: der Proxy
-      # muss den Issuer erreichen koennen (Netz + DNS). Die Abschottung nach
-      # aussen macht der Loopback-Listener plus 511 als einziges WAN-Gesicht.
-      ProtectSystem = "strict";
-      ProtectHome = true;
-      PrivateTmp = true;
-      NoNewPrivileges = true;
-      CapabilityBoundingSet = [ "" ];
-      # UDS-Ratsche: Reiner Unix Domain Socket, bind() auf TCP verboten
-      SocketBindDeny = [ "any" ];
-      # S-03: Dateisystem-Sandboxing (kein FUSE/MergerFS)
-      RestrictFileSystems = [
-        "@basic-api"
-        "@common-block"
-        "@temporary"
-        "@anonymous"
-      ];
+    monitoring = {
+      enable = false;
     };
-
-    # ADR-0000 / UPG: Manifest-Eintrag registrieren. Die Engine (501)
-    # leitet daraus automatisch users.users.oauth2-proxy (UID 5170) und
-    # users.groups.oauth2-proxy (GID 5170) ab.
-    medinix.manifest.oauth2-proxy = {
-      packageVersion = config.services.oauth2-proxy.package.version;
-      inherit (oa) enable;
-      num = (import ../lib/programm-register.nix).numOf "oauth2-proxy";
-      unitName = "oauth2-proxy";
-      transport = "uds";
-      stateMode = "stateful";
-      realization = "module";
-      hardeningProfile = "network";
-      accessGroup = "none";
-      upstreamType = "uds";
-      socketPath = sockPath;
-      hasDaemon = true;
-      role = "auth-proxy";
-      ui = {
-        title = "OAuth2-Proxy";
-        description = "Forward-Auth-Brücke";
-        icon = "oauth2-proxy";
-        group = "Security";
-        showOnLanding = false;
-      };
-      monitoring = {
-        enable = false;
-      };
-      ops = {
-        priority = "high";
-        ramBudget = "128M";
-        notes = "Forward-Auth-Proxy für Caddy (511) und Pocket-ID (512).";
-      };
-      sources = {
-        upstream = "https://oauth2-proxy.github.io/oauth2-proxy/";
-        repo = "https://github.com/oauth2-proxy/oauth2-proxy";
-        nixos = "https://search.nixos.org/options?query=services.oauth2-proxy";
-      };
+    ops = {
+      priority = "high";
+      ramBudget = "128M";
+      notes = "Forward-Auth-Proxy für Caddy (511) und Pocket-ID (512).";
     };
-
-    # F19: kein manueller Spiegel mehr. Wer 517 einschaltet, hat einen
-    # Auth-Proxy, und 511 zeigt automatisch auf ihn - beides mkDefault, der Host
-    # kann (z. B. auf einen externen Proxy) ueberschreiben.
-    medinix.authProxyPresent = lib.mkDefault true;
-    medinix.ingress.auth.forwardAuthUpstream = lib.mkDefault "unix/${sockPath}";
+    sources = {
+      upstream = "https://oauth2-proxy.github.io/oauth2-proxy/";
+      repo = "https://github.com/oauth2-proxy/oauth2-proxy";
+      nixos = "https://search.nixos.org/options?query=services.oauth2-proxy";
+    };
   };
+
+  config.services.oauth2-proxy = lib.mkIf oa.enable {
+    enable = true;
+    provider = "oidc";
+    inherit (oa) clientID oidcIssuerUrl;
+    httpAddress = "unix://${sockPath}";
+    # 511 setzt die X-Forwarded-*-Header; ohne reverseProxy verwirft der
+    # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
+    reverseProxy = true;
+    # #212: X-Forwarded-* nur von Loopback vertrauen statt Upstream-
+    # Default 0.0.0.0/0 + ::/0. Der Listener ist UDS-only (Socket-
+    # Gruppe oauth2-proxy, RuntimeDirectoryMode 0770); Caddy (511)
+    # ist der einzige regulaere Peer. Ob oauth2-proxy UDS-Peers als
+    # 127.0.0.1 wertet, ist upstream nicht dokumentiert — deshalb
+    # bleibt das ein Host-/Live-Beweis (Login-Test), kein Eval-Fakt.
+    # Faellt der Login damit aus, ist die Korrektur eine bewusste
+    # Erweiterung hier, kein Rueckfall auf den Alles-Trust-Default.
+    trustedProxyIP = [
+      "127.0.0.1"
+      "::1/128"
+    ];
+    setXauthrequest = true;
+    email.domains = oa.emailDomains;
+    # #115: Auth-Defaults explizit pinnen statt Upstream-Defaults zu erben.
+    # Scope bewusst minimal (OIDC + E-Mail + Profil fuer Remote-Groups);
+    # email.domains kommt als Pflicht-Host-Option von oben (#212).
+    scope = "openid email profile";
+    cookie = {
+      secure = true;
+      httpOnly = true;
+      expire = "168h0m0s";
+      name = "_oauth2_proxy";
+    };
+    # Nutzlast kommt ueber das Credential-Verzeichnis (`%d`). Die
+    # nixpkgs-Optionen clientSecretFile/cookie.secretFile bleiben bewusst
+    # null: daraus baut das Modul ein UNVERSIEGELTES LoadCredential, das die
+    # verschluesselte Datei nur kopieren wuerde.
+    # Flacher Key "cookie-secret-file" statt `cookie = { secret-file = ...; }`:
+    # das Modul merged extraConfig per flachem // und wuerde sonst den
+    # gesamten cookie-Attrset (secure/httponly/expire/name/refresh) ersetzen.
+    extraConfig = {
+      # #212: PKCE S256 pinnen statt geerbtem Aus-Default. Pocket ID
+      # muss PKCE am Client erlauben; Live-Login bleibt Host-Beweis.
+      code-challenge-method = "S256";
+      client-secret-file = "%d/client-secret";
+      "cookie-secret-file" = "%d/cookie-secret";
+    };
+  };
+
+  # F19: kein manueller Spiegel mehr. Wer 517 einschaltet, hat einen
+  # Auth-Proxy, und 511 zeigt automatisch auf ihn - beides mkDefault, der Host
+  # kann (z. B. auf einen externen Proxy) ueberschreiben.
+  config.medinix.authProxyPresent = lib.mkIf oa.enable (lib.mkDefault true);
+  config.medinix.ingress.auth.forwardAuthUpstream = lib.mkIf oa.enable (
+    lib.mkDefault "unix/${sockPath}"
+  );
+
+  # _2 security
+  config.systemd.services.oauth2-proxy.serviceConfig.UMask = lib.mkIf oa.enable "0007";
+  config.systemd.services.oauth2-proxy.serviceConfig.LoadCredentialEncrypted = lib.mkIf oa.enable [
+    "client-secret:${oa.clientSecretCredential}"
+    "cookie-secret:${oa.cookieSecretCredential}"
+  ];
+  # ADR-50-Baseline. Bewusst OHNE `RestrictNetworkInterfaces`: der Proxy
+  # muss den Issuer erreichen koennen (Netz + DNS). Die Abschottung nach
+  # aussen macht der Loopback-Listener plus 511 als einziges WAN-Gesicht.
+  config.systemd.services.oauth2-proxy.serviceConfig.ProtectSystem = lib.mkIf oa.enable "strict";
+  config.systemd.services.oauth2-proxy.serviceConfig.ProtectHome = lib.mkIf oa.enable true;
+  config.systemd.services.oauth2-proxy.serviceConfig.PrivateTmp = lib.mkIf oa.enable true;
+  config.systemd.services.oauth2-proxy.serviceConfig.NoNewPrivileges = lib.mkIf oa.enable true;
+  config.systemd.services.oauth2-proxy.serviceConfig.CapabilityBoundingSet = lib.mkIf oa.enable [
+    ""
+  ];
+  # UDS-Ratsche: Reiner Unix Domain Socket, bind() auf TCP verboten
+  config.systemd.services.oauth2-proxy.serviceConfig.SocketBindDeny = lib.mkIf oa.enable [ "any" ];
+  # S-03: Dateisystem-Sandboxing (kein FUSE/MergerFS)
+  config.systemd.services.oauth2-proxy.serviceConfig.RestrictFileSystems = lib.mkIf oa.enable [
+    "@basic-api"
+    "@common-block"
+    "@temporary"
+    "@anonymous"
+  ];
+
+  # _7 maintenance
+  config.systemd.services.oauth2-proxy.serviceConfig.RuntimeDirectory =
+    lib.mkIf oa.enable "oauth2-proxy";
+  config.systemd.services.oauth2-proxy.serviceConfig.RuntimeDirectoryMode = lib.mkIf oa.enable "0770";
+  config.systemd.services.oauth2-proxy.serviceConfig.StateDirectory =
+    lib.mkIf oa.enable "oauth2-proxy";
+  config.systemd.services.oauth2-proxy.serviceConfig.StateDirectoryMode = lib.mkIf oa.enable "0700";
+
+  # _9 guardrails
+  config.assertions = lib.mkIf oa.enable [
+    {
+      assertion = oa.oidcIssuerUrl != "";
+      message = ''
+        [mediNix/517] oauth2Proxy.enable = true, aber oidcIssuerUrl fehlt.
+        Was: Der Auth-Proxy hat keinen OIDC-Issuer.
+        Warum: Der Browser wird zum Issuer umgeleitet; ohne URL kein Login -
+          also auch kein forward_auth fuer die geschuetzten Dienste.
+        Wie: medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>" setzen.
+      '';
+    }
+    {
+      assertion = oa.emailDomains != [ ];
+      message = ''
+        [mediNix/517] oauth2Proxy.enable = true, aber emailDomains ist leer.
+        Was: oauth2-proxy haette keinen gepinnten email.domains-Wert.
+        Warum: Der Upstream-Default darf nicht still entscheiden, wer
+          hereinkommt (Rest aus #115/#212).
+        Wie: medinix.oauth2Proxy.emailDomains = [ "<domain>" ] setzen,
+          oder bewusst [ "*" ] wenn nur Pocket ID die Schranke ist.
+      '';
+    }
+    {
+      assertion = oa.clientSecretCredential != null && oa.cookieSecretCredential != null;
+      message = ''
+        [mediNix/517] oauth2Proxy.enable = true, aber die versiegelten
+        Credential-Pfade fehlen.
+        Was: clientSecretCredential und cookieSecretCredential muessen gesetzt sein.
+        Warum: Secrets kommen nur versiegelt herein (ADR-52) - kein Klartext im
+          Store und kein stiller Fallback auf ein leeres Secret.
+        Wie: beide Optionen auf die vom Host erzeugten, versiegelten
+          Credential-Dateien zeigen lassen.
+      '';
+    }
+  ];
 }

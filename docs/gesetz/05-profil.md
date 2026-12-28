@@ -374,7 +374,7 @@ Empfehlung: Was in der rechten Spalte steht, darf nicht im Anker stehen.
 | Anker | Rolle | Zulässig (Einschluss) | Unzulässig (Ausschluss) |
 |:---:|---|---|---|
 | `_0` | foundation | `options`, `medinix.foundation`, `medinix.identitaeten` | Laufzeitdienste, Firewall, Secrets |
-| `_1` | access | `medinix.ingress`, `security.acme` | `users`, Capabilities, Credentials |
+| `_1` | access | `medinix.ingress`, `medinix.authProxyPresent`, `security.acme` | `users`, Capabilities, Credentials |
 | `_2` | security | `users`, `groups`, `security`, `networking`, `boot`, `medinix.security`, `medinix.secrets`, `medinix.vpn`, `environment` | App-Fachkonfiguration, Ingress-Domains, Trägerdienste |
 | `_3` | ingestion | `medinix.ingestion` | Transcoding, Ausgangs-APIs |
 | `_4` | processing | `medinix.processing` | Dienst-Aktivierung, Backup-Timer |
@@ -390,6 +390,13 @@ Mitglieder einer festen Rolle. Spezifischere Tabellenpräfixe gewinnen (z. B.
 `security.acme` → `_1` vor `security` → `_2`). Ein ungeteilter Mehrrollenblock bleibt
 ein Verstoß; seine Teile werden als punktierte Bindungen oder `lib.mkMerge` mit einer
 Sektion je Rolle geschrieben.
+
+**Unit-Unterfelder.** Innerhalb `systemd.services.<name>.serviceConfig` gilt:
+`User`, `Group`, `LoadCredentialEncrypted`, `UMask`, `ProtectSystem`, `ProtectHome`,
+`PrivateTmp`, `NoNewPrivileges`, `CapabilityBoundingSet`, `SocketBindDeny` und
+`RestrictFileSystems` → `_2 security`; `RuntimeDirectory`, `RuntimeDirectoryMode`,
+`StateDirectory` und `StateDirectoryMode` → `_7 maintenance`; alle übrigen Felder
+folgen dem Trägeranker `_<D>` der Datei.
 
 **Grenzfall Port:** Der **Wert** des Ports folgt aus Art. 2 (`num × 10`). Seine
 **Verwendung** als Bind-Adresse steht in `_6`. Beides ist kein Widerspruch: `_6` bindet

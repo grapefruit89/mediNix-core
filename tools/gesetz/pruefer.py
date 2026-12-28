@@ -1274,10 +1274,25 @@ def a8(repo, dateien, reg, p):
 # ── A9 — Sektionen haben Inhalt ────────────────────────────────────────────
 
 TRAEGER_SCHLUESSEL = ("medinix.manifest", "services", "systemd.services")
+UNIT_SECURITY = frozenset({
+    "User", "Group", "LoadCredentialEncrypted", "UMask", "ProtectSystem",
+    "ProtectHome", "PrivateTmp", "NoNewPrivileges", "CapabilityBoundingSet",
+    "SocketBindDeny", "RestrictFileSystems",
+})
+UNIT_MAINTENANCE = frozenset({
+    "RuntimeDirectory", "RuntimeDirectoryMode", "StateDirectory",
+    "StateDirectoryMode",
+})
 
 
 def _dekade_der_zeile(code, p, traeger=None):
     """Dekade(n) eines Schluessels; laengstes passendes Praefix gewinnt."""
+    if code.startswith("systemd.services.") and ".serviceConfig." in code:
+        feld = code.rsplit(".serviceConfig.", 1)[1].split(".", 1)[0]
+        if feld in UNIT_SECURITY:
+            return {2}
+        if feld in UNIT_MAINTENANCE:
+            return {7}
     if traeger is not None and any(
             code == k or code.startswith(k + ".") for k in TRAEGER_SCHLUESSEL):
         return {traeger}
