@@ -1,0 +1,1521 @@
+{
+  "anzahl_programme": 27,
+  "eingaben": [
+    "5-medinix-core/50-foundation/version-ratchet.json",
+    "5-medinix-core/51-access/511-caddy.nix",
+    "5-medinix-core/51-access/512-pocket-id.nix",
+    "5-medinix-core/51-access/515-blocky.nix",
+    "5-medinix-core/51-access/516-crowdsec.nix",
+    "5-medinix-core/51-access/517-oauth2-proxy.nix",
+    "5-medinix-core/53-ingestion/537-recyclarr.nix",
+    "5-medinix-core/53-ingestion/539-sabnzbd.nix",
+    "5-medinix-core/55-core/551-jellyfin.nix",
+    "5-medinix-core/55-core/552-audiobookshelf.nix",
+    "5-medinix-core/55-core/553-navidrome.nix",
+    "5-medinix-core/55-core/554-seerr.nix",
+    "5-medinix-core/55-core/555-readmeabook.nix",
+    "5-medinix-core/55-core/556-droppedneedle.nix",
+    "5-medinix-core/56-player/561-player.nix",
+    "5-medinix-core/56-player/562-moonlight.nix",
+    "5-medinix-core/57-maintenance/576-backup.nix",
+    "5-medinix-core/58-observability/580-victoria.nix",
+    "5-medinix-core/58-observability/581-ntfy.nix",
+    "5-medinix-core/58-observability/582-gatus.nix",
+    "5-medinix-core/58-observability/585-exporters.nix",
+    "5-medinix-core/58-observability/589-overlook.nix",
+    "5-medinix-core/lib/arr-factory.nix",
+    "tools/checks/cve-policy.json",
+    "tools/upstream-sources.json"
+  ],
+  "generiert_von": "tools/checks/programm_index.py",
+  "hinweis": "Generierte Sicht, nie von Hand editieren. Steuern an der Quelle (#201).",
+  "input_hash": "35deb9f5e3d6edcfea1e9b1f2b8891c2f94bb2812abf00894cef5fbcddd82b02",
+  "konflikte": [
+    {
+      "feld": "dokumentation",
+      "hinweis": "Manifest gewinnt; Quelle an der SSO bereinigen, nicht hier.",
+      "manifest": "https://docs.crowdsec.net/docs/data_sources/intro",
+      "programm": "crowdsec",
+      "upstream_sources": "https://docs.crowdsec.net/"
+    },
+    {
+      "feld": "dokumentation",
+      "hinweis": "Manifest gewinnt; Quelle an der SSO bereinigen, nicht hier.",
+      "manifest": "https://github.com/DroppedNeedle/DroppedNeedle/tree/main/docs",
+      "programm": "droppedneedle",
+      "upstream_sources": "https://droppedneedle.com/docs"
+    },
+    {
+      "feld": "dokumentation",
+      "hinweis": "Manifest gewinnt; Quelle an der SSO bereinigen, nicht hier.",
+      "manifest": "https://github.com/bnlqn/overlook",
+      "programm": "overlook",
+      "upstream_sources": "https://bnlqn.github.io/overlook/"
+    },
+    {
+      "feld": "dokumentation",
+      "hinweis": "Manifest gewinnt; Quelle an der SSO bereinigen, nicht hier.",
+      "manifest": "https://pocketid.org/docs/",
+      "programm": "pocket-id",
+      "upstream_sources": "https://pocket-id.org/docs/"
+    }
+  ],
+  "programme": {
+    "audiobookshelf": {
+      "api": "https://api.audiobookshelf.org/",
+      "changelog": "https://github.com/audiobookshelf/audiobookshelf/releases",
+      "context7": {
+        "library_id": "/advplyr/audiobookshelf",
+        "url": "https://context7.com/advplyr/audiobookshelf"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/audiobookshelf/audiobookshelf/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://www.audiobookshelf.org/docs",
+      "fehlende_felder": {
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.0.1"
+      },
+      "lizenz": "GPL-3.0-only",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/audiobookshelf/audiobookshelf/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/552-audiobookshelf.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "audiobookshelf",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=audiobookshelf"
+      },
+      "notiz": "Repo von advplyr nach audiobookshelf/audiobookshelf umgezogen; Context7 noch alter Owner.",
+      "programm": "audiobookshelf",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/audiobookshelf/audiobookshelf"
+    },
+    "blocky": {
+      "api": "https://0xerr0r.github.io/blocky/latest/interfaces/",
+      "changelog": "https://github.com/0xERR0R/blocky/releases",
+      "context7": {
+        "library_id": "/0xerr0r/blocky",
+        "url": "https://context7.com/0xerr0r/blocky"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/0xERR0R/blocky/security/advisories",
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://0xerr0r.github.io/blocky/",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.38.0"
+      },
+      "lizenz": "Apache-2.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://github.com/0xERR0R/blocky/blob/main/docs/api/openapi.yaml",
+        "rss_atom": "https://github.com/0xERR0R/blocky/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.38",
+        "min_version": "0.38",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/51-access/515-blocky.nix",
+      "nixos_referenz": "https://search.nixos.org/options?query=services.blocky",
+      "nixpkgs": {
+        "attribut": "blocky",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=blocky"
+      },
+      "notiz": null,
+      "programm": "blocky",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/0xerr0r/blocky"
+    },
+    "caddy": {
+      "api": "https://caddyserver.com/docs/api",
+      "changelog": "https://github.com/caddyserver/caddy/releases",
+      "context7": {
+        "library_id": "/websites/caddyserver",
+        "url": "https://context7.com/websites/caddyserver"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/caddyserver/caddy/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://caddyserver.com/docs/",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "2.11.9"
+      },
+      "lizenz": "Apache-2.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/caddyserver/caddy/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "2",
+        "min_version": "2.11.9",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/51-access/511-caddy.nix",
+      "nixos_referenz": "https://search.nixos.org/options?query=services.caddy",
+      "nixpkgs": {
+        "attribut": "caddy",
+        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/ca/caddy"
+      },
+      "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream.",
+      "programm": "caddy",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/caddyserver/caddy"
+    },
+    "crowdsec": {
+      "api": "https://docs.crowdsec.net/docs/local_api/intro/",
+      "changelog": "https://github.com/crowdsecurity/crowdsec/releases",
+      "context7": {
+        "library_id": "/crowdsecurity/crowdsec",
+        "url": "https://context7.com/crowdsecurity/crowdsec"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/crowdsecurity/crowdsec/security/advisories",
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://docs.crowdsec.net/docs/data_sources/intro",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "1.8.2"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/crowdsecurity/crowdsec/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "1",
+        "min_version": "1.7.8",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/51-access/516-crowdsec.nix",
+      "nixos_referenz": "https://search.nixos.org/options?query=services.crowdsec",
+      "nixpkgs": {
+        "attribut": "crowdsec",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=crowdsec"
+      },
+      "notiz": null,
+      "programm": "crowdsec",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/crowdsecurity/crowdsec"
+    },
+    "droppedneedle": {
+      "api": "https://www.droppedneedle.com/docs/api",
+      "changelog": "https://github.com/DroppedNeedle/DroppedNeedle/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/DroppedNeedle/DroppedNeedle/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/DroppedNeedle/DroppedNeedle/tree/main/docs",
+      "fehlende_felder": {
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixpkgs.url": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.2.0"
+      },
+      "lizenz": "AGPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/DroppedNeedle/DroppedNeedle/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.2",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/556-droppedneedle.nix",
+      "nixos_referenz": "https://github.com/DroppedNeedle/DroppedNeedle",
+      "nixpkgs": {
+        "attribut": "droppedneedle",
+        "url": null
+      },
+      "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json.",
+      "programm": "droppedneedle",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/DroppedNeedle/DroppedNeedle"
+    },
+    "exportarr": {
+      "api": null,
+      "changelog": "https://github.com/onedr0p/exportarr/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/onedr0p/exportarr/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/onedr0p/exportarr",
+      "fehlende_felder": {
+        "api": "keine API-Quelle im Manifest oder in upstream-sources.json",
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "2.3.0"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/onedr0p/exportarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "2",
+        "min_version": "2.3",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/58-observability/585-exporters.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "exportarr",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=exportarr"
+      },
+      "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics.",
+      "programm": "exportarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/onedr0p/exportarr"
+    },
+    "fladder": {
+      "api": null,
+      "changelog": "https://github.com/DonutWare/Fladder/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/DonutWare/Fladder/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/DonutWare/Fladder",
+      "fehlende_felder": {
+        "api": "keine API-Quelle im Manifest oder in upstream-sources.json",
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.12.1"
+      },
+      "lizenz": "GPL-3.0-only",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/DonutWare/Fladder/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.12",
+        "min_version": "0.12",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/56-player/561-player.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "fladder",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=fladder"
+      },
+      "notiz": "Client ohne eigene API, nutzt Jellyfin-API.",
+      "programm": "fladder",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/DonutWare/Fladder"
+    },
+    "gatus": {
+      "api": "https://github.com/TwiN/gatus",
+      "changelog": "https://github.com/TwiN/gatus/releases",
+      "context7": {
+        "library_id": "/twin/gatus",
+        "url": "https://context7.com/twin/gatus"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/TwiN/gatus/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/TwiN/gatus",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "5.38.0"
+      },
+      "lizenz": "Apache-2.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/TwiN/gatus/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "5",
+        "min_version": "5.38",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/58-observability/582-gatus.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "gatus",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=gatus"
+      },
+      "notiz": null,
+      "programm": "gatus",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/TwiN/gatus"
+    },
+    "jellyfin": {
+      "api": "https://api.jellyfin.org/",
+      "changelog": "https://github.com/jellyfin/jellyfin/releases",
+      "context7": {
+        "library_id": "/websites/deepwiki_jellyfin_jellyfin",
+        "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/jellyfin/jellyfin/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://jellyfin.org/docs/",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "12.4"
+      },
+      "lizenz": "GPL-2.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
+        "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "12",
+        "min_version": "12.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/551-jellyfin.nix",
+      "nixos_referenz": "https://wiki.nixos.org/wiki/Jellyfin",
+      "nixpkgs": {
+        "attribut": "jellyfin",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"
+      },
+      "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden.",
+      "programm": "jellyfin",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/jellyfin/jellyfin"
+    },
+    "lidarr": {
+      "api": "https://lidarr.audio/docs/api/",
+      "changelog": "https://github.com/Lidarr/Lidarr/releases",
+      "context7": {
+        "library_id": "/lidarr/lidarr",
+        "url": "https://context7.com/lidarr/lidarr"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/Lidarr/Lidarr/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://wiki.servarr.com/lidarr",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.1.6.5079"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json",
+        "rss_atom": "https://github.com/Lidarr/Lidarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.1",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "lidarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/li/lidarr/package.nix"
+      },
+      "notiz": null,
+      "programm": "lidarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/Lidarr/Lidarr"
+    },
+    "moonlight": {
+      "api": null,
+      "changelog": "https://github.com/moonlight-stream/moonlight-qt/releases",
+      "context7": {
+        "library_id": "/moonlight-stream/moonlight-qt",
+        "url": "https://context7.com/moonlight-stream/moonlight-qt"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/moonlight-stream/moonlight-qt/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://moonlight-stream.org",
+      "fehlende_felder": {
+        "api": "keine API-Quelle im Manifest oder in upstream-sources.json",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "6.2.0"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/moonlight-stream/moonlight-qt/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "6",
+        "min_version": "6.2",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/56-player/562-moonlight.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "moonlight-qt",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mo/moonlight-qt/package.nix"
+      },
+      "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API.",
+      "programm": "moonlight",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/moonlight-stream/moonlight-qt"
+    },
+    "navidrome": {
+      "api": "https://www.navidrome.org/docs/developers/subsonic-api/",
+      "changelog": "https://github.com/navidrome/navidrome/releases",
+      "context7": {
+        "library_id": "/websites/navidrome",
+        "url": "https://context7.com/websites/navidrome"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/navidrome/navidrome/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://www.navidrome.org/docs",
+      "fehlende_felder": {
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.66.0"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/navidrome/navidrome/master/api/bundled/openapi.yaml",
+        "rss_atom": "https://github.com/navidrome/navidrome/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.66",
+        "min_version": "0.66",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/553-navidrome.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "navidrome",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/na/navidrome/package.nix"
+      },
+      "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API.",
+      "programm": "navidrome",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/navidrome/navidrome"
+    },
+    "ntfy": {
+      "api": "https://docs.ntfy.sh/subscribe/api/",
+      "changelog": "https://docs.ntfy.sh/releases/",
+      "context7": {
+        "library_id": "/binwiederhier/ntfy",
+        "url": "https://context7.com/binwiederhier/ntfy"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/binwiederhier/ntfy/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://docs.ntfy.sh/",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "2.39.0"
+      },
+      "lizenz": "Apache-2.0 OR GPL-2.0-only",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/binwiederhier/ntfy/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "2",
+        "min_version": "2.39",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/58-observability/581-ntfy.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "ntfy-sh",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/nt/ntfy/package.nix"
+      },
+      "notiz": null,
+      "programm": "ntfy",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/binwiederhier/ntfy"
+    },
+    "oauth2-proxy": {
+      "api": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints",
+      "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
+      "context7": {
+        "library_id": "/oauth2-proxy/oauth2-proxy",
+        "url": "https://context7.com/oauth2-proxy/oauth2-proxy"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://oauth2-proxy.github.io/oauth2-proxy/",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "7.15.6"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/oauth2-proxy/oauth2-proxy/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "7",
+        "min_version": "7.15.6",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/51-access/517-oauth2-proxy.nix",
+      "nixos_referenz": "https://search.nixos.org/options?query=services.oauth2-proxy",
+      "nixpkgs": {
+        "attribut": "oauth2-proxy",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/oa/oauth2-proxy/package.nix"
+      },
+      "notiz": null,
+      "programm": "oauth2-proxy",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/oauth2-proxy/oauth2-proxy"
+    },
+    "overlook": {
+      "api": null,
+      "changelog": "https://github.com/bnlqn/overlook/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/bnlqn/overlook/security/policy",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/bnlqn/overlook",
+      "fehlende_felder": {
+        "api": "keine API-Quelle im Manifest oder in upstream-sources.json",
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest",
+        "nixpkgs.url": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.9.0"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/bnlqn/overlook/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.9",
+        "min_version": "0.9",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/58-observability/589-overlook.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "overlook",
+        "url": null
+      },
+      "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz.",
+      "programm": "overlook",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/bnlqn/overlook"
+    },
+    "pocket-id": {
+      "api": "https://pocket-id.org/docs/api",
+      "changelog": "https://github.com/pocket-id/pocket-id/releases",
+      "context7": {
+        "library_id": "/websites/pocket-id",
+        "url": "https://context7.com/websites/pocket-id"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/pocket-id/pocket-id/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://pocketid.org/docs/",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.3.0"
+      },
+      "lizenz": "BSD-2-Clause",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://pocket-id.org/openapi.json",
+        "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/51-access/512-pocket-id.nix",
+      "nixos_referenz": "https://search.nixos.org/options?query=services.pocket-id",
+      "nixpkgs": {
+        "attribut": "pocket-id",
+        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
+      },
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id.",
+      "programm": "pocket-id",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/pocket-id/pocket-id"
+    },
+    "prowlarr": {
+      "api": "https://prowlarr.com/docs/api/",
+      "changelog": "https://github.com/Prowlarr/Prowlarr/releases",
+      "context7": {
+        "library_id": "/websites/wiki_servarr_prowlarr",
+        "url": "https://context7.com/websites/wiki_servarr_prowlarr"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/Prowlarr/Prowlarr/security/advisories",
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://wiki.servarr.com/prowlarr",
+      "fehlende_felder": {
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.2.1.5871"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json",
+        "rss_atom": "https://github.com/Prowlarr/Prowlarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.2",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "prowlarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/pr/prowlarr/package.nix"
+      },
+      "notiz": null,
+      "programm": "prowlarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/Prowlarr/Prowlarr"
+    },
+    "radarr": {
+      "api": "https://radarr.video/docs/api/",
+      "changelog": "https://github.com/Radarr/Radarr/releases",
+      "context7": {
+        "library_id": "/websites/radarr_video",
+        "url": "https://context7.com/websites/radarr_video"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/Radarr/Radarr/security/advisories",
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://wiki.servarr.com/radarr",
+      "fehlende_felder": {
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "7.0.3.10918"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json",
+        "rss_atom": "https://github.com/Radarr/Radarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "7",
+        "min_version": "7.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "radarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ra/radarr/package.nix"
+      },
+      "notiz": null,
+      "programm": "radarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/Radarr/Radarr"
+    },
+    "rclone": {
+      "api": "https://rclone.org/rc/",
+      "changelog": "https://rclone.org/changelog/",
+      "context7": {
+        "library_id": "/rclone/rclone",
+        "url": "https://context7.com/rclone/rclone"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/rclone/rclone/security/advisories",
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://rclone.org/docs/",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "1.76.1"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/rclone/rclone/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "1",
+        "min_version": "1.76",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/57-maintenance/576-backup.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "rclone",
+        "url": "https://nixpkgs.fyi/package/rclone"
+      },
+      "notiz": null,
+      "programm": "rclone",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/rclone/rclone"
+    },
+    "readarr": {
+      "api": "https://readarr.com/docs/api/",
+      "changelog": "https://github.com/Readarr/Readarr/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://wiki.servarr.com/readarr",
+      "fehlende_felder": {
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.4.18.2805"
+      },
+      "lizenz": "GPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.4",
+        "min_version": "0.4",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "readarr",
+        "url": "https://nixpkgs.fyi/package/readarr"
+      },
+      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
+      "programm": "readarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/Readarr/Readarr"
+    },
+    "readmeabook": {
+      "api": null,
+      "changelog": "https://github.com/kikootwo/ReadMeABook/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://github.com/kikootwo/ReadMeABook/tree/main/documentation",
+      "fehlende_felder": {
+        "api": "keine API-Quelle im Manifest oder in upstream-sources.json",
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm",
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixpkgs.url": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "1.3.0"
+      },
+      "lizenz": "AGPL-3.0",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/kikootwo/ReadMeABook/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "1",
+        "min_version": "1.3",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/555-readmeabook.nix",
+      "nixos_referenz": "https://github.com/kikootwo/ReadMeABook",
+      "nixpkgs": {
+        "attribut": "readmeabook",
+        "url": null
+      },
+      "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs.",
+      "programm": "readmeabook",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/kikootwo/ReadMeABook"
+    },
+    "recyclarr": {
+      "api": "https://recyclarr.dev/reference/server/api/",
+      "changelog": "https://github.com/recyclarr/recyclarr/releases",
+      "context7": {
+        "library_id": "/recyclarr/recyclarr",
+        "url": "https://context7.com/recyclarr/recyclarr"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://recyclarr.dev/",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "8.8.1"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/recyclarr/recyclarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "8",
+        "min_version": "8.8",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/53-ingestion/537-recyclarr.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "recyclarr",
+        "url": "https://nixpkgs.fyi/package/recyclarr"
+      },
+      "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz.",
+      "programm": "recyclarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/recyclarr/recyclarr"
+    },
+    "restic": {
+      "api": "https://restic.readthedocs.io/en/latest/075_scripting.html",
+      "changelog": "https://github.com/restic/restic/releases",
+      "context7": {
+        "library_id": "/websites/deepwiki_restic_restic",
+        "url": "https://context7.com/websites/deepwiki_restic_restic"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://restic.readthedocs.io/en/latest/index.html",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "0.20.0"
+      },
+      "lizenz": "BSD-2-Clause",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/restic/restic/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "0.20",
+        "min_version": "0.20",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/57-maintenance/576-backup.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "restic",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=restic"
+      },
+      "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki.",
+      "programm": "restic",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/restic/restic"
+    },
+    "sabnzbd": {
+      "api": "https://sabnzbd.org/wiki/advanced/api",
+      "changelog": "https://github.com/sabnzbd/sabnzbd/releases",
+      "context7": null,
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/sabnzbd/sabnzbd/security/advisories",
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://sabnzbd.org/wiki/",
+      "fehlende_felder": {
+        "context7": "nur in tools/upstream-sources.json gepflegt, dort fehlt das Programm"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "5.2.0"
+      },
+      "lizenz": "GPL-2.0-or-later",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/sabnzbd/sabnzbd/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "5",
+        "min_version": "5.2.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/53-ingestion/539-sabnzbd.nix",
+      "nixos_referenz": "https://wiki.nixos.org/wiki/SABnzbd",
+      "nixpkgs": {
+        "attribut": "sabnzbd",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=sabnzbd"
+      },
+      "notiz": null,
+      "programm": "sabnzbd",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/sabnzbd/sabnzbd"
+    },
+    "seerr": {
+      "api": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+      "changelog": "https://github.com/seerr-team/seerr/releases",
+      "context7": {
+        "library_id": "/seerr-team/seerr",
+        "url": "https://context7.com/seerr-team/seerr"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": "https://github.com/seerr-team/seerr/security/advisories",
+        "wan": true,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://docs.seerr.dev",
+      "fehlende_felder": {},
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "3.5.2"
+      },
+      "lizenz": "MIT",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+        "rss_atom": "https://github.com/seerr-team/seerr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "3",
+        "min_version": "3.5",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/55-core/554-seerr.nix",
+      "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/misc/seerr.nix",
+      "nixpkgs": {
+        "attribut": "seerr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/se/seerr/package.nix"
+      },
+      "notiz": null,
+      "programm": "seerr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/seerr-team/seerr"
+    },
+    "sonarr": {
+      "api": "https://sonarr.tv/docs/api",
+      "changelog": "https://github.com/Sonarr/Sonarr/releases",
+      "context7": {
+        "library_id": "/websites/deepwiki_sonarr_sonarr",
+        "url": "https://context7.com/websites/deepwiki_sonarr_sonarr"
+      },
+      "cve": {
+        "policy_status": "mindestversion-ratsche",
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": false,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://wiki.servarr.com/sonarr",
+      "fehlende_felder": {
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "5.0.0.2997"
+      },
+      "lizenz": "GPL-3.0-only",
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Sonarr/Sonarr/main/src/Sonarr.Api.V3/openapi.json",
+        "rss_atom": "https://github.com/Sonarr/Sonarr/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "5",
+        "min_version": "5.0",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "sonarr",
+        "url": "https://nixpkgs.fyi/package/sonarr"
+      },
+      "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat.",
+      "programm": "sonarr",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/Sonarr/Sonarr"
+    },
+    "victoriametrics": {
+      "api": "https://docs.victoriametrics.com/url-examples.html",
+      "changelog": "https://docs.victoriametrics.com/victoriametrics/changelog/",
+      "context7": {
+        "library_id": "/websites/victoriametrics_victoriametrics",
+        "url": "https://context7.com/websites/victoriametrics_victoriametrics"
+      },
+      "cve": {
+        "policy_status": null,
+        "quellen_global": [
+          "NVD",
+          "OSV",
+          "GHSA",
+          "NixOS-Security-Tracker"
+        ],
+        "security_url": null,
+        "wan": null,
+        "wan_cvss_min_fail_closed": 7.0
+      },
+      "dokumentation": "https://docs.victoriametrics.com",
+      "fehlende_felder": {
+        "cve.policy_status": "Programm nicht in tools/checks/cve-policy.json",
+        "cve.security_url": "keine Security-Quelle in upstream-sources.json",
+        "nixos_referenz": "kein sources.nixos im Manifest"
+      },
+      "ist_version_schnappschuss": {
+        "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
+        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "pinned_version": "1.159.0"
+      },
+      "lizenz": "Apache-2.0",
+      "maschinenlesbar": {
+        "llms_txt": "https://docs.victoriametrics.com/llms.txt",
+        "openapi": null,
+        "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
+      },
+      "mindestversion": {
+        "min_major": "1",
+        "min_version": "1.159",
+        "quelle": "5-medinix-core/50-foundation/version-ratchet.json"
+      },
+      "modul": "5-medinix-core/58-observability/580-victoria.nix",
+      "nixos_referenz": null,
+      "nixpkgs": {
+        "attribut": "victoriametrics",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=victoriametrics"
+      },
+      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
+      "programm": "victoriametrics",
+      "security_baseline": {
+        "checked_at": null,
+        "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+        "status": "nicht-gemessen"
+      },
+      "upstream_repo": "https://github.com/VictoriaMetrics/VictoriaMetrics"
+    }
+  },
+  "schema": "medinix-programme/v1"
+}
