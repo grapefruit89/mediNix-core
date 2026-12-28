@@ -1,0 +1,57 @@
+---
+title: Registry als abgeleitete Sicht
+status: active
+type: architecture
+summary: Manifest und Header bleiben SSOT, Registry/Route-Cards/Resolver werden generiert.
+---
+
+# Registry/SSOT (Refs #16 #130 #132 #105)
+
+## Entscheidung
+
+Keine kanonische `registry.json` als zweiter Wahrheitsort. SSOT bleibt
+`medinix.manifest.<name>` im Dienstmodul plus nixmeta-Header (AGENTS.md §2).
+Die Registry ist eine deterministisch generierte Sicht daraus
+(`tools/checks/registry_ssot.py`), mit Input-Hash und GENERATED-Charakter.
+Grundlage E2: zulässig, umkehrbar, kein Datenabfluss; trägt über Jahre, weil
+Identität genau einmal deklariert bleibt. Register-Eintrag D10 ist beim Merge
+in `docs/agents/entscheidungsregeln.json` nachzutragen (bewusst nicht in
+diesem PR, um Parallel-PRs #192–#196 nicht zu kollidieren).
+
+## Namensräume (#16)
+
+`project:<slug>`, `module:<slug>`, `package:<slug>` — Namenskollisionen wie
+`droppedneedle` sind nur typisiert erlaubt. Projekte entstehen nur aus
+`upstream: github:<owner>/<repo>` im Header, nichts wird geraten.
+Verifikation ist höchstens `extracted`, Evidenz ist Datei plus Manifest.
+Ports/UIDs/GIDs bleiben Ableitung in `lib/framework.nix`, nicht Registry.
+
+## Route-Cards und Breadcrumb (#130)
+
+`registry_ssot.py --cards`: je Dekade und Dienst Zweck/Titel, Rolle,
+WAN/LAN-Klasse, Gate und Breadcrumb Projektziffer → Dekade → Dienst → Datei.
+WAN-Klasse: 511/512 Edge-Ausnahme, 55-core WAN-Kandidat (Manifest entscheidet),
+sonst LAN-only. Eine Frage wie „wer darf WAN, welches Gate“ ist damit aus der
+Sicht beantwortbar, ohne zweite Liste.
+
+## Anker, Resolver, Almanach (#132)
+
+Anker `medinix:<dekade>/<dienst>`, `gesetz:dezimalrahmen`, Issue-Refs.
+`--resolve <stichwort>` liefert exakte Einträge mit Pfad, `--almanach` die
+eine Seite Dezimalrahmen mit Dekaden-Zahlen. Umbenennung ändert den Pfad im
+Breadcrumb, nicht die Nummer.
+
+## Manifest-Preview und Varianten (#105)
+
+`--preview` erzeugt idempotent (sortiert, Input-Hash) den Dienst-Katalog mit
+Varianten je Rolle. Konsumenten lesen die Preview statt Ordner zu durchsuchen;
+Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
+
+## Reste, bewusst gesplittet
+
+- Verify-/Gate-Registry-Verdrahtung (`tools/verify.sh`, `tools/gate/registry.json`,
+  map-Zähler) erst nach Merge der Parallel-PRs #192–#196, sonst Konflikt-Orgie.
+- Externe Projektfelder aus #16 (Lizenz, Docs, Security) nur nach verifizierter
+  Recherche je Projekt, nicht geraten.
+- Generierte Dateien committen erst, wenn ein Konsument sie braucht; bis dahin
+  erzeugt das Werkzeug die Sicht auf Abruf.
