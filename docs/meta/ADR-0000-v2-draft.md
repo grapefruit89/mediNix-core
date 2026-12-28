@@ -155,7 +155,7 @@ Derived (Runtime)             4-stellig   5110 · 5120 · … · 5890   Port / U
 
 > [!CAUTION] 🚨 RED-TEAM FALSIFIKATION (Gatekeeper-Angriff R4 / R5)
 > **Angriff 1 (Kognitiver Müll & Bloat):** Wenn wir Nicht-Daemons (wie `500-host-baseline.nix`, `518-landingpage.nix`, `519-guardrails.nix`) zwingen, alle 10 Kapitel mitzubringen, erzeugen wir **~450 Zeilen toten Textballast**. Das zerstört *Locality of Behaviour* und *KISS*.
-> **Angriff 2 (Poka-Yoke-Theater):** Das Skript `tools/check_module_layout.py` existiert noch gar nicht! Eine Invariante im Gesetzestext zu behaupten, die von keinem Tool überwacht wird, ist reines Theater.
+> **Angriff 2 (Poka-Yoke-Theater):** Das Skript `check_module_layout.py` existiert noch gar nicht! Eine Invariante im Gesetzestext zu behaupten, die von keinem Tool überwacht wird, ist reines Theater.
 
 > [!TIP] 🛡️ SYNTHESE & SCHLICHTUNG
 > 1. **Geltungsbereich schärfen:** Die 10-Kapitel-Pflicht gilt **ausschließlich für ausführbare Dienst-Module (Daemons)**, niemals für reine Konfigurations- oder Guardrail-Dateien!

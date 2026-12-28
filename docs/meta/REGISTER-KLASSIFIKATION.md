@@ -1,3 +1,7 @@
+---
+title: Register-Klassifikation (Refs #79)
+status: active
+---
 # Register-Klassifikation (Refs #79)
 
 Ein Register, ein Eigentümer, eine Pflegeart. Generierte Spiegel nie

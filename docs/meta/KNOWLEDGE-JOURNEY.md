@@ -1,3 +1,7 @@
+---
+title: KNOWLEDGE JOURNEY — Werdegang des Wissens
+status: active
+---
 # KNOWLEDGE JOURNEY — Werdegang des Wissens
 
 > **Zweck:** Zeigt in einer Zeile je Thema, wie eine Erkenntnis entstanden ist: **Problem → erster
@@ -18,7 +22,7 @@
 | # | Problem | Erster Ansatz (verworfen) | Überarbeitet | Iststand (Code) | Kanal |
 |---|---|---|---|---|---|
 | 1 | Zwei Dienste hören auf demselben Port (8081: `filebrowser` / `sabnzbd`) | Ports je Dienstmodul pflegen, Kollisionen manuell prüfen | Eine zentrale Ableitung aus der Dienstnummer | `50-foundation/derive.nix:42` (`port = num * 10`), konsumiert von `50-foundation/registry.nix:33-58` | **unbekannt** — kam nicht über das Review |
-| 2 | Verbotene Technologien tauchen wieder auf (docker, iptables, cron, tailscale, secureBoot, mTLS-Admin, oliveTin, fapolicyd, lanzaboote, dockerSock) | Nix-Modul mit `forbiddenReasons` und Warn-Optionen | Verbot + Begründung als Text, Durchsetzung als Gate | `50-foundation/BANNED_TECHNOLOGIES.md` + `tools/check_banned_technologies.py` (`tools/verify.sh`-Stufe 3) | **unbekannt** |
+| 2 | Verbotene Technologien tauchen wieder auf (docker, iptables, cron, tailscale, secureBoot, mTLS-Admin, oliveTin, fapolicyd, lanzaboote, dockerSock) | Nix-Modul mit `forbiddenReasons` und Warn-Optionen | Verbot + Begründung als Text, Durchsetzung als Gate | `50-foundation/BANNED_TECHNOLOGIES.md` + `check_banned_technologies.py` (`tools/verify.sh`-Stufe 3) | **unbekannt** |
 | 3 | Variablen in Shell-Kommandos (`lsof $V`, `rm -rf $V`) → Injection und Löschen des Wurzelpfads | `--`-Separatoren und `-mindepth 1` nachrüsten | Angriffsfläche gar nicht erst aufbauen | `57-maintenance/570-storage.nix:327` (`-mindepth 1 -maxdepth 1`); kein `lsof`, kein `rm -rf "$VAR"` im Repo | **unbekannt** |
 | 4 | DB und Dienste werden bei RAM-Druck vom OOM-Killer getötet | Einzelne Dienste härten (das Audit fand nur einzelne Werte) | Eine Klassen-Politik als SSoT | `50-foundation/memory-policy.nix` (Rollen-Klassen mit `OOMScoreAdjust`, Ingress `-900`) + `50-foundation/hardening-profiles.nix:77` | **unbekannt** |
 | 5 | `sabnzbd.ini`-API-Key wurde zur Laufzeit von einem Fremdprozess geschrieben (ProtectSystem-Bruch, R-98c) | Key per REST nachziehen, Fallback auf die ini | Seed **vor** dem Start, Consumer strikt read-only | `53-ingestion/539-sabnzbd.nix:261` (`preStart`), Contract in `lib/creds.nix:48-64` | **Review** → Block `R-98c` (behoben) |

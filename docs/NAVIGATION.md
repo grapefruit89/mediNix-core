@@ -1,6 +1,7 @@
 ---
 title: NAVIGATION — Aufgabe → Lese-Reihenfolge
 sections: [1-neuen-dienst-anlegen, 2-ingress-zugang-eines-dienstes-aendern, 3-credential-versiegeln-und-anwenden, 4-dienst-debuggen, 5-deployment-flake-integritaet, pflege]
+status: active
 ---
 
 # NAVIGATION — Aufgabe → Lese-Reihenfolge
@@ -43,7 +44,7 @@ Dekade hat, steht in ADR-0000 §3 und in der Repo-Landkarte der `AGENTS.md`.
 
 | Falle | Beleg |
 |---|---|
-| Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `tools/gen_service_map.py:50-60` → `SystemExit` bei unbekanntem Muster; `tools/check_manifest_edge.py:19` liest dieselbe Form textuell |
+| Der Registry-Eintrag muss **eine Zeile** in genau dieser Form sein (`name = mkService "name" 589 "profil" "caddy";`). Sonst bricht der Parser. | `tools/gesetz/karte.py:50-60` → `SystemExit` bei unbekanntem Muster; `tools/check_manifest_edge.py:19` liest dieselbe Form textuell |
 | `mkManifestEntry` ist definiert und exportiert, wird aber **nirgends aufgerufen**. Praxis ist ein flaches Attrset. | `lib/framework.nix:67` (Definition), `:173` (Export), 0 Aufrufer im Repo |
 | `583`, `584`, `586`, `587`, `588` sind Oneshot-/Timer-Units **ohne** Manifest und **ohne** Registry-Eintrag. Sie sind **kein** Vorbild für einen Dienst mit Port. | `grep 'medinix\.manifest\.'` = 0 in allen fünf Dateien |
 | Keine eigene Caddy-Datei anlegen. Der Ingress liest den Manifest-Eintrag. | `lib/ingress-access.nix:30` — `accessGroupOf` = Vhost-Override, sonst Manifest |

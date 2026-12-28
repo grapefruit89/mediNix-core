@@ -1,5 +1,7 @@
 ---
+title: mediNix-core Knowledge Base
 sections: [agent-routing-start-here, service-map, kategorien, vollstaendiger-index]
+status: active
 ---
 # mediNix-core Knowledge Base
 

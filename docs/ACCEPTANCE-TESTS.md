@@ -1,3 +1,7 @@
+---
+title: mediNix-core — Akzeptanz- & Freeze-Testmatrix
+status: active
+---
 # mediNix-core — Akzeptanz- & Freeze-Testmatrix
 
 > **Sicherheits- & Architekturphilosophie:**

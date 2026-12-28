@@ -1,3 +1,7 @@
+---
+title: nixmap × mediNix-core — Konzept-Abdeckung
+status: active
+---
 # nixmap × mediNix-core — Konzept-Abdeckung
 
 Stand: 2026-11-29 · Quelle: `https://vimjoyer.com/nixmap/` (Graph-JSON inline in der Seite, 131 Knoten)
@@ -64,7 +68,7 @@ als Lernpfad, nicht als Messgröße.
 Zwei Befunde daraus:
 
 - **D-15-06 ist derzeit nicht nachweisbar**, nicht weil es sauber ist, sondern weil das Muster
-  in `tools/check-nixmap.py` zu eng ist (nur `lib.optionals? (cfg|config).` auf einer Zeile).
+  in `check-nixmap.py` zu eng ist (nur `lib.optionals? (cfg|config).` auf einer Zeile).
 - **D-15-02 hat eine messbare Kandidatenmenge** (rohe `if … then` in 36 Dateien).
   Der Checker prüft diese Regel gar nicht, obwohl der Docstring sie als „Regel 5" behauptet.
 
@@ -115,5 +119,5 @@ Sprachebene (`50-foundation`), dann Modul-/Options-Merge, dann die Dienste.
 
 1. `https://vimjoyer.com/nixmap/` laden, im Quelltext `<script type="application/json">` extrahieren
    (131 Knoten, enthält `requires`, `x/y`, `kind`).
-2. `python3 tools/check-nixmap.py` + diese Tabelle gegen die neue Knotenliste prüfen.
+2. `python3 check-nixmap.py` + diese Tabelle gegen die neue Knotenliste prüfen.
 3. `docs/meta/SCRATCHBOARD.md` S-26 fortschreiben.

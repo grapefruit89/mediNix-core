@@ -1,4 +1,5 @@
 ---
+title: Dienstmodul-Muster (Grundstein, ungetestet)
 status: draft
 type: architecture
 date: 2026-12-21

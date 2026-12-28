@@ -1,3 +1,7 @@
+---
+title: Anti-Pattern-Register (mediNix-core)
+status: active
+---
 # Anti-Pattern-Register (mediNix-core)
 
 > **Einzige aktive Quelle (Issue #75, Stand 2026-12-27).** Dieses Register

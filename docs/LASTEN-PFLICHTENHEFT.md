@@ -1,10 +1,12 @@
 ---
+title: Lasten- & Pflichtenheft: mediNix
 tags:
   - architektur
   - referenz
   - lastenheft
   - pflichtenheft
   - guardrails
+status: active
 ---
 
 # Lasten- & Pflichtenheft: mediNix

@@ -1,3 +1,7 @@
+---
+title: F2 — Semantik von `medinix.hostIntegration.nftables`
+status: active
+---
 # F2 — Semantik von `medinix.hostIntegration.nftables`
 
 > **Audit-Status (Issue #80):** abgeschlossen, Entscheidungsvorlage; offene Punkte sind Entscheidungen des Auftraggebers, keine aktive Arbeitsliste. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.

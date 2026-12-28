@@ -1,3 +1,7 @@
+---
+title: docs/ — Einstieg in die Wissensbasis
+status: active
+---
 # docs/ — Einstieg in die Wissensbasis
 
 > **Geltung:** nur innerhalb `docs/`. Zentrale Regeln: [`../AGENTS.md`](../AGENTS.md).

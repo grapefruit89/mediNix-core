@@ -6,7 +6,7 @@ status: active
 # Verfassung
 
 Generiert aus `docs/agents/invarianten.json`, nie von Hand
-editieren. Input-Hash: `b505000c04acafa4`. Gate: `tools/checks/verfassung.py --check` (#201).
+editieren. Input-Hash: `3403b1e54f706020`. Gate: `tools/checks/verfassung.py --check` (#201).
 
 mediNix ist eine deklarative Appliance: jede Tatsache hat
 genau einen Eigentuemer in der SSO, alles andere ist

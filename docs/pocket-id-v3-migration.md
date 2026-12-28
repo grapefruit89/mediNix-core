@@ -1,3 +1,7 @@
+---
+title: Pocket ID v3 — Prüfbericht und Migrationsbündel
+status: active
+---
 # Pocket ID v3 — Prüfbericht und Migrationsbündel
 
 Stand: 2026-12-26. Kein Upgrade ausgeführt, kein Merge ohne Luigis Freigabe.

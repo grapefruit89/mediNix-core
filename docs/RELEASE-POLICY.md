@@ -1,4 +1,5 @@
 ---
+title: Release-Policy (Gesetz)
 status: active
 type: specification
 tags: [release, versionierung, calver, governance]

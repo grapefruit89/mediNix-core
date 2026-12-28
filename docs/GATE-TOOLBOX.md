@@ -1,3 +1,7 @@
+---
+title: Prüfwerkzeugkasten (Gate-Toolbox)
+status: active
+---
 # Prüfwerkzeugkasten (Gate-Toolbox)
 
 > Stand: 2026-12-20, Arbeitspaket 1 (Gate-Core) auf Basis `f9cc801`.

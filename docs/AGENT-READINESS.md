@@ -1,5 +1,6 @@
 ---
 title: AGENT-READINESS — mediNix-core
+status: active
 ---
 
 # AGENT-READINESS — mediNix-core

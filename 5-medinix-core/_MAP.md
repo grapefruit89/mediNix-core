@@ -43,7 +43,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 - [lib/ingress-access.nix](lib/ingress-access.nix) (307 Z)
 - [lib/programm-register.nix](lib/programm-register.nix) (23 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (713 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (709 Z)
 - [lib/service-factory.nix](lib/service-factory.nix) (285 Z)
 - [lib/version-ratchet.nix](lib/version-ratchet.nix) (45 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)

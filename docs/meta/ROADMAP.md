@@ -1,3 +1,7 @@
+---
+title: mediNix-core — Roadmap (Aktive Zukunfts-Meilensteine)
+status: active
+---
 # mediNix-core — Roadmap (Aktive Zukunfts-Meilensteine)
 
 Zukunftsorientierte Meilensteine und Entwicklungsphasen.

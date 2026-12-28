@@ -24,13 +24,13 @@
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
 | [570-storage.nix](570-storage.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [poka-yoke](../../docs/anchors/poka-yoke.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [ADR-57-maintenance](../../docs/adr/ADR-57-maintenance.md) |
-| [571-sqlite-wal.nix](571-sqlite-wal.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | — |
-| [574-doctor.nix](574-doctor.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
-| [575-update-notifier.nix](575-update-notifier.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [andon](../../docs/anchors/andon.md) | intern | — |
-| [576-backup.nix](576-backup.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
-| [577-hygiene.nix](577-hygiene.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
-| [578-admin-triggers.nix](578-admin-triggers.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
-| [579-jellyfin-delete-sync.nix](579-jellyfin-delete-sync.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
+| [571-sqlite-wal.nix](571-sqlite-wal.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | — (kein Doku-Link/Backlink) |
+| [574-doctor.nix](574-doctor.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
+| [575-update-notifier.nix](575-update-notifier.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [andon](../../docs/anchors/andon.md) | intern | — (kein Doku-Link/Backlink) |
+| [576-backup.nix](576-backup.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — (kein Doku-Link/Backlink) |
+| [577-hygiene.nix](577-hygiene.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — (kein Doku-Link/Backlink) |
+| [578-admin-triggers.nix](578-admin-triggers.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
+| [579-jellyfin-delete-sync.nix](579-jellyfin-delete-sync.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — (kein Doku-Link/Backlink) |
 
 ## Querverbindungen
 

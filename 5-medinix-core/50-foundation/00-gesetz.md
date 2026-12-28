@@ -1,4 +1,5 @@
 ---
+title: Gesetz des Dezimalrahmens
 id: "0000"
 status: active
 type: specification
