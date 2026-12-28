@@ -2764,8 +2764,9 @@
                 );
               }).config;
             standalone = cfgOf { medinix.ingress.mode = "standalone"; };
-            standaloneCaddyfile = pkgs.writeText "caddy-single-owner.Caddyfile"
-              standalone.environment.etc."caddy-media/Caddyfile".text;
+            standaloneCaddyfile =
+              pkgs.writeText "caddy-single-owner.Caddyfile"
+                standalone.environment.etc."caddy-media/Caddyfile".text;
             global = cfgOf {
               medinix.ingress.mode = "global";
               services.caddy.enable = true;
@@ -2785,14 +2786,14 @@
                 nativeBuildInputs = [ pkgs.caddy ];
               }
               ''
-                export HOME=$TMPDIR XDG_DATA_HOME=$TMPDIR/data XDG_CONFIG_HOME=$TMPDIR/config
-                caddy validate --config ${standaloneCaddyfile} --adapter caddyfile
-                printf '{ invalid-directive-xyz }
-' > invalid.Caddyfile
-                if caddy validate --config invalid.Caddyfile --adapter caddyfile >/dev/null 2>&1; then
-                  echo "FAIL: caddy validate akzeptierte absichtlich ungueltiges Caddyfile"; exit 1
-                fi
-                echo 'ok: standalone => caddy-media only; global => caddy (+OOMScoreAdjust); Caddyfile valid; Negativtest rot' > $out
+                                export HOME=$TMPDIR XDG_DATA_HOME=$TMPDIR/data XDG_CONFIG_HOME=$TMPDIR/config
+                                caddy validate --config ${standaloneCaddyfile} --adapter caddyfile
+                                printf '{ invalid-directive-xyz }
+                ' > invalid.Caddyfile
+                                if caddy validate --config invalid.Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+                                  echo "FAIL: caddy validate akzeptierte absichtlich ungueltiges Caddyfile"; exit 1
+                                fi
+                                echo 'ok: standalone => caddy-media only; global => caddy (+OOMScoreAdjust); Caddyfile valid; Negativtest rot' > $out
               '';
 
         # H28: mediNix-owned InaccessiblePaths must be existence-tolerant
