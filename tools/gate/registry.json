@@ -65,7 +65,7 @@
     "flake": {
       "kind": "explicit",
       "title": "Nix-Prüfungen einschließlich Builds",
-      "description": "Alle 80 Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).",
+      "description": "Alle Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).",
       "source": "flake.nix / .github/workflows/flake-check.yml"
     },
     "all": {
@@ -1121,7 +1121,7 @@
     {
       "id": "nix.flake-eval",
       "title": "Flake-Checks evaluieren (ohne Build)",
-      "description": "Evaluiert alle 80 Flake-Checks via nix-eval-jobs bzw. nix flake check --no-build. Baut die Checks nicht; ein erfolgreicher Lauf ist kein Buildnachweis (GATE-03).",
+      "description": "Evaluiert alle Flake-Checks via nix-eval-jobs bzw. nix flake check --no-build. Baut die Checks nicht; ein erfolgreicher Lauf ist kein Buildnachweis (GATE-03).",
       "groups": [
         "nix"
       ],
@@ -3567,6 +3567,37 @@
         "tools/checks/determinism_gate.py",
         "tools/checks/determinism-inventory.json"
       ]
+    },
+    {
+      "id": "docs.rest182-gates",
+      "title": "Rest #182-#186 Generatoren/Skill/Fuzz/VM",
+      "description": "ADR-Index- und Gate-Inventory-Drift, Skill-Regel-Inventar, Fuzz-Vertrag ohne Timer, VM-Timeouts/Serial-Filter.",
+      "groups": [
+        "docs",
+        "governance",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_rest182_gates.py"
+        ]
+      },
+      "sources": [
+        "tools/tests/test_rest182_gates.py",
+        "tools/checks/adr_index.py",
+        "tools/checks/gate_inventory.py",
+        "tools/checks/skill_rules.py"
+      ]
     }
   ],
   "inventory": {
@@ -3671,6 +3702,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "rest182_gates": [
+          "docs.rest182-gates"
         ]
       },
       "eval": {
@@ -3824,6 +3858,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "rest182_gates": [
+          "docs.rest182-gates"
         ]
       },
       "secretsOnly": [

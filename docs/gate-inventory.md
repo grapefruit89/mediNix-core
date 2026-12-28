@@ -1,286 +1,188 @@
-# Prüf-Inventar (Arbeitspaket 1)
+# Prüf-Inventar (generiert, #183)
 
-> Quelle: `tools/gate/registry.json` (Schema 1). Diese Datei ist eine lesbare Momentaufnahme der Registry; bei Änderungen bitte aus der Registry nachziehen. Stand: 2026-12-20 auf Basis `f9cc801`.
+<!-- GENERIERT aus tools/gate/registry.json via tools/checks/gate_inventory.py --write; nicht handeditieren. Source/Sink-Graph: #56. -->
+
+> Quelle: `tools/gate/registry.json` (Schema 1). Generierter Spiegel; Hand-Edit wird vom Drift-Gate rot gemeldet.
 
 ## Kennzahlen
 
 | Bereich | Anzahl |
 | :--- | ---: |
-| Checks gesamt | 121 |
+| Checks gesamt | 146 |
 | Gruppen | 10 |
 | Profile | 5 |
-| Fast-Jobs in `verify.sh` | 15 |
-| Full-Jobs in `verify.sh` | 31 |
+| Fast-Jobs in `verify.sh` | 33 |
+| Full-Jobs in `verify.sh` | 49 |
 | CLI-Gate-Checks (`medinix-cli.py gate`) | 17 |
-| Flake-Checks (`flake.nix`) | 80 |
+| Flake-Checks (`flake.nix`) | 87 |
 | Gesetzes-Fixtures (`ERWARTUNG.tsv`) | 18 |
 
-- Profil `fast`: 19 Checks, 15 Jobs — Schnelle Repository-Prüfungen und gezielte lokale Tests (verify.sh --fast, 15 Jobs).
-- Profil `eval`: 20 Checks, 1 Jobs — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
-- Profil `full`: 33 Checks, 31 Jobs — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full, 31 Jobs; baut die Flake-Checks nicht).
-- Profil `flake`: 80 Checks — Alle 80 Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).
-- Profil `all`: Vereinigung von `fast`, `eval`, `full`, `flake` — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
+- Profil `fast`: 37 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
+- Profil `eval`: 38 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
+- Profil `full`: 51 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
+- Profil `flake`: 87 Checks — Alle Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).
+- Profil `all`: 146 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
 
-## Fast vs. Full (bewusste Unterschiede)
+## Gruppen
 
-- Gemeinsam in Fast und Full (12): `governance.scratchboard`, `law.legacy-required`, `ratchet.banned-tests`, `ratchet.loss-guard`, `security.banned`, `security.corridor`, `security.host-hygiene`, `security.polling`, `security.secrets`, `security.systemd`, `systemd.hygiene`, `tests.network-contract`
-- Nur in Fast (7): `architecture.nixmeta`, `quality.deadnix`, `quality.nix-parse.changed`, `quality.nixfmt.changed`, `quality.ruff`, `quality.shellcheck`, `quality.statix`
-- Nur in Full (21): `architecture.anchors`, `architecture.dendritic`, `architecture.idioms`, `architecture.manifest`, `docs.karte`, `docs.links`, `docs.sync`, `governance.adrs`, `governance.cockpit`, `governance.nixmap`, `governance.skills`, `governance.sources`, `governance.tasks`, `law.mutations`, `law.selftest`, `nix.flake-eval`, `quality.nixfmt.repository`, `quality.no-c-sources`, `ratchet.structure`, `ratchet.systemd-security`, `systemd.verify`
-- `eval` = Fast + `nix.stack-eval`.
-- `flake` = die 80 Flake-Checks. Full enthält `nix.flake-eval`, das diese 80 Checks nur evaluiert und nicht baut; der Build läuft über Profil `flake` bzw. CI `flake-check.yml`.
-- Zielbild bleibt `fast ⊆ eval ⊆ full ⊆ all`; die aktuelle Abweichung (Fast-only-Linter/Formatierung, fehlende Fast-Checks in Full) ist hier absichtlich als Ist-Zustand dokumentiert und wird in Arbeitspaket 2/3 aufgelöst.
+- `security` (48): Sicherheit und Hygiene — Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz.
+- `architecture` (24): Architektur und Verträge — Registry, Manifest, Dendritik, Korridor, Anker und Vertragsprüfungen.
+- `law` (5): Gesetz, Profil und Nachweise — Dezimalrahmen, Profil und Übergangsprüfungen des alten Gesetzesprüfers.
+- `ratchet` (4): Verbote und Bestandsschutz — Verbotsratsche, Struktur-Ratsche, systemd-Sicherheitsbaseline und Löschwächter.
+- `docs` (10): Dokumentation und Karten — Doku-Sync, Links, generierte Karten und Manifeste.
+- `governance` (9): Aufgaben, ADRs und Projektregeln — Skills, Tasks, ADRs, Quellen, Nixmap, Cockpit und Scratchboard.
+- `quality` (17): Formatierung, Linter und Quelltext-Hygiene — Formatierung, statische Linter, Shellcheck, Ruff und Quelltext-Hygiene.
+- `systemd` (5): Units und Härtung — Statische systemd-Hygiene, direkte systemd-Prüfung und Sicherheitsbaseline.
+- `tests` (77): Werkzeug-, Vertrags- und Regressionstests — Netzvertrag, Negativtests und Beispiel-/Smoke-Prüfungen.
+- `nix` (89): Nix-Auswertung und Builds — Flake-Checks, Evaluation und Build-Nachweise.
 
-## Inventar: `tools/verify.sh`
+## Checks
 
-### Fast (`--fast`, 15 Jobs)
-
-| Job in `verify.sh` | Neue Check-IDs |
-| :--- | :--- |
-| `loss_guard` | `ratchet.loss-guard` |
-| `systemd_hygiene` | `systemd.hygiene` |
-| `gesetz-fast` | `law.legacy-required` |
-| `nixmeta-kind` | `architecture.nixmeta` |
-| `security` | `security.banned`, `security.corridor`, `security.polling`, `security.systemd`, `security.secrets` |
-| `hygiene` | `security.host-hygiene` |
-| `banned-ratchet-tests` | `ratchet.banned-tests` |
-| `scratchboard` | `governance.scratchboard` |
-| `network-contract` | `tests.network-contract` |
-| `nixfmt-changed` | `quality.nixfmt.changed` |
-| `nix-parse-changed` | `quality.nix-parse.changed` |
-| `statix` | `quality.statix` |
-| `deadnix` | `quality.deadnix` |
-| `ruff` | `quality.ruff` |
-| `shellcheck` | `quality.shellcheck` |
-
-### Eval (`--eval`, 1 zusätzlicher Job)
-
-| Job in `verify.sh` | Neue Check-IDs |
-| :--- | :--- |
-| `eval mediNix-stack-eval` | `nix.stack-eval` |
-
-### Full (`--full`, 31 Jobs)
-
-| Job in `verify.sh` | Neue Check-IDs |
-| :--- | :--- |
-| `loss_guard` | `ratchet.loss-guard` |
-| `systemd_hygiene` | `systemd.hygiene` |
-| `scratchboard` | `governance.scratchboard` |
-| `network-contract` | `tests.network-contract` |
-| `nixfmt --check` | `quality.nixfmt.repository` |
-| `gesetz` | `law.selftest`, `law.mutations`, `law.legacy-required` |
-| `dendritic` | `architecture.dendritic` |
-| `skills` | `governance.skills` |
-| `tasks` | `governance.tasks` |
-| `adrs` | `governance.adrs` |
-| `meta check-docs` | `docs.sync` |
-| `nixmap` | `governance.nixmap` |
-| `manifest` | `architecture.manifest` |
-| `sources` | `governance.sources` |
-| `corridor` | `security.corridor` |
-| `anchors` | `architecture.anchors` |
-| `banned` | `security.banned` |
-| `hygiene` | `security.host-hygiene` |
-| `banned-ratchet-tests` | `ratchet.banned-tests` |
-| `no-c-sources` | `quality.no-c-sources` |
-| `polling` | `security.polling` |
-| `systemd` | `security.systemd` |
-| `idioms --p0` | `architecture.idioms` |
-| `cockpit` | `governance.cockpit` |
-| `links` | `docs.links` |
-| `secrets` | `security.secrets` |
-| `structure_ratchet` | `ratchet.structure` |
-| `systemd_security` | `ratchet.systemd-security` |
-| `systemd_verify` | `systemd.verify` |
-| `karte_check` | `docs.karte` |
-| `flake-checks` | `nix.flake-eval` |
-
-### Secrets-only (`--secrets-only`)
-
-- `security.secrets`
-
-### CLI-Gate (`tools/medinix-cli.py gate`)
-
-| CLI-Check | Neue Check-ID |
-| :--- | :--- |
-| `nixmeta` | `architecture.nixmeta` |
-| `dendritic` | `architecture.dendritic` |
-| `docs` | `docs.sync` |
-| `manifest` | `architecture.manifest` |
-| `adrs` | `governance.adrs` |
-| `links` | `docs.links` |
-| `banned` | `security.banned` |
-| `polling` | `security.polling` |
-| `systemd` | `security.systemd` |
-| `idioms` | `architecture.idioms` |
-| `skills` | `governance.skills` |
-| `tasks` | `governance.tasks` |
-| `sources` | `governance.sources` |
-| `corridor` | `security.corridor` |
-| `nixmap` | `governance.nixmap` |
-| `anchors` | `architecture.anchors` |
-| `cockpit` | `governance.cockpit` |
-
-### CI-Workflows und Hooks
-
-| Ort | Zugeordnete Checks / Hinweise |
-| :--- | :--- |
-| `.github/workflows/order-lint.yml` | `governance.skills`, `governance.adrs`, `architecture.dendritic`, `architecture.manifest`, `governance.sources`, `security.corridor`, `architecture.anchors`, `docs.sync`, `security.banned`, `ratchet.banned-tests`, `security.polling`, `architecture.idioms`, `governance.cockpit`, `governance.tasks` · folder-lint: `bash docs/agents/shared/scripts/folder_lint.sh .` — Nur CI-Workflow, nicht in verify.sh; in Arbeitspaket 1 erfasst, aber ohne eigene Check-ID. |
-| `.github/workflows/flake-check.yml` | `ratchet.banned-tests`, `nix.flake-eval` · Befehl: `nix flake check --print-build-logs` · Befehl: `Build all flake packages` · Baut alle Flake-Checks und alle packages; entspricht dem späteren Profil flake. |
-| Git-Hook `pre-push` (`tools/setup-dev.sh`) | `security.secrets` · Befehl: `tools/verify.sh --secrets-only` |
-
-## Profil- und Gruppenmitgliedschaft (Repo-Checks)
-
-| Check-ID | Gruppen | Profile | Blockierend | Legacy |
-| :--- | :--- | :--- | :---: | :---: |
-| `ratchet.loss-guard` | ratchet, quality | fast, eval, full | ja | nein |
-| `ratchet.banned-tests` | ratchet, security, tests | fast, eval, full | ja | nein |
-| `ratchet.structure` | ratchet, architecture | full | ja | nein |
-| `ratchet.systemd-security` | ratchet, systemd, security | full | ja | nein |
-| `systemd.hygiene` | systemd, security | fast, eval, full | ja | nein |
-| `systemd.verify` | systemd, security | full | ja | nein |
-| `law.legacy-required` | law | fast, eval, full | ja | ja |
-| `law.selftest` | law, tests | full | ja | ja |
-| `law.mutations` | law, tests | full | ja | ja |
-| `security.banned` | security | fast, eval, full | ja | nein |
-| `security.corridor` | security, architecture | fast, eval, full | ja | nein |
-| `security.polling` | security | fast, eval, full | ja | nein |
-| `security.systemd` | security, systemd | fast, eval, full | ja | nein |
-| `security.secrets` | security | fast, eval, full | ja | nein |
-| `security.host-hygiene` | security | fast, eval, full | ja | nein |
-| `governance.scratchboard` | governance | fast, eval, full | ja | nein |
-| `governance.skills` | governance | full | ja | nein |
-| `governance.tasks` | governance | full | ja | nein |
-| `governance.adrs` | governance, docs | full | ja | nein |
-| `governance.sources` | governance | full | ja | nein |
-| `governance.nixmap` | governance, docs | full | ja | nein |
-| `governance.cockpit` | governance | full | ja | nein |
-| `docs.sync` | docs | full | ja | nein |
-| `docs.links` | docs | full | ja | nein |
-| `docs.karte` | docs | full | ja | nein |
-| `architecture.nixmeta` | architecture, docs | fast, eval | ja | nein |
-| `architecture.dendritic` | architecture | full | ja | nein |
-| `architecture.manifest` | architecture | full | ja | nein |
-| `architecture.anchors` | architecture, docs | full | ja | nein |
-| `architecture.idioms` | architecture, quality | full | ja | nein |
-| `quality.nixfmt.changed` | quality | fast, eval | ja | nein |
-| `quality.nixfmt.repository` | quality | full | ja | nein |
-| `quality.nix-parse.changed` | quality | fast, eval | ja | nein |
-| `quality.statix` | quality | fast, eval | ja | nein |
-| `quality.deadnix` | quality | fast, eval | ja | nein |
-| `quality.ruff` | quality | fast, eval | ja | nein |
-| `quality.shellcheck` | quality | fast, eval | ja | nein |
-| `quality.no-c-sources` | quality | full | ja | nein |
-| `tests.network-contract` | tests | fast, eval, full | ja | nein |
-| `nix.stack-eval` | nix, architecture | eval | ja | nein |
-| `nix.flake-eval` | nix | full | ja | nein |
-
-## Flake-Inventar (`flake.nix`, 80 Checks)
-
-Alle Einträge gehören zum Profil `flake`; die zusätzlichen Gruppen ergeben sich aus Fachbezug/Negativtest. Die kanonische Ausführung ist `checks.x86_64-linux.<flakeName>`.
-
-| Check-ID | Flake-Name | Gruppen |
-| :--- | :--- | :--- |
-| `nix.flake.arr-provision` | `arr-provision` | nix, tests |
-| `nix.flake.deadnix-check` | `deadnix-check` | nix, quality |
-| `nix.flake.decimal-framework` | `decimal-framework` | nix, architecture |
-| `nix.flake.hosts.check` | `hosts/check` | nix, tests |
-| `nix.flake.medinix-acme-positive` | `mediNix-acme-positive` | nix, security |
-| `nix.flake.medinix-arr-auth-method` | `mediNix-arr-auth-method` | nix, architecture |
-| `nix.flake.medinix-caddy-single-owner` | `mediNix-caddy-single-owner` | nix, architecture |
-| `nix.flake.medinix-cluster-sync` | `mediNix-cluster-sync` | nix, architecture |
-| `nix.flake.medinix-ddns-prune-fqdn` | `mediNix-ddns-prune-fqdn` | nix, security |
-| `nix.flake.medinix-ddns-speedport-multi-cred` | `mediNix-ddns-speedport-multi-cred` | nix, security |
-| `nix.flake.medinix-example-host-template` | `mediNix-example-host-template` | nix, tests |
-| `nix.flake.medinix-example-player` | `mediNix-example-player` | nix, tests |
-| `nix.flake.medinix-example-server` | `mediNix-example-server` | nix, tests |
-| `nix.flake.medinix-example-simple` | `mediNix-example-simple` | nix, tests |
-| `nix.flake.medinix-example-vpn` | `mediNix-example-vpn` | nix, security, tests |
-| `nix.flake.medinix-firewall-managed` | `mediNix-firewall-managed` | nix, security |
-| `nix.flake.medinix-frameband-fremdkonten` | `mediNix-frameband-fremdkonten` | nix, security |
-| `nix.flake.medinix-gpu-detect` | `mediNix-gpu-detect` | nix, architecture |
-| `nix.flake.medinix-gpu-switch-matrix` | `mediNix-gpu-switch-matrix` | nix, architecture |
-| `nix.flake.medinix-inaccessible-paths-optional` | `mediNix-inaccessible-paths-optional` | nix, architecture |
-| `nix.flake.medinix-ingress-accessgroup-consistency` | `mediNix-ingress-accessgroup-consistency` | nix, security |
-| `nix.flake.medinix-ingress-header-strip` | `mediNix-ingress-header-strip` | nix, security |
-| `nix.flake.medinix-ingress-header-strip-superset` | `mediNix-ingress-header-strip-superset` | nix, security |
-| `nix.flake.medinix-landing-tiles` | `mediNix-landing-tiles` | nix |
-| `nix.flake.medinix-negative-ack-override-revokes` | `mediNix-negative-ack-override-revokes` | nix, tests |
-| `nix.flake.medinix-negative-acme-domain` | `mediNix-negative-acme-domain` | nix, tests, security |
-| `nix.flake.medinix-negative-ankreuzbogen` | `mediNix-negative-ankreuzbogen` | nix, tests |
-| `nix.flake.medinix-negative-banned-tech` | `mediNix-negative-banned-tech` | nix, tests, security |
-| `nix.flake.medinix-negative-chrony-no-nts` | `mediNix-negative-chrony-no-nts` | nix, tests, security |
-| `nix.flake.medinix-negative-cidr-injection` | `mediNix-negative-cidr-injection` | nix, tests, security |
-| `nix.flake.medinix-negative-cidr-prefix-too-wide` | `mediNix-negative-cidr-prefix-too-wide` | nix, tests, security |
-| `nix.flake.medinix-negative-crowdsec-bouncer` | `mediNix-negative-crowdsec-bouncer` | nix, tests, security |
-| `nix.flake.medinix-negative-dns-opportunistic` | `mediNix-negative-dns-opportunistic` | nix, tests, security |
-| `nix.flake.medinix-negative-dns-plaintext` | `mediNix-negative-dns-plaintext` | nix, tests, security |
-| `nix.flake.medinix-negative-emergency-empty` | `mediNix-negative-emergency-empty` | nix, tests |
-| `nix.flake.medinix-negative-emergency-unknown` | `mediNix-negative-emergency-unknown` | nix, tests |
-| `nix.flake.medinix-negative-first-run` | `mediNix-negative-first-run` | nix, tests |
-| `nix.flake.medinix-negative-forward-auth-upstream` | `mediNix-negative-forward-auth-upstream` | nix, tests, security |
-| `nix.flake.medinix-negative-forward-auth-upstream-scheme` | `mediNix-negative-forward-auth-upstream-scheme` | nix, tests, security |
-| `nix.flake.medinix-negative-home-arpa` | `mediNix-negative-home-arpa` | nix, tests, security |
-| `nix.flake.medinix-negative-identity-wired` | `mediNix-negative-identity-wired` | nix, tests |
-| `nix.flake.medinix-negative-idp-reserved` | `mediNix-negative-idp-reserved` | nix, tests, security |
-| `nix.flake.medinix-negative-landing-cidrs` | `mediNix-negative-landing-cidrs` | nix, tests, security |
-| `nix.flake.medinix-negative-media-as-primary` | `mediNix-negative-media-as-primary` | nix, tests |
-| `nix.flake.medinix-negative-mover-hot-root` | `mediNix-negative-mover-hot-root` | nix, tests |
-| `nix.flake.medinix-negative-mover-metadata-overlap` | `mediNix-negative-mover-metadata-overlap` | nix, tests |
-| `nix.flake.medinix-negative-mover-missing-dirs` | `mediNix-negative-mover-missing-dirs` | nix, tests |
-| `nix.flake.medinix-negative-oauth2-issuer` | `mediNix-negative-oauth2-issuer` | nix, tests, security |
-| `nix.flake.medinix-negative-oauth2-secrets` | `mediNix-negative-oauth2-secrets` | nix, tests, security |
-| `nix.flake.medinix-negative-password-auth` | `mediNix-negative-password-auth` | nix, tests, security |
-| `nix.flake.medinix-negative-pocket-id-setup-vhost-override` | `mediNix-negative-pocket-id-setup-vhost-override` | nix, tests |
-| `nix.flake.medinix-negative-sabnzbd-unconfined` | `mediNix-negative-sabnzbd-unconfined` | nix, tests |
-| `nix.flake.medinix-negative-slot0-daemon` | `mediNix-negative-slot0-daemon` | nix, tests |
-| `nix.flake.medinix-negative-ssh-key-type` | `mediNix-negative-ssh-key-type` | nix, tests, security |
-| `nix.flake.medinix-negative-storage-cold-download` | `mediNix-negative-storage-cold-download` | nix, tests |
-| `nix.flake.medinix-negative-storage-cold-metadata` | `mediNix-negative-storage-cold-metadata` | nix, tests |
-| `nix.flake.medinix-negative-storage-half-backends` | `mediNix-negative-storage-half-backends` | nix, tests |
-| `nix.flake.medinix-negative-storage-mode-mismatch` | `mediNix-negative-storage-mode-mismatch` | nix, tests |
-| `nix.flake.medinix-negative-stream-unacked` | `mediNix-negative-stream-unacked` | nix, tests |
-| `nix.flake.medinix-negative-timesyncd` | `mediNix-negative-timesyncd` | nix, tests, security |
-| `nix.flake.medinix-negative-token-shared` | `mediNix-negative-token-shared` | nix, tests, security |
-| `nix.flake.medinix-negative-uid-chain` | `mediNix-negative-uid-chain` | nix, tests |
-| `nix.flake.medinix-negative-vhost-unresolved` | `mediNix-negative-vhost-unresolved` | nix, tests |
-| `nix.flake.medinix-negative-vpn` | `mediNix-negative-vpn` | nix, tests, security |
-| `nix.flake.medinix-negative-vpn-ipv6` | `mediNix-negative-vpn-ipv6` | nix, tests, security |
-| `nix.flake.medinix-ntfy-vhost-and-admin-socket` | `mediNix-ntfy-vhost-and-admin-socket` | nix, security |
-| `nix.flake.medinix-oauth2-proxy-upg` | `mediNix-oauth2-proxy-upg` | nix, security |
-| `nix.flake.medinix-own-state-not-inaccessible` | `mediNix-own-state-not-inaccessible` | nix, architecture |
-| `nix.flake.medinix-ports-verdrahtet` | `mediNix-ports-verdrahtet` | nix, architecture |
-| `nix.flake.medinix-registry-statedir-consistent` | `mediNix-registry-statedir-consistent` | nix, architecture |
-| `nix.flake.medinix-smoke` | `mediNix-smoke` | nix, tests |
-| `nix.flake.medinix-stack-eval` | `mediNix-stack-eval` | nix, architecture |
-| `nix.flake.medinix-unit-scripts` | `mediNix-unit-scripts` | nix, tests |
-| `nix.flake.medinix-zero-side-effects` | `mediNix-zero-side-effects` | nix, architecture |
-| `nix.flake.nixfmt-check` | `nixfmt-check` | nix, quality |
-| `nix.flake.nixmeta-check` | `nixmeta-check` | nix, architecture, docs |
-| `nix.flake.nixos-check` | `nixos-check` | nix, tests |
-| `nix.flake.servicecompliancecheck` | `serviceComplianceCheck` | nix, architecture |
-| `nix.flake.smoke-test` | `smoke-test` | nix, tests |
-| `nix.flake.statix-check` | `statix-check` | nix, quality |
-
-## Gesetzes-Fixtures (`tools/gesetz/ratschen/ERWARTUNG.tsv`, 18 Fälle)
-
-| Fixture | Artikel | Erwartung |
-| :--- | :--- | :--- |
-| `a8-ohne-argliste.nix` | `A8` | `GRUEN` |
-| `a8-merge-operator.nix` | `A8` | `GRUEN` |
-| `a8-in-davor.nix` | `A8` | `GRUEN` |
-| `a8-escape-triple.nix` | `A8` | `GRUEN` |
-| `a8-escape-interp.nix` | `A8` | `GRUEN` |
-| `a8-interpolation.nix` | `A8` | `GRUEN` |
-| `a8-brace-string.nix` | `A8` | `GRUEN` |
-| `a8-brace-block.nix` | `A8` | `GRUEN` |
-| `a8-mkmerge.nix` | `A8` | `GRUEN` |
-| `a8-anker-string.nix` | `A8` | `GRUEN` |
-| `a8-anker-block.nix` | `A8` | `GRUEN` |
-| `a8-let-kommentar.nix` | `A8` | `GRUEN` |
-| `a8-let-string.nix` | `A8` | `GRUEN` |
-| `a8-let-geruest.nix` | `A8` | `GRUEN` |
-| `a8-let-koerper.nix` | `A8` | `ROT` |
-| `a8-anker-absteigend.nix` | `A8` | `ROT` |
-| `a8-inhalt-vor-anker.nix` | `A8` | `ROT` |
-| `a8-koerper-eingerueckt.nix` | `A8` | `GELB` |
-
+| ID | Profile | Gruppen | Titel |
+|---|---|---|---|
+| `ratchet.loss-guard` | fast, eval, full | ratchet, quality | Löschwächter (loss_guard) |
+| `ratchet.banned-tests` | fast, eval, full | ratchet, security, tests | Verbotsratsche: Policy- und Testfälle |
+| `ratchet.structure` | full | ratchet, architecture | Struktur-Ratsche (Bestand) |
+| `ratchet.systemd-security` | full | ratchet, systemd, security | systemd-Sicherheitsbaseline |
+| `systemd.hygiene` | fast, eval, full | systemd, security | Statische systemd-Hygiene |
+| `systemd.verify` | full | systemd, security | Effektive Units verifizieren |
+| `law.legacy-required` | fast, eval, full | law | Gesetz: Pflichtartikel A0/A3/A4/A5/A9 |
+| `law.selftest` | full | law, tests | Gesetz: Selbsttest des Altprüfers |
+| `law.mutations` | full | law, tests | Gesetz: Mutationstests (18 Fixtures) |
+| `security.banned` | fast, eval, full | security | Verbotene Technologien |
+| `security.corridor` | fast, eval, full | security, architecture | Architektur-Korridor |
+| `security.polling` | fast, eval, full | security | Zero-Polling & Anti-Sleep |
+| `security.systemd` | fast, eval, full | security, systemd | NixOS-/systemd-Sicherheitsprüfung |
+| `security.secrets` | fast, eval, full | security | Secret-Scan |
+| `security.host-hygiene` | fast, eval, full | security | Host-Hygiene |
+| `governance.scratchboard` | fast, eval, full | governance | Scratchboard-Vertrag |
+| `governance.skills` | full | governance | Projekt-Skills |
+| `governance.tasks` | full | governance | Offene Arbeit / Tasks |
+| `governance.adrs` | full | governance, docs | ADR-Formregel |
+| `governance.sources` | full | governance | Upstream-Quellen |
+| `governance.nixmap` | full | governance, docs | Nixmap |
+| `governance.cockpit` | full | governance | AI-Cockpit-Budgets |
+| `docs.sync` | full | docs | Doku-/AGENTS-Sync |
+| `docs.links` | full | docs | Markdown-Links |
+| `docs.karte` | full | docs | Karte / Manifeste aktuell |
+| `architecture.nixmeta` | fast, eval | architecture, docs | NIXMETA-Header |
+| `architecture.dendritic` | full | architecture | Dendritische Struktur |
+| `architecture.manifest` | full | architecture | Registry → Manifest |
+| `architecture.anchors` | full | architecture, docs | NixOS-Anchors |
+| `architecture.idioms` | full | architecture, quality | NixOS-Idiome (P0) |
+| `quality.nixfmt.changed` | fast, eval | quality | nixfmt (geänderte Dateien) |
+| `quality.nixfmt.repository` | full | quality | nixfmt (gesamtes Repository) |
+| `quality.nix-parse.changed` | fast, eval | quality | Nix-Parse (geänderte Dateien) |
+| `quality.statix` | fast, eval | quality | statix |
+| `quality.deadnix` | fast, eval | quality | deadnix |
+| `quality.ruff` | fast, eval | quality | ruff |
+| `quality.shellcheck` | fast, eval | quality | shellcheck |
+| `quality.no-c-sources` | full | quality | Keine C/C++-Quellen |
+| `tests.network-contract` | fast, eval, full | tests | WLAN-Recovery-Vertrag |
+| `nix.stack-eval` | eval | nix, architecture | Stack-Eval (mediNix-stack-eval) |
+| `nix.flake-eval` | full | nix | Flake-Checks evaluieren (ohne Build) |
+| `nix.flake.arr-provision` | flake | nix, tests | Flake-Check: arr-provision |
+| `nix.flake.deadnix-check` | flake | nix, quality | Flake-Check: deadnix-check |
+| `nix.flake.decimal-framework` | flake | nix, architecture | Flake-Check: decimal-framework |
+| `nix.flake.hosts.check` | flake | nix, tests | Flake-Check: hosts/check |
+| `nix.flake.medinix-acme-positive` | flake | nix, security | Flake-Check: mediNix-acme-positive |
+| `nix.flake.medinix-arr-auth-method` | flake | nix, architecture | Flake-Check: mediNix-arr-auth-method |
+| `nix.flake.medinix-caddy-single-owner` | flake | nix, architecture | Flake-Check: mediNix-caddy-single-owner |
+| `nix.flake.medinix-cluster-sync` | flake | nix, architecture | Flake-Check: mediNix-cluster-sync |
+| `nix.flake.medinix-ddns-prune-fqdn` | flake | nix, security | Flake-Check: mediNix-ddns-prune-fqdn |
+| `nix.flake.medinix-ddns-speedport-multi-cred` | flake | nix, security | Flake-Check: mediNix-ddns-speedport-multi-cred |
+| `nix.flake.medinix-example-host-template` | flake | nix, tests | Flake-Check: mediNix-example-host-template |
+| `nix.flake.medinix-example-player` | flake | nix, tests | Flake-Check: mediNix-example-player |
+| `nix.flake.medinix-example-server` | flake | nix, tests | Flake-Check: mediNix-example-server |
+| `nix.flake.medinix-example-simple` | flake | nix, tests | Flake-Check: mediNix-example-simple |
+| `nix.flake.medinix-example-vpn` | flake | nix, security, tests | Flake-Check: mediNix-example-vpn |
+| `nix.flake.medinix-firewall-managed` | flake | nix, security | Flake-Check: mediNix-firewall-managed |
+| `nix.flake.medinix-frameband-fremdkonten` | flake | nix, security | Flake-Check: mediNix-frameband-fremdkonten |
+| `nix.flake.medinix-gpu-detect` | flake | nix, architecture | Flake-Check: mediNix-gpu-detect |
+| `nix.flake.medinix-gpu-switch-matrix` | flake | nix, architecture | Flake-Check: mediNix-gpu-switch-matrix |
+| `nix.flake.medinix-inaccessible-paths-optional` | flake | nix, architecture | Flake-Check: mediNix-inaccessible-paths-optional |
+| `nix.flake.medinix-ingress-accessgroup-consistency` | flake | nix, security | Flake-Check: mediNix-ingress-accessgroup-consistency |
+| `nix.flake.medinix-ingress-header-strip` | flake | nix, security | Flake-Check: mediNix-ingress-header-strip |
+| `nix.flake.medinix-ingress-header-strip-superset` | flake | nix, security | Flake-Check: mediNix-ingress-header-strip-superset |
+| `nix.flake.medinix-landing-tiles` | flake | nix | Flake-Check: mediNix-landing-tiles |
+| `nix.flake.medinix-negative-ack-override-revokes` | flake | nix, tests | Negativtest: ack-override-revokes |
+| `nix.flake.medinix-negative-acme-domain` | flake | nix, tests, security | Negativtest: acme-domain |
+| `nix.flake.medinix-negative-chrony-no-nts` | flake | nix, tests, security | Negativtest: chrony-no-nts |
+| `nix.flake.medinix-negative-cidr-injection` | flake | nix, tests, security | Negativtest: cidr-injection |
+| `nix.flake.medinix-negative-cidr-prefix-too-wide` | flake | nix, tests, security | Negativtest: cidr-prefix-too-wide |
+| `nix.flake.medinix-negative-crowdsec-bouncer` | flake | nix, tests, security | Negativtest: crowdsec-bouncer |
+| `nix.flake.medinix-negative-dns-opportunistic` | flake | nix, tests, security | Negativtest: dns-opportunistic |
+| `nix.flake.medinix-negative-dns-plaintext` | flake | nix, tests, security | Negativtest: dns-plaintext |
+| `nix.flake.medinix-negative-emergency-empty` | flake | nix, tests | Negativtest: emergency-empty |
+| `nix.flake.medinix-negative-emergency-unknown` | flake | nix, tests | Negativtest: emergency-unknown |
+| `nix.flake.medinix-negative-first-run` | flake | nix, tests | Negativtest: first-run |
+| `nix.flake.medinix-negative-forward-auth-upstream` | flake | nix, tests, security | Negativtest: forward-auth-upstream |
+| `nix.flake.medinix-negative-forward-auth-upstream-scheme` | flake | nix, tests, security | Negativtest: forward-auth-upstream-scheme |
+| `nix.flake.medinix-negative-home-arpa` | flake | nix, tests, security | Negativtest: home-arpa |
+| `nix.flake.medinix-negative-identity-wired` | flake | nix, tests | Negativtest: identity-wired |
+| `nix.flake.medinix-negative-idp-reserved` | flake | nix, tests, security | Negativtest: idp-reserved |
+| `nix.flake.medinix-negative-landing-cidrs` | flake | nix, tests, security | Negativtest: landing-cidrs |
+| `nix.flake.medinix-negative-media-as-primary` | flake | nix, tests | Negativtest: media-as-primary |
+| `nix.flake.medinix-negative-mover-hot-root` | flake | nix, tests | Negativtest: mover-hot-root |
+| `nix.flake.medinix-negative-mover-metadata-overlap` | flake | nix, tests | Negativtest: mover-metadata-overlap |
+| `nix.flake.medinix-negative-mover-missing-dirs` | flake | nix, tests | Negativtest: mover-missing-dirs |
+| `nix.flake.medinix-negative-oauth2-issuer` | flake | nix, tests, security | Negativtest: oauth2-issuer |
+| `nix.flake.medinix-negative-oauth2-secrets` | flake | nix, tests, security | Negativtest: oauth2-secrets |
+| `nix.flake.medinix-negative-password-auth` | flake | nix, tests, security | Negativtest: password-auth |
+| `nix.flake.medinix-negative-pocket-id-setup-vhost-override` | flake | nix, tests | Negativtest: pocket-id-setup-vhost-override |
+| `nix.flake.medinix-negative-sabnzbd-unconfined` | flake | nix, tests | Negativtest: sabnzbd-unconfined |
+| `nix.flake.medinix-negative-slot0-daemon` | flake | nix, tests | Negativtest: slot0-daemon |
+| `nix.flake.medinix-negative-ssh-key-type` | flake | nix, tests, security | Negativtest: ssh-key-type |
+| `nix.flake.medinix-negative-storage-cold-download` | flake | nix, tests | Negativtest: storage-cold-download |
+| `nix.flake.medinix-negative-storage-cold-metadata` | flake | nix, tests | Negativtest: storage-cold-metadata |
+| `nix.flake.medinix-negative-storage-half-backends` | flake | nix, tests | Negativtest: storage-half-backends |
+| `nix.flake.medinix-negative-storage-mode-mismatch` | flake | nix, tests | Negativtest: storage-mode-mismatch |
+| `nix.flake.medinix-negative-stream-unacked` | flake | nix, tests | Negativtest: stream-unacked |
+| `nix.flake.medinix-negative-timesyncd` | flake | nix, tests, security | Negativtest: timesyncd |
+| `nix.flake.medinix-negative-token-shared` | flake | nix, tests, security | Negativtest: token-shared |
+| `nix.flake.medinix-negative-uid-chain` | flake | nix, tests | Negativtest: uid-chain |
+| `nix.flake.medinix-negative-vhost-unresolved` | flake | nix, tests | Negativtest: vhost-unresolved |
+| `nix.flake.medinix-negative-vpn` | flake | nix, tests, security | Negativtest: vpn |
+| `nix.flake.medinix-negative-vpn-ipv6` | flake | nix, tests, security | Negativtest: vpn-ipv6 |
+| `nix.flake.medinix-ntfy-vhost-and-admin-socket` | flake | nix, security | Flake-Check: mediNix-ntfy-vhost-and-admin-socket |
+| `nix.flake.medinix-oauth2-proxy-upg` | flake | nix, security | Flake-Check: mediNix-oauth2-proxy-upg |
+| `nix.flake.medinix-own-state-not-inaccessible` | flake | nix, architecture | Flake-Check: mediNix-own-state-not-inaccessible |
+| `nix.flake.medinix-ports-verdrahtet` | flake | nix, architecture | Flake-Check: mediNix-ports-verdrahtet |
+| `nix.flake.medinix-registry-statedir-consistent` | flake | nix, architecture | Flake-Check: mediNix-registry-statedir-consistent |
+| `nix.flake.medinix-smoke` | flake | nix, tests | Flake-Check: mediNix-smoke |
+| `nix.flake.medinix-stack-eval` | flake | nix, architecture | Flake-Check: mediNix-stack-eval |
+| `nix.flake.medinix-unit-scripts` | flake | nix, tests | Flake-Check: mediNix-unit-scripts |
+| `nix.flake.medinix-zero-side-effects` | flake | nix, architecture | Flake-Check: mediNix-zero-side-effects |
+| `nix.flake.nixfmt-check` | flake | nix, quality | Flake-Check: nixfmt-check |
+| `nix.flake.nixmeta-check` | flake | nix, architecture, docs | Flake-Check: nixmeta-check |
+| `nix.flake.nixos-check` | flake | nix, tests | Flake-Check: nixos-check |
+| `nix.flake.servicecompliancecheck` | flake | nix, architecture | Flake-Check: serviceComplianceCheck |
+| `nix.flake.smoke-test` | flake | nix, tests | Flake-Check: smoke-test |
+| `nix.flake.statix-check` | flake | nix, quality | Flake-Check: statix-check |
+| `security.wan-policy` | fast, eval, full | security | WAN-Policy und Ausnahmen (#121/#125) |
+| `law.verfassungs-gate` | fast, eval, full | law, tests | Verfassungs-Gate (#131) |
+| `release.channel-policy` | fast, eval, full | law, tests | Kanalregel kein Downgrade (#92) |
+| `security.crowdsec-sharing` | fast, eval, full | security, tests | CrowdSec Signal-Sharing + Community-Blockliste (#87) |
+| `security.geoip-policy` | fast, eval, full | security, tests | GeoIP-Allowlist mit Evidenz-Gate (#88) |
+| `maintenance.backup-policy` | fast, eval, full | tests, security | Backup-Policy (#90/#91) |
+| `architecture.impermanence-policy` | fast, eval, full | architecture, tests | Impermanence-ready (#59/#89) |
+| `systemd.time-bootstrap` | fast, eval, full | systemd, tests | Zeit-Bootstrap und Zeit-Gate (#103) |
+| `security.version-ratchet` | fast, eval, full | security, tests | Versions-Ratsche (#119) |
+| `architecture.mkforce-inventory` | fast, eval, full | architecture | mkForce-Inventar und Ratsche (#55) |
+| `security.caddy-headers` | fast, eval, full | security | Caddy Header- und TLS-Zielwerte (#68) |
+| `governance.map-counts` | fast, eval, full | governance, docs | map.md Zaehler aus Registry (#175) |
+| `security.network-fetch-gate` | fast, eval, full | security, tests | Netzabruf-Gate (#169) |
+| `quality.workflow-policy` | fast, eval, full | quality, tests | Workflow-Policy fetch-depth (#172) |
+| `quality.ci-heavy-legs` | fast, eval, full | quality, tests | CI schwere Paket-Legs (#170) |
+| `nix.flake.medinix-negative-banned-docker` | flake | nix, tests | Check: mediNix-negative-banned-docker |
+| `nix.flake.medinix-negative-banned-cron` | flake | nix, tests | Check: mediNix-negative-banned-cron |
+| `nix.flake.medinix-negative-banned-tailscale` | flake | nix, tests | Check: mediNix-negative-banned-tailscale |
+| `nix.flake.medinix-negative-banned-hd-idle` | flake | nix, tests | Check: mediNix-negative-banned-hd-idle |
+| `nix.flake.medinix-negative-banned-openssh-root` | flake | nix, tests | Check: mediNix-negative-banned-openssh-root |
+| `nix.flake.medinix-negative-ankreuzbogen-group` | flake | nix, tests | Check: mediNix-negative-ankreuzbogen-group |
+| `nix.flake.medinix-negative-ankreuzbogen-ram` | flake | nix, tests | Check: mediNix-negative-ankreuzbogen-ram |
+| `nix.flake.vm-fast` | flake | nix, tests | Check: vm-fast |
+| `nix.flake.vm-long` | flake | nix, tests | Check: vm-long |
+| `quality.eval-budget` | fast, eval, full | quality, tests | Eval-Speicherbudget-Gate (#176) |
+| `quality.determinism-gate` | fast, eval, full | quality, tests | Determinismus-Gate (#177) |
+| `docs.rest182-gates` | fast, eval, full | docs, governance, tests | Rest #182-#186 Generatoren/Skill/Fuzz/VM |

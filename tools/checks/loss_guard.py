@@ -27,7 +27,7 @@ from pathlib import Path
 MAX_PCT = 15.0
 MAX_NET_LOSS = 40
 
-GENERATED_BASENAMES = {"_MAP.md", "_QUELLEN.md", "_MANIFEST.tsv", "structure-ratchet.json"}
+GENERATED_BASENAMES = {"_MAP.md", "_QUELLEN.md", "_MANIFEST.tsv", "structure-ratchet.json", "llm-index.json", "gate-inventory.md"}  # #182/#183 Drift-Gates
 
 
 def is_generated(path):
