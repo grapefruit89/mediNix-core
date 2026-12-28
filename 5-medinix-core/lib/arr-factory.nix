@@ -43,7 +43,10 @@ let
           if lib.isAttrs val then
             lib.concatMapAttrs (k: v: go (path ++ [ k ]) v) val
           else
-            { "${prefix}__${lib.concatStringsSep "__" (map lib.toUpper path)}" = if lib.isBool val then lib.boolToString val else toString val; };
+            {
+              "${prefix}__${lib.concatStringsSep "__" (map lib.toUpper path)}" =
+                if lib.isBool val then lib.boolToString val else toString val;
+            };
       in
       go [ ] settings;
 
@@ -289,7 +292,8 @@ let
                   onFailure = [ "alert-ntfy@%p.service" ];
                   environment = {
                     DOTNET_EnableDiagnostics = "0";
-                  } // arrSettings.mkArrEnv (lib.toUpper name) {
+                  }
+                  // arrSettings.mkArrEnv (lib.toUpper name) {
                     server = {
                       inherit port;
                       bindAddress = meta.ip;
