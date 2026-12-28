@@ -33,6 +33,6 @@
 
 ## Begleitdateien
 
-- [AGENTS.md](AGENTS.md) (2.8K)
+- [AGENTS.md](AGENTS.md) (2.9K)
 - [README.md](README.md) (2.1K)
 - [disko-guard.sh](disko-guard.sh) (0.6K)

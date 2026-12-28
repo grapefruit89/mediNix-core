@@ -1,10 +1,10 @@
 # ---
 # id: "doctor"
 # kind: module
-# num: 510
+# num: 574
 # title: "Doctor-Pilot: medinix-ops Soll/Ist-Check (lesend, JSON)"
 # status: active
-# anchors: ["single-source-of-truth", "fail-closed", "least-privilege"]
+# anchors: ["ssot-principle", "design-by-contract", "least-privilege"]
 # upstream: "intern"
 # ---
 # Issue #99, Pilot P0: Der Go-Motor (packages/medinix-ops) liest eine
@@ -21,8 +21,9 @@
 }:
 let
   cfg = config.medinix;
-  df = import ../lib/framework.nix { inherit lib; };
-  ident = df.deriveIdentity "medinix-doctor" 510;
+  # #99: eigenes Systemkonto ausserhalb des reservierten Framebands
+  # 5000-5999 (ADR-0000 §4; Frameband-Check verlangt 1xxx).
+  doctorUid = 1574;
   ops = pkgs.callPackage ../../packages/medinix-ops { };
 
   enabledServices = lib.filterAttrs (_: m: m.enable) cfg.manifest;
@@ -47,9 +48,9 @@ in
   };
 
   config = lib.mkIf cfg.doctor.enable {
-    users.groups.medinix-doctor.gid = ident.uid;
+    users.groups.medinix-doctor.gid = doctorUid;
     users.users.medinix-doctor = {
-      inherit (ident) uid;
+      uid = doctorUid;
       group = "medinix-doctor";
       isSystemUser = true;
       home = "/var/lib/medinix-doctor";

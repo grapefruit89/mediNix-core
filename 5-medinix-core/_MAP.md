@@ -4,7 +4,7 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 61 Module · 10 Libs · 11 Daten · 31 Docs · 8 Beispiele · 10 Pakete
+**Bestand:** 62 Module · 10 Libs · 11 Daten · 31 Docs · 8 Beispiele · 10 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
@@ -29,7 +29,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 | [53-ingestion](53-ingestion/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
 | [55-core](55-core/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
 | [56-player](56-player/_MAP.md) | 2 | 0 | 2 | — | — | Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube). |
-| [57-maintenance](57-maintenance/_MAP.md) | 7 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
+| [57-maintenance](57-maintenance/_MAP.md) | 8 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |
 | [58-observability](58-observability/_MAP.md) | 10 | 0 | 2 | [50-foundation](50-foundation/_MAP.md) | — | Beobachtbarkeit und Selbstheilung — Benachrichtigungen, Health-Übersicht, Exporters und Wachhunde. |
 | [59-guardrails](59-guardrails/_MAP.md) | 4 | 0 | 2 | — | — | Domänenübergreifende Invarianten — die Assertions, die kein einzelnes Modul allein verantworten kann. |
 
@@ -68,7 +68,7 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 | [packages/jellyfin-delete-sync](../packages/jellyfin-delete-sync/default.nix) | [579-jellyfin-delete-sync.nix](57-maintenance/579-jellyfin-delete-sync.nix), [flake.nix](../flake.nix) |
 | [packages/learn-remote](../packages/learn-remote/default.nix) | — |
 | [packages/medinix-cli](../packages/medinix-cli/default.nix) | [default.nix](default.nix), [flake.nix](../flake.nix) |
-| [packages/medinix-ops](../packages/medinix-ops/default.nix) | [flake.nix](../flake.nix) |
+| [packages/medinix-ops](../packages/medinix-ops/default.nix) | [574-doctor.nix](57-maintenance/574-doctor.nix), [flake.nix](../flake.nix) |
 | [packages/overlook](../packages/overlook/default.nix) | [521-creds.nix](52-security/521-creds.nix), [582-gatus.nix](58-observability/582-gatus.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 | [packages/readmeabook](../packages/readmeabook/default.nix) | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix), [538-provisioning.nix](53-ingestion/538-provisioning.nix), [555-readmeabook.nix](55-core/555-readmeabook.nix), [589-overlook.nix](58-observability/589-overlook.nix), [flake.nix](../flake.nix) |
 

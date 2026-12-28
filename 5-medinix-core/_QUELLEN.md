@@ -7,7 +7,7 @@
 ## Inhalt
 
 - [Externe Upstreams (20)](#externe-upstreams)
-- [Interne Module (41)](#interne-module)
+- [Interne Module (42)](#interne-module)
 
 ## Externe Upstreams
 
@@ -64,6 +64,7 @@
 | player | [561-player.nix](56-player/561-player.nix) | TV-Kiosk-Player (Wayland Labwc, LAN-only) |
 | storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |
 | sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL Tuning + batch TRUNCATE/optimize |
+| doctor | [574-doctor.nix](57-maintenance/574-doctor.nix) | Doctor-Pilot: medinix-ops Soll/Ist-Check (lesend, JSON) |
 | update-notifier | [575-update-notifier.nix](57-maintenance/575-update-notifier.nix) | Update Notifier — checks mediNix-core flake for new version, notifies via ntfy |
 | backup | [576-backup.nix](57-maintenance/576-backup.nix) | Backup of class-A2 state (Restic & optional SSH-pull, DB-safe stop) |
 | hygiene | [577-hygiene.nix](57-maintenance/577-hygiene.nix) | System Hygiene — State Directory Drift Detection & Orphan Cleanup (57-maintenance) |
