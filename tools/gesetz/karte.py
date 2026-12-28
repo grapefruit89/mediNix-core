@@ -742,8 +742,28 @@ def _upstream_paket_zelle(k):
     return " · ".join(t for t in teile if t and t != "—") or "intern"
 
 
-def _doku_links_zelle(k):
+_DOKU_BACKLINKS = None
+
+
+def _doku_backlinks():
+    """#188: Doku-Dateien, die ein Modul per Repo-Pfad referenzieren."""
+    global _DOKU_BACKLINKS
+    if _DOKU_BACKLINKS is None:
+        _DOKU_BACKLINKS = {}
+        for md in sorted((HIER / "docs").rglob("*.md")):
+            if "archive" in md.parts:
+                continue
+            for ref in set(re.findall(r"5-medinix-core/[A-Za-z0-9_./-]+\.nix",
+                                      md.read_text(errors="ignore"))):
+                _DOKU_BACKLINKS.setdefault(ref, []).append(md)
+    return _DOKU_BACKLINKS
+
+
+def _doku_links_zelle(k, ordner_name=None, datei=None):
     out = []
+    if ordner_name and datei:
+        for md in _doku_backlinks().get(f"5-medinix-core/{ordner_name}/{datei}", [])[:3]:
+            out.append(f"[{md.stem}](../../{md.relative_to(HIER).as_posix()})")
     for code in k.get("adr_links") or []:
         hits = sorted((HIER / "docs/adr").glob(f"{code}-*.md"))
         if not hits:
@@ -840,7 +860,7 @@ def _ordner_karte(ordner, dateien, graph=None):
             f"| [{name}]({name}) | {ident} | {art} | {anz} | {titel} | {bietet} | {out_text} | {ein_text} |")
         meta_zeilen.append(
             f"| [{name}]({name}) | {_zelle(status_val)} | {_anchor_links(k.get('anchors'))} | "
-            f"{_upstream_paket_zelle(k)} | {_doku_links_zelle(k)} |")
+            f"{_upstream_paket_zelle(k)} | {_doku_links_zelle(k, ordner.name, name)} |")
     zeilen += meta_zeilen
 
     rep_refs = _paket_refs()

@@ -50,8 +50,4 @@ Lade:
   (Issue-Verfahren). Skills verweisen darauf, sie kopieren keine Regeln.
 - Bei Widerspruch gilt diese Reihenfolge; der Skill wird korrigiert,
   nicht die Regel dupliziert.
-- Prüf-Kandidaten (archivieren oder aktualisieren, nicht still weiter
-  laden): `05-ops-deploy/unraid-ssh-access` und
-  `hermes-session-checkpoint` (host-/tool-spezifisch),
-  `06-kanban/` (Verfahren überholt durch Issue-Protokoll?),
-  `08-mcp-second-brain/CONCEPT.md` (Konzept, kein Skill).
+- Archiviert (#184, markiert, nicht still laden): `05-ops-deploy/unraid-ssh-access`, `hermes-session-checkpoint`, `06-kanban/`; `08-mcp-second-brain/CONCEPT.md` bleibt Konzept. Inventar: `REGEL-INVENTAR.md`, Gate `tools/checks/skill_rules.py`.

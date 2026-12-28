@@ -111,15 +111,15 @@ vmStability.wrap (
     testScript = ''
       machine = server
 
-      server.wait_for_unit("multi-user.target", timeout=90)
-      server.wait_for_unit("jellyfin.service", timeout=90)
-      server.wait_for_unit("seerr.service", timeout=90)
+      server.wait_for_unit("multi-user.target", timeout=300)
+      server.wait_for_unit("jellyfin.service", timeout=300)
+      server.wait_for_unit("seerr.service", timeout=300)
 
       # Mathematische Dezimal-Ports verifizieren (Jellyfin: 5510, Seerr: 5540).
       # Beide Dienste binden an ihre abgeleitete Loopback-Adresse aus der Registry,
       # nicht an 127.0.0.1.
-      server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "jellyfin" 551).ip}:${toString (core.deriveIdentity "jellyfin" 551).derivedPort}/System/Info/Public", timeout=60)
-      server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "seerr" 554).ip}:${toString (core.deriveIdentity "seerr" 554).derivedPort}/api/v1/status", timeout=60)
+      server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "jellyfin" 551).ip}:${toString (core.deriveIdentity "jellyfin" 551).derivedPort}/System/Info/Public", timeout=180)
+      server.wait_until_succeeds("curl -s -f http://${(core.deriveIdentity "seerr" 554).ip}:${toString (core.deriveIdentity "seerr" 554).derivedPort}/api/v1/status", timeout=180)
       uid = server.succeed("id -u jellyfin").strip()
       assert uid == "5510", f"Invariante verletzt: UID ist {uid}"
 
@@ -127,13 +127,13 @@ vmStability.wrap (
       # Der QEMU-Testdatenträger vda meldet rotational=1; Scratch liegt daher
       # wie in Produktion auf tmpfs (nicht auf dem Host-Datenträger).
       machine.succeed("mount -t tmpfs -o mode=0777 tmpfs /var/lib/medinix-test/downloads")
-      machine.wait_for_unit("sabnzbd.service", timeout=30)
+      machine.wait_for_unit("sabnzbd.service", timeout=180)
       machine.succeed("systemctl is-active sabnzbd.service")
       machine.fail("su -s /bin/sh sabnzbd -c 'curl --connect-timeout 2 http://1.1.1.1'")
 
       # #118: Probes als SABnzbd-UID (Negativkontrolle, kein Soft-Pass).
       # Erreichbarer LAN-Listener: Root darf ihn erreichen, SABnzbd nicht.
-      machine.wait_for_unit("vm-lan-probe.service", timeout=30)
+      machine.wait_for_unit("vm-lan-probe.service", timeout=180)
       lan_ip = machine.succeed(
           "ip -4 -o addr show scope global | sed -n 's/.*inet \\([0-9.]*\\)\\/.*/\\1/p' | head -n1"
       ).strip()

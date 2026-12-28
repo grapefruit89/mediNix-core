@@ -8,6 +8,8 @@ metadata:
     related_skills: [kanban-worker]
 ---
 
+> **ARCHIVIERT (#184):** host-/tool-spezifisch bzw. Verfahren ueberholt; nicht still laden, nur als Historie lesen. Kanonik: `docs/agents/README.md` + `REGEL-INVENTAR.md`.
+
 # Kanban Orchestrator — Decomposition Playbook
 
 > The **core worker lifecycle** (including the `kanban_create` fan-out pattern and the "decompose, don't execute" rule) is auto-injected into every kanban process via the `KANBAN_GUIDANCE` system-prompt block. This skill is the deeper playbook when you're an orchestrator profile whose whole job is routing.
