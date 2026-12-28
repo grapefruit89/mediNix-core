@@ -8,20 +8,20 @@
 
 | Bereich | Anzahl |
 | :--- | ---: |
-| Checks gesamt | 154 |
+| Checks gesamt | 156 |
 | Gruppen | 10 |
 | Profile | 5 |
-| Fast-Jobs in `verify.sh` | 41 |
-| Full-Jobs in `verify.sh` | 57 |
+| Fast-Jobs in `verify.sh` | 43 |
+| Full-Jobs in `verify.sh` | 59 |
 | CLI-Gate-Checks (`medinix-cli.py gate`) | 17 |
 | Flake-Checks (`flake.nix`) | 87 |
 | Gesetzes-Fixtures (`ERWARTUNG.tsv`) | 18 |
 
-- Profil `fast`: 45 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
-- Profil `eval`: 46 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
-- Profil `full`: 59 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
+- Profil `fast`: 47 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
+- Profil `eval`: 48 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
+- Profil `full`: 61 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
 - Profil `flake`: 87 Checks — Alle Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).
-- Profil `all`: 154 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
+- Profil `all`: 156 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
 
 ## Gruppen
 
@@ -29,8 +29,8 @@
 - `architecture` (24): Architektur und Verträge — Registry, Manifest, Dendritik, Korridor, Anker und Vertragsprüfungen.
 - `law` (5): Gesetz, Profil und Nachweise — Dezimalrahmen, Profil und Übergangsprüfungen des alten Gesetzesprüfers.
 - `ratchet` (4): Verbote und Bestandsschutz — Verbotsratsche, Struktur-Ratsche, systemd-Sicherheitsbaseline und Löschwächter.
-- `docs` (12): Dokumentation und Karten — Doku-Sync, Links, generierte Karten und Manifeste.
-- `governance` (10): Aufgaben, ADRs und Projektregeln — Skills, Tasks, ADRs, Quellen, Nixmap, Cockpit und Scratchboard.
+- `docs` (14): Dokumentation und Karten — Doku-Sync, Links, generierte Karten und Manifeste.
+- `governance` (12): Aufgaben, ADRs und Projektregeln — Skills, Tasks, ADRs, Quellen, Nixmap, Cockpit und Scratchboard.
 - `quality` (17): Formatierung, Linter und Quelltext-Hygiene — Formatierung, statische Linter, Shellcheck, Ruff und Quelltext-Hygiene.
 - `systemd` (5): Units und Härtung — Statische systemd-Hygiene, direkte systemd-Prüfung und Sicherheitsbaseline.
 - `tests` (78): Werkzeug-, Vertrags- und Regressionstests — Netzvertrag, Negativtests und Beispiel-/Smoke-Prüfungen.
@@ -194,3 +194,5 @@
 | `security.vpn-killswitch` | fast, eval, full | security | VPN-Killswitch-Invarianten (#29) |
 | `docs.rest182-gates` | fast, eval, full | docs, governance, tests | Rest #182-#186 Generatoren/Skill/Fuzz/VM |
 | `security.agent-guard` | fast, eval, full | security | Agent-Guard: disko dry-run & Notfall-Runbook (#48) |
+| `governance.registry-ssot` | fast, eval, full | governance, docs | Registry-SSOT Sicht verdrahtet (#210) |
+| `governance.bundle1-meta` | fast, eval, full | governance, docs | Buendel-1-Meta-Gate (#201 #210 #202 #45) |
