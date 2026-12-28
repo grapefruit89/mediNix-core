@@ -282,7 +282,8 @@ in
 
   options.medinix.ports.gatus = lib.mkOption {
     type = lib.types.port;
-    default = (df.deriveIdentity "gatus" 582).derivedPort;
+    default =
+      (df.deriveIdentity "gatus" ((import ../lib/programm-register.nix).numOf "gatus")).derivedPort;
     description = "Port für gatus (Num × 10, ADR-50).";
   };
 

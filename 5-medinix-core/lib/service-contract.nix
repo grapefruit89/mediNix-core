@@ -214,11 +214,7 @@ in
 
             wanAllowed = lib.mkOption {
               type = lib.types.bool;
-              default =
-                let
-                  e = register.programs.${name} or null;
-                in
-                if e == null then false else e.wan;
+              default = if lib.hasAttr name register.programs then register.wanOf name else false;
               description = ''
                 Erlaubt diesem Dienst WAN-Exposition (public/stream/idp).
                 Nur 55-core-Dienste (551-556) mit WAN-Klasse im Manifest sowie

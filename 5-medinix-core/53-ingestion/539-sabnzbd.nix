@@ -103,7 +103,10 @@ in
 
   options.medinix.ports.sabnzbd = lib.mkOption {
     type = lib.types.port;
-    default = ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "sabnzbd" 539).derivedPort;
+    default =
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "sabnzbd" (
+        (import ../lib/programm-register.nix).numOf "sabnzbd"
+      )).derivedPort;
     description = "Port für sabnzbd (Num × 10, ADR-50).";
   };
 

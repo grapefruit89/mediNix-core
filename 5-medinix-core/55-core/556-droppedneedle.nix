@@ -107,7 +107,9 @@ in
   options.medinix.ports.droppedneedle = lib.mkOption {
     type = lib.types.port;
     default =
-      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "droppedneedle" 556).derivedPort;
+      ((import ../lib/framework.nix { inherit lib; }).deriveIdentity "droppedneedle" (
+        (import ../lib/programm-register.nix).numOf "droppedneedle"
+      )).derivedPort;
     description = "Port für droppedneedle (Num × 10, ADR-50).";
   };
 

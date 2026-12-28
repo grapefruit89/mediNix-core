@@ -28,7 +28,7 @@ Abgelehnte Kandidaten stehen getrennt append-only in
 | Upstream-Repo, Dokumentation, API, NixOS-Referenz | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.upstream/docs/api`) |
 | Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `5-medinix-core/50-foundation/programm-register.json` (recherchierte Fakten, `stand`) |
 | CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `5-medinix-core/50-foundation/programm-register.json` (`cve_politik`, `wan`, `cve_policy`) |
-| Ist-Version | Schnappschuss in der Ratsche, ehrlich als solcher markiert |
+| Ist-Version | Schnappschuss im Programmregister (`ist_version_schnappschuss`), ehrlich als solcher markiert |
 | Security-Baseline | Platzhalter `nicht-gemessen`, bis der NixOS-Security-Check misst und einfriert (#201) |
 
 Fehlende Fakten stehen als `null` mit Grund in `fehlende_felder`.
@@ -41,26 +41,75 @@ verifizierten Repo abgeleitet.
 
 ```json
 {
-  "programm": "jellyfin",
-  "modul": "5-medinix-core/55-core/551-jellyfin.nix",
-  "upstream_repo": "https://github.com/jellyfin/jellyfin",
-  "dokumentation": "https://jellyfin.org/docs/",
+  "aktuellste_version": {
+    "checked_at": "2026-12-28",
+    "latest_version": "12.4",
+    "major_hinterher": false,
+    "pinned_version": "12.4",
+    "published_at": "2026-10-26T21:30:17Z",
+    "source": "github-release",
+    "source_url": "https://github.com/jellyfin/jellyfin/releases/tag/v12.4",
+    "status": "aktuell",
+    "tag": "v12.4",
+    "version_hinterher": false
+  },
   "api": "https://api.jellyfin.org/",
   "changelog": "https://github.com/jellyfin/jellyfin/releases",
-  "nixos_referenz": "https://wiki.nixos.org/wiki/Jellyfin",
-  "nixpkgs": {"attribut": "jellyfin", "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"},
-  "context7": {"library_id": "/websites/deepwiki_jellyfin_jellyfin", "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"},
+  "context7": {
+    "library_id": "/websites/deepwiki_jellyfin_jellyfin",
+    "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"
+  },
+  "cve": {
+    "policy_status": "mindestversion-ratsche",
+    "quellen_global": [
+      "NVD",
+      "OSV",
+      "GHSA",
+      "NixOS-Security-Tracker"
+    ],
+    "security_url": "https://github.com/jellyfin/jellyfin/security/advisories",
+    "wan": true,
+    "wan_cvss_min_fail_closed": 7.0
+  },
+  "dokumentation": "https://jellyfin.org/docs/",
+  "fehlende_felder": {
+    "nixos_referenz": "Feld im Programmregister null (nicht recherchiert oder nicht vorhanden)"
+  },
+  "ist_version_schnappschuss": {
+    "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
+    "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+    "pinned_version": "12.4"
+  },
+  "kategorie": "main",
   "lizenz": "GPL-2.0",
-  "mindestversion": {"min_major": "12", "min_version": "12.0", "quelle": "5-medinix-core/50-foundation/programm-register.json"},
-  "cve": {"policy_status": "mindestversion-ratsche", "wan": true, "wan_cvss_min_fail_closed": 7.0,
-          "security_url": "https://github.com/jellyfin/jellyfin/security/advisories",
-          "quellen_global": ["NVD", "OSV", "GHSA", "NixOS-Security-Tracker"]},
-  "maschinenlesbar": {"llms_txt": null,
-                      "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
-                      "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"},
-  "security_baseline": {"status": "nicht-gemessen", "checked_at": null},
-  "notiz": "Context7 nur DeepWiki-Eintrag.",
-  "fehlende_felder": {}
+  "maschinenlesbar": {
+    "llms_txt": null,
+    "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
+    "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
+  },
+  "mindestversion": {
+    "min_major": "12",
+    "min_version": "12.0",
+    "quelle": "5-medinix-core/50-foundation/programm-register.json"
+  },
+  "modul": "5-medinix-core/55-core/551-jellyfin.nix",
+  "module_num": null,
+  "nixos_referenz": null,
+  "nixpkgs": {
+    "attribut": "jellyfin",
+    "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"
+  },
+  "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden.",
+  "num": 551,
+  "programm": "jellyfin",
+  "rolle": "dienst",
+  "security_baseline": {
+    "checked_at": null,
+    "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
+    "status": "nicht-gemessen"
+  },
+  "upstream_repo": "https://github.com/jellyfin/jellyfin",
+  "wan": true
 }
 ```
 
