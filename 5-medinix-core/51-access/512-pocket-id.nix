@@ -16,7 +16,7 @@
 # ADR-51: Pocket ID = OIDC Provider (512, UDS /run/pocket-id/pocket-id.sock, UID 5120).
 #
 # Contract with 511 (ADR-5110 / master plan 2026-09-01):
-#   512 delivers: process + Unix-Socket + optional ingress.vhosts entry.
+#   512 delivers: process + Unix-Socket + Manifest-Eintrag (accessGroup).
 #   511 delivers: TLS, templates, forward_auth, abort, .lan, catch-all.
 #   512 never writes services.caddy.* / Caddyfiles / ACME / DNS.
 #
@@ -41,7 +41,8 @@
 #   no CIDR abort. Override via medinix.ingress.vhosts."pocket-id".accessGroup:
 #     "idp"      — WAN login (default, mkDefault)
 #     "internal" — only trustedCidrs
-#     "none"     — no vhost at all (forward_auth to loopback still works)
+#     "none"     — no vhost at all (IdP im Browser nicht erreichbar; Pocket-ID
+#                  ist kein forward_auth-Upstream, 511 spricht nur mit 517)
 {
   lib,
   pkgs,
@@ -84,6 +85,9 @@ let
 
   # No more implicit enable from auth.mode. Fail-closed, matches 511.
   active = cfg.pocketId.enable;
+  # medinix.pocketId.package ist optional (null = NixOS-Modul-Default).
+  # Effective Paketquelle fuer Manifest-Version und services.pocket-id.
+  effectivePackage = if cfg.pocketId.package != null then cfg.pocketId.package else pkgs.pocket-id;
   encCred = cfg.pocketId.encryptionKeyCredential or null;
   encCredSet = encCred != null && encCred != "";
 
@@ -105,17 +109,18 @@ in
         und kein forward_auth-Upstream; 511 spricht nur mit 517. Nutzer koennen
         das IdP nicht ueber {name}.{domain} oder {name}.lan im Browser oeffnen.
 
-      This option only writes medinix.ingress.vhosts."pocket-id".accessGroup
-      as mkDefault. A host-level vhosts."pocket-id".accessGroup wins.
+      This option sets the manifest accessGroup of pocket-id (the declared
+      default). A host-level ingress.vhosts."pocket-id".accessGroup override
+      wins (lib/ingress-access.nix accessGroupOf); guards read the effective
+      exposure, not this declared value.
     '';
   };
 
   # RT-2 (first-run race) — dieselbe Sperre wie 552/553, hier fuer den IdP
-  # selbst: Pocket-ID oeffnet /setup BIS der erste Account existiert, und der
-  # erste Besucher wird dabei der Admin ("if its the first user after a initial
-  # setup, it will be the admin user", upstream Issue #1275). Pocket-ID ist der
-  # IdP hinter forward_auth — eine Uebernahme ist damit eine Uebernahme des
-  # ganzen Stacks, nicht nur einer App.
+  # selbst: Pocket-ID oeffnet /setup, BIS der erste Account existiert; der
+  # erste angelegte Nutzer wird Admin (First-Admin-Verhalten, Upstream-Doku
+  # "Initial Setup"). Pocket-ID ist der IdP hinter forward_auth — eine
+  # Uebernahme ist damit eine Uebernahme des ganzen Stacks, nicht nur einer App.
   options.medinix.pocketId.setupCompleted = lib.mkOption {
     type = lib.types.bool;
     default = false;
@@ -132,7 +137,7 @@ in
   config = lib.mkMerge [
     {
       medinix.manifest.pocket-id = {
-        packageVersion = pkgs.pocket-id.version;
+        packageVersion = effectivePackage.version;
         enable = active;
         num = (import ../lib/programm-register.nix).numOf "pocket-id";
         unitName = "pocket-id";
@@ -149,7 +154,7 @@ in
           description = "OIDC Identity Provider";
           icon = "pocket-id";
           group = "Security";
-          showOnLanding = cfg.pocketId.exposure == "idp";
+          showOnLanding = effectiveExposure == "idp";
         };
         monitoring = {
           enable = active;
@@ -163,7 +168,7 @@ in
           notes = "OIDC Identity Provider.";
         };
         sources = {
-          upstream = "https://pocketid.org/docs/";
+          upstream = "https://pocket-id.org/docs/";
           repo = "https://github.com/pocket-id/pocket-id";
           nixos = "https://search.nixos.org/options?query=services.pocket-id";
         };
@@ -178,7 +183,7 @@ in
             [mediNix/512] pocketId.enable = true requires medinix.pocketId.encryptionKeyCredential.
             Set it to a sealed systemd-creds blob for ENCRYPTION_KEY (ADR-52), e.g.:
               echo -n "$(openssl rand -base64 32)" | sudo systemd-creds encrypt --name=encryption-key --with-key=tpm2+host - /var/lib/medinix/secrets/encryption-key.encrypted
-            Pocket-ID v2 refuses to start without ENCRYPTION_KEY; plaintext values in settings/store are forbidden.
+            Pocket-ID v3 refuses to start without ENCRYPTION_KEY; plaintext values in settings/store are forbidden.
           '';
         }
         {
@@ -201,7 +206,7 @@ in
           message = ''
             [mediNix] pocketId.exposure = "idp" publishes pocket-id.{domain} through 511,
             but ingress is disabled. Either enable medinix.ingress or set
-            pocketId.exposure = "none" (loopback-only IdP).
+            pocketId.exposure = "none" (kein vhost, IdP browser-unerreichbar).
           '';
         }
         {
@@ -230,10 +235,20 @@ in
 
       services.pocket-id = {
         enable = true;
+        # Option verdrahtet (K-10, #225): medinix.pocketId.package ist die
+        # eine Paketquelle (null -> nixpkgs-Default pkgs.pocket-id); Manifest-
+        # packageVersion liest dieselbe effectivePackage.
+        package = effectivePackage;
         settings = {
           UNIX_SOCKET = sockPath;
           UNIX_SOCKET_MODE = "0660";
+          # K-08 (#225): TRUST_PROXY nur, weil der einzige Client Caddy ueber
+          # den UDS ist (kein TCP-Listener, Socket 0660 Gruppe caddy);
+          # X-Forwarded-* kann damit kein fremder Client faelschen.
           TRUST_PROXY = true;
+          # K-04 (#225): v3-Callbacks muessen https sein; unsichere
+          # http-Callback-URLs explizit verboten statt Upstream-Default.
+          ALLOW_INSECURE_CALLBACK_URLS = false;
           ANALYTICS_DISABLED = true;
           VERSION_CHECK_DISABLED = true;
           LOG_JSON = true;

@@ -545,12 +545,12 @@
         "url": "https://context7.com/websites/pocket-id"
       },
       "maschinenlesbar": {
-        "llms_txt": null,
+        "llms_txt": "https://pocket-id.org/llms.txt",
         "openapi": "https://pocket-id.org/openapi.json",
         "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
       },
-      "nixos_referenz": null,
-      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id.",
+      "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump.",
       "kategorie": "support"
     },
     "prowlarr": {

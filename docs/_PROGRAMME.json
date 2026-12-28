@@ -30,7 +30,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "e33ebef241502f1d4bd1b91de9eb459e84e3cf576f84d2b72761d545d25a6a18",
+  "input_hash": "a609c79c5423984ab9f7010f2e5746ea5aa7bf9ed6cad5d27b032337c4f756f3",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {
@@ -1128,9 +1128,7 @@
         "wan_cvss_min_fail_closed": 7.0
       },
       "dokumentation": "https://pocket-id.org/docs/",
-      "fehlende_felder": {
-        "nixos_referenz": "Feld im Programmregister null (nicht recherchiert oder nicht vorhanden)"
-      },
+      "fehlende_felder": {},
       "ist_version_schnappschuss": {
         "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
@@ -1139,7 +1137,7 @@
       "kategorie": "support",
       "lizenz": "BSD-2-Clause",
       "maschinenlesbar": {
-        "llms_txt": null,
+        "llms_txt": "https://pocket-id.org/llms.txt",
         "openapi": "https://pocket-id.org/openapi.json",
         "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
       },
@@ -1150,12 +1148,12 @@
       },
       "modul": "5-medinix-core/51-access/512-pocket-id.nix",
       "module_num": null,
-      "nixos_referenz": null,
+      "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
       "nixpkgs": {
         "attribut": "pocket-id",
         "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
       },
-      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id.",
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump.",
       "num": 512,
       "programm": "pocket-id",
       "rolle": "dienst",

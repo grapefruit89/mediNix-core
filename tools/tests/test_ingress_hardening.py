@@ -30,6 +30,12 @@ class TestIngress(unittest.TestCase):
             (self.caddy.replace("port = m.port or null;", "port = null;"), self.pocket),
             (self.caddy.replace('lib.mkIf (cfg.hostIntegration.firewall == "managed")', 'lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")'), self.pocket),
             (self.caddy.replace('ing.mode != "standalone" || !config.services.caddy.enable', 'true'), self.pocket),
+            # K-02 (#225): Admin-Sperre darf nicht still verschwinden/invertieren.
+            (self.caddy.replace("path /api/admin/*", "path /api/*"), self.pocket),
+            (self.caddy.replace("not remote_ip private_ranges", "remote_ip private_ranges"), self.pocket),
+            (self.caddy.replace("respond @admin-outside 403", ""), self.pocket),
+            # K-04 (#225): unsichere Callback-URLs bleiben verboten.
+            (self.caddy, self.pocket.replace("ALLOW_INSECURE_CALLBACK_URLS = false", "ALLOW_INSECURE_CALLBACK_URLS = true")),
         ]
         for c, p in muts:
             self.assertTrue(ih.validate(c, p))

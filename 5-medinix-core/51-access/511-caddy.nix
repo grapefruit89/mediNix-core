@@ -382,6 +382,18 @@ let
               response_header_timeout 60s
             }
           '';
+      # K-02 (#225, Upstream-Hardening): Pocket-ID-Admin-API (/api/admin/*)
+      # ist auf dem WAN-IdP-vhost nur aus privaten Netzen erreichbar; der
+      # Browser-Login/OIDC-Flow braucht sie nicht. Nur !isLocal + idp, damit
+      # .lan/internal unveraendert bleiben. private_ranges ist Caddys
+      # eingebautes Makro (RFC1918 + Loopback + ULA), kein Host-Wert.
+      adminBlock = lib.optionalString (!isLocal && accessGroupOf name m == "idp") ''
+        @admin-outside {
+          path /api/admin/*
+          not remote_ip private_ranges
+        }
+        respond @admin-outside 403
+      '';
       customConfig = ia.customConfigOf cfg name m;
       upstream =
         if (m.upstreamType or "tcp") == "uds" then
@@ -398,6 +410,7 @@ let
         route {
           ${lib.optionalString isLocal lanAbort}
           ${stripAuthHeaders}
+          ${adminBlock}
           ${authBlock}
           ${customConfig}
           reverse_proxy ${upstream} {
