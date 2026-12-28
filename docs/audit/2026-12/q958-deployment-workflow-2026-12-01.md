@@ -89,7 +89,7 @@ mtime 26.11. 22:02) läuft in **drei Maschinen-/Rechte-Ebenen**: Nobara als `mor
 | 1 | Konsole startet Skript | Nobara | `bash`, User `moritz` | Skript | Terminal-Ausgabe | `:1` |
 | 2 | `set -euo pipefail` aktiv | Nobara | bash | — | — | `:6` |
 | 3 | Variablen setzen | Nobara | bash | — | — | `:8`, `:16`, `:17` |
-| 4 | **Stufe 1:** Repo → Vault-Kopie spiegeln | Nobara | `rsync` als `moritz` | `/home/moritz/repos/mediNix-core/` | `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/50-medinix/` **inkl. Löschungen** | `:20–26` |
+| 4 | **Stufe 1:** Repo → Vault-Kopie spiegeln | Nobara | `rsync` als `moritz` | `/home/moritz/repos/mediNix-core/` | `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/50-medinix/` **inkl. Löschungen** | `:20–26` |
 | 5 | **Stufe 2:** Vault-Kopie → q958 Staging | Nobara → q958 | `rsync` über SSH als `medinix` | `…/nixos-config/` | `q958:/tmp/q958-stage/` **inkl. Löschungen** | `:29–32` |
 | 6 | SSH-Sitzung, Remote-Block beginnt | q958 | `bash -c` als `medinix`, TTY erzwungen (`-t`) | — | — | `:34–35` |
 | 7 | **Stufe 3:** Staging → `/etc/nixos` | q958 | `sudo rsync` als **root** | `/tmp/q958-stage/` | `/etc/nixos/` **inkl. Löschungen** | `:37` |
@@ -124,9 +124,9 @@ davon wird vom Desktop-Symbol aufgerufen.
 | # | Pfad | Existiert | Wird vom Launcher benutzt | Quelle |
 |---|---|---|---|---|
 | 1 | `/home/moritz/.local/bin/q958-rebuild` | ja, 53 Z. | **ja** | `Q958-Rebuild.desktop:5` |
-| 2 | `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/deploy.sh` | ja, 16 Z. | nein | eigene Datei, `set -euo pipefail` |
-| 3 | `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/deploy.sh` | ja, 91 Z. | nein | „Weg C", mit Dead-Man + Health-Check |
-| 4 | `rebuild-q958.sh` „auf Q958" | **nicht belegt** | nein | `/home/moritz/Obsidian/Linux/fujitsuq958/AGENTS.md:39`, `RUNBOOK.md:57–70` |
+| 2 | `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/deploy.sh` | ja, 16 Z. | nein | eigene Datei, `set -euo pipefail` |
+| 3 | `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/deploy.sh` | ja, 91 Z. | nein | „Weg C", mit Dead-Man + Health-Check |
+| 4 | `rebuild-q958.sh` „auf Q958" | **nicht belegt** | nein | `/home/moritz/Obsidian/Linux/esprimo-q958/AGENTS.md:39`, `RUNBOOK.md:57–70` |
 
 **[IST]** Pfad 2 ist eine verkürzte Kopie von Pfad 1 ohne Stufe 1 (kein Repo-Spiegel) und ohne GC:
 
@@ -136,7 +136,7 @@ ssh "${TARGET}" "sudo rsync -a --delete /tmp/q958-stage/ /etc/nixos/ && rm -rf /
 ```
 
 **[IST]** Pfad 3 ist technisch der stärkste und wird von nichts aufgerufen:
-`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/deploy.sh`
+`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/deploy.sh`
 
 - baut **lokal auf Nobara** (`:47–49`, `nix build … --override-input medinix "path:$MEDINIX" --no-link --print-out-paths`),
 - importiert nur die Closure auf den Host (`:52–53`),
@@ -164,12 +164,12 @@ Fakt ist, dass drei von vier Wegen technisch divergieren (Staging, Prüfung, Rol
 | `/home/moritz/.ssh/config` | regulär, 0600 | 921 B / 44 Z. | Host-Alias `q958` | nein |
 | `/home/moritz/.ssh/id_ed25519_nixos` | regulär, 0600 | 411 B | Deploy-Key (geteilt mit `nixos-live`) | nein |
 | `/home/moritz/repos/mediNix-core/` | Git-Repo, `main` | 452 getrackte Dateien | kanonische Entwicklungsquelle | **ja**, HEAD `1db513a` |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/` | Verzeichnis im Vault-Repo | 475 getrackte Dateien, 40 MB | Host-Konfiguration | **ja**, Teil von `/home/moritz/Obsidian` (HEAD `116375f`) |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/50-medinix/` | Spiegel-Kopie des Repos | 438 getrackte Dateien, 40 MB | wird als Flake-Input benutzt | **ja** — im **Vault**-Repo |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/deploy.sh` | regulär, 0755 | 542 B / 16 Z. | Deploy-Pfad 2 | ja (Vault) |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/deploy.sh` | regulär, 0755 | 3816 B / 91 Z. | Deploy-Pfad 3 (Weg C) | ja (Vault) |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/check-access.sh` | regulär, 0755 | 1505 B / 55 Z. | Anker-Prüfung Zugangsschicht | ja (Vault) |
-| `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/access/access.sha256` | regulär | 189 B / 1 Z. | Soll-Hash über 6 Dateien | ja (Vault) |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/` | Verzeichnis im Vault-Repo | 475 getrackte Dateien, 40 MB | Host-Konfiguration | **ja**, Teil von `/home/moritz/Obsidian` (HEAD `116375f`) |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/50-medinix/` | Spiegel-Kopie des Repos | 438 getrackte Dateien, 40 MB | wird als Flake-Input benutzt | **ja** — im **Vault**-Repo |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/deploy.sh` | regulär, 0755 | 542 B / 16 Z. | Deploy-Pfad 2 | ja (Vault) |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/deploy.sh` | regulär, 0755 | 3816 B / 91 Z. | Deploy-Pfad 3 (Weg C) | ja (Vault) |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/check-access.sh` | regulär, 0755 | 1505 B / 55 Z. | Anker-Prüfung Zugangsschicht | ja (Vault) |
+| `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/access/access.sha256` | regulär | 189 B / 1 Z. | Soll-Hash über 6 Dateien | ja (Vault) |
 | `/home/moritz/.local/bin/q958-secrets` | **Symlink** | → `…/mediNix-core/scripts/q958-secrets.sh` | Secrets-TUI | Ziel ist **toter Pfad** (3.4) |
 
 ### 2.2 Dateien auf q958 (nur aus Dokumenten/Dateien, nicht kontaktiert)
@@ -247,11 +247,11 @@ sondern die mechanische Folge der drei Optionen.
 
 **[IST]** Passwordless sudo ist **nicht** eine Annahme, sondern im Flake erzwungen:
 
-- `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/00-core/users.nix:26`
+- `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/00-core/users.nix:26`
   → `security.sudo.wheelNeedsPassword = false;`
-- `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/00-core/users.nix:14`
+- `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/00-core/users.nix:14`
   → `extraGroups = [ "wheel" "media" ];` (User `medinix`)
-- `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/90-guardrails/default.nix:20–23`
+- `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/90-guardrails/default.nix:20–23`
   → Assertion `config.security.sudo.wheelNeedsPassword == false`, Botschaft
   „Passwordless sudo is required to prevent lockout!" — der Build **bricht**, wenn es jemand abschaltet.
 
@@ -365,7 +365,7 @@ Excludes des Skripts, read-only) zeigt genau **zwei** Löschungen:
 *deleting   51-ingress/_MANIFEST.tsv
 ```
 
-Das sind Vault-eigene Struktur-Dateien (`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/50-medinix/_MANIFEST.tsv`
+Das sind Vault-eigene Struktur-Dateien (`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/50-medinix/_MANIFEST.tsv`
 mit 4 Zeilen Inhalt, und die gleichnamige Datei in `51-ingress/`), die es im Repo nicht gibt.
 `host.nix` wird **nicht** gelöscht, weil `--exclude host.nix` (`:25`) es schützt.
 
@@ -415,7 +415,7 @@ Inhalt wandert trotzdem mit, nach `/tmp/q958-stage/` und nach `/etc/nixos/`.
 | `opencode.json` | 4 167 B | nein (`.gitignore:26`) | maschinenlokale Pfade |
 | `.directory` | 85 B | nein (`.gitignore:45`) | Desktop-Metadaten |
 | `tools/__pycache__/*.pyc` | ~1 Datei | nein (`.gitignore:29–30`) | Bytecode |
-| `docs/audits/m710q-wissens-audit-2026-12-01.md` | 24 706 B | nein (`docs/audits/` untracked) | fremder Audit-Bericht |
+| `docs/audits/thinkcentre-m710q-wissens-audit-2026-12-01.md` | 24 706 B | nein (`docs/audits/` untracked) | fremder Audit-Bericht |
 
 **[RISIKO]** Jeder Deploy überträgt ~40 MB, davon ~33 MB gitignorierte Scratch-Daten, und legt sie
 in `/etc/nixos` ab. Da `medinix.url = "path:./50-medinix"` (`flake.nix:8`) ein **Pfad-Input** ist,
@@ -438,7 +438,7 @@ einzige Bremse sind die Assertions im Modul selbst.
 
 ### 4.6 Lock-Identität
 
-**[IST]** `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/flake.lock`:
+**[IST]** `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/flake.lock`:
 
 - `nixpkgs` → `rev: e713fda5ec9fad59317d86214b1ee646a11896ea`, `narHash: sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=` (`:38–53`)
 - `medinix` → **nur** `"path": "./50-medinix"`, `"type": "path"` (`:21–37`) — **kein `narHash`, kein `rev`**
@@ -511,12 +511,12 @@ Rückweg. Das ist die mechanische Folge der Reihenfolge, keine Vermutung.
 
 **[RISIKO] Zwei widersprüchliche GC-Politiken:** deklarativ steht
 `nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 14d"; }`
-(`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/00-core/nix.nix:7–11`), im Launcher
+(`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/00-core/nix.nix:7–11`), im Launcher
 `--delete-older-than 7d` (`:46`). Bei jedem Deploy gewinnt die 7-Tage-Variante; die deklarative
 14-Tage-Zusage gilt faktisch nie.
 
 **[IST]** Die Rettungsleine ist die Rescue-Specialisation
-(`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/access/rescue.nix:22–42`,
+(`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/access/rescue.nix:22–42`,
 `system.nixos.tags = [ "rescue" ]`, `medinix.enable = lib.mkForce false`). Sie erzeugt aus **derselben**
 Generation einen zweiten Boot-Eintrag „NixOS (rescue)" ohne Workload.
 
@@ -601,7 +601,7 @@ Health-Check + nur-dann-entschärfen. `q958-rebuild` enthält nichts davon (`:34
 
 **[RISIKO]** Der einzige vom Desktop erreichbare Deploy-Weg ist der einzige ohne Rückweg. Die
 Design-Notiz erwartet diese Eigenschaft ausdrücklich anders:
-`/home/moritz/Obsidian/Linux/fujitsuq958/projekte/2026-11-30-zonen-firewall-design.md:167` —
+`/home/moritz/Obsidian/Linux/esprimo-q958/projekte/2026-11-30-zonen-firewall-design.md:167` —
 „`q958-rebuild` → Generation N+1, **mit** Dead-Man im Vordergrund (10 min)". Das Skript hat keinen.
 Die Doku beschreibt also ein Sicherheitsnetz, das im aufgerufenen Programm nicht existiert.
 
@@ -840,7 +840,7 @@ Ergebnis) sichtbar.
 
 3. **Technische Basis: Weg C, nicht Weg A.** Also bauen **auf Nobara**, Closure importieren,
    Dead-Man scharf stellen, Health-Check, erst dann entschärfen — die Mechanik, die in
-   `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/deploy.sh:43–90` bereits
+   `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/deploy.sh:43–90` bereits
    existiert und erprobt ist.
    **Begründung:** Der Auftraggeber-Satz „Launcher muss funktionieren, wenn q958 nicht bootet" wird
    hier zur **stärkeren** Eigenschaft: Ein Evaluations- oder Build-Fehler berührt q958 **gar nicht**.
@@ -896,7 +896,7 @@ Ergebnis) sichtbar.
 **[IST]** `/home/moritz/repos/mediNix-core/default.nix:99–106` definiert
 `hostIntegration.nftables` mit Default `"external"`. Die Host-Konfiguration setzt stattdessen
 direkt `networking.nftables.enable = true;`
-(`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/50-medinix/host.nix:96`) und importiert
+(`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/50-medinix/host.nix:96`) und importiert
 `52-security/526-zonen.nix` (13 119 B, im Repo getrackt).
 
 **[IST]** `host.nix` ist **vom rsync ausgeschlossen** (`q958-rebuild:25`). Es existiert nur in der
@@ -1023,7 +1023,7 @@ bleibt sauber; Trockenlauf der neuen Stufe 2 enthält keine Löschungen mehr.
 ### M9 — Rollback-Mechanik aus Weg C übernehmen — *braucht Go*
 
 Dead-Man-Timer + Health-Check + „Timer nur bei Grün entschärfen" aus
-`/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/scripts/deploy.sh:62–90` in den versionierten
+`/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/scripts/deploy.sh:62–90` in den versionierten
 Pfad übernehmen; GC **hinter** den Health-Check verschieben (heute `:46` davor).
 **Nachweis:** ein Deploy mit absichtlich fehlschlagendem Health-Check rollt innerhalb der
 Gnadenfrist zurück, ohne dass jemand eingreift. **Risiko:** hoch — das ist die einzige Änderung,

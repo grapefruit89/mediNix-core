@@ -21,7 +21,7 @@ status: active
 > **Offen** = Entscheidung liegt beim Auftraggeber.
 >
 > **Quellen:** `/home/moritz/repos/mediNix-core` (Code, ADRs, `flake.nix`) und
-> `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config` (Host, read-only).
+> `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config` (Host, read-only).
 > q958 wurde nicht kontaktiert.
 
 ---
@@ -357,7 +357,7 @@ Beides ist nicht Teil des Auftrags F2, gehört aber in denselben Nachzug (§9, �
 
 **Ist-Zustand (belegt):**
 
-- `medinix.hostIntegration` wird in `/home/moritz/Obsidian/Linux/fujitsuq958/nixos-config/50-medinix/host.nix`
+- `medinix.hostIntegration` wird in `/home/moritz/Obsidian/Linux/esprimo-q958/nixos-config/50-medinix/host.nix`
   **nicht** gesetzt (Zeilen 12-51) → alle fünf Optionen stehen auf ihren Defaults.
 - `host.nix:96` → `networking.nftables.enable = true` (Host-Eigentum).
 - `host.nix:97` → `networking.enableIPv6 = false`.

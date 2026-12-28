@@ -201,7 +201,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [F2 — Semantik von `medinix.hostIntegration.nftables`](audit/2026-12/f2-firewall-option-semantik-2026-12-01.md) — `docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md` · Status: active
 - [Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten](audit/2026-12/q958-deployment-workflow-2026-12-01.md) — `docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md` · Status: active
 - [Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22](audit/2026-12/credential-audit-2026-12-22.md) — `docs/audit/2026-12/credential-audit-2026-12-22.md` · Status: active
-- [Wissens-Audit M710q → mediNix-core (2026-12-01)](audit/2026-12/m710q-wissens-audit-2026-12-01.md) — `docs/audit/2026-12/m710q-wissens-audit-2026-12-01.md` · Status: active
+- [Wissens-Audit M710q → mediNix-core (2026-12-01)](audit/2026-12/thinkcentre-m710q-wissens-audit-2026-12-01.md) — `docs/audit/2026-12/thinkcentre-m710q-wissens-audit-2026-12-01.md` · Status: active
 
 ## concepts
 

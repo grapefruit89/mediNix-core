@@ -7,11 +7,11 @@ status: active
 > **Audit-Status (Issue #80):** abgeschlossen, Wissens-Migration dokumentiert; Quelle bleibt Vault, Ziel ist Code/Doku im Repo. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
 
 
-> **Auftrag:** Wissens-Audit des Vault-Bestands `Nobara-PC: /home/moritz/Obsidian/Linux/m710q`
+> **Auftrag:** Wissens-Audit des Vault-Bestands `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q`
 > gegen die kanonische Entwicklungsquelle `Nobara-PC: /home/moritz/repos/mediNix-core`
 > und kontrollierte, belegte Dokumentations-Synchronisation.
 >
-> **Rollen:** QUELLE = `Nobara-PC: /home/moritz/Obsidian/Linux/m710q` (nur gelesen, unverändert).
+> **Rollen:** QUELLE = `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q` (nur gelesen, unverändert).
 > ZIEL = `Nobara-PC: /home/moritz/repos/mediNix-core` (nur ergänzt).
 > q958 wurde nicht berührt. Keine Commits, keine Builds.
 >
@@ -27,19 +27,19 @@ status: active
 
 | Datei | Rolle im Audit |
 |---|---|
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/AGENTS.md` | Invarianten, Wrapper-Zwang, Array-Schutz |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/map.md` | Task-to-File-Matrix, harte Systemgrenzen |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/RUNBOOK.md` | 5 Betriebsrezepte (Caddy-Gate, Routecheck, Container, Fehler, Platten) |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/_dienste.md` | Live-Setcard: 18 laufende Container |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/_netzwerk.md` | Interfaces, Ports, Docker-Bridges |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/_hardware.md` | M710q, i5-7400T, 15,5 GiB, 6 Datenträger |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/_system.md` | Unraid 7.4, Kernel 6.18.60, Array 94–96 % |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/netzwerk/2026-11-30-edge-firewall-rate-limit-und-crowdsec.md` | **Kern-Dokument**: Kernel-Rate-Limit, Whitelists, CrowdSec-Bilanz, `rp_filter` |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/system/scratchboard-unraid.md` | Caddy-Stand, CrowdSec-Ersatzmatrix, Protokoll-Politik |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/dienste/navidrome-sso-und-oidc-architektur.md` | **Kern-Dokument**: Navidrome ohne OIDC, ExtAuth-Vorfall (CVSS 9.8) |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/dienste/caddy/security-invariants.md` | Master-ADR/Lastenheft, 6 Architekturziele (teilweise gelesen) |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/netzwerk/auth-stack-und-wan-routen.md` | nur Überschriften-Scan (11 Abschnitte) |
-| `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/system/secrets-matrix-und-rotation.md` | nur Überschriften-Scan (17 Secrets, Rotation) |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/AGENTS.md` | Invarianten, Wrapper-Zwang, Array-Schutz |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/map.md` | Task-to-File-Matrix, harte Systemgrenzen |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/RUNBOOK.md` | 5 Betriebsrezepte (Caddy-Gate, Routecheck, Container, Fehler, Platten) |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/_dienste.md` | Live-Setcard: 18 laufende Container |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/_netzwerk.md` | Interfaces, Ports, Docker-Bridges |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/_hardware.md` | M710q, i5-7400T, 15,5 GiB, 6 Datenträger |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/_system.md` | Unraid 7.4, Kernel 6.18.60, Array 94–96 % |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/netzwerk/2026-11-30-edge-firewall-rate-limit-und-crowdsec.md` | **Kern-Dokument**: Kernel-Rate-Limit, Whitelists, CrowdSec-Bilanz, `rp_filter` |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/system/scratchboard-unraid.md` | Caddy-Stand, CrowdSec-Ersatzmatrix, Protokoll-Politik |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/dienste/navidrome-sso-und-oidc-architektur.md` | **Kern-Dokument**: Navidrome ohne OIDC, ExtAuth-Vorfall (CVSS 9.8) |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/dienste/caddy/security-invariants.md` | Master-ADR/Lastenheft, 6 Architekturziele (teilweise gelesen) |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/netzwerk/auth-stack-und-wan-routen.md` | nur Überschriften-Scan (11 Abschnitte) |
+| `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/system/secrets-matrix-und-rotation.md` | nur Überschriften-Scan (17 Secrets, Rotation) |
 
 ### 1.2 Untersucht (Ziel)
 
@@ -78,11 +78,11 @@ Diese Punkte waren zum Prüfzeitpunkt bereits korrekt und vollständig dokumenti
 
 | # | Wissen | Beleg im Ziel | Beleg in der Quelle |
 |---|---|---|---|
-| 1 | **`rp_filter = 2` ist LOOSE, nicht strict** — korrekt für Docker-Bridges/VPN mit asymmetrischem Routing | `docs/meta/SCRATCHBOARD.md` `S-105`; `docs/ingress-security-matrix.md:36` (R13); `52-security/520-core-security.nix:152-153`; `50-foundation/502-host.nix:95-96` | `.../m710q/netzwerk/2026-11-30-…md:103-107` |
-| 2 | **Vertrauen durch Pfad, nicht durch Adresse** (Interface-gebundene Zonen, Default-Deny) | `S-108`; `52-security/526-zonen.nix:24-38,253-317` | `.../m710q/system/scratchboard-unraid.md` U-6; `.../netzwerk/2026-11-30-…md` §2 |
+| 1 | **`rp_filter = 2` ist LOOSE, nicht strict** — korrekt für Docker-Bridges/VPN mit asymmetrischem Routing | `docs/meta/SCRATCHBOARD.md` `S-105`; `docs/ingress-security-matrix.md:36` (R13); `52-security/520-core-security.nix:152-153`; `50-foundation/502-host.nix:95-96` | `.../thinkcentre-m710q/netzwerk/2026-11-30-…md:103-107` |
+| 2 | **Vertrauen durch Pfad, nicht durch Adresse** (Interface-gebundene Zonen, Default-Deny) | `S-108`; `52-security/526-zonen.nix:24-38,253-317` | `.../thinkcentre-m710q/system/scratchboard-unraid.md` U-6; `.../netzwerk/2026-11-30-…md` §2 |
 | 3 | **Sonderadress-Set inkl. CGNAT `100.64/10` und Link-Local `169.254/16`, Bogons bleiben gedroppt** | `S-104`; `526-zonen.nix:179-206` (`vpnForbiddenSources`, bewusst ohne `10/8`/`172.16/12`/`100.64/10`/`198.18/15`) | `.../netzwerk/2026-11-30-…md:26-45` |
-| 4 | **Caddy 2.11.9 auf beiden Seiten, `roll_compression zstd` aktiv, `url_pattern` + Idle-Timeouts offen** | `S-107`, `S-109` | `.../m710q/system/scratchboard-unraid.md` §2; `.../netzwerk/2026-11-30-…md` §5 |
-| 5 | **Header-Strip vor `forward_auth`, auf JEDER Route** (die Gegenmaßnahme zum späteren Navidrome-Vorfall) | `docs/ingress-security-matrix.md:30` (R7), `:52` (F1); `51-ingress/511-caddy.nix:128-150` | `.../m710q/dienste/navidrome-sso-und-oidc-architektur.md:79-84` |
+| 4 | **Caddy 2.11.9 auf beiden Seiten, `roll_compression zstd` aktiv, `url_pattern` + Idle-Timeouts offen** | `S-107`, `S-109` | `.../thinkcentre-m710q/system/scratchboard-unraid.md` §2; `.../netzwerk/2026-11-30-…md` §5 |
+| 5 | **Header-Strip vor `forward_auth`, auf JEDER Route** (die Gegenmaßnahme zum späteren Navidrome-Vorfall) | `docs/ingress-security-matrix.md:30` (R7), `:52` (F1); `51-ingress/511-caddy.nix:128-150` | `.../thinkcentre-m710q/dienste/navidrome-sso-und-oidc-architektur.md:79-84` |
 
 **Bemerkenswert:** Die Unraid-Härtung gegen den `Remote-User`-Takeover (`request_header
 -X-Auth-Request-*`) und mediNix' F1-Fix sind unabhängig voneinander zur selben Maßnahme
@@ -115,7 +115,7 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
 - **Ziel:** `Nobara-PC: /home/moritz/repos/mediNix-core/docs/adr/ADR-51-ingress.md:26-27`
   — „Dienste MIT nativem OIDC → Pocket ID … Audiobookshelf (552), **Navidrome (553)**. …
   die App authentifiziert selbst gegen Pocket ID."
-- **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/dienste/navidrome-sso-und-oidc-architektur.md:15-27`
+- **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/dienste/navidrome-sso-und-oidc-architektur.md:15-27`
   — Quelltext-Audit (`conf/configuration.go`, Navidrome 0.64.2): **0 Treffer** auf
   `oidc`/`openid`/`oauth`/`saml`/`ldap`; Feature-Request #858 `not_planned`.
 - **Live-Beleg (2026-12-01):** GitHub API `repos/navidrome/navidrome/issues/858` →
@@ -147,7 +147,7 @@ bleibt. **Keiner wurde eigenmächtig aufgelöst.**
 - **Ziel:** `ADR-52:42` — „Port 443 bleibt ungedrosselt für legitimes Medien-Streaming";
   `docs/meta/decisions.json:612-619` (`D-27-03`, `rationale`: „Port 443 bleibt ungedrosselt, um
   legitime Medien-Streams nicht zu drosseln").
-- **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/m710q/netzwerk/2026-11-30-…md:54-73` —
+- **Quelle:** `Nobara-PC: /home/moritz/Obsidian/Linux/thinkcentre-m710q/netzwerk/2026-11-30-…md:54-73` —
   Regel auf `ct state NEW` + `hashlimit` 200/s pro Quell-IP, Burst 400; Messung: 400 parallele
   Requests → **329 Pakete verworfen**, HTTPS antwortete weiter (302, TCP-Retry).
 - **Besser belegt:** die Messung — und der Mechanismus ist der entscheidende Punkt: begrenzt
@@ -222,7 +222,7 @@ Handgepflegter Teil **über** der AUTO-GENERATED-Markierung (der Generator-Teil 
 
 ### 6.4 Neu: dieser Bericht
 
-`Nobara-PC: /home/moritz/repos/mediNix-core/docs/audits/m710q-wissens-audit-2026-12-01.md`
+`Nobara-PC: /home/moritz/repos/mediNix-core/docs/audits/thinkcentre-m710q-wissens-audit-2026-12-01.md`
 (Verzeichnis `docs/audits/` wurde dabei angelegt).
 
 ### 6.5 Was bewusst **nicht** synchronisiert wurde
@@ -312,6 +312,6 @@ Ebenen gemeint ist.
 | Befunde **K3** fehlt, übertragbar | **5** (Kernel-443-Rate-Limit-Muster `S-113`/`S-115`, `S-116`, `S-117`, `S-118`, `S-121`) |
 | Befunde **K4** Widerspruch | **4** (`W-1` Navidrome-OIDC, `W-2` GeoIP, `W-3` 443-Rate-Limit, `W-4` Paketfilter-Owner) |
 | Befunde **K5** veraltet | **1** (Rate-Limit-Schwelle 60/s → 200/s; dieselbe Tatsache wie K3 #1, dort als *fehlendes Muster*, hier als *falsche Zahl*; plus 1 bereits korrigierte Eigenaussage `S-101`) |
-| Befunde **K6** m710q-spezifisch, nicht übertragbar | **6** (iptables/ipset-Pfad, Docker-Container, Array/Spindown, Deploy-Gate-Werkzeuge, Host-Messwerte, Lastenheft-Ziele 1/2/4/5/6) |
+| Befunde **K6** thinkcentre-m710q-spezifisch, nicht übertragbar | **6** (iptables/ipset-Pfad, Docker-Container, Array/Spindown, Deploy-Gate-Werkzeuge, Host-Messwerte, Lastenheft-Ziele 1/2/4/5/6) |
 | Befunde **K7** unklar | **2** (ABS-OIDC-Fähigkeit upstream nicht geprüft; nftables-Übertragung der 200/s-Regel nicht validiert) |
 | Durchgeführte Änderungen | **16 Ergänzungen in 4 Dateien**: 9 Scratchboard-Zeilen (`S-113`…`S-121`), 4 Klemmen in `52-security/AGENTS.md`, 2 Klemmen in `55-playback/AGENTS.md`, 1 neuer Bericht (`docs/audits/`). 3 Dateien geändert, 1 Verzeichnis + Datei angelegt. Nichts gelöscht, nichts ersetzt. |
