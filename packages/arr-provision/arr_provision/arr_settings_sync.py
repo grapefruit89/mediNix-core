@@ -1,4 +1,4 @@
-"""TRaSH-related Arr host settings and root folders (Sonarr/Radarr v3, Readarr/Lidarr v1)."""
+"""Arr host settings (Luigi quality settings stay user-owned; no TRaSH defaults) and root folders (Sonarr/Radarr v3, Readarr/Lidarr v1)."""
 
 from __future__ import annotations
 
@@ -32,6 +32,23 @@ def _set_repacks_do_not_prefer(base: str, api_key: str, label: str) -> None:
         print(f"{label}: downloadPropersAndRepacks → doNotPrefer")
     else:
         print(f"{label}: mediamanagement PUT failed (HTTP {status})", file=sys.stderr)
+
+
+def _set_host_policy(base: str, api_key: str, label: str) -> None:
+    """#117: Nix owns updates/analytics; never BuiltIn self-update."""
+    status, body = http_json("GET", f"{base}/config/host", headers=_headers(api_key))
+    if status >= 400 or not isinstance(body, dict):
+        print(f"{label}: config/host GET failed (HTTP {status})", file=sys.stderr)
+        return
+    desired = {"updateMechanism": "external", "updateAutomatically": False}
+    if "analyticsEnabled" in body:
+        desired["analyticsEnabled"] = False
+    if all(body.get(k) == v for k, v in desired.items()):
+        print(f"{label}: host policy already external/no-analytics")
+        return
+    body.update(desired)
+    status, _ = http_json("PUT", f"{base}/config/host", headers=_headers(api_key), body=body)
+    print(f"{label}: host policy -> external" if status < 400 else f"{label}: config/host PUT failed (HTTP {status})", file=None if status < 400 else sys.stderr)
 
 
 def _ensure_root_folder(base: str, api_key: str, path: str, label: str) -> None:
@@ -103,6 +120,7 @@ def _sync_app(
         print(f"{label}: no API key — skipped", file=sys.stderr)
         return
     base = arr_api_base(host, port, api_version)
+    _set_host_policy(base, api_key, label)
     _ensure_root_folder(base, api_key, root_folder, label)
     if sync_repacks:
         _set_repacks_do_not_prefer(base, api_key, label)
