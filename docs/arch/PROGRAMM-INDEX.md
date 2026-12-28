@@ -1,0 +1,94 @@
+---
+title: Programm-Index
+status: active
+---
+
+# Programm-Index
+
+Alle installierten Programme an einem Ort: `docs/_PROGRAMME.json`.
+Generierte Sicht, nie von Hand editieren (`_`-Praefix). Erzeugt von
+`tools/checks/programm_index.py`, Drift-Gate per `--check`.
+Gesteuert wird an der Quelle, nicht in der Sicht (#201).
+
+## Felder und Eigentuemer
+
+| Feld | Eigentuemer |
+|---|---|
+| Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/version-ratchet.json` |
+| Upstream-Repo, Dokumentation, API, NixOS-Referenz | Manifest `sources.*` im Dienstmodul, sonst `tools/upstream-sources.json` |
+| Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `tools/upstream-sources.json` (recherchierte Fakten, Stand im Feld `stand`) |
+| CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `tools/checks/cve-policy.json` |
+| Ist-Version | Schnappschuss in der Ratsche, ehrlich als solcher markiert |
+| Security-Baseline | Platzhalter `nicht-gemessen`, bis der NixOS-Security-Check misst und einfriert (#201) |
+
+Fehlende Fakten stehen als `null` mit Grund in `fehlende_felder`.
+Upstream-Informationen werden recherchiert, nicht generiert;
+generiert wird nur die Sicht aus den Quellen. GitHub-Standardrouten
+(`/releases`, `/security/advisories`, `/releases.atom`) sind aus dem
+verifizierten Repo abgeleitet.
+
+## Beispiel-Eintrag (alle bedienbaren Felder)
+
+```json
+{
+  "programm": "jellyfin",
+  "modul": "5-medinix-core/55-core/551-jellyfin.nix",
+  "upstream_repo": "https://github.com/jellyfin/jellyfin",
+  "dokumentation": "https://jellyfin.org/docs/",
+  "api": "https://api.jellyfin.org/",
+  "changelog": "https://github.com/jellyfin/jellyfin/releases",
+  "nixos_referenz": "https://wiki.nixos.org/wiki/Jellyfin",
+  "nixpkgs": {"attribut": "jellyfin", "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"},
+  "context7": {"library_id": "/websites/deepwiki_jellyfin_jellyfin", "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"},
+  "lizenz": "GPL-2.0",
+  "mindestversion": {"min_major": "12", "min_version": "12.0", "quelle": "5-medinix-core/50-foundation/version-ratchet.json"},
+  "cve": {"policy_status": "mindestversion-ratsche", "wan": true, "wan_cvss_min_fail_closed": 7.0,
+          "security_url": "https://github.com/jellyfin/jellyfin/security/advisories",
+          "quellen_global": ["NVD", "OSV", "GHSA", "NixOS-Security-Tracker"]},
+  "maschinenlesbar": {"llms_txt": null,
+                      "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
+                      "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"},
+  "security_baseline": {"status": "nicht-gemessen", "checked_at": null},
+  "notiz": "Context7 nur DeepWiki-Eintrag.",
+  "fehlende_felder": {}
+}
+```
+
+Maschinenlesbar/KI-freundlich heisst hier: `llms.txt` (nur
+VictoriaMetrics hat eine verifizierte), OpenAPI-Spec (9 Programme),
+Releases-Atom-Feed und GHSA-Advisory-Liste. Diese Felder sind die
+Anker fuer Runbook-Karten bei Problemen: erst Advisory/Changelog
+pruefen, dann OpenAPI/Context7, nie aus dem Gedaechtnis raten.
+
+## Stand 2026-12-28
+
+27 Programme, alle mit Repo, Changelog, Doku und Lizenz.
+Context7 bei 20, OpenAPI bei 9, llms.txt bei 1. Fehlend ehrlich:
+NixOS-Referenz 17, CVE-Policy 14, Context7 7, Security-URL 6,
+API 5 (Clients ohne eigene API), nixpkgs-URL 3 (kein Paket:
+droppedneedle, overlook, readmeabook).
+
+Alarme aus der Recherche: Readarr retired/archiviert seit
+2025-06-27. Exportarr im Maintenance-Mode. Audiobookshelf-Repo von
+advplyr nach audiobookshelf/audiobookshelf umgezogen. Pocket-ID-Doku
+ist pocket-id.org, Manifest pocketid.org ist Drift (Konflikt
+ausgewiesen, Manifest gewinnt bis zur Bereinigung an der Quelle).
+
+## Befehle
+
+```bash
+python3 tools/checks/programm_index.py --write
+python3 tools/checks/programm_index.py --check
+python3 -m unittest tools/tests/test_programm_index.py
+```
+
+## Reste
+
+- Verdrahtung in `tools/verify.sh`, Gate-Registry und `map.md`
+  erst nach Merge der Parallel-PRs.
+- Manifest-`sources` fuer Module ohne Eintrag nachziehen
+  (Arr-Factory, Backup, Observability, Player), danach
+  `tools/upstream-sources.json` auf Zusatzfelder schrumpfen.
+- Security-Baseline einmal messen und einfrieren; Verschlechterung
+  wird dann sofort rot (#201).
+- Readarr-Ersatz und Exportarr-Fork als eigene Entscheidung.

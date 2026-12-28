@@ -1,13 +1,60 @@
 {
-  "version": 1,
+  "version": 2,
+  "stand": "2026-12-28",
+  "hinweis": "Recherchierte Upstream-Fakten, Links verifiziert, null ehrlich. GitHub-Standardrouten /releases, /security/advisories, /releases.atom aus verifiziertem Repo abgeleitet. Steuern hier und im Manifest, docs/_PROGRAMME.json ist generierte Sicht (#201).",
   "projects": {
+    "audiobookshelf": {
+      "upstream": "https://github.com/audiobookshelf/audiobookshelf",
+      "changelog": "https://github.com/audiobookshelf/audiobookshelf/releases",
+      "docs": "https://www.audiobookshelf.org/docs",
+      "api": "https://api.audiobookshelf.org/",
+      "security": "https://github.com/audiobookshelf/audiobookshelf/security/advisories",
+      "license": "GPL-3.0-only",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "audiobookshelf",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=audiobookshelf"
+      },
+      "context7": {
+        "library_id": "/advplyr/audiobookshelf",
+        "url": "https://context7.com/advplyr/audiobookshelf"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/audiobookshelf/audiobookshelf/releases.atom"
+      },
+      "notiz": "Repo von advplyr nach audiobookshelf/audiobookshelf umgezogen; Context7 noch alter Owner."
+    },
+    "blocky": {
+      "upstream": "https://github.com/0xERR0R/blocky",
+      "changelog": "https://github.com/0xERR0R/blocky/releases",
+      "docs": "https://0xerr0r.github.io/blocky/",
+      "api": "https://0xerr0r.github.io/blocky/latest/interfaces/",
+      "security": "https://github.com/0xERR0R/blocky/security/advisories",
+      "license": "Apache-2.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "blocky",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=blocky"
+      },
+      "context7": {
+        "library_id": "/0xerr0r/blocky",
+        "url": "https://context7.com/0xerr0r/blocky"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://github.com/0xERR0R/blocky/blob/main/docs/api/openapi.yaml",
+        "rss_atom": "https://github.com/0xERR0R/blocky/releases.atom"
+      }
+    },
     "caddy": {
       "upstream": "https://github.com/caddyserver/caddy",
       "changelog": "https://github.com/caddyserver/caddy/releases",
       "docs": "https://caddyserver.com/docs/",
       "api": "https://caddyserver.com/docs/api",
       "security": "https://github.com/caddyserver/caddy/security/advisories",
-      "security_policy": "https://github.com/caddyserver/caddy/security/policy",
+      "license": "Apache-2.0",
       "version_source": "nixpkgs",
       "nixpkgs": {
         "attribute": "caddy",
@@ -16,7 +63,272 @@
       "context7": {
         "library_id": "/websites/caddyserver",
         "url": "https://context7.com/websites/caddyserver"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/caddyserver/caddy/releases.atom"
+      },
+      "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream."
+    },
+    "crowdsec": {
+      "upstream": "https://github.com/crowdsecurity/crowdsec",
+      "changelog": "https://github.com/crowdsecurity/crowdsec/releases",
+      "docs": "https://docs.crowdsec.net/",
+      "api": "https://docs.crowdsec.net/docs/local_api/intro/",
+      "security": "https://github.com/crowdsecurity/crowdsec/security/advisories",
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "crowdsec",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=crowdsec"
+      },
+      "context7": {
+        "library_id": "/crowdsecurity/crowdsec",
+        "url": "https://context7.com/crowdsecurity/crowdsec"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/crowdsecurity/crowdsec/releases.atom"
       }
+    },
+    "droppedneedle": {
+      "upstream": "https://github.com/DroppedNeedle/DroppedNeedle",
+      "changelog": "https://github.com/DroppedNeedle/DroppedNeedle/releases",
+      "docs": "https://droppedneedle.com/docs",
+      "api": "https://www.droppedneedle.com/docs/api",
+      "security": "https://github.com/DroppedNeedle/DroppedNeedle/security/advisories",
+      "license": "AGPL-3.0",
+      "version_source": null,
+      "nixpkgs": {
+        "attribute": null,
+        "url": null
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/DroppedNeedle/DroppedNeedle/releases.atom"
+      },
+      "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json."
+    },
+    "exportarr": {
+      "upstream": "https://github.com/onedr0p/exportarr",
+      "changelog": "https://github.com/onedr0p/exportarr/releases",
+      "docs": "https://github.com/onedr0p/exportarr",
+      "api": null,
+      "security": "https://github.com/onedr0p/exportarr/security/advisories",
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "exportarr",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=exportarr"
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/onedr0p/exportarr/releases.atom"
+      },
+      "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics."
+    },
+    "fladder": {
+      "upstream": "https://github.com/DonutWare/Fladder",
+      "changelog": "https://github.com/DonutWare/Fladder/releases",
+      "docs": "https://github.com/DonutWare/Fladder",
+      "api": null,
+      "security": "https://github.com/DonutWare/Fladder/security/advisories",
+      "license": "GPL-3.0-only",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "fladder",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=fladder"
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/DonutWare/Fladder/releases.atom"
+      },
+      "notiz": "Client ohne eigene API, nutzt Jellyfin-API."
+    },
+    "gatus": {
+      "upstream": "https://github.com/TwiN/gatus",
+      "changelog": "https://github.com/TwiN/gatus/releases",
+      "docs": "https://github.com/TwiN/gatus",
+      "api": "https://github.com/TwiN/gatus",
+      "security": "https://github.com/TwiN/gatus/security/advisories",
+      "license": "Apache-2.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "gatus",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=gatus"
+      },
+      "context7": {
+        "library_id": "/twin/gatus",
+        "url": "https://context7.com/twin/gatus"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/TwiN/gatus/releases.atom"
+      }
+    },
+    "jellyfin": {
+      "upstream": "https://github.com/jellyfin/jellyfin",
+      "changelog": "https://github.com/jellyfin/jellyfin/releases",
+      "docs": "https://jellyfin.org/docs/",
+      "api": "https://api.jellyfin.org/",
+      "security": "https://github.com/jellyfin/jellyfin/security/advisories",
+      "license": "GPL-2.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "jellyfin",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"
+      },
+      "context7": {
+        "library_id": "/websites/deepwiki_jellyfin_jellyfin",
+        "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
+        "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
+      },
+      "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden."
+    },
+    "lidarr": {
+      "upstream": "https://github.com/Lidarr/Lidarr",
+      "changelog": "https://github.com/Lidarr/Lidarr/releases",
+      "docs": "https://wiki.servarr.com/lidarr",
+      "api": "https://lidarr.audio/docs/api/",
+      "security": "https://github.com/Lidarr/Lidarr/security/advisories",
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "lidarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/li/lidarr/package.nix"
+      },
+      "context7": {
+        "library_id": "/lidarr/lidarr",
+        "url": "https://context7.com/lidarr/lidarr"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json",
+        "rss_atom": "https://github.com/Lidarr/Lidarr/releases.atom"
+      }
+    },
+    "moonlight": {
+      "upstream": "https://github.com/moonlight-stream/moonlight-qt",
+      "changelog": "https://github.com/moonlight-stream/moonlight-qt/releases",
+      "docs": "https://moonlight-stream.org",
+      "api": null,
+      "security": "https://github.com/moonlight-stream/moonlight-qt/security/advisories",
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "moonlight-qt",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mo/moonlight-qt/package.nix"
+      },
+      "context7": {
+        "library_id": "/moonlight-stream/moonlight-qt",
+        "url": "https://context7.com/moonlight-stream/moonlight-qt"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/moonlight-stream/moonlight-qt/releases.atom"
+      },
+      "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API."
+    },
+    "navidrome": {
+      "upstream": "https://github.com/navidrome/navidrome",
+      "changelog": "https://github.com/navidrome/navidrome/releases",
+      "docs": "https://www.navidrome.org/docs",
+      "api": "https://www.navidrome.org/docs/developers/subsonic-api/",
+      "security": "https://github.com/navidrome/navidrome/security/advisories",
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "navidrome",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/na/navidrome/package.nix"
+      },
+      "context7": {
+        "library_id": "/websites/navidrome",
+        "url": "https://context7.com/websites/navidrome"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/navidrome/navidrome/master/api/bundled/openapi.yaml",
+        "rss_atom": "https://github.com/navidrome/navidrome/releases.atom"
+      },
+      "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API."
+    },
+    "ntfy": {
+      "upstream": "https://github.com/binwiederhier/ntfy",
+      "changelog": "https://docs.ntfy.sh/releases/",
+      "docs": "https://docs.ntfy.sh/",
+      "api": "https://docs.ntfy.sh/subscribe/api/",
+      "security": "https://github.com/binwiederhier/ntfy/security/advisories",
+      "license": "Apache-2.0 OR GPL-2.0-only",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "ntfy-sh",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/nt/ntfy/package.nix"
+      },
+      "context7": {
+        "library_id": "/binwiederhier/ntfy",
+        "url": "https://context7.com/binwiederhier/ntfy"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/binwiederhier/ntfy/releases.atom"
+      }
+    },
+    "oauth2-proxy": {
+      "upstream": "https://github.com/oauth2-proxy/oauth2-proxy",
+      "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
+      "docs": "https://oauth2-proxy.github.io/oauth2-proxy/",
+      "api": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints",
+      "security": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "oauth2-proxy",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/oa/oauth2-proxy/package.nix"
+      },
+      "context7": {
+        "library_id": "/oauth2-proxy/oauth2-proxy",
+        "url": "https://context7.com/oauth2-proxy/oauth2-proxy"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/oauth2-proxy/oauth2-proxy/releases.atom"
+      }
+    },
+    "overlook": {
+      "upstream": "https://github.com/bnlqn/overlook",
+      "changelog": "https://github.com/bnlqn/overlook/releases",
+      "docs": "https://bnlqn.github.io/overlook/",
+      "api": null,
+      "security": "https://github.com/bnlqn/overlook/security/policy",
+      "license": "MIT",
+      "version_source": null,
+      "nixpkgs": {
+        "attribute": null,
+        "url": null
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/bnlqn/overlook/releases.atom"
+      },
+      "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz."
     },
     "pocket-id": {
       "upstream": "https://github.com/pocket-id/pocket-id",
@@ -24,16 +336,261 @@
       "docs": "https://pocket-id.org/docs/",
       "api": "https://pocket-id.org/docs/api",
       "security": "https://github.com/pocket-id/pocket-id/security/advisories",
-      "security_policy": "https://github.com/pocket-id/pocket-id/security/policy",
+      "license": "BSD-2-Clause",
       "version_source": "nixpkgs",
       "nixpkgs": {
         "attribute": "pocket-id",
         "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
       },
       "context7": {
-        "library_id": "/pocket-id/pocket-id",
-        "url": "https://context7.com/pocket-id/pocket-id"
+        "library_id": "/websites/pocket-id",
+        "url": "https://context7.com/websites/pocket-id"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://pocket-id.org/openapi.json",
+        "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
+      },
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id."
+    },
+    "prowlarr": {
+      "upstream": "https://github.com/Prowlarr/Prowlarr",
+      "changelog": "https://github.com/Prowlarr/Prowlarr/releases",
+      "docs": "https://wiki.servarr.com/prowlarr",
+      "api": "https://prowlarr.com/docs/api/",
+      "security": "https://github.com/Prowlarr/Prowlarr/security/advisories",
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "prowlarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/pr/prowlarr/package.nix"
+      },
+      "context7": {
+        "library_id": "/websites/wiki_servarr_prowlarr",
+        "url": "https://context7.com/websites/wiki_servarr_prowlarr"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json",
+        "rss_atom": "https://github.com/Prowlarr/Prowlarr/releases.atom"
       }
+    },
+    "radarr": {
+      "upstream": "https://github.com/Radarr/Radarr",
+      "changelog": "https://github.com/Radarr/Radarr/releases",
+      "docs": "https://wiki.servarr.com/radarr",
+      "api": "https://radarr.video/docs/api/",
+      "security": "https://github.com/Radarr/Radarr/security/advisories",
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "radarr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ra/radarr/package.nix"
+      },
+      "context7": {
+        "library_id": "/websites/radarr_video",
+        "url": "https://context7.com/websites/radarr_video"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json",
+        "rss_atom": "https://github.com/Radarr/Radarr/releases.atom"
+      }
+    },
+    "rclone": {
+      "upstream": "https://github.com/rclone/rclone",
+      "changelog": "https://rclone.org/changelog/",
+      "docs": "https://rclone.org/docs/",
+      "api": "https://rclone.org/rc/",
+      "security": "https://github.com/rclone/rclone/security/advisories",
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "rclone",
+        "url": "https://nixpkgs.fyi/package/rclone"
+      },
+      "context7": {
+        "library_id": "/rclone/rclone",
+        "url": "https://context7.com/rclone/rclone"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/rclone/rclone/releases.atom"
+      }
+    },
+    "readarr": {
+      "upstream": "https://github.com/Readarr/Readarr",
+      "changelog": "https://github.com/Readarr/Readarr/releases",
+      "docs": "https://wiki.servarr.com/readarr",
+      "api": "https://readarr.com/docs/api/",
+      "security": null,
+      "license": "GPL-3.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "readarr",
+        "url": "https://nixpkgs.fyi/package/readarr"
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
+      },
+      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar."
+    },
+    "readmeabook": {
+      "upstream": "https://github.com/kikootwo/ReadMeABook",
+      "changelog": "https://github.com/kikootwo/ReadMeABook/releases",
+      "docs": "https://github.com/kikootwo/ReadMeABook/tree/main/documentation",
+      "api": null,
+      "security": null,
+      "license": "AGPL-3.0",
+      "version_source": null,
+      "nixpkgs": {
+        "attribute": null,
+        "url": null
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/kikootwo/ReadMeABook/releases.atom"
+      },
+      "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs."
+    },
+    "recyclarr": {
+      "upstream": "https://github.com/recyclarr/recyclarr",
+      "changelog": "https://github.com/recyclarr/recyclarr/releases",
+      "docs": "https://recyclarr.dev/",
+      "api": "https://recyclarr.dev/reference/server/api/",
+      "security": null,
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "recyclarr",
+        "url": "https://nixpkgs.fyi/package/recyclarr"
+      },
+      "context7": {
+        "library_id": "/recyclarr/recyclarr",
+        "url": "https://context7.com/recyclarr/recyclarr"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/recyclarr/recyclarr/releases.atom"
+      },
+      "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz."
+    },
+    "restic": {
+      "upstream": "https://github.com/restic/restic",
+      "changelog": "https://github.com/restic/restic/releases",
+      "docs": "https://restic.readthedocs.io/en/latest/index.html",
+      "api": "https://restic.readthedocs.io/en/latest/075_scripting.html",
+      "security": null,
+      "license": "BSD-2-Clause",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "restic",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=restic"
+      },
+      "context7": {
+        "library_id": "/websites/deepwiki_restic_restic",
+        "url": "https://context7.com/websites/deepwiki_restic_restic"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/restic/restic/releases.atom"
+      },
+      "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki."
+    },
+    "sabnzbd": {
+      "upstream": "https://github.com/sabnzbd/sabnzbd",
+      "changelog": "https://github.com/sabnzbd/sabnzbd/releases",
+      "docs": "https://sabnzbd.org/wiki/",
+      "api": "https://sabnzbd.org/wiki/configuration/5.2/api",
+      "security": "https://github.com/sabnzbd/sabnzbd/security/advisories",
+      "license": "GPL-2.0-or-later",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "sabnzbd",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=sabnzbd"
+      },
+      "context7": null,
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": null,
+        "rss_atom": "https://github.com/sabnzbd/sabnzbd/releases.atom"
+      }
+    },
+    "seerr": {
+      "upstream": "https://github.com/seerr-team/seerr",
+      "changelog": "https://github.com/seerr-team/seerr/releases",
+      "docs": "https://docs.seerr.dev",
+      "api": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+      "security": "https://github.com/seerr-team/seerr/security/advisories",
+      "license": "MIT",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "seerr",
+        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/se/seerr/package.nix"
+      },
+      "context7": {
+        "library_id": "/seerr-team/seerr",
+        "url": "https://context7.com/seerr-team/seerr"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+        "rss_atom": "https://github.com/seerr-team/seerr/releases.atom"
+      }
+    },
+    "sonarr": {
+      "upstream": "https://github.com/Sonarr/Sonarr",
+      "changelog": "https://github.com/Sonarr/Sonarr/releases",
+      "docs": "https://wiki.servarr.com/sonarr",
+      "api": "https://sonarr.tv/docs/api",
+      "security": null,
+      "license": "GPL-3.0-only",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "sonarr",
+        "url": "https://nixpkgs.fyi/package/sonarr"
+      },
+      "context7": {
+        "library_id": "/websites/deepwiki_sonarr_sonarr",
+        "url": "https://context7.com/websites/deepwiki_sonarr_sonarr"
+      },
+      "maschinenlesbar": {
+        "llms_txt": null,
+        "openapi": "https://raw.githubusercontent.com/Sonarr/Sonarr/main/src/Sonarr.Api.V3/openapi.json",
+        "rss_atom": "https://github.com/Sonarr/Sonarr/releases.atom"
+      },
+      "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat."
+    },
+    "victoriametrics": {
+      "upstream": "https://github.com/VictoriaMetrics/VictoriaMetrics",
+      "changelog": "https://docs.victoriametrics.com/victoriametrics/changelog/",
+      "docs": "https://docs.victoriametrics.com",
+      "api": "https://docs.victoriametrics.com/url-examples.html",
+      "security": null,
+      "license": "Apache-2.0",
+      "version_source": "nixpkgs",
+      "nixpkgs": {
+        "attribute": "victoriametrics",
+        "url": "https://search.nixos.org/packages?channel=unstable&query=victoriametrics"
+      },
+      "context7": {
+        "library_id": "/websites/victoriametrics_victoriametrics",
+        "url": "https://context7.com/websites/victoriametrics_victoriametrics"
+      },
+      "maschinenlesbar": {
+        "llms_txt": "https://docs.victoriametrics.com/llms.txt",
+        "openapi": null,
+        "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
+      },
+      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme."
     }
   }
 }
