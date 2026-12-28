@@ -79,7 +79,7 @@ let
   publicBypassPaths = lib.filterAttrs (
     n: m:
     accessGroupOf n m == "public"
-    && (vhostBypassPathsOf n m) != [ ]
+    && (unauthenticatedPathsOf n m) != [ ]
     && !allowUnauthenticatedOf n m
     && !(ing.vhosts.${n}.acknowledgePathBypass or false)
   ) enabledServices;
@@ -99,8 +99,8 @@ let
   ) enabledServices;
 
   wanEnabled = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
-  wanWithoutTls = lib.attrNames wanEnabled;
-  wanWithoutDomain = lib.attrNames wanEnabled;
+  wanWithoutTls = if tlsEnabled then [ ] else lib.attrNames wanEnabled;
+  wanWithoutDomain = if domain != null then [ ] else lib.attrNames wanEnabled;
 
   inherit (ing) trustedCidrs;
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
@@ -275,6 +275,9 @@ let
     servers {
       timeouts {
         read_header 5s
+        # #223/Claude: read_body_idle 30s statt hartem read_body (P2 verworfen;
+        # kein Default-Limit, grosse Uploads duerfen nicht pauschal abbrechen).
+        # Full-Duplex-HTTP/2-Streams mit langen Sendepausen bleiben Hypothese (P3).
         read_body_idle 30s
         idle 2m
       }
@@ -294,6 +297,10 @@ let
           request>headers>Referer delete
           request>headers>X-Api-Key delete
           request>headers>X-Auth-Request-Access-Token delete
+          request>headers>X-Emby-Token delete
+          request>headers>X-Emby-Authorization delete
+          request>headers>X-MediaBrowser-Token delete
+          request>headers>X-ND-Authorization delete
         }
       }
     }
@@ -334,6 +341,10 @@ let
         forward_auth ${lib.optionalString (skipPaths != [ ]) "@needAuth "}${ing.auth.forwardAuthUpstream} {
           uri ${ing.auth.forwardAuthUri}
           copy_headers ${lib.concatStringsSep " " copyHeaders}
+          @unauth status 401
+          handle_response @unauth {
+            redir * /oauth2/sign_in?rd={scheme}://{host}{uri} 302
+          }
         }
       '';
       # ADR-51: der Login-/Callback-Endpunkt des Auth-Proxy muss VOR jedem
@@ -343,7 +354,13 @@ let
       # oauth2-proxy erwartet seinen eigenen `proxyPrefix` (/oauth2).
       oauth2Block = lib.optionalString (needsAuth && ing.auth.forwardAuthUpstream != "") ''
         handle /oauth2/* {
-          reverse_proxy ${ing.auth.forwardAuthUpstream}
+          route {
+            ${stripAuthHeaders}
+            reverse_proxy ${ing.auth.forwardAuthUpstream} {
+              header_up X-Real-IP {client_ip}
+              header_up X-Forwarded-Uri {uri}
+            }
+          }
         }
       '';
       transportOpts =
@@ -470,10 +487,7 @@ let
   '';
 
   landingLanHeaders = ''
-    header {
-      -Server
-      X-Content-Type-Options "nosniff"
-    }
+    ${baselineHeaders}
     ${landingCacheHeaders}
   '';
 
@@ -521,6 +535,7 @@ let
     ++ lib.optionals tlsEnabled [
       (mkSite "*.${domain}" ''
         ${tlsDirective}
+        ${baselineHeaders}
         respond "Get off my lawn" 404
       '')
     ]
@@ -618,7 +633,7 @@ in
         };
         ops = {
           priority = "high";
-          ramBudget = "128M";
+          ramBudget = "768M";
           notes = "Rendert ausschliesslich das medinix.manifest (manifest-only); keine Dienstnamen im Renderer.";
         };
         sources = {
@@ -655,6 +670,10 @@ in
         {
           assertion = ing.mode != "global" || config.services.caddy.enable;
           message = "[mediNix] ingress.mode = global requires services.caddy.enable.";
+        }
+        {
+          assertion = ing.mode != "standalone" || !config.services.caddy.enable;
+          message = "[mediNix/511] ingress.mode = standalone widerspricht services.caddy.enable = true (Portkonflikt 80/443, #223 F11); nutze mode = \"global\"/\"auto\" oder deaktiviere Host-Caddy.";
         }
         {
           assertion = duplicateSiteNames == [ ];
@@ -720,11 +739,15 @@ in
               let
                 udsPath = m.socketPath or null;
                 ip = m.ip or null;
+                port = m.port or null;
               in
               udsPath != null
               && lib.hasInfix "reverse_proxy unix/${udsPath}" caddyConfigStr
-              && ip != null
-              && !(lib.hasInfix "reverse_proxy http://${ip}:" caddyConfigStr)
+              && !(
+                ip != null
+                && port != null
+                && lib.hasInfix "reverse_proxy http://${ip}:${toString port}" caddyConfigStr
+              )
             )
           ) (lib.attrNames enabledServices);
           message = "[mediNix/511] UDS-Ratsche verletzt: Ein Dienst mit upstreamType = \"uds\" wird im Caddyfile nicht ausschliesslich ueber unix/ geroutet oder socketPath fehlt!";
@@ -795,19 +818,17 @@ in
         text = caddyConfigStr;
       };
 
-      networking.firewall.allowedTCPPorts =
-        lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")
-          (
-            if tlsEnabled then
-              [
-                80
-                443
-              ]
-            else
-              [ 80 ]
-          );
+      networking.firewall.allowedTCPPorts = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
+        if tlsEnabled then
+          [
+            80
+            443
+          ]
+        else
+          [ 80 ]
+      );
       networking.firewall.allowedUDPPorts = lib.mkIf (
-        !useGlobal && cfg.hostIntegration.firewall == "managed" && tlsEnabled
+        cfg.hostIntegration.firewall == "managed" && tlsEnabled
       ) [ 443 ];
     })
 

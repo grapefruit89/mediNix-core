@@ -9,6 +9,7 @@ class TestIngress(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.caddy = ih.CADDY.read_text(); cls.pocket = ih.POCKET.read_text()
+        cls.deploy = ih.DEPLOY.read_text()
     def test_repo_green(self):
         self.assertEqual(ih.validate(self.caddy, self.pocket), [])
     def test_mutations_red(self):
@@ -19,9 +20,26 @@ class TestIngress(unittest.TestCase):
             (self.caddy, self.pocket.replace('ALLOW_USER_SIGNUPS = "disabled"', 'ALLOW_USER_SIGNUPS = "open"')),
             (self.caddy, self.pocket.replace("DISABLE_RATE_LIMITING = false", "DISABLE_RATE_LIMITING = true")),
             (self.caddy, self.pocket.replace('healthPath = "/healthz"', 'healthPath = "/"')),
+            (self.caddy.replace("unauthenticatedPathsOf n m) != [ ]", "vhostBypassPathsOf n m) != [ ]"), self.pocket),
+            (self.caddy.replace("handle_response @unauth", "handle_response @x"), self.pocket),
+            (self.caddy.replace("redir * /oauth2/sign_in?rd={scheme}://{host}{uri} 302", "redir * /x"), self.pocket),
+            (self.caddy.replace("request>headers>X-Emby-Token delete", ""), self.pocket),
+            (self.caddy.replace("header_up X-Forwarded-Uri {uri}", ""), self.pocket),
+            (self.caddy.replace("${stripAuthHeaders}\n            reverse_proxy ${ing.auth.forwardAuthUpstream}", "reverse_proxy ${ing.auth.forwardAuthUpstream}"), self.pocket),
+            (self.caddy.replace("${tlsDirective}\n        ${baselineHeaders}\n        respond", "${tlsDirective}\n        respond"), self.pocket),
+            (self.caddy.replace("port = m.port or null;", "port = null;"), self.pocket),
+            (self.caddy.replace('lib.mkIf (cfg.hostIntegration.firewall == "managed")', 'lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")'), self.pocket),
+            (self.caddy.replace('ing.mode != "standalone" || !config.services.caddy.enable', 'true'), self.pocket),
         ]
         for c, p in muts:
             self.assertTrue(ih.validate(c, p))
+    def test_reload_mutations_red(self):
+        self.assertEqual(ih.validate_reload(self.deploy), [])
+        for mutated in (
+            self.deploy.replace("elif /run/current-system/sw/bin/systemctl is-active --quiet caddy.service; then\n      exec /run/current-system/sw/bin/systemctl reload caddy.service", ""),
+            self.deploy.replace("exit 1\n    fi", "true\n    fi"),
+        ):
+            self.assertTrue(ih.validate_reload(mutated))
 class TestRest212Pins(unittest.TestCase):
     """#212/#168: gepinnte Defaults statt geerbter Upstream-Werte."""
     @classmethod
