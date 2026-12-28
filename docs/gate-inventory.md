@@ -8,24 +8,24 @@
 
 | Bereich | Anzahl |
 | :--- | ---: |
-| Checks gesamt | 152 |
+| Checks gesamt | 153 |
 | Gruppen | 10 |
 | Profile | 5 |
-| Fast-Jobs in `verify.sh` | 39 |
-| Full-Jobs in `verify.sh` | 55 |
+| Fast-Jobs in `verify.sh` | 40 |
+| Full-Jobs in `verify.sh` | 56 |
 | CLI-Gate-Checks (`medinix-cli.py gate`) | 17 |
 | Flake-Checks (`flake.nix`) | 87 |
 | Gesetzes-Fixtures (`ERWARTUNG.tsv`) | 18 |
 
-- Profil `fast`: 43 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
-- Profil `eval`: 44 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
-- Profil `full`: 57 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
+- Profil `fast`: 44 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
+- Profil `eval`: 45 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
+- Profil `full`: 58 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
 - Profil `flake`: 87 Checks — Alle Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).
-- Profil `all`: 152 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
+- Profil `all`: 153 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
 
 ## Gruppen
 
-- `security` (53): Sicherheit und Hygiene — Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz.
+- `security` (54): Sicherheit und Hygiene — Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz.
 - `architecture` (24): Architektur und Verträge — Registry, Manifest, Dendritik, Korridor, Anker und Vertragsprüfungen.
 - `law` (5): Gesetz, Profil und Nachweise — Dezimalrahmen, Profil und Übergangsprüfungen des alten Gesetzesprüfers.
 - `ratchet` (4): Verbote und Bestandsschutz — Verbotsratsche, Struktur-Ratsche, systemd-Sicherheitsbaseline und Löschwächter.
@@ -190,5 +190,6 @@
 | `security.bind-guard-probe` | fast, eval, full | security | Bind-Guard-Probe Dry-Run (#163) |
 | `docs.spiderweb` | fast, eval, full | docs, tests | Doku-Spinnennetz-Gate (#187-#191) |
 | `security.ingress-hardening` | fast, eval, full | security | Ingress-Haertung (#21/#30/#100/#31) |
+| `security.vpn-killswitch` | fast, eval, full | security | VPN-Killswitch-Invarianten (#29) |
 | `docs.rest182-gates` | fast, eval, full | docs, governance, tests | Rest #182-#186 Generatoren/Skill/Fuzz/VM |
 | `security.agent-guard` | fast, eval, full | security | Agent-Guard: disko dry-run & Notfall-Runbook (#48) |

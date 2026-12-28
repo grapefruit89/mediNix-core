@@ -147,6 +147,17 @@ let
             raw: lib.filter (e: e != null && e != "") (if builtins.isList raw then raw else [ raw ]);
           hasSetCredential = entriesOf (sc.SetCredential or [ ]) != [ ];
           hasSetCredentialEncrypted = entriesOf (sc.SetCredentialEncrypted or [ ]) != [ ];
+          # #115: Klartext-Wege ebenfalls verbieten. Einzige Ausnahme ist
+          # ein oeffentliches TLS-Zertifikat (kein Secret) in 580.
+          plainCredentialNames = map (
+            e:
+            let
+              m = if builtins.isString e then builtins.match "([^:]+):(.*)" e else null;
+            in
+            if m == null then "" else builtins.elemAt m 0
+          ) (entriesOf (sc.LoadCredential or [ ]));
+          forbiddenPlainCredentials = lib.filter (n: n != "medinix-collector-tls-cert") plainCredentialNames;
+          hasImportCredential = entriesOf (sc.ImportCredential or [ ]) != [ ];
         in
         lib.optional hasSetCredential {
           assertion = false;
@@ -155,6 +166,14 @@ let
         ++ lib.optional hasSetCredentialEncrypted {
           assertion = false;
           message = "[mediNix/521] SetCredentialEncrypted ist verboten: systemd.services.${svc} bettet verschluesselten Ciphertext in die Unit ein; nutze LoadCredentialEncrypted aus einem sealed Blob.";
+        }
+        ++ lib.optional (forbiddenPlainCredentials != [ ]) {
+          assertion = false;
+          message = "[mediNix/521] LoadCredential (Klartext) ist verboten: systemd.services.${svc} laedt ${lib.concatStringsSep ", " forbiddenPlainCredentials} unversiegelt. Nutze LoadCredentialEncrypted mit sealed Blob (Ausnahme nur oeffentliches Cert medinix-collector-tls-cert).";
+        }
+        ++ lib.optional hasImportCredential {
+          assertion = false;
+          message = "[mediNix/521] ImportCredential ist verboten: systemd.services.${svc} importiert Credentials ausserhalb des sealed-only Vertrags (ADR-52).";
         }
     ) (config.systemd.services or { })
   );

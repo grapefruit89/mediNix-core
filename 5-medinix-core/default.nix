@@ -1068,14 +1068,7 @@ in
       };
       crowdsec = {
         enable = lib.mkEnableOption "CrowdSec native WAF/IPS agent (no Docker)";
-        enrollKeyFile = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = ''
-            Path to CrowdSec enrollment token file (LoadCredentialEncrypted).
-            Wenn null: lokaler Standalone-Modus (kein Central-Sync).
-          '';
-        };
+        # #115: tote Option enrollKeyFile entfernt (kein Leser; 516 nutzt centralApi.enrollKeyCredential).
       };
       runtimeGuard = lib.mkEnableOption "Stündlicher Runtime-Check (nftables/0.0.0.0-bind/VPN-Interface) via ntfy";
       driftDetection = lib.mkEnableOption "Ereignisgesteuerte Pruefung (Boot/Systemwechsel/PathChanged): State-Dir-Permissions + Tier-Mounts via ntfy";

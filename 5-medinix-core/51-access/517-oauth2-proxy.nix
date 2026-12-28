@@ -120,6 +120,16 @@ in
       # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
       reverseProxy = true;
       setXauthrequest = true;
+      # #115: Auth-Defaults explizit pinnen statt Upstream-Defaults zu erben.
+      # Scope bewusst minimal (OIDC + E-Mail + Profil fuer Remote-Groups);
+      # email.domains bleibt Rest (kein "*" als stille Weitoeffnung).
+      scope = "openid email profile";
+      cookie = {
+        secure = true;
+        httpOnly = true;
+        expire = "168h0m0s";
+        name = "_oauth2_proxy";
+      };
       # Nutzlast kommt ueber das Credential-Verzeichnis (`%d`). Die
       # nixpkgs-Optionen clientSecretFile/cookie.secretFile bleiben bewusst
       # null: daraus baut das Modul ein UNVERSIEGELTES LoadCredential, das die
