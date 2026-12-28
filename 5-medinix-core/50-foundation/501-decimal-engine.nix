@@ -31,6 +31,7 @@ let
     in
     df.deriveService {
       id = name;
+      stateRoot = config.medinix.host.stateRoot or "/var/lib";
       inherit (meta)
         num
         transport
@@ -277,7 +278,7 @@ in
         }
         // lib.optionalAttrs (spec.stateDir != null) {
           StateDirectory = lib.mkOptionDefault name;
-          StateDirectoryMode = lib.mkOptionDefault "0750";
+          StateDirectoryMode = lib.mkOptionDefault "0700";
           WorkingDirectory = lib.mkOptionDefault spec.stateDir;
         };
       }

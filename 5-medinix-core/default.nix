@@ -900,6 +900,17 @@ in
           '';
         };
       };
+      agentGuard = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = ''
+            Opt-in disko-Wrapper (594, Issue #48): blockiert destruktive
+            disko-Aufrufe ohne --dry-run, solange MEDINIX_ALLOW_DISKO_DESTROY
+            nicht auf 1 gesetzt ist. Default false = keine Aenderung.
+          '';
+        };
+      };
       loginKeys = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
@@ -1645,7 +1656,7 @@ in
     environment.systemPackages = lib.mkIf cfg.cli.enable [
       (pkgs.callPackage ../packages/medinix-cli {
         inherit lib;
-        registryJson = builtins.toJSON (df.deriveServices (cfg.manifest or { }));
+        registryJson = builtins.toJSON (df.deriveServicesWithRoot cfg.host.stateRoot (cfg.manifest or { }));
         mediaRoot = cfg.storage.mediaRoot;
         metadataDir = cfg.storage.metadataDir;
         mediaDomain = cfg.domain or "";

@@ -37,6 +37,7 @@ in
         let
           derived = df.deriveService {
             id = name;
+            stateRoot = cfg.host.stateRoot or "/var/lib";
             inherit (config)
               num
               unitName
@@ -106,6 +107,25 @@ in
                 Persistenz-Liste (Issue #59/#89) aufgenommen wird. Stateless-
                 Dienste sind ohnehin nie enthalten; Wipe bleibt Host-Sache.
               '';
+            };
+
+            backupExcludes = lib.mkOption {
+              type = lib.types.listOf (
+                lib.types.submodule {
+                  options = {
+                    pattern = lib.mkOption {
+                      type = lib.types.strMatching "^[A-Za-z0-9._/-]+$";
+                      description = "Restic-Exclude-Muster relativ zum StateDir (ohne fuehrenden Stern).";
+                    };
+                    reason = lib.mkOption {
+                      type = lib.types.str;
+                      description = "Begruendung, warum das Muster nicht ins Backup gehoert.";
+                    };
+                  };
+                }
+              );
+              default = df.manifest.defaults.backupExcludes;
+              description = "Deklarierte Backup-Excludes je Dienst (Issue #84); der Generator baut daraus restic --exclude und backup-state-list.json.";
             };
 
             realization = lib.mkOption {

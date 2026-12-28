@@ -23,7 +23,7 @@ let
   memoryPolicy = policies;
   df = import ./framework.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
-  services = df.deriveServices manifest;
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") manifest;
   profileOf = n: (services.${n} or { }).hardeningProfile or "base";
 
   # L1c: Profil-Attribute als Default ausliefern, damit eine Modul-Definition
@@ -136,9 +136,12 @@ if hardeningOnly then
       (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
       capsConfig
       (memoryPolicy.${name} or memoryPolicy.default)
-      (lib.optionalAttrs (stateDir != null) {
+      (lib.optionalAttrs (stateDir != null && lib.hasPrefix "/var/lib/" stateDir) {
         StateDirectory = lib.removePrefix "/var/lib/" stateDir;
-        StateDirectoryMode = lib.mkDefault "0750";
+        StateDirectoryMode = lib.mkDefault "0700";
+      })
+      (lib.optionalAttrs (stateDir != null && !(lib.hasPrefix "/var/lib/" stateDir)) {
+        ReadWritePaths = [ stateDir ];
       })
       (
         let
@@ -221,9 +224,12 @@ else
           ExecStart = execStart;
           RuntimeDirectory = name;
         }
-        (lib.optionalAttrs (stateDir != null) {
+        (lib.optionalAttrs (stateDir != null && lib.hasPrefix "/var/lib/" stateDir) {
           StateDirectory = lib.removePrefix "/var/lib/" stateDir;
-          StateDirectoryMode = "0750"; # owner rw, group r, world nichts (NIXH-40-MED)
+          StateDirectoryMode = "0700"; # #84: Eigentuemer volle Rechte, sonst niemand
+        })
+        (lib.optionalAttrs (stateDir != null && !(lib.hasPrefix "/var/lib/" stateDir)) {
+          ReadWritePaths = [ stateDir ];
         })
         # Group: UPG (ADR-0000 §4) - Primaergruppe = Unit-Name, GID = uid.
         # Fuer Manifest-Dienste setzt die Engine sie, fuer Fabrik-eigene Units
@@ -251,7 +257,7 @@ else
     # Parent state directory must ALWAYS be declared first to prevent implicit root:root ownership.
     systemd.tmpfiles.rules =
       lib.optionals (stateDir != null) [
-        "d '${stateDir}' 0750 ${name} ${stateDirGroup} -"
+        "d '${stateDir}' 0700 ${name} ${stateDirGroup} -"
       ]
       ++ lib.optionals useMediaCover [
         "d '${stateDir}/MediaCover' 0775 ${name} media -"

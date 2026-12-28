@@ -19,7 +19,9 @@ let
   cfg = config.medinix.maintenance.sqliteOptimize;
   svc = config.medinix;
   df = import ../lib/framework.nix { inherit lib; };
-  services = df.deriveServices (config.medinix.manifest or { });
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
 
   # Only grab active services that have a state directory and systemd unit
   activeServices = lib.filterAttrs (

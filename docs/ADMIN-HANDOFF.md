@@ -98,3 +98,8 @@ Ergebnis: Datei wird von Jellyfin gelöscht (Schreibrecht nur auf
 Bibliotheksordner), Eintrag verschwindet aus Radarr/Sonarr und Seerr.
 Keine Import-Ausschlussliste: Titel können jederzeit neu angefragt werden.
 Episode löschen entfernt nur die Episode, Serie löschen die ganze Serie.
+
+
+## Notfall-Recovery
+
+Bei beschaedigtem Host/Dateisystem oder destruktivem Agenten-Befehl: [EMERGENCY-RECOVERY.md](EMERGENCY-RECOVERY.md) (Live-USB, Generationen retten, Bestand sichern).

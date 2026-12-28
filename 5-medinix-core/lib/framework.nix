@@ -54,19 +54,28 @@ let
     normalizeUnitName = s: if builtins.match ".*\\.service" s != null then s else "${s}.service";
 
     # Reine Identitaetsformel (EINZIGE Quelle fuer num*10-Werte, ADR-0000 §4).
-    deriveIdentity = name: num: {
-      inherit name num;
-      derivedPort = num * 10;
-      uid = num * 10;
-      primaryGid = num * 10;
-      # Loopback-Adresse: 127.0.(P·10+D).B — aus num und Projektziffer abgeleitet.
-      ip = "127.0.${toString (projectDigit * 10 + decadeOf num)}.${toString (leafOf num)}";
-      baseStateDir = "/var/lib/${name}";
-      inherit projectDigit sharedGid;
-      decadeIndex = decadeOf num;
-      leafIndex = leafOf num;
-      decadeName = decadeNames.${toString (decadeOf num)} or "unknown";
-    };
+    # stateRoot ist die Host-Wurzel (#84): Default /var/lib erhaelt das
+    # historische Layout /var/lib/<name>; ein opt-in gesetzter stateRoot
+    # (z. B. /data/state) migriert auf <stateRoot>/<num>-<name>, dienstweise.
+    deriveIdentityAt =
+      name: num: stateRoot:
+      let
+        root = lib.removeSuffix "/" stateRoot;
+      in
+      {
+        inherit name num;
+        derivedPort = num * 10;
+        uid = num * 10;
+        primaryGid = num * 10;
+        # Loopback-Adresse: 127.0.(P·10+D).B — aus num und Projektziffer abgeleitet.
+        ip = "127.0.${toString (projectDigit * 10 + decadeOf num)}.${toString (leafOf num)}";
+        baseStateDir = if root == "/var/lib" then "/var/lib/${name}" else "${root}/${toString num}-${name}";
+        inherit projectDigit sharedGid;
+        decadeIndex = decadeOf num;
+        leafIndex = leafOf num;
+        decadeName = decadeNames.${toString (decadeOf num)} or "unknown";
+      };
+    deriveIdentity = name: num: deriveIdentityAt name num "/var/lib";
 
     # Dienstansicht aus der Registry: interpretiert transport/stateMode,
     # rechnet aber keine Zahl neu. UDS/none -> port = null; stateless -> stateDir = null.
@@ -74,7 +83,8 @@ let
       entry:
       let
         name = entry.id;
-        ident = deriveIdentity name entry.num;
+        stateRoot = entry.stateRoot or "/var/lib";
+        ident = deriveIdentityAt name entry.num stateRoot;
         isTcp = entry.transport == "tcp";
         isUds = entry.transport == "uds";
         sockPath =
@@ -154,8 +164,8 @@ let
     # Die fruehere statische registry.json ist ersetzt; jedes Modul deklariert
     # seine Identitaet selbst in medinix.manifest.<name>. Verschwindet das
     # Modul, verschwindet der Dienst aus dieser Sicht.
-    deriveServices =
-      manifests:
+    deriveServicesWithRoot =
+      stateRoot: manifests:
       lib.mapAttrs (
         name: meta:
         deriveService {
@@ -166,6 +176,7 @@ let
           stateMode = meta.stateMode or "stateful";
           realization = meta.realization or "module";
           socketPath = meta.socketPath or null;
+          inherit stateRoot;
         }
         // {
           inherit (meta)
@@ -176,9 +187,11 @@ let
             transportClass
             upstreamType
             hardeningProfile
+            backupExcludes
             ;
         }
       ) manifests;
+    deriveServices = manifests: deriveServicesWithRoot "/var/lib" manifests;
   };
 
   # ── 3. Manifest-Schema (ex manifest.nix) ─────────────────────────────────
@@ -268,6 +281,42 @@ let
           role = "none";
           apiVersion = "v3";
         };
+        # #84: Backup-Excludes werden im Manifest deklariert (Muster + Grund).
+        # Der Dienst erbt diese Defaults und kann sie dienstweise ersetzen.
+        backupExcludes = [
+          {
+            pattern = "transcodes";
+            reason = "regenerierbarer Transcode-Cache";
+          }
+          {
+            pattern = "cache";
+            reason = "regenerierbarer Cache";
+          }
+          {
+            pattern = "Cache";
+            reason = "regenerierbarer Cache (App-Schreibweise)";
+          }
+          {
+            pattern = "incomplete";
+            reason = "unvollstaendige Downloads, kein State";
+          }
+          {
+            pattern = "Downloads";
+            reason = "Download-Staging, kein dauerhafter State";
+          }
+          {
+            pattern = "logs";
+            reason = "fluechtige Logs (journald bleibt Quelle)";
+          }
+          {
+            pattern = "MediaCover";
+            reason = "Cover-Cache, aus Metadaten neu erzeugbar";
+          }
+          {
+            pattern = "Backups";
+            reason = "App-interne Backups, nicht doppelt sichern";
+          }
+        ];
         ui = {
           group = "Media";
           showOnLanding = true;
