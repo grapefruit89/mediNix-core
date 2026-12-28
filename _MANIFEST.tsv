@@ -41,6 +41,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 56-player/562-moonlight.nix	562	6	modul	nixpkgs	0		
 57-maintenance/570-storage.nix	570	7	grundlage		0		
 57-maintenance/571-sqlite-wal.nix	571	7	modul		0		
+57-maintenance/574-doctor.nix	574	7	grundlage		0		
 57-maintenance/575-update-notifier.nix	575	7	modul		0		
 57-maintenance/576-backup.nix	576	7	modul		0		
 57-maintenance/577-hygiene.nix	577	7	modul		0		
