@@ -574,7 +574,6 @@ sind unzulässig (Abs. 1).
 | `projektziffern` | Menge | zulässige `P` |
 | `dekaden` | Menge | zulässige `D` |
 | `blaetter` | Menge | zulässige `B` |
-| `medien_dekaden` | Menge | Dekaden mit gemeinsamer Projekt-Gruppe (`media`) |
 | `struktur_dekaden` | Menge | Dekaden ohne Identität (nur Ordner und Anker) |
 | `struktur_blaetter` | Menge | Blätter ohne Identität (Dekaden-Datei) |
 | `dekadenrollen` | Abbildung `D → Rollenname` | Ankernamen, Ordnerrollen |

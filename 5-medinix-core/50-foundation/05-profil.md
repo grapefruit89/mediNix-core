@@ -62,7 +62,6 @@ dekaden:      [1,2,3,4,5,6,7,8]   # D — Identitätsträger
 blaetter:     [1,2,3,4,5,6,7,8,9] # B
 struktur_dekaden:  [0,9]      # D — strukturell: Ordner und Anker, keine Identitaet
 struktur_blaetter: [0]        # B — Dekaden-Datei ohne Identitaet (520, 570)
-medien_dekaden: [3,4,5,7]    # D — erhalten die gemeinsame Gruppe "media"
 ```
 
 Dekade 0 und 9 sind **strukturell**: Sie tragen Registry, Engine und Prüfungen, aber
@@ -182,13 +181,12 @@ Die Dekade leitet nicht nur Ort und Sektion ab, sondern auch die **Gruppenmitgli
 
 | Eingabe | Regel |
 |---|---|
-| `D ∈ medien_dekaden` | Dienstkonto erhält `media` (GID `P × 1000`) als **Supplementary**gruppe |
-| sonst | keine gemeinsame Gruppe |
-| `needsSharedGroup` im Manifest | überschreibt die Dekadenregel ausdrücklich |
+| `needsSharedGroup = true` im Manifest | Dienstkonto erhält `media` (GID `P × 1000`) als **Supplementary**gruppe |
+| sonst | keine gemeinsame Gruppe (Least Privilege, D5) |
 
-**Grenze:** Die gemeinsame GID ist **nie** Primärgruppe (UPG bleibt `num × 10`). Die
-Dekadenliste steht als `mediaDecades` in `lib/framework.nix`; die Engine wendet sie in
-`requiresMediaGroup` an (Override `needsSharedGroup`).
+**Grenze:** Die gemeinsame GID ist **nie** Primärgruppe (UPG bleibt `num × 10`). Keine
+Dekadenliste: Die Engine liest nur `needsSharedGroup` aus dem Manifest
+(`501-decimal-engine.nix`, `requiresMediaGroup`).
 
 ### 4.7 Fünfter Schritt: Dekade → Anker des Identitätsträgers
 
@@ -419,7 +417,6 @@ eine Abweichung melden.
 ```
 Kapazität = |P| · |D| · |B|
 Band      = [min(n)·10, max(n)·10]
-Medien    = |medien_dekaden| von |dekaden|
 ```
 
 Die konkreten Zahlen ergeben sich ausschließlich aus §2 und den Formeln; sie dürfen im
