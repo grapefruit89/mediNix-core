@@ -31,6 +31,10 @@ def top_jobs(text: str) -> dict[str, str]:
 
 
 flake_text = FLAKE.read_text()
+# Standard-CI-Luecke: pull_request darf keinen paths-Filter haben, sonst
+# laufen tools-/docs-only PRs ohne Standard-Gate durch.
+_pr = flake_text.split("  pull_request:\n", 1)[1].split("  schedule:\n", 1)[0]
+expect("pr-standard-ohne-pfadfilter", "paths:" not in _pr)
 jobs = top_jobs(flake_text)
 expect("classify-hat-volle-historie", "fetch-depth: 0" in jobs.get("classify", ""))
 for job in ("standard", "installer", "droppedneedle", "full-checks", "full-packages", "full-installer"):
