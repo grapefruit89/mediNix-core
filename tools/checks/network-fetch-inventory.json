@@ -5,7 +5,7 @@
       "path": "5-medinix-core/51-access/515-blocky.nix",
       "helper": "fetchurl",
       "id": "url:https://phishing.army/download/phishing_army_blocklist_extended.txt",
-      "hash": "de4e02226129f0a091eb89d2f3c7951f5241e2a44c9f4a42a5f61f183ec32646"
+      "hash": "42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59"
     },
     {
       "path": "5-medinix-core/55-core/551-jellyfin.nix",
