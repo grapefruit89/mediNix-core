@@ -8,7 +8,12 @@ mit typisierten Referenzen, Route-Cards, Resolver, Almanach und
 Manifest-Preview mit Rollen-Varianten. Nichts hier ist Handpflege-Quelle.
 """
 from __future__ import annotations
-import argparse, csv, hashlib, json, re, sys
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
