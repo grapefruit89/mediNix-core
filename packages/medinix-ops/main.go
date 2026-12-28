@@ -1,6 +1,7 @@
 // medinix-ops is the single static Go CLI for cross-cutting runtime checks.
 // Deliberately one flat package with stdlib-only code: no internal/ tree, no
-// dependencies. API probes and systemd integration follow in issue #20.
+// dependencies. Doctor pilot (issue #99) is wired; API probes and systemd
+// integration follow in issue #20.
 package main
 
 import (
@@ -17,6 +18,11 @@ func usage(w io.Writer) {
 Usage:
   medinix-ops version
   medinix-ops help
+  medinix-ops doctor --soll <datei> [--json]
+
+Doctor (issue #99, read-only): compares the generated Soll JSON from the
+manifest against the running machine (state dir, mode, loopback port)
+and reports findings with Soll/Ist and next step. Writes nothing.
 
 Planned subcommands (issue #20, not wired yet):
   stream-check   probe Jellyfin/Navidrome/Audiobookshelf and emit exit 0/10/2
@@ -28,7 +34,7 @@ Planned subcommands (issue #20, not wired yet):
 Exit codes:
   0  OK / operation allowed
   10 active media stream
-  2  error or unknown state (fail-closed)
+  2  error, finding or unknown state (fail-closed)
 `)
 }
 
@@ -44,6 +50,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version":
 		fmt.Fprintf(stdout, "medinix-ops %s\n", version)
 		return exitOK
+	case "doctor":
+		return doctorCmd(args[1:], stdout, stderr)
 	case "stream-check", "gate", "stream", "baseline", "keys":
 		fmt.Fprintf(stderr, "medinix-ops %s: skeleton only; runtime integration is tracked in issue #20\n", args[0])
 		return exitError
