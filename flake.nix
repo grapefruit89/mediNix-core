@@ -2280,8 +2280,9 @@
               # kopiert: der copy_headers-Block (bis zur schliessenden Klammer).
               # `_` gehoert in die Zeichenklasse: sonst zerfaellt die Direktive
               # "copy_headers" in "copy" + "headers" und grep -vx entfernt sie nicht.
-              sed -n '/copy_headers/,/}/p' "$f" \
-                | grep -oE '[A-Za-z][A-Za-z0-9_-]*' | grep -vx 'copy_headers' | sort -u > copied
+              grep -E '^[[:space:]]*copy_headers[[:space:]]' "$f" \
+                | sed -E 's/^[[:space:]]*copy_headers[[:space:]]+//' \
+                | tr ' ' '\n' | grep -v '^$' | sort -u > copied
               comm -23 copied stripped > missing
               if [ -s missing ]; then
                 echo "FAIL: copied but not stripped: $(tr '\n' ' ' < missing)"; exit 1
