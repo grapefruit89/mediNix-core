@@ -1,15 +1,21 @@
----
+# #171/#174: monatlich, max. 1 offener PR, Minor/Patch gruppiert,
+# Majors einzeln (ungegruppiert), Auto-Rebase. SHA-Pins in Workflows
+# aktualisiert Dependabot mit Versionskommentar; CI muss gruen sein.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
       day: monday
       time: "04:15"
       timezone: Europe/Berlin
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 1
+    rebase-strategy: auto
     groups:
-      github-actions:
+      github-actions-minor-patch:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
