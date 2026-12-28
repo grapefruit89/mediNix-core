@@ -27,7 +27,7 @@
   imports = [
     ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "sonarr";
-      num = 532;
+      num = (import ../lib/programm-register.nix).numOf "sonarr";
       realization = "factory";
       title = "Sonarr";
       description = "Serien-Verwaltung & Automatisierung";
@@ -51,7 +51,7 @@
     })
     ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "radarr";
-      num = 533;
+      num = (import ../lib/programm-register.nix).numOf "radarr";
       realization = "factory";
       title = "Radarr";
       description = "Filme-Verwaltung & Automatisierung";
@@ -75,7 +75,7 @@
     })
     ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "prowlarr";
-      num = 536;
+      num = (import ../lib/programm-register.nix).numOf "prowlarr";
       realization = "factory";
       title = "Prowlarr";
       description = "Indexer-Proxy & Integration";

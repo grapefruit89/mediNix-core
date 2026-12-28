@@ -31,7 +31,6 @@ from pathlib import Path
 
 SCHEMA = "medinix-upstream-versions/v1"
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES_REL = "tools/programm-register.json"
 RATCHET_REL = "5-medinix-core/50-foundation/programm-register.json"
 OUT_REL = "tools/upstream-versions.json"
 GITHUB_RE = re.compile(r"^https://github\.com/([^/]+)/([^/#]+?)(?:\.git)?/?$")

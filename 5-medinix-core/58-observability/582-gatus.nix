@@ -292,7 +292,7 @@ in
       medinix.manifest.gatus = {
         packageVersion = pkgs.gatus.version;
         enable = active;
-        num = 582;
+        num = (import ../lib/programm-register.nix).numOf "gatus";
         unitName = "gatus";
         transport = "tcp";
         stateMode = "stateful";

@@ -334,7 +334,7 @@ in
       medinix.manifest.jellyfin = {
         packageVersion = package.version or null;
         inherit (cfg) enable;
-        num = 551;
+        num = (import ../lib/programm-register.nix).numOf "jellyfin";
         needsSharedGroup = true; # Bibliothek lesen (551 auch loeschen), D5
         unitName = "jellyfin";
         transport = "tcp";
@@ -342,7 +342,6 @@ in
         realization = "module";
         hardeningProfile = "dotnet-gpu";
         accessGroup = "stream";
-        wanAllowed = true;
         pocketIdGroupRestricted = true;
         pocketIdGroups = [ "admins" ];
         authMode = "oidc-plugin";

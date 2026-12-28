@@ -218,7 +218,7 @@ in
     medinix.manifest.oauth2-proxy = {
       packageVersion = config.services.oauth2-proxy.package.version;
       inherit (oa) enable;
-      num = 517;
+      num = (import ../lib/programm-register.nix).numOf "oauth2-proxy";
       unitName = "oauth2-proxy";
       transport = "uds";
       stateMode = "stateful";

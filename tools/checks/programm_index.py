@@ -165,6 +165,7 @@ def baue(root: Path) -> dict:
             "programm": name,
             "num": eintrag.get("num"),
             "rolle": eintrag.get("rolle"),
+            "kategorie": eintrag.get("kategorie"),
             "module_num": eintrag.get("module_num"),
             "modul": modul,
             "wan": eintrag.get("wan"),

@@ -25,6 +25,7 @@ BLOAT_REL = "5-medinix-core/50-foundation/bloat.json"
 GH_RE = re.compile(r"^https://github\.com/([^/]+)/([^/#]+?)/?$")
 VERSION_RE = re.compile(r"(\d+(?:\.\d+)+)")
 VALID_ROLES = ("dienst", "helfer", "komponente")
+VALID_KATEGORIEN = ("main", "support")
 VALID_ENTSCHEIDUNG = ("abgelehnt", "kandidat", "beobachtung")
 
 
@@ -87,6 +88,7 @@ def nix_sources(root: Path) -> dict:
     """Scannt Nix-Module: Header + Manifest-/Factory-Nummern + package-Header."""
     external: list[dict] = []
     service_nums: dict[str, set[int]] = {}
+    num_refs: set[str] = set()
     package_headers: set[str] = set()
     module_headers: dict[str, dict] = {}
     for p in sorted((root / "5-medinix-core").rglob("*.nix")):
@@ -100,6 +102,7 @@ def nix_sources(root: Path) -> dict:
         pm = re.search(r'^# package:\s*"([^"]+)"', text, re.M)
         if pm:
             package_headers.add(pm.group(1))
+        num_refs.update(re.findall(r'numOf\s+"([A-Za-z0-9_-]+)"', text))
         for name in re.findall(r"medinix\.manifest\.([A-Za-z0-9_-]+)\s*=\s*\{", text):
             m = re.search(
                 rf"medinix\.manifest\.{re.escape(name)}\s*=\s*\{{(.{{0,2500}}?)\bnum\s*=\s*(\d+)",
@@ -116,6 +119,7 @@ def nix_sources(root: Path) -> dict:
     return {
         "external": external,
         "service_nums": service_nums,
+        "num_refs": num_refs,
         "package_headers": package_headers,
         "module_headers": module_headers,
     }
@@ -147,6 +151,8 @@ def check_register(root: Path) -> tuple[list[str], dict]:
         rolle = e.get("rolle")
         if rolle not in VALID_ROLES:
             errors.append(f"{name}: rolle ungueltig: {rolle!r}")
+        if e.get("kategorie") not in VALID_KATEGORIEN:
+            errors.append(f"{name}: kategorie ungueltig: {e.get('kategorie')!r}")
         num = e.get("num")
         if rolle == "dienst":
             if not isinstance(num, int) or not (100 <= num <= 999):
@@ -210,23 +216,26 @@ def check_register(root: Path) -> tuple[list[str], dict]:
             errors.append(f"{name}: Modul fehlt: {e.get('module')!r}")
             continue
         text = mod.read_text(encoding="utf-8", errors="replace")
-        if "packageVersion" not in text and f'assertionFor "{name}"' not in text:
+        uses_factory = "arr-factory.nix" in text and f'name = "{name}"' in text
+        if "packageVersion" not in text and f'assertionFor "{name}"' not in text and not uses_factory:
             errors.append(f"{name}: {e['module']} deklariert weder packageVersion noch assertionFor \"{name}\"")
         if rolle == "dienst":
-            found = nix["service_nums"].get(name, set())
-            if not found:
-                errors.append(f"{name}: keine Dienst-Nummer im Nix-Manifest/Factory gefunden")
-            elif num not in found:
-                errors.append(f"{name}: Register-num {num} != Nix {sorted(found)}")
+            if name in nix["num_refs"]:
+                pass  # Nummer kommt zur Laufzeit aus dem Register (numOf)
+            else:
+                found = nix["service_nums"].get(name, set())
+                if not found:
+                    errors.append(f"{name}: keine Dienst-Nummer im Nix-Manifest/Factory gefunden")
+                elif num not in found:
+                    errors.append(f"{name}: Register-num {num} != Nix {sorted(found)}")
+            if e.get("wan") is True and name not in nix["num_refs"]:
+                errors.append(f"{name}: WAN=true erwartet Register-Nutzung im Modul")
         elif rolle == "helfer":
-            nix_text = "\n".join(
-                p.read_text(encoding="utf-8", errors="replace")
-                for p in (root / "5-medinix-core").rglob("*.nix")
-                if p.name == Path(e.get("module", "")).name or p.name == "580-victoria.nix"
-            )
             h = header_fields(text)
             ok_header = h.get("num") == str(num) and Path(e.get("module", "")).name.startswith(f"{num}-")
-            ok_identity = bool(re.search(rf'deriveIdentity\s+"{re.escape(name)}"\s+{num}\b', nix_text))
+            ok_identity = name in nix["num_refs"] or bool(
+                re.search(rf'deriveIdentity\s+"{re.escape(name)}"\s+{num}\b', text)
+            )
             if not (ok_header or ok_identity):
                 errors.append(f"{name}: Helfer-num {num} weder Header/Dateiname noch deriveIdentity im Nix")
         else:
@@ -259,6 +268,7 @@ def check_register(root: Path) -> tuple[list[str], dict]:
         "programme": len(programs),
         "dienste": sum(1 for x in programs.values() if x.get("rolle") == "dienst"),
         "helfer": sum(1 for x in programs.values() if x.get("rolle") == "helfer"),
+        "main": sum(1 for x in programs.values() if x.get("kategorie") == "main"),
         "komponenten": sum(1 for x in programs.values() if x.get("rolle") == "komponente"),
         "externe_header": len(nix["external"]),
     }
@@ -329,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         f"OK programm-register: {stats['programme']} Programme "
-        f"({stats['dienste']} Dienste, {stats['helfer']} Helfer, {stats['komponenten']} Komponenten), "
+        f"({stats['dienste']} Dienste, {stats['helfer']} Helfer, {stats['komponenten']} Komponenten, {stats['main']} main), "
         f"{stats['externe_header']} externe Nix-Header zugeordnet, {bloat_n} Bloat-Eintraege."
     )
     return 0

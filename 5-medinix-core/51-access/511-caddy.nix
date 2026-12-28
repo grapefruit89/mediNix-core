@@ -593,7 +593,7 @@ in
       medinix.manifest.caddy = {
         packageVersion = caddyPackage.version;
         enable = true;
-        num = 511;
+        num = (import ../lib/programm-register.nix).numOf "caddy";
         unitName = "caddy";
         transport = "tcp";
         stateMode = "stateful";
@@ -603,7 +603,6 @@ in
         # Edge-Ausnahme nach #121 (51-access/wan-policy.json): Caddy ist der
         # zentrale Ingress und darf als einziger Nicht-55-Dienst neben Pocket ID
         # (512) WAN sein; wanAllowed macht die Freigabe explizit.
-        wanAllowed = true;
         hasDaemon = false;
         role = "reverse-proxy";
         ui = {

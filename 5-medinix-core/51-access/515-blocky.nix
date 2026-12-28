@@ -290,7 +290,7 @@ in
     medinix.manifest.blocky = {
       packageVersion = config.services.blocky.package.version;
       enable = true;
-      num = 515;
+      num = (import ../lib/programm-register.nix).numOf "blocky";
       unitName = "blocky";
       transport = "none";
       stateMode = "stateless";

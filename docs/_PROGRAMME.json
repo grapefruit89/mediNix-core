@@ -7,6 +7,9 @@
     "5-medinix-core/51-access/515-blocky.nix",
     "5-medinix-core/51-access/516-crowdsec.nix",
     "5-medinix-core/51-access/517-oauth2-proxy.nix",
+    "5-medinix-core/53-ingestion/531-core-arrs.nix",
+    "5-medinix-core/53-ingestion/534-readarr.nix",
+    "5-medinix-core/53-ingestion/535-lidarr.nix",
     "5-medinix-core/53-ingestion/537-recyclarr.nix",
     "5-medinix-core/53-ingestion/539-sabnzbd.nix",
     "5-medinix-core/55-core/551-jellyfin.nix",
@@ -23,12 +26,11 @@
     "5-medinix-core/58-observability/582-gatus.nix",
     "5-medinix-core/58-observability/585-exporters.nix",
     "5-medinix-core/58-observability/589-overlook.nix",
-    "5-medinix-core/lib/arr-factory.nix",
     "tools/upstream-versions.json"
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "4fb512c1c96c5b1601491039367aa817d2193191ee3c356f5d6a72c2dd65e6e6",
+  "input_hash": "44ce0f5646b8193a930e12c3887562bc234cb1958a0472258b7923cd912eb351",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {
@@ -71,6 +73,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.0.1"
       },
+      "kategorie": "main",
       "lizenz": "GPL-3.0-only",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -141,6 +144,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.38.0"
       },
+      "kategorie": "support",
       "lizenz": "Apache-2.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -211,6 +215,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.11.9"
       },
+      "kategorie": "support",
       "lizenz": "Apache-2.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -281,6 +286,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.8.2"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -350,6 +356,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.2.0"
       },
+      "kategorie": "main",
       "lizenz": "AGPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -419,6 +426,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.3.0"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -488,6 +496,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.12.1"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0-only",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -558,6 +567,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.38.0"
       },
+      "kategorie": "support",
       "lizenz": "Apache-2.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -628,6 +638,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "12.4"
       },
+      "kategorie": "main",
       "lizenz": "GPL-2.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -698,6 +709,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.1.6.5079"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -709,7 +721,7 @@
         "min_version": "3.1",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "modul": "5-medinix-core/53-ingestion/535-lidarr.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -769,6 +781,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "6.2.0"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -839,6 +852,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.66.0"
       },
+      "kategorie": "main",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -909,6 +923,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "2.39.0"
       },
+      "kategorie": "support",
       "lizenz": "Apache-2.0 OR GPL-2.0-only",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -967,7 +982,7 @@
           "NixOS-Security-Tracker"
         ],
         "security_url": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
-        "wan": true,
+        "wan": false,
         "wan_cvss_min_fail_closed": 7.0
       },
       "dokumentation": "https://oauth2-proxy.github.io/oauth2-proxy/",
@@ -979,6 +994,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "7.15.6"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1007,7 +1023,7 @@
         "status": "nicht-gemessen"
       },
       "upstream_repo": "https://github.com/oauth2-proxy/oauth2-proxy",
-      "wan": true
+      "wan": false
     },
     "overlook": {
       "aktuellste_version": {
@@ -1049,6 +1065,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.9.0"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1119,6 +1136,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.3.0"
       },
+      "kategorie": "support",
       "lizenz": "BSD-2-Clause",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1189,6 +1207,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.2.1.5871"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1200,7 +1219,7 @@
         "min_version": "3.2",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "modul": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1259,6 +1278,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "7.0.3.10918"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1270,7 +1290,7 @@
         "min_version": "7.0",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "modul": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1329,6 +1349,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.76.1"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1397,6 +1418,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.4.18.2805"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1408,7 +1430,7 @@
         "min_version": "0.4",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "modul": "5-medinix-core/53-ingestion/534-readarr.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1467,6 +1489,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.3.0"
       },
+      "kategorie": "main",
       "lizenz": "AGPL-3.0",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1537,6 +1560,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "8.8.1"
       },
+      "kategorie": "support",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1607,6 +1631,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "0.20.0"
       },
+      "kategorie": "support",
       "lizenz": "BSD-2-Clause",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1675,6 +1700,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.2.0"
       },
+      "kategorie": "support",
       "lizenz": "GPL-2.0-or-later",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1745,6 +1771,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "3.5.2"
       },
+      "kategorie": "main",
       "lizenz": "MIT",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1815,6 +1842,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "5.0.0.2997"
       },
+      "kategorie": "support",
       "lizenz": "GPL-3.0-only",
       "maschinenlesbar": {
         "llms_txt": null,
@@ -1826,7 +1854,7 @@
         "min_version": "5.0",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/lib/arr-factory.nix",
+      "modul": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1885,6 +1913,7 @@
         "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "pinned_version": "1.159.0"
       },
+      "kategorie": "support",
       "lizenz": "Apache-2.0",
       "maschinenlesbar": {
         "llms_txt": "https://docs.victoriametrics.com/llms.txt",

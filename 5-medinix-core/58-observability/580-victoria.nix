@@ -33,7 +33,9 @@ let
   # UIDs aus dem Dezimalrahmen-Band, damit State-Dirs/Rechte deterministisch
   # bleiben. 580/588 sind Helfer-Slots ohne Manifest-Dienst.
   vlogsIdent = df.deriveIdentity "victorialogs" 580;
-  vmetricsIdent = df.deriveIdentity "victoriametrics" 588;
+  vmetricsIdent =
+    df.deriveIdentity "victoriametrics" (import ../lib/programm-register.nix).numOf
+      "victoriametrics";
 
   exportarrServices = lib.filterAttrs (
     _: m: m.enable && (m.metrics.enable or false) && (m.metrics.type or "none") == "exportarr"

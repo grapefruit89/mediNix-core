@@ -47,6 +47,18 @@ Breadcrumb, nicht die Nummer.
 Varianten je Rolle. Konsumenten lesen die Preview statt Ordner zu durchsuchen;
 Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
 
+## Programmregister als SSOT
+
+`5-medinix-core/50-foundation/programm-register.json` ist die einzige
+kuratierte Quelle fuer Programmfakten (Identitaet inkl. `num`, `kategorie`
+`main`/`support`, Version, WAN, Quellen, CVE-Politik). Nix-Module lesen
+Nummern und WAN-Politik ueber `5-medinix-core/lib/programm-register.nix`,
+Versionen ueber `5-medinix-core/lib/version-ratchet.nix`. Die generierten
+Sichten `docs/_PROGRAMME.json` und `tools/upstream-versions.json` werden nie
+von Hand editiert. Gate: `tools/checks/programm_register.py` prueft Schema,
+eindeutige Nummern, Nix-Spiegel (Header, Dateiname, Manifest) und die
+getrennte Bloat-Liste `5-medinix-core/50-foundation/bloat.json`.
+
 ## Reste, bewusst gesplittet
 
 - Verify-/Gate-Registry-Verdrahtung erledigt (Buendel 1, Refs #210):

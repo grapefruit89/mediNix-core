@@ -12,6 +12,16 @@ Gesteuert wird an der Quelle, nicht in der Sicht (#201).
 
 ## Felder und Eigentuemer
 
+Kanonische Quelle ist `5-medinix-core/50-foundation/programm-register.json`
+(`medinix-programm-register/v1`): Identitaet (`num`, `rolle`, `kategorie`),
+Version (`minMajor`, `minVersion`, `pinnedVersion`), WAN-Politik und Quellen.
+`kategorie` unterscheidet `main` (55-core: Jellyfin, Audiobookshelf, Navidrome,
+Seerr, Readmeabook, DroppedNeedle) von `support` (alles ausserhalb 55-core).
+Nix liest `num` und `wan` ueber `5-medinix-core/lib/programm-register.nix`
+(`numOf`/`wanOf`); Header, Dateiname und Manifest sind gepruefte Spiegel.
+Abgelehnte Kandidaten stehen getrennt append-only in
+`5-medinix-core/50-foundation/bloat.json` (ohne Nummer/Version/Konfig).
+
 | Feld | Eigentuemer |
 |---|---|
 | Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/programm-register.json` |

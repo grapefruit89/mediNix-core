@@ -50,7 +50,8 @@
       "notiz": "Repo von advplyr nach audiobookshelf/audiobookshelf umgezogen; Context7 noch alter Owner.",
       "github_aliases": [
         "advplyr/audiobookshelf"
-      ]
+      ],
+      "kategorie": "main"
     },
     "blocky": {
       "num": 515,
@@ -83,7 +84,8 @@
         "rss_atom": "https://github.com/0xERR0R/blocky/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "caddy": {
       "num": 511,
@@ -116,7 +118,8 @@
         "rss_atom": "https://github.com/caddyserver/caddy/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream."
+      "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream.",
+      "kategorie": "support"
     },
     "crowdsec": {
       "num": 516,
@@ -149,7 +152,8 @@
         "rss_atom": "https://github.com/crowdsecurity/crowdsec/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "droppedneedle": {
       "num": 556,
@@ -179,7 +183,8 @@
         "rss_atom": "https://github.com/DroppedNeedle/DroppedNeedle/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json."
+      "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json.",
+      "kategorie": "main"
     },
     "exportarr": {
       "num": null,
@@ -210,7 +215,8 @@
       },
       "nixos_referenz": null,
       "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics.",
-      "module_num": 585
+      "module_num": 585,
+      "kategorie": "support"
     },
     "fladder": {
       "num": null,
@@ -241,7 +247,8 @@
       },
       "nixos_referenz": null,
       "notiz": "Client ohne eigene API, nutzt Jellyfin-API.",
-      "module_num": 561
+      "module_num": 561,
+      "kategorie": "support"
     },
     "gatus": {
       "num": 582,
@@ -274,7 +281,8 @@
         "rss_atom": "https://github.com/TwiN/gatus/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "jellyfin": {
       "num": 551,
@@ -307,13 +315,14 @@
         "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden."
+      "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden.",
+      "kategorie": "main"
     },
     "lidarr": {
       "num": 535,
       "rolle": "dienst",
       "package": "lidarr",
-      "module": "5-medinix-core/lib/arr-factory.nix",
+      "module": "5-medinix-core/53-ingestion/535-lidarr.nix",
       "minMajor": "3",
       "minVersion": "3.1",
       "pinnedVersion": "3.1.6.5079",
@@ -340,7 +349,8 @@
         "rss_atom": "https://github.com/Lidarr/Lidarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "moonlight": {
       "num": 562,
@@ -373,7 +383,8 @@
         "rss_atom": "https://github.com/moonlight-stream/moonlight-qt/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API."
+      "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API.",
+      "kategorie": "support"
     },
     "navidrome": {
       "num": 553,
@@ -406,7 +417,8 @@
         "rss_atom": "https://github.com/navidrome/navidrome/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API."
+      "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API.",
+      "kategorie": "main"
     },
     "ntfy": {
       "num": 581,
@@ -439,7 +451,8 @@
         "rss_atom": "https://github.com/binwiederhier/ntfy/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "oauth2-proxy": {
       "num": 517,
@@ -449,7 +462,7 @@
       "minMajor": "7",
       "minVersion": "7.15.6",
       "pinnedVersion": "7.15.6",
-      "wan": true,
+      "wan": false,
       "cve_policy": "mindestversion-ratsche",
       "upstream": "https://github.com/oauth2-proxy/oauth2-proxy",
       "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
@@ -472,7 +485,8 @@
         "rss_atom": "https://github.com/oauth2-proxy/oauth2-proxy/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "overlook": {
       "num": 589,
@@ -502,7 +516,8 @@
         "rss_atom": "https://github.com/bnlqn/overlook/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz."
+      "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz.",
+      "kategorie": "support"
     },
     "pocket-id": {
       "num": 512,
@@ -535,13 +550,14 @@
         "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id."
+      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id.",
+      "kategorie": "support"
     },
     "prowlarr": {
       "num": 536,
       "rolle": "dienst",
       "package": "prowlarr",
-      "module": "5-medinix-core/lib/arr-factory.nix",
+      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "minMajor": "3",
       "minVersion": "3.2",
       "pinnedVersion": "3.2.1.5871",
@@ -568,13 +584,14 @@
         "rss_atom": "https://github.com/Prowlarr/Prowlarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "radarr": {
       "num": 533,
       "rolle": "dienst",
       "package": "radarr",
-      "module": "5-medinix-core/lib/arr-factory.nix",
+      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "minMajor": "7",
       "minVersion": "7.0",
       "pinnedVersion": "7.0.3.10918",
@@ -601,7 +618,8 @@
         "rss_atom": "https://github.com/Radarr/Radarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "rclone": {
       "num": null,
@@ -635,13 +653,14 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "module_num": 576
+      "module_num": 576,
+      "kategorie": "support"
     },
     "readarr": {
       "num": 534,
       "rolle": "dienst",
       "package": "readarr",
-      "module": "5-medinix-core/lib/arr-factory.nix",
+      "module": "5-medinix-core/53-ingestion/534-readarr.nix",
       "minMajor": "0.4",
       "minVersion": "0.4",
       "pinnedVersion": "0.4.18.2805",
@@ -665,7 +684,8 @@
         "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar."
+      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
+      "kategorie": "support"
     },
     "readmeabook": {
       "num": 555,
@@ -695,7 +715,8 @@
         "rss_atom": "https://github.com/kikootwo/ReadMeABook/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs."
+      "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs.",
+      "kategorie": "main"
     },
     "recyclarr": {
       "num": 537,
@@ -728,7 +749,8 @@
         "rss_atom": "https://github.com/recyclarr/recyclarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz."
+      "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz.",
+      "kategorie": "support"
     },
     "restic": {
       "num": null,
@@ -762,7 +784,8 @@
       },
       "nixos_referenz": null,
       "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki.",
-      "module_num": 576
+      "module_num": 576,
+      "kategorie": "support"
     },
     "sabnzbd": {
       "num": 539,
@@ -792,7 +815,8 @@
         "rss_atom": "https://github.com/sabnzbd/sabnzbd/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "support"
     },
     "seerr": {
       "num": 554,
@@ -825,13 +849,14 @@
         "rss_atom": "https://github.com/seerr-team/seerr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": null
+      "notiz": null,
+      "kategorie": "main"
     },
     "sonarr": {
       "num": 532,
       "rolle": "dienst",
       "package": "sonarr",
-      "module": "5-medinix-core/lib/arr-factory.nix",
+      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
       "minMajor": "5",
       "minVersion": "5.0",
       "pinnedVersion": "5.0.0.2997",
@@ -858,7 +883,8 @@
         "rss_atom": "https://github.com/Sonarr/Sonarr/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat."
+      "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat.",
+      "kategorie": "support"
     },
     "victoriametrics": {
       "num": 588,
@@ -891,7 +917,8 @@
         "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme."
+      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
+      "kategorie": "support"
     }
   }
 }

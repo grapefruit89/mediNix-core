@@ -176,7 +176,7 @@ in
       medinix.manifest.readmeabook = {
         packageVersion = if cfg.package != null then cfg.package.version or null else null;
         inherit (cfg) enable;
-        num = 555;
+        num = (import ../lib/programm-register.nix).numOf "readmeabook";
         unitName = "readmeabook";
         transport = "tcp";
         stateMode = "stateful";
@@ -188,7 +188,6 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
-        wanAllowed = true;
         pocketIdGroupRestricted = true;
         pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";

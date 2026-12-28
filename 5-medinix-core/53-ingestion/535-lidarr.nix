@@ -24,7 +24,7 @@
 
 import ../lib/arr-factory.nix { inherit lib config pkgs; } {
   name = "lidarr";
-  num = 535;
+  num = (import ../lib/programm-register.nix).numOf "lidarr";
   title = "Lidarr";
   description = "Musik-Verwaltung & Automatisierung";
   binaryName = "Lidarr";

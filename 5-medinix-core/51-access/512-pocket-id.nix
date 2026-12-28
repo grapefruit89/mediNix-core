@@ -134,14 +134,13 @@ in
       medinix.manifest.pocket-id = {
         packageVersion = pkgs.pocket-id.version;
         enable = active;
-        num = 512;
+        num = (import ../lib/programm-register.nix).numOf "pocket-id";
         unitName = "pocket-id";
         transport = "uds";
         stateMode = "stateful";
         realization = "module";
         hardeningProfile = "network";
         accessGroup = cfg.pocketId.exposure;
-        wanAllowed = true;
         upstreamType = "uds";
         socketPath = sockPath;
         authMode = "idp";

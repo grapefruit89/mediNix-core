@@ -62,14 +62,13 @@ in
       medinix.manifest.seerr = {
         packageVersion = seerrPkg.version or null;
         inherit (cfg) enable;
-        num = 554;
+        num = (import ../lib/programm-register.nix).numOf "seerr";
         unitName = "seerr";
         transport = "tcp";
         stateMode = "stateful";
         realization = "module";
         hardeningProfile = "nodejs";
         accessGroup = "public";
-        wanAllowed = true;
         # App-Login-Ausnahme: der Pocket-ID-Client ist trotzdem auf die
         # admins-Gruppe beschraenkt (is_group_restricted = 1, #125).
         pocketIdGroupRestricted = true;
