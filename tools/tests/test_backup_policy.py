@@ -5,6 +5,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT = (ROOT / "5-medinix-core/default.nix").read_text(encoding="utf-8")
 BACKUP = (ROOT / "5-medinix-core/57-maintenance/576-backup.nix").read_text(encoding="utf-8")
+HOST = (ROOT / "5-medinix-core/50-foundation/502-host.nix").read_text(encoding="utf-8")
+FRAMEWORK = (ROOT / "5-medinix-core/lib/framework.nix").read_text(encoding="utf-8")
+CONTRACT = (ROOT / "5-medinix-core/lib/service-contract.nix").read_text(encoding="utf-8")
+FACTORY = (ROOT / "5-medinix-core/lib/service-factory.nix").read_text(encoding="utf-8")
 
 failures: list[str] = []
 checks = 0
@@ -28,6 +32,12 @@ expect("kosten-deckel-hart", "bkp.offsite.costCapEur > 0" in BACKUP)
 expect("10gb-nur-warnung", "warnings =" in BACKUP and "maxStorageGb > 10" in BACKUP and "maxStorageGb <= 10" not in BACKUP)
 expect("state-liste-aus-manifest", "paths = mediaStateDirs" in BACKUP and "backup-state-list.json" in BACKUP)
 expect("restore-drill-verify-und-live-schutz", "restore latest --target" in BACKUP and "--verify" in BACKUP and "Live-Pfade" in BACKUP)
+
+expect("stateRoot-host-option", "stateRoot = lib.mkOption" in HOST and 'default = "/var/lib";' in HOST and 'example = "/data/state";' in HOST)
+expect("stateRoot-abgeleitet", "deriveServicesWithRoot" in FRAMEWORK and "deriveIdentityAt" in FRAMEWORK and "<num>-<name>" in FRAMEWORK)
+expect("backup-excludes-im-manifest", "backupExcludes = lib.mkOption" in CONTRACT and "backupExcludes = [" in FRAMEWORK and "backupExcludeEntries" in BACKUP)
+expect("backup-excludes-generiert", "extraBackupArgs = lib.map (e: \"--exclude=${e.pattern}\") backupExcludeEntries" in BACKUP and "excludes = backupExcludeEntries" in BACKUP and "--exclude=transcodes" not in BACKUP)
+expect("state-rechte-0700", 'StateDirectoryMode = "0700"' in FACTORY and "d '${stateDir}' 0700" in FACTORY)
 
 if failures:
     print(f"FAIL backup-tests: {failures} ({checks} Checks)")

@@ -37,7 +37,9 @@ let
   # runs as must be the same number — otherwise the killswitch targets the
   # wrong process.
   df = import ../lib/framework.nix { inherit lib; };
-  services = df.deriveServices (config.medinix.manifest or { });
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
   instUidOf = n: activeInstances.${n}.uid;
   regUidOf = n: (services.${n} or { }).uid or null;
   unitUserOf = n: ((config.systemd.services.${n} or { }).serviceConfig or { }).User or n;

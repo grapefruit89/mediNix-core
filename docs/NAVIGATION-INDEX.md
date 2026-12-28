@@ -21,6 +21,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Modulseiten — Vorlage und Regel](MODULE-PAGES.md) — `docs/MODULE-PAGES.md` · Status: active
 - [NAVIGATION — Aufgabe → Lese-Reihenfolge](NAVIGATION.md) — `docs/NAVIGATION.md` · Status: —
 - [NixOS-Anchors - Vokabular mit Belegen](NIXOS-ANCHORS.md) — `docs/NIXOS-ANCHORS.md` · Status: active
+- [Notfall-Recovery (Live-USB & Generationen)](EMERGENCY-RECOVERY.md) — `docs/EMERGENCY-RECOVERY.md` · Status: active
 - [Pocket ID v3 — Prüfbericht und Migrationsbündel](pocket-id-v3-migration.md) — `docs/pocket-id-v3-migration.md` · Status: —
 - [Provisioning-Abdeckung (#69)](provisioning-coverage.md) — `docs/provisioning-coverage.md` · Status: active
 - [Prüf-Inventar (generiert, #183)](gate-inventory.md) — `docs/gate-inventory.md` · Status: —

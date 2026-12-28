@@ -25,7 +25,7 @@ let
   df = import ../lib/framework.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
   meta = manifest.gatus or { };
-  services = df.deriveServices manifest;
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") manifest;
 
   inherit (meta)
     port
