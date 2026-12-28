@@ -3567,6 +3567,39 @@
         "tools/checks/determinism_gate.py",
         "tools/checks/determinism-inventory.json"
       ]
+    },
+    {
+      "id": "law.vorrang-matrix",
+      "title": "Vorrang-Matrix (#159)",
+      "description": "Vorrang-Matrix (#159)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/vorrang_matrix.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/vorrang_matrix.py"]
+    },
+    {
+      "id": "security.cve-policy",
+      "title": "CVE-Policy (#160)",
+      "description": "CVE-Policy (#160)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/cve_policy.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/cve_policy.py"]
+    },
+    {
+      "id": "security.bind-guard-probe",
+      "title": "Bind-Guard-Probe Dry-Run (#163)",
+      "description": "Bind-Guard-Probe Dry-Run (#163)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/bind_guard_probe.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/bind_guard_probe.py"]
     }
   ],
   "inventory": {
@@ -3626,6 +3659,15 @@
         ],
         "verfassung_gate": [
           "law.verfassungs-gate"
+        ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
         ],
         "channel_policy": [
           "release.channel-policy"
@@ -3779,6 +3821,15 @@
         ],
         "verfassung_gate": [
           "law.verfassungs-gate"
+        ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
         ],
         "channel_policy": [
           "release.channel-policy"
