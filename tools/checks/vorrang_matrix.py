@@ -7,7 +7,9 @@ beansprucht, der Gesetz/Profil schlaegt. Mutation: kuenstlicher
 Widerspruch (Doku Rang 1) muss rot werden.
 """
 from __future__ import annotations
-import copy, json, sys
+import copy
+import json
+import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MATRIX = ROOT / "docs/agents/vorrang-matrix.json"

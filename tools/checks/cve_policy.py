@@ -7,7 +7,10 @@ WAN-CVSS-Schwelle). Gate rot bei fehlendem Dienst, fehlender Quelle,
 abgelaufener oder unbegruendeter Ausnahme. Mutation inklusive.
 """
 from __future__ import annotations
-import copy, datetime, json, sys
+import copy
+import datetime
+import json
+import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "tools/checks/cve-policy.json"

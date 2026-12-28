@@ -3660,6 +3660,15 @@
         "verfassung_gate": [
           "law.verfassungs-gate"
         ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
+        ],
         "channel_policy": [
           "release.channel-policy"
         ],
@@ -3812,6 +3821,15 @@
         ],
         "verfassung_gate": [
           "law.verfassungs-gate"
+        ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
         ],
         "channel_policy": [
           "release.channel-policy"
