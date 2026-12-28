@@ -85,6 +85,9 @@ let
 
   # No more implicit enable from auth.mode. Fail-closed, matches 511.
   active = cfg.pocketId.enable;
+  # medinix.pocketId.package ist optional (null = NixOS-Modul-Default).
+  # Effective Paketquelle fuer Manifest-Version und services.pocket-id.
+  effectivePackage = if cfg.pocketId.package != null then cfg.pocketId.package else pkgs.pocket-id;
   encCred = cfg.pocketId.encryptionKeyCredential or null;
   encCredSet = encCred != null && encCred != "";
 
@@ -134,7 +137,7 @@ in
   config = lib.mkMerge [
     {
       medinix.manifest.pocket-id = {
-        packageVersion = cfg.pocketId.package.version;
+        packageVersion = effectivePackage.version;
         enable = active;
         num = (import ../lib/programm-register.nix).numOf "pocket-id";
         unitName = "pocket-id";
@@ -232,9 +235,10 @@ in
 
       services.pocket-id = {
         enable = true;
-        # Tote Option verdrahtet (K-10, #225): medinix.pocketId.package ist
-        # die eine Paketquelle; Manifest-packageVersion liest dieselbe.
-        package = cfg.pocketId.package;
+        # Option verdrahtet (K-10, #225): medinix.pocketId.package ist die
+        # eine Paketquelle (null -> nixpkgs-Default pkgs.pocket-id); Manifest-
+        # packageVersion liest dieselbe effectivePackage.
+        package = effectivePackage;
         settings = {
           UNIX_SOCKET = sockPath;
           UNIX_SOCKET_MODE = "0660";
