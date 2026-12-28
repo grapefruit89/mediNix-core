@@ -58,3 +58,30 @@ class ArrSettingsRootFolderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostPolicyTest(unittest.TestCase):
+    def test_external_no_analytics_idempotent(self) -> None:
+        from arr_provision.arr_settings_sync import _set_host_policy
+
+        body = {"updateMechanism": "builtIn", "updateAutomatically": True, "analyticsEnabled": True}
+        with patch(
+            "arr_provision.arr_settings_sync.http_json",
+            side_effect=[(200, dict(body)), (200, {})],
+        ) as mock:
+            _set_host_policy("http://127.0.0.1:5320/api/v3", "key", "Sonarr")
+        put = mock.call_args_list[1]
+        self.assertEqual(put.args[0], "PUT")
+        self.assertEqual(put.kwargs["body"]["updateMechanism"], "external")
+        self.assertFalse(put.kwargs["body"]["updateAutomatically"])
+        self.assertFalse(put.kwargs["body"]["analyticsEnabled"])
+
+    def test_already_external_no_put(self) -> None:
+        from arr_provision.arr_settings_sync import _set_host_policy
+
+        body = {"updateMechanism": "external", "updateAutomatically": False}
+        with patch(
+            "arr_provision.arr_settings_sync.http_json", return_value=(200, body)
+        ) as mock:
+            _set_host_policy("http://127.0.0.1:5320/api/v3", "key", "Sonarr")
+        self.assertEqual(mock.call_count, 1)

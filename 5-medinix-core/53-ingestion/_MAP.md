@@ -21,12 +21,12 @@
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [531-core-arrs.nix](531-core-arrs.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | — |
+| [531-core-arrs.nix](531-core-arrs.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | [SKILL](../../docs/agents/02-medinix-core/medinix-core/SKILL.md) |
 | [534-readarr.nix](534-readarr.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [Readarr/Readarr](https://github.com/Readarr/Readarr) · [releases](https://github.com/Readarr/Readarr/releases) · pkg:`readarr` | — |
 | [535-lidarr.nix](535-lidarr.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md) | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) · [releases](https://github.com/Lidarr/Lidarr/releases) · pkg:`lidarr` | — |
 | [537-recyclarr.nix](537-recyclarr.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [ssot-principle](../../docs/anchors/ssot-principle.md) | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) · [releases](https://github.com/recyclarr/recyclarr/releases) · pkg:`recyclarr` | — |
 | [538-provisioning.nix](538-provisioning.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [design-by-contract](../../docs/anchors/design-by-contract.md) | intern | — |
-| [539-sabnzbd.nix](539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | — |
+| [539-sabnzbd.nix](539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | [05-profil](../../docs/gesetz/05-profil.md) |
 
 ## Querverbindungen
 
