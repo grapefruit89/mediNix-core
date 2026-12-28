@@ -3,7 +3,9 @@
 Quelle: docs/adr/ADR-*.md Frontmatter + Abschnittsanker; Draft non_canonical.
 --write regeneriert, ohne Flag prueft (Mutation/neue ADR ohne Eintrag -> rot)."""
 from __future__ import annotations
-import json, re, sys
+import json
+import re
+import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]; ADR=ROOT/"docs/adr"; INDEX=ADR/"llm-index.json"; DRAFT=ROOT/"docs/meta/ADR-0000-v2-draft.md"
 def fm(text):

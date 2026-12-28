@@ -3,7 +3,7 @@
 Kanonik: AGENTS.md, entscheidungsregeln.json, ISSUE-PROTOCOL.md.
 Archivierte Kandidaten sind markiert und nicht im aktiven Index."""
 from __future__ import annotations
-import re, sys
+import re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 ARCHIVED=["05-ops-deploy/unraid-ssh-access","05-ops-deploy/hermes-session-checkpoint","06-kanban/kanban-orchestrator","06-kanban/kanban-worker"]

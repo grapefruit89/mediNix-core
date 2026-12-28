@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Negativtests Rest #182-#186: Generator-Drift, Skill-Archiv, Fuzz-Vertrag, VM-Timeouts."""
-import importlib.util, json, sys, tempfile
+import importlib.util
+import json
+import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]; sys.path.insert(0,str(ROOT/"tools/checks"))
-import adr_index, gate_inventory, skill_rules
+import adr_index
+import gate_inventory
+import skill_rules
 def test_adr_drift():
     assert adr_index.check(ROOT)==[]
     data=json.loads((ROOT/"docs/adr/llm-index.json").read_text()); assert data["non_canonical"][0]["expires"]=="2027-01-31"

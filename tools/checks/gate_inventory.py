@@ -2,7 +2,8 @@
 """Generator + Drift-Gate fuer docs/gate-inventory.md (#183).
 Quelle: tools/gate/registry.json. --write regeneriert, ohne Flag prueft."""
 from __future__ import annotations
-import json, sys
+import json
+import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 def render(root=ROOT):

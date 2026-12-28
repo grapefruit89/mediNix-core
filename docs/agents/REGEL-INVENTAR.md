@@ -1,3 +1,7 @@
+---
+title: Regel-Inventar Agenten-Skills (#184)
+status: active
+---
 # Regel-Inventar Agenten-Skills (#184)
 
 Regeln stehen nur an der kanonischen Quelle; Skills verweisen darauf.

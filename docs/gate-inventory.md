@@ -8,32 +8,32 @@
 
 | Bereich | Anzahl |
 | :--- | ---: |
-| Checks gesamt | 146 |
+| Checks gesamt | 151 |
 | Gruppen | 10 |
 | Profile | 5 |
-| Fast-Jobs in `verify.sh` | 33 |
-| Full-Jobs in `verify.sh` | 49 |
+| Fast-Jobs in `verify.sh` | 38 |
+| Full-Jobs in `verify.sh` | 54 |
 | CLI-Gate-Checks (`medinix-cli.py gate`) | 17 |
 | Flake-Checks (`flake.nix`) | 87 |
 | Gesetzes-Fixtures (`ERWARTUNG.tsv`) | 18 |
 
-- Profil `fast`: 37 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
-- Profil `eval`: 38 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
-- Profil `full`: 51 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
+- Profil `fast`: 42 Checks — Schnelle tägliche Prüfungen und gezielte lokale Tests (verify.sh --fast).
+- Profil `eval`: 43 Checks — Fast-Prüfungen plus Auswertung der Stack-Eval-Derivation (verify.sh --eval).
+- Profil `full`: 56 Checks — Alle regulären Repository-Gates plus Flake-Evaluation (verify.sh --full; baut die Flake-Checks nicht).
 - Profil `flake`: 87 Checks — Alle Flake-Checks aus flake.nix; im Zielbild gebaut via nix flake check, heute in CI (.github/workflows/flake-check.yml).
-- Profil `all`: 146 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
+- Profil `all`: 151 Checks — Vereinigung von fast, eval, full und flake. Zielbild; die Ausführung folgt in Arbeitspaket 2.
 
 ## Gruppen
 
-- `security` (48): Sicherheit und Hygiene — Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz.
+- `security` (52): Sicherheit und Hygiene — Sicherheitsregeln, Secret-Scan, Host-Hygiene, Firewall-/VPN-Fachschutz.
 - `architecture` (24): Architektur und Verträge — Registry, Manifest, Dendritik, Korridor, Anker und Vertragsprüfungen.
 - `law` (5): Gesetz, Profil und Nachweise — Dezimalrahmen, Profil und Übergangsprüfungen des alten Gesetzesprüfers.
 - `ratchet` (4): Verbote und Bestandsschutz — Verbotsratsche, Struktur-Ratsche, systemd-Sicherheitsbaseline und Löschwächter.
-- `docs` (10): Dokumentation und Karten — Doku-Sync, Links, generierte Karten und Manifeste.
+- `docs` (11): Dokumentation und Karten — Doku-Sync, Links, generierte Karten und Manifeste.
 - `governance` (9): Aufgaben, ADRs und Projektregeln — Skills, Tasks, ADRs, Quellen, Nixmap, Cockpit und Scratchboard.
 - `quality` (17): Formatierung, Linter und Quelltext-Hygiene — Formatierung, statische Linter, Shellcheck, Ruff und Quelltext-Hygiene.
 - `systemd` (5): Units und Härtung — Statische systemd-Hygiene, direkte systemd-Prüfung und Sicherheitsbaseline.
-- `tests` (77): Werkzeug-, Vertrags- und Regressionstests — Netzvertrag, Negativtests und Beispiel-/Smoke-Prüfungen.
+- `tests` (78): Werkzeug-, Vertrags- und Regressionstests — Netzvertrag, Negativtests und Beispiel-/Smoke-Prüfungen.
 - `nix` (89): Nix-Auswertung und Builds — Flake-Checks, Evaluation und Build-Nachweise.
 
 ## Checks
@@ -185,4 +185,9 @@
 | `nix.flake.vm-long` | flake | nix, tests | Check: vm-long |
 | `quality.eval-budget` | fast, eval, full | quality, tests | Eval-Speicherbudget-Gate (#176) |
 | `quality.determinism-gate` | fast, eval, full | quality, tests | Determinismus-Gate (#177) |
+| `law.vorrang-matrix` | fast, eval, full | security | Vorrang-Matrix (#159) |
+| `security.cve-policy` | fast, eval, full | security | CVE-Policy (#160) |
+| `security.bind-guard-probe` | fast, eval, full | security | Bind-Guard-Probe Dry-Run (#163) |
+| `docs.spiderweb` | fast, eval, full | docs, tests | Doku-Spinnennetz-Gate (#187-#191) |
+| `security.ingress-hardening` | fast, eval, full | security | Ingress-Haertung (#21/#30/#100/#31) |
 | `docs.rest182-gates` | fast, eval, full | docs, governance, tests | Rest #182-#186 Generatoren/Skill/Fuzz/VM |
