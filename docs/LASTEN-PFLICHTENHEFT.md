@@ -291,7 +291,7 @@ Ein Commit gilt erst als abnahmefähig, wenn alle folgenden Gates grün sind
    Keine verbotenen Tokens, keine Host-Leaks in `50..58`, valide `nixmeta`-Header.
    Siehe [[adr/ADR-0000-dezimalrahmen-verfassung.md|ADR-0000-dezimalrahmen-verfassung]],
    [[adr/ADR-00-nixmeta-v3-header.md|ADR-00-nixmeta-v3-header]], [[adr/ADR-59-guardrails.md|ADR-59-guardrails]] und
-   [[audit/2026-12/m710q-wissens-audit-2026-12-01.md|m710q-wissens-audit-2026-12-01]].
+   [[audit/2026-12/thinkcentre-m710q-wissens-audit-2026-12-01.md|thinkcentre-m710q-wissens-audit-2026-12-01]].
 3. **Negativ-Eval-Gates (`mediNix-negative-*`)**
    Automatisierter Beweis im Flake-Check, dass `timesyncd`, `chrony` ohne NTS,
    Klartext-DNS, `DNSOverTLS = "opportunistic"` sowie verbotene Technologien
@@ -367,7 +367,7 @@ Ein Commit gilt erst als abnahmefähig, wenn alle folgenden Gates grün sind
 ### Audits (2026-12)
 
 [[audit/2026-12/f2-firewall-option-semantik-2026-12-01.md|f2-firewall-option-semantik-2026-12-01]] ·
-[[audit/2026-12/m710q-wissens-audit-2026-12-01.md|m710q-wissens-audit-2026-12-01]] ·
+[[audit/2026-12/thinkcentre-m710q-wissens-audit-2026-12-01.md|thinkcentre-m710q-wissens-audit-2026-12-01]] ·
 [[audit/2026-12/q958-deployment-workflow-2026-12-01.md|q958-deployment-workflow-2026-12-01]]
 
 ### Architektur- & Denk-Anker

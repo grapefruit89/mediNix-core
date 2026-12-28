@@ -19,7 +19,7 @@ Zukunftsorientierte Meilensteine und Entwicklungsphasen.
 ---
 
 ## Phase 1 — Host-Integration & Flotten-Rollout (Welle 1)
-- Host-Belegung `fujitsuq958` vollständig verifizieren und deployen.
+- Host-Belegung `esprimo-q958` vollständig verifizieren und deployen.
 - VM-Smoke-Test und Service-Verträge auf physischer Hardware abnehmen.
 - Ingress-Routing (`511-caddy`), SSO (`512-pocket-id`) und Blocky (`515`) im LAN testen.
 
