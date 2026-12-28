@@ -30,7 +30,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht, nie von Hand editieren. Steuern an der Quelle (#201).",
-  "input_hash": "c5eb9b1fbfc05cae56ed4640fb7a85f9173bf5a54c6fa31e3528a80775878d69",
+  "input_hash": "a6a3110aeb429948fa0649850ee267daa1e6d13bfc0e71ef22254bb588db8167",
   "konflikte": [
     {
       "feld": "dokumentation",
