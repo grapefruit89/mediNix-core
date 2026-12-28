@@ -38,9 +38,10 @@ from pathlib import Path
 
 RATCHET = "5-medinix-core/50-foundation/version-ratchet.json"
 UPSTREAM = "tools/upstream-sources.json"
+VERSIONS = "tools/upstream-versions.json"
 CVE_POLICY = "tools/checks/cve-policy.json"
 OUTPUT = "docs/_PROGRAMME.json"
-SCHEMA = "medinix-programme/v1"
+SCHEMA = "medinix-programme/v2"
 
 SOURCES_BLOCK = re.compile(r"sources\s*=\s*\{(.*?)\n\s*\};", re.S)
 SOURCES_FIELD = re.compile(r'(\w+)\s*=\s*"(https://[^"]+)"')
@@ -72,16 +73,67 @@ def pruefe_url(name: str, feld: str, wert: object) -> None:
         raise Fehler(f"{name}.{feld}: keine https-URL: {wert!r}")
 
 
+def version_info(ratchet_eintrag: dict, versions_eintrag: dict | None,
+                 checked_at: str | None, fehlend: dict[str, str]) -> dict:
+    """Aktuellste Upstream-Version inkl. Major-Rueckstand (eine Ableitungsstufe)."""
+    pinned = ratchet_eintrag.get("pinnedVersion")
+    if not versions_eintrag or not versions_eintrag.get("latest_version"):
+        fehlend["aktuellste_version"] = "kein Eintrag in tools/upstream-versions.json"
+        return {
+            "latest_version": None,
+            "tag": None,
+            "published_at": None,
+            "checked_at": checked_at,
+            "source": None,
+            "source_url": None,
+            "pinned_version": pinned,
+            "major_hinterher": None,
+            "version_hinterher": None,
+            "status": "unbekannt",
+        }
+    latest = versions_eintrag["latest_version"]
+    def _tup(v: str) -> tuple[int, ...]:
+        m = re.search(r"(\d+(?:\.\d+)+)", v or "")
+        return tuple(int(x) for x in m.group(1).split(".")) if m else (0,)
+    pin_t, lat_t = _tup(pinned or ""), _tup(latest)
+    n = max(len(pin_t), len(lat_t))
+    pin_t += (0,) * (n - len(pin_t))
+    lat_t += (0,) * (n - len(lat_t))
+    if lat_t[0] > pin_t[0]:
+        status = "major"
+    elif lat_t > pin_t:
+        status = "minor"
+    elif lat_t < pin_t:
+        status = "voraus"
+    else:
+        status = "aktuell"
+    return {
+        "latest_version": latest,
+        "tag": versions_eintrag.get("tag"),
+        "published_at": versions_eintrag.get("published_at"),
+        "checked_at": checked_at,
+        "source": versions_eintrag.get("source"),
+        "source_url": versions_eintrag.get("url"),
+        "pinned_version": pinned,
+        "major_hinterher": status == "major",
+        "version_hinterher": status in ("major", "minor"),
+        "status": status,
+    }
+
+
 def baue(root: Path) -> dict:
     ratchet = lade_json(root, RATCHET)
     upstream = lade_json(root, UPSTREAM).get("projects", {})
     cve = lade_json(root, CVE_POLICY)
+    versions_doc = lade_json(root, VERSIONS)
+    versionen = versions_doc.get("projects", {})
+    versions_checked_at = versions_doc.get("checked_at")
     cve_dienste = {d["name"]: d for d in cve.get("dienste", [])}
     programme_ratchet = ratchet.get("programs", {})
     if not programme_ratchet:
         raise Fehler("Ratsche enthaelt keine Programme")
 
-    eingaben = [RATCHET, UPSTREAM, CVE_POLICY]
+    eingaben = [RATCHET, UPSTREAM, VERSIONS, CVE_POLICY]
     programme: dict[str, dict] = {}
     konflikte: list[dict] = []
 
@@ -173,6 +225,9 @@ def baue(root: Path) -> dict:
                 "nixpkgs_rev": ratchet.get("nixpkgsRev"),
                 "hinweis": "handgepflegter Schnappschuss in der Ratsche, kein Eval-Ergebnis",
             },
+            "aktuellste_version": version_info(
+                eintrag, versionen.get(name), versions_checked_at, fehlend
+            ),
             "security_baseline": {
                 "status": "nicht-gemessen",
                 "checked_at": None,

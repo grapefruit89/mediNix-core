@@ -1,0 +1,65 @@
+name: Upstream Versions
+
+# Taegliche Abfrage der aktuellsten Upstream-Releases aller Programme.
+# Schreibt tools/upstream-versions.json + docs/_PROGRAMME.json fort und
+# oeffnet/aktualisiert einen PR auf automation/upstream-versions.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-versions
+  cancel-in-progress: true
+
+jobs:
+  version-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Upstream-Versionen abfragen und Sicht regenerieren
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -B tools/checks/version_watch.py --update
+          python3 -B tools/checks/programm_index.py --write
+          python3 -B tools/checks/version_watch.py --check
+          python3 -B tools/checks/programm_index.py --check
+
+      - name: Aenderungen als PR bereitstellen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet -- tools/upstream-versions.json docs/_PROGRAMME.json; then
+            echo "Keine Upstream-Aenderungen."
+            exit 0
+          fi
+          branch="automation/upstream-versions"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add tools/upstream-versions.json docs/_PROGRAMME.json
+          git commit -m "chore(versions): taeglicher Upstream-Abgleich $(date -u +%F)"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          {
+            printf 'Taeglicher Upstream-Versionswaechter %s.\n\n```\n' "$(date -u +%F)"
+            python3 -B tools/checks/version_watch.py --report
+            printf '```\n\nAutomatisch erzeugt von .github/workflows/upstream-versions.yml; nur gruen mergen.\n'
+          } > /tmp/versions-pr-body.md
+          existing="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --body-file /tmp/versions-pr-body.md
+          else
+            gh pr create --base main --head "$branch" \
+              --title "chore(versions): taeglicher Upstream-Abgleich" \
+              --body-file /tmp/versions-pr-body.md
+          fi

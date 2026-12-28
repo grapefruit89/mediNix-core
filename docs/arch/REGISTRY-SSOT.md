@@ -52,6 +52,13 @@ Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
 - Verify-/Gate-Registry-Verdrahtung (`tools/verify.sh`, `tools/gate/registry.json`,
   map-Zähler) erst nach Merge der Parallel-PRs #192–#196, sonst Konflikt-Orgie.
 - Externe Projektfelder aus #16 (Lizenz, Docs, Security) nur nach verifizierter
-  Recherche je Projekt, nicht geraten.
+  Recherche je Projekt, nicht geraten; `tools/upstream-sources.json` traegt sie,
+  `docs/_PROGRAMME.json` fuehrt sie mit `fehlende_felder` ehrlich zusammen.
+- Tagesaktuelle Upstream-Versionen: `tools/upstream-versions.json` ist der
+  generierte GitHub-Schnappschuss (`tools/checks/version_watch.py --update`),
+  `docs/_PROGRAMME.json` zeigt je Programm `aktuellste_version` mit
+  `major_hinterher`/`version_hinterher` gegen die gepinnte Version. Der
+  GitHub-Actions-Waechter `.github/workflows/upstream-versions.yml` laeuft
+  taeglich und oeffnet bei Aenderungen einen Aktualisierungs-PR.
 - Generierte Dateien committen erst, wenn ein Konsument sie braucht; bis dahin
   erzeugt das Werkzeug die Sicht auf Abruf.

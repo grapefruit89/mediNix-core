@@ -304,6 +304,13 @@ check_version_ratchet() {
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_ratchet.py
 }
 
+check_programm_versionen() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/version_watch.py --check || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/programm_index.py --check || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_watch.py || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_programm_index.py
+}
+
 check_banned_ratchet_tests() {
   local nix_results rc
   if command -v nix >/dev/null 2>&1; then
@@ -649,6 +656,7 @@ run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "hygiene" check_host_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests
   run "version-ratchet" check_version_ratchet
+  run "programm-versionen" check_programm_versionen
   run "scratchboard" check_scratchboard
   run "network-contract" check_network_contract
   run "nixfmt-changed" check_nixfmt_changed
@@ -716,6 +724,7 @@ run "banned" "${CLI[@]}" banned
 run "hygiene" check_host_hygiene
 run "banned-ratchet-tests" check_banned_ratchet_tests
 run "version-ratchet" check_version_ratchet
+run "programm-versionen" check_programm_versionen
 run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
 run "systemd"    "${CLI[@]}" systemd

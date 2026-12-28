@@ -42,6 +42,16 @@ def fixture(root: Path) -> None:
         }},
     }))
     (root / "tools/upstream-sources.json").write_text(json.dumps({"projects": {}}))
+    (root / "tools/upstream-versions.json").write_text(json.dumps({
+        "schema": "medinix-upstream-versions/v1",
+        "checked_at": "2026-12-28",
+        "projects": {"demo": {
+            "tag": "v1.3.0", "latest_version": "1.3.0",
+            "published_at": "2026-12-27T00:00:00Z",
+            "url": "https://github.com/example/demo/releases/tag/v1.3.0",
+            "source": "github-release",
+        }},
+    }))
     (root / "tools/checks/cve-policy.json").write_text(json.dumps({
         "dienste": [], "quellen": ["NVD"], "wan_cvss_min_fail_closed": 7.0,
     }))
@@ -64,6 +74,12 @@ class ProgrammIndexTest(unittest.TestCase):
         self.assertIn("changelog", demo["fehlende_felder"])
         self.assertEqual(demo["security_baseline"]["status"], "nicht-gemessen")
         self.assertEqual(demo["mindestversion"]["min_version"], "1.2")
+        latest = demo["aktuellste_version"]
+        self.assertEqual(latest["latest_version"], "1.3.0")
+        self.assertEqual(latest["status"], "minor")
+        self.assertTrue(latest["version_hinterher"])
+        self.assertFalse(latest["major_hinterher"])
+        self.assertEqual(latest["checked_at"], "2026-12-28")
 
     def test_deterministisch_bytegleich(self) -> None:
         eins = programm_index.serialisiere(programm_index.baue(self.root))

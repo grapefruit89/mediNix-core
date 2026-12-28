@@ -25,11 +25,12 @@
     "5-medinix-core/58-observability/589-overlook.nix",
     "5-medinix-core/lib/arr-factory.nix",
     "tools/checks/cve-policy.json",
-    "tools/upstream-sources.json"
+    "tools/upstream-sources.json",
+    "tools/upstream-versions.json"
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht, nie von Hand editieren. Steuern an der Quelle (#201).",
-  "input_hash": "35deb9f5e3d6edcfea1e9b1f2b8891c2f94bb2812abf00894cef5fbcddd82b02",
+  "input_hash": "c5eb9b1fbfc05cae56ed4640fb7a85f9173bf5a54c6fa31e3528a80775878d69",
   "konflikte": [
     {
       "feld": "dokumentation",
@@ -62,6 +63,18 @@
   ],
   "programme": {
     "audiobookshelf": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.0.1",
+        "major_hinterher": false,
+        "pinned_version": "3.0.1",
+        "published_at": "2026-12-22T23:33:32Z",
+        "source": "github-release",
+        "source_url": "https://github.com/audiobookshelf/audiobookshelf/releases/tag/v3.0.1",
+        "status": "aktuell",
+        "tag": "v3.0.1",
+        "version_hinterher": false
+      },
       "api": "https://api.audiobookshelf.org/",
       "changelog": "https://github.com/audiobookshelf/audiobookshelf/releases",
       "context7": {
@@ -116,6 +129,18 @@
       "upstream_repo": "https://github.com/audiobookshelf/audiobookshelf"
     },
     "blocky": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "0.39.0",
+        "major_hinterher": false,
+        "pinned_version": "0.38.0",
+        "published_at": "2026-12-23T12:58:42Z",
+        "source": "github-release",
+        "source_url": "https://github.com/0xERR0R/blocky/releases/tag/v0.39.0",
+        "status": "minor",
+        "tag": "v0.39.0",
+        "version_hinterher": true
+      },
       "api": "https://0xerr0r.github.io/blocky/latest/interfaces/",
       "changelog": "https://github.com/0xERR0R/blocky/releases",
       "context7": {
@@ -168,6 +193,18 @@
       "upstream_repo": "https://github.com/0xerr0r/blocky"
     },
     "caddy": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "2.11.9",
+        "major_hinterher": false,
+        "pinned_version": "2.11.9",
+        "published_at": "2026-11-05T01:30:24Z",
+        "source": "github-release",
+        "source_url": "https://github.com/caddyserver/caddy/releases/tag/v2.11.9",
+        "status": "aktuell",
+        "tag": "v2.11.9",
+        "version_hinterher": false
+      },
       "api": "https://caddyserver.com/docs/api",
       "changelog": "https://github.com/caddyserver/caddy/releases",
       "context7": {
@@ -220,6 +257,18 @@
       "upstream_repo": "https://github.com/caddyserver/caddy"
     },
     "crowdsec": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "1.8.3",
+        "major_hinterher": false,
+        "pinned_version": "1.8.2",
+        "published_at": "2026-12-07T12:21:53Z",
+        "source": "github-release",
+        "source_url": "https://github.com/crowdsecurity/crowdsec/releases/tag/v1.8.3",
+        "status": "minor",
+        "tag": "v1.8.3",
+        "version_hinterher": true
+      },
       "api": "https://docs.crowdsec.net/docs/local_api/intro/",
       "changelog": "https://github.com/crowdsecurity/crowdsec/releases",
       "context7": {
@@ -272,6 +321,18 @@
       "upstream_repo": "https://github.com/crowdsecurity/crowdsec"
     },
     "droppedneedle": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.5.0",
+        "major_hinterher": false,
+        "pinned_version": "3.2.0",
+        "published_at": "2026-12-21T23:06:46Z",
+        "source": "github-release",
+        "source_url": "https://github.com/DroppedNeedle/DroppedNeedle/releases/tag/v3.5.0",
+        "status": "minor",
+        "tag": "v3.5.0",
+        "version_hinterher": true
+      },
       "api": "https://www.droppedneedle.com/docs/api",
       "changelog": "https://github.com/DroppedNeedle/DroppedNeedle/releases",
       "context7": null,
@@ -325,6 +386,18 @@
       "upstream_repo": "https://github.com/DroppedNeedle/DroppedNeedle"
     },
     "exportarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "2.3.0",
+        "major_hinterher": false,
+        "pinned_version": "2.3.0",
+        "published_at": "2025-08-12T04:16:34Z",
+        "source": "github-release",
+        "source_url": "https://github.com/onedr0p/exportarr/releases/tag/v2.3.0",
+        "status": "aktuell",
+        "tag": "v2.3.0",
+        "version_hinterher": false
+      },
       "api": null,
       "changelog": "https://github.com/onedr0p/exportarr/releases",
       "context7": null,
@@ -379,6 +452,18 @@
       "upstream_repo": "https://github.com/onedr0p/exportarr"
     },
     "fladder": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "0.12.1",
+        "major_hinterher": false,
+        "pinned_version": "0.12.1",
+        "published_at": "2026-11-20T18:51:46Z",
+        "source": "github-release",
+        "source_url": "https://github.com/DonutWare/Fladder/releases/tag/v0.12.1",
+        "status": "aktuell",
+        "tag": "v0.12.1",
+        "version_hinterher": false
+      },
       "api": null,
       "changelog": "https://github.com/DonutWare/Fladder/releases",
       "context7": null,
@@ -433,6 +518,18 @@
       "upstream_repo": "https://github.com/DonutWare/Fladder"
     },
     "gatus": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "5.38.0",
+        "major_hinterher": false,
+        "pinned_version": "5.38.0",
+        "published_at": "2026-10-28T20:44:28Z",
+        "source": "github-release",
+        "source_url": "https://github.com/TwiN/gatus/releases/tag/v5.38.0",
+        "status": "aktuell",
+        "tag": "v5.38.0",
+        "version_hinterher": false
+      },
       "api": "https://github.com/TwiN/gatus",
       "changelog": "https://github.com/TwiN/gatus/releases",
       "context7": {
@@ -488,6 +585,18 @@
       "upstream_repo": "https://github.com/TwiN/gatus"
     },
     "jellyfin": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "12.4",
+        "major_hinterher": false,
+        "pinned_version": "12.4",
+        "published_at": "2026-10-26T21:30:17Z",
+        "source": "github-release",
+        "source_url": "https://github.com/jellyfin/jellyfin/releases/tag/v12.4",
+        "status": "aktuell",
+        "tag": "v12.4",
+        "version_hinterher": false
+      },
       "api": "https://api.jellyfin.org/",
       "changelog": "https://github.com/jellyfin/jellyfin/releases",
       "context7": {
@@ -540,6 +649,18 @@
       "upstream_repo": "https://github.com/jellyfin/jellyfin"
     },
     "lidarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.1.6.5079",
+        "major_hinterher": false,
+        "pinned_version": "3.1.6.5079",
+        "published_at": "2026-10-26T01:51:41Z",
+        "source": "github-release",
+        "source_url": "https://github.com/Lidarr/Lidarr/releases/tag/v3.1.6.5079",
+        "status": "aktuell",
+        "tag": "v3.1.6.5079",
+        "version_hinterher": false
+      },
       "api": "https://lidarr.audio/docs/api/",
       "changelog": "https://github.com/Lidarr/Lidarr/releases",
       "context7": {
@@ -595,6 +716,18 @@
       "upstream_repo": "https://github.com/Lidarr/Lidarr"
     },
     "moonlight": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "6.2.0",
+        "major_hinterher": false,
+        "pinned_version": "6.2.0",
+        "published_at": "2026-10-04T00:44:48Z",
+        "source": "github-release",
+        "source_url": "https://github.com/moonlight-stream/moonlight-qt/releases/tag/v6.2.0",
+        "status": "aktuell",
+        "tag": "v6.2.0",
+        "version_hinterher": false
+      },
       "api": null,
       "changelog": "https://github.com/moonlight-stream/moonlight-qt/releases",
       "context7": {
@@ -651,6 +784,18 @@
       "upstream_repo": "https://github.com/moonlight-stream/moonlight-qt"
     },
     "navidrome": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "0.66.0",
+        "major_hinterher": false,
+        "pinned_version": "0.66.0",
+        "published_at": "2026-12-22T22:38:11Z",
+        "source": "github-release",
+        "source_url": "https://github.com/navidrome/navidrome/releases/tag/v0.66.0",
+        "status": "aktuell",
+        "tag": "v0.66.0",
+        "version_hinterher": false
+      },
       "api": "https://www.navidrome.org/docs/developers/subsonic-api/",
       "changelog": "https://github.com/navidrome/navidrome/releases",
       "context7": {
@@ -705,6 +850,18 @@
       "upstream_repo": "https://github.com/navidrome/navidrome"
     },
     "ntfy": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "2.40.0",
+        "major_hinterher": false,
+        "pinned_version": "2.39.0",
+        "published_at": "2026-12-28T16:45:37Z",
+        "source": "github-release",
+        "source_url": "https://github.com/binwiederhier/ntfy/releases/tag/v2.40.0",
+        "status": "minor",
+        "tag": "v2.40.0",
+        "version_hinterher": true
+      },
       "api": "https://docs.ntfy.sh/subscribe/api/",
       "changelog": "https://docs.ntfy.sh/releases/",
       "context7": {
@@ -760,6 +917,18 @@
       "upstream_repo": "https://github.com/binwiederhier/ntfy"
     },
     "oauth2-proxy": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "7.15.6",
+        "major_hinterher": false,
+        "pinned_version": "7.15.6",
+        "published_at": "2026-11-05T15:16:01Z",
+        "source": "github-release",
+        "source_url": "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v7.15.6",
+        "status": "aktuell",
+        "tag": "v7.15.6",
+        "version_hinterher": false
+      },
       "api": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints",
       "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
       "context7": {
@@ -812,6 +981,18 @@
       "upstream_repo": "https://github.com/oauth2-proxy/oauth2-proxy"
     },
     "overlook": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "0.9.0",
+        "major_hinterher": false,
+        "pinned_version": "0.9.0",
+        "published_at": "2026-12-10T13:52:24Z",
+        "source": "github-release",
+        "source_url": "https://github.com/bnlqn/overlook/releases/tag/v0.9.0",
+        "status": "aktuell",
+        "tag": "v0.9.0",
+        "version_hinterher": false
+      },
       "api": null,
       "changelog": "https://github.com/bnlqn/overlook/releases",
       "context7": null,
@@ -867,6 +1048,18 @@
       "upstream_repo": "https://github.com/bnlqn/overlook"
     },
     "pocket-id": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.5.0",
+        "major_hinterher": false,
+        "pinned_version": "3.3.0",
+        "published_at": "2026-12-27T21:09:39Z",
+        "source": "github-release",
+        "source_url": "https://github.com/pocket-id/pocket-id/releases/tag/v3.5.0",
+        "status": "minor",
+        "tag": "v3.5.0",
+        "version_hinterher": true
+      },
       "api": "https://pocket-id.org/docs/api",
       "changelog": "https://github.com/pocket-id/pocket-id/releases",
       "context7": {
@@ -919,6 +1112,18 @@
       "upstream_repo": "https://github.com/pocket-id/pocket-id"
     },
     "prowlarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.2.1.5871",
+        "major_hinterher": false,
+        "pinned_version": "3.2.1.5871",
+        "published_at": "2026-12-20T19:57:10Z",
+        "source": "github-release",
+        "source_url": "https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871",
+        "status": "aktuell",
+        "tag": "v3.2.1.5871",
+        "version_hinterher": false
+      },
       "api": "https://prowlarr.com/docs/api/",
       "changelog": "https://github.com/Prowlarr/Prowlarr/releases",
       "context7": {
@@ -973,6 +1178,18 @@
       "upstream_repo": "https://github.com/Prowlarr/Prowlarr"
     },
     "radarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "7.1.2.11103",
+        "major_hinterher": false,
+        "pinned_version": "7.0.3.10918",
+        "published_at": "2026-12-20T19:58:06Z",
+        "source": "github-release",
+        "source_url": "https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103",
+        "status": "minor",
+        "tag": "v7.1.2.11103",
+        "version_hinterher": true
+      },
       "api": "https://radarr.video/docs/api/",
       "changelog": "https://github.com/Radarr/Radarr/releases",
       "context7": {
@@ -1027,6 +1244,18 @@
       "upstream_repo": "https://github.com/Radarr/Radarr"
     },
     "rclone": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "1.76.1",
+        "major_hinterher": false,
+        "pinned_version": "1.76.1",
+        "published_at": "2026-12-09T20:24:19Z",
+        "source": "github-release",
+        "source_url": "https://github.com/rclone/rclone/releases/tag/v1.76.1",
+        "status": "aktuell",
+        "tag": "v1.76.1",
+        "version_hinterher": false
+      },
       "api": "https://rclone.org/rc/",
       "changelog": "https://rclone.org/changelog/",
       "context7": {
@@ -1082,6 +1311,18 @@
       "upstream_repo": "https://github.com/rclone/rclone"
     },
     "readarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "2.0.0.4645",
+        "major_hinterher": true,
+        "pinned_version": "0.4.18.2805",
+        "published_at": null,
+        "source": "github-tag",
+        "source_url": "https://github.com/Readarr/Readarr/releases/tag/v2.0.0.4645",
+        "status": "major",
+        "tag": "v2.0.0.4645",
+        "version_hinterher": true
+      },
       "api": "https://readarr.com/docs/api/",
       "changelog": "https://github.com/Readarr/Readarr/releases",
       "context7": null,
@@ -1136,6 +1377,18 @@
       "upstream_repo": "https://github.com/Readarr/Readarr"
     },
     "readmeabook": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "1.4.0",
+        "major_hinterher": false,
+        "pinned_version": "1.3.0",
+        "published_at": "2026-12-10T19:44:54Z",
+        "source": "github-release",
+        "source_url": "https://github.com/kikootwo/ReadMeABook/releases/tag/v1.4.0",
+        "status": "minor",
+        "tag": "v1.4.0",
+        "version_hinterher": true
+      },
       "api": null,
       "changelog": "https://github.com/kikootwo/ReadMeABook/releases",
       "context7": null,
@@ -1191,6 +1444,18 @@
       "upstream_repo": "https://github.com/kikootwo/ReadMeABook"
     },
     "recyclarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "9.3.0",
+        "major_hinterher": true,
+        "pinned_version": "8.8.1",
+        "published_at": "2026-12-27T02:55:39Z",
+        "source": "github-release",
+        "source_url": "https://github.com/recyclarr/recyclarr/releases/tag/v9.3.0",
+        "status": "major",
+        "tag": "v9.3.0",
+        "version_hinterher": true
+      },
       "api": "https://recyclarr.dev/reference/server/api/",
       "changelog": "https://github.com/recyclarr/recyclarr/releases",
       "context7": {
@@ -1247,6 +1512,18 @@
       "upstream_repo": "https://github.com/recyclarr/recyclarr"
     },
     "restic": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "0.20.0",
+        "major_hinterher": false,
+        "pinned_version": "0.20.0",
+        "published_at": "2026-11-19T12:11:52Z",
+        "source": "github-release",
+        "source_url": "https://github.com/restic/restic/releases/tag/v0.20.0",
+        "status": "aktuell",
+        "tag": "v0.20.0",
+        "version_hinterher": false
+      },
       "api": "https://restic.readthedocs.io/en/latest/075_scripting.html",
       "changelog": "https://github.com/restic/restic/releases",
       "context7": {
@@ -1303,6 +1580,18 @@
       "upstream_repo": "https://github.com/restic/restic"
     },
     "sabnzbd": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "5.2.0",
+        "major_hinterher": false,
+        "pinned_version": "5.2.0",
+        "published_at": "2026-12-14T10:32:37Z",
+        "source": "github-release",
+        "source_url": "https://github.com/sabnzbd/sabnzbd/releases/tag/5.2.0",
+        "status": "aktuell",
+        "tag": "5.2.0",
+        "version_hinterher": false
+      },
       "api": "https://sabnzbd.org/wiki/advanced/api",
       "changelog": "https://github.com/sabnzbd/sabnzbd/releases",
       "context7": null,
@@ -1354,6 +1643,18 @@
       "upstream_repo": "https://github.com/sabnzbd/sabnzbd"
     },
     "seerr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "3.5.2",
+        "major_hinterher": false,
+        "pinned_version": "3.5.2",
+        "published_at": "2026-11-12T11:03:01Z",
+        "source": "github-release",
+        "source_url": "https://github.com/seerr-team/seerr/releases/tag/v3.5.2",
+        "status": "aktuell",
+        "tag": "v3.5.2",
+        "version_hinterher": false
+      },
       "api": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
       "changelog": "https://github.com/seerr-team/seerr/releases",
       "context7": {
@@ -1406,6 +1707,18 @@
       "upstream_repo": "https://github.com/seerr-team/seerr"
     },
     "sonarr": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "4.0.20.3014",
+        "major_hinterher": false,
+        "pinned_version": "5.0.0.2997",
+        "published_at": "2026-09-16T16:39:36Z",
+        "source": "github-release",
+        "source_url": "https://github.com/Sonarr/Sonarr/releases/tag/v4.0.20.3014",
+        "status": "voraus",
+        "tag": "v4.0.20.3014",
+        "version_hinterher": false
+      },
       "api": "https://sonarr.tv/docs/api",
       "changelog": "https://github.com/Sonarr/Sonarr/releases",
       "context7": {
@@ -1461,6 +1774,18 @@
       "upstream_repo": "https://github.com/Sonarr/Sonarr"
     },
     "victoriametrics": {
+      "aktuellste_version": {
+        "checked_at": "2026-12-28",
+        "latest_version": "1.159.0",
+        "major_hinterher": false,
+        "pinned_version": "1.159.0",
+        "published_at": "2026-12-21T08:56:59Z",
+        "source": "github-release",
+        "source_url": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/tag/v1.159.0",
+        "status": "aktuell",
+        "tag": "v1.159.0",
+        "version_hinterher": false
+      },
       "api": "https://docs.victoriametrics.com/url-examples.html",
       "changelog": "https://docs.victoriametrics.com/victoriametrics/changelog/",
       "context7": {
@@ -1517,5 +1842,5 @@
       "upstream_repo": "https://github.com/VictoriaMetrics/VictoriaMetrics"
     }
   },
-  "schema": "medinix-programme/v1"
+  "schema": "medinix-programme/v2"
 }
