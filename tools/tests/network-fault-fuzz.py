@@ -91,8 +91,8 @@ FLAKE = r'''{
         wlanRequiredForOnline = wlan.linkConfig.RequiredForOnline or "";
         resetStates = cfg.services.networkd-dispatcher.rules."wlan-reset".onState or [ ];
         healthyStates = cfg.services.networkd-dispatcher.rules."wlan-healthy".onState or [ ];
-        timerOnBootSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnBootSec or "";
-        timerOnUnitActiveSec = cfg.systemd.timers.medinix-wlan-recovery.timerConfig.OnUnitActiveSec or "";
+        recoveryTimerPresent = builtins.hasAttr "medinix-wlan-recovery" (cfg.systemd.timers or { });
+        recoveryServicePresent = builtins.hasAttr "medinix-wlan-recovery" (cfg.systemd.services or { });
         wpaRestart = cfg.systemd.services.wpa_supplicant.serviceConfig.Restart or "";
       };
       recovery = builtins.head (lib.splitString " " (toString cfg.systemd.services.medinix-wlan-recovery.serviceConfig.ExecStart));
@@ -1077,10 +1077,11 @@ class Simulator:
                 self.run_script(self.healthy, [], f"dispatcher-healthy-{name}", iface_env=p.kernel)
                 self.update_paths()
                 d = self.derived()
-        # Timer fallback: OnBootSec=30s, OnUnitActiveSec=30s; health/routing/DNS
-        # safety net runs in every tick, independent of WLAN association.
-        if self.t >= 30 and self.t % 30 == 0:
-            self.run_script(self.recovery, ["--sweep"], "timer-sweep")
+        # Ereignisbasierte Recovery (#185): kein Dauertimer. Der Simulator
+        # modelliert den 60-s-Watch nur bei vorhandenem WLAN-Adapter und
+        # fehlender Routbarkeit als Sweep-Ereignis.
+        if self.t >= 60 and self.t % 60 == 0 and self.prev_present.get("wlan"):
+            self.run_script(self.recovery, ["--sweep"], "event-watch-sweep")
             self.update_paths()
             d = self.derived()
         self.prev_carrier = {name: info["carrier"] for name, info in d.items()}
@@ -1267,7 +1268,7 @@ def check_config(config: dict[str, Any]) -> None:
         "wpa restart always": config["wpaRestart"] == "always",
         "dispatcher reset states": all(s in config["resetStates"] for s in ("no-carrier", "off", "dormant")),
         "dispatcher healthy states": all(s in config["healthyStates"] for s in ("routable", "configured")),
-        "timer configured": config["timerOnBootSec"] != "" and config["timerOnUnitActiveSec"] != "",
+        "event-driven recovery, no timer (#185)": config.get("recoveryTimerPresent") is False and config.get("recoveryServicePresent") is True,
     }
     bad = [name for name, ok in required_true.items() if not ok]
     if bad:
@@ -1301,7 +1302,6 @@ def main() -> int:
             seeds = list(args.seed)
         else:
             seeds = [args.base_seed + i for i in range(args.scenarios)]
-        started = os.times().elapsed
         if args.jobs <= 1 or len(seeds) == 1:
             results = [run_seed(seed, str(fixture), config, str(stubs)) for seed in seeds]
         else:
@@ -1333,7 +1333,6 @@ def main() -> int:
         for r in results:
             for f in r.failures:
                 cause_counts[f] = cause_counts.get(f, 0) + 1
-        elapsed = os.times().elapsed - started
         failure_payload = {
             "schema": "mediNix.network-fuzz-failures.v1",
             "base_seed": args.base_seed if not args.seed else args.seed[0],
@@ -1355,7 +1354,7 @@ def main() -> int:
             args.failures_out.parent.mkdir(parents=True, exist_ok=True)
             args.failures_out.write_text(json.dumps(failure_payload, indent=2, sort_keys=True) + "\n")
         # Deterministic summary; not using a timestamp keeps reruns comparable.
-        print(f"scenarios={len(seeds)} pass={passed} fail={failed} elapsed_s={elapsed:.1f}")
+        print(f"scenarios={len(seeds)} pass={passed} fail={failed}")  # kein elapsed: Zwei-Laeufe byte-gleich (#185)
         print("failure_causes=" + json.dumps(dict(sorted(cause_counts.items())), sort_keys=True))
         print("fault_coverage=" + json.dumps(dict(sorted(coverage.items())), sort_keys=True))
         missing = [kind for kind, count in coverage.items() if count == 0]

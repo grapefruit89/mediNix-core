@@ -8,4 +8,4 @@
   Timeouts 180-300 s im Test, kein Softpass. Nur Full/Nightly/workflow_dispatch.
   `nix build -L .#checks.x86_64-linux.vm-long`
 - `checks.smoke-test` bleibt Alias auf `vm-long` (Bestandskommandos).
-- `vmStability` (`vm-stability.nix`): iTCO_wdt-Blacklist, `passthru.meta.long`.
+- `vmStability` (`vm-stability.nix`): iTCO_wdt-Blacklist, Serial-Log-Filter (nur bekannte harmlose Zeilen), Timeouts boot 300/service 240/probe 180 s, `passthru.meta.long`. vm-long-Build-Nachweis nur Full/Nightly, kein Softpass (#186).

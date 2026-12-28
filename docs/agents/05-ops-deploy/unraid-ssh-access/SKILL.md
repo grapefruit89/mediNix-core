@@ -3,6 +3,8 @@ name: unraid-ssh-access
 description: SSH from Hermes container to Unraid host.
 ---
 
+> **ARCHIVIERT (#184):** host-/tool-spezifisch bzw. Verfahren ueberholt; nicht still laden, nur als Historie lesen. Kanonik: `docs/agents/README.md` + `REGEL-INVENTAR.md`.
+
 # Unraid SSH Access (Hermes → Unraid Host)
 
 ## Context

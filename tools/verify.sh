@@ -623,6 +623,7 @@ run_fast_stage() {
   run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py
   run "eval_budget" python3 -B tools/tests/test_eval_budget.py
   run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
+  run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
   run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
@@ -675,6 +676,7 @@ run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
 run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py
 run "eval_budget" python3 -B tools/tests/test_eval_budget.py
 run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
+  run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
 run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers

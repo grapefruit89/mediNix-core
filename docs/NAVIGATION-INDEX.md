@@ -23,7 +23,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [NixOS-Anchors - Vokabular mit Belegen](NIXOS-ANCHORS.md) — `docs/NIXOS-ANCHORS.md` · Status: active
 - [Pocket ID v3 — Prüfbericht und Migrationsbündel](pocket-id-v3-migration.md) — `docs/pocket-id-v3-migration.md` · Status: —
 - [Provisioning-Abdeckung (#69)](provisioning-coverage.md) — `docs/provisioning-coverage.md` · Status: active
-- [Prüf-Inventar (Arbeitspaket 1)](gate-inventory.md) — `docs/gate-inventory.md` · Status: —
+- [Prüf-Inventar (generiert, #183)](gate-inventory.md) — `docs/gate-inventory.md` · Status: —
 - [Prüfwerkzeugkasten (Gate-Toolbox)](GATE-TOOLBOX.md) — `docs/GATE-TOOLBOX.md` · Status: —
 - [RUNBOOK — mediNix-core (Betrieb & Triage)](RUNBOOK.md) — `docs/RUNBOOK.md` · Status: —
 - [Release-Policy (Gesetz)](RELEASE-POLICY.md) — `docs/RELEASE-POLICY.md` · Status: active
@@ -105,6 +105,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Portability Scan — K.O.-Kriterium Enforcement](agents/01-discipline/medinix-governance/references/portability-scan.md) — `docs/agents/01-discipline/medinix-governance/references/portability-scan.md` · Status: —
 - [Project Structure (Session 2026-06-04)](agents/07-patterns-misc/nixos-llm-first-workflow/references/project-structure.md) — `docs/agents/07-patterns-misc/nixos-llm-first-workflow/references/project-structure.md` · Status: —
 - [Querying the unified vector store (vec-mcp) programmatically](agents/02-medinix-core/medinix-conventions/references/query-vector-store.md) — `docs/agents/02-medinix-core/medinix-conventions/references/query-vector-store.md` · Status: —
+- [Regel-Inventar Agenten-Skills (#184)](agents/REGEL-INVENTAR.md) — `docs/agents/REGEL-INVENTAR.md` · Status: active
 - [Remote vserver Provisioning — Notes](agents/07-patterns-misc/nixos-llm-first-workflow/references/remote-vserver-provisioning.md) — `docs/agents/07-patterns-misc/nixos-llm-first-workflow/references/remote-vserver-provisioning.md` · Status: —
 - [Robust background-wrapper for long CPU jobs on the Tower (via SSH)](agents/04-knowledge-vector/medinix-knowledge-pipeline/references/robust-background-wrapper.md) — `docs/agents/04-knowledge-vector/medinix-knowledge-pipeline/references/robust-background-wrapper.md` · Status: —
 - [Services, systemd, networking, and desktop runtime](agents/07-patterns-misc/nixos-ecosystem/references/services-and-desktop.md) — `docs/agents/07-patterns-misc/nixos-ecosystem/references/services-and-desktop.md` · Status: —
