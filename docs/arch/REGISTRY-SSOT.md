@@ -47,6 +47,18 @@ Breadcrumb, nicht die Nummer.
 Varianten je Rolle. Konsumenten lesen die Preview statt Ordner zu durchsuchen;
 Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
 
+## Programmregister als SSOT
+
+`5-medinix-core/50-foundation/programm-register.json` ist die einzige
+kuratierte Quelle fuer Programmfakten (Identitaet inkl. `num`, `kategorie`
+`main`/`support`, Version, WAN, Quellen, CVE-Politik). Nix-Module lesen
+Nummern und WAN-Politik ueber `5-medinix-core/lib/programm-register.nix`,
+Versionen ueber `5-medinix-core/lib/version-ratchet.nix`. Die generierten
+Sichten `docs/_PROGRAMME.json` und `tools/upstream-versions.json` werden nie
+von Hand editiert. Gate: `tools/checks/programm_register.py` prueft Schema,
+eindeutige Nummern, Nix-Spiegel (Header, Dateiname, Manifest) und die
+getrennte Bloat-Liste `5-medinix-core/50-foundation/bloat.json`.
+
 ## Reste, bewusst gesplittet
 
 - Verify-/Gate-Registry-Verdrahtung erledigt (Buendel 1, Refs #210):
@@ -54,6 +66,13 @@ Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
   `governance.registry-ssot` in `tools/gate/registry.json`, Meta-Gate
   `governance.bundle1-meta`. map-Zaehler bleiben generiert auf main.
 - Externe Projektfelder aus #16 (Lizenz, Docs, Security) nur nach verifizierter
-  Recherche je Projekt, nicht geraten.
+  Recherche je Projekt, nicht geraten; `5-medinix-core/50-foundation/programm-register.json` traegt sie,
+  `docs/_PROGRAMME.json` fuehrt sie mit `fehlende_felder` ehrlich zusammen.
+- Tagesaktuelle Upstream-Versionen: `tools/upstream-versions.json` ist der
+  generierte GitHub-Schnappschuss (`tools/checks/version_watch.py --update`),
+  `docs/_PROGRAMME.json` zeigt je Programm `aktuellste_version` mit
+  `major_hinterher`/`version_hinterher` gegen die gepinnte Version. Der
+  GitHub-Actions-Waechter `.github/workflows/upstream-versions.yml` laeuft
+  taeglich und oeffnet bei Aenderungen einen Aktualisierungs-PR.
 - Generierte Dateien committen erst, wenn ein Konsument sie braucht; bis dahin
   erzeugt das Werkzeug die Sicht auf Abruf.

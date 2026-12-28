@@ -17,6 +17,7 @@ let
   cfg = config.medinix;
   df = import ./framework.nix { inherit lib; };
   ratchet = import ./version-ratchet.nix { inherit lib; };
+  register = import ./programm-register.nix;
 in
 {
   options.medinix.schemaVersion = lib.mkOption {
@@ -135,7 +136,7 @@ in
             };
 
             # --- VERSIONS-RATSCHE (#119): Defaults aus der Baseline
-            # (50-foundation/version-ratchet.json, eine Quelle). Module
+            # (50-foundation/programm-register.json, eine Quelle). Module
             # deklarieren nur packageVersion des wirksamen Pakets.
             minMajor = lib.mkOption {
               type = lib.types.nullOr lib.types.str;
@@ -144,7 +145,7 @@ in
                   e = ratchet.entryFor name;
                 in
                 if e == null then null else e.minMajor;
-              description = "Aktuelle Major-Version als Untergrenze (0.x: Minor). Default aus version-ratchet.json.";
+              description = "Aktuelle Major-Version als Untergrenze (0.x: Minor). Default aus programm-register.json.";
             };
 
             minVersion = lib.mkOption {
@@ -154,7 +155,7 @@ in
                   e = ratchet.entryFor name;
                 in
                 if e == null then null else e.minVersion;
-              description = "Mindestversion (Maximum aus Major-Ratsche und CVE-Fix). Default aus version-ratchet.json.";
+              description = "Mindestversion (Maximum aus Major-Ratsche und CVE-Fix). Default aus programm-register.json.";
             };
 
             packageVersion = lib.mkOption {
@@ -213,7 +214,11 @@ in
 
             wanAllowed = lib.mkOption {
               type = lib.types.bool;
-              default = false;
+              default =
+                let
+                  e = register.programs.${name} or null;
+                in
+                if e == null then false else e.wan;
               description = ''
                 Erlaubt diesem Dienst WAN-Exposition (public/stream/idp).
                 Nur 55-core-Dienste (551-556) mit WAN-Klasse im Manifest sowie

@@ -113,7 +113,7 @@ in
       medinix.manifest.sabnzbd = {
         packageVersion = config.services.sabnzbd.package.version;
         inherit (cfg) enable;
-        num = 539;
+        num = (import ../lib/programm-register.nix).numOf "sabnzbd";
         unitName = "sabnzbd";
         transport = "tcp";
         stateMode = "stateful";

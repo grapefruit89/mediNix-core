@@ -150,7 +150,7 @@ in
       medinix.manifest.crowdsec = {
         packageVersion = config.services.crowdsec.package.version;
         enable = active;
-        num = 516;
+        num = (import ../lib/programm-register.nix).numOf "crowdsec";
         unitName = "crowdsec";
         transport = "none";
         stateMode = "stateful";

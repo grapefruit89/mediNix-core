@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Versions-Ratsche-Gate (Luigi 2026-12-27, #119).
 
-Eine Quelle: 5-medinix-core/50-foundation/version-ratchet.json.
+Eine Quelle: 5-medinix-core/50-foundation/programm-register.json.
 Regeln, fail-closed, keine Ausnahme:
   * Baseline steigt nur: gegen origin/main darf kein Eintrag sinken oder
     verschwinden (Programm entfernen = Eintrag UND Modul weg, dann ist der
@@ -23,8 +23,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / "5-medinix-core/50-foundation/version-ratchet.json"
-BASELINE_REL = "5-medinix-core/50-foundation/version-ratchet.json"
+BASELINE = ROOT / "5-medinix-core/50-foundation/programm-register.json"
+BASELINE_REL = "5-medinix-core/50-foundation/programm-register.json"
 
 
 def parse_version(v: str) -> tuple[int, ...]:
@@ -82,7 +82,8 @@ def check_wiring(data: dict, root: Path = ROOT) -> list[str]:
             errors.append(f"{name}: Modul {e['module']} existiert nicht")
             continue
         text = module.read_text(encoding="utf-8")
-        wired = "packageVersion" in text or f'assertionFor "{name}"' in text
+        uses_factory = "arr-factory.nix" in text and f'name = "{name}"' in text
+        wired = "packageVersion" in text or f'assertionFor "{name}"' in text or uses_factory
         if not wired:
             errors.append(
                 f"{name}: {e['module']} deklariert weder packageVersion noch assertionFor \"{name}\""
@@ -128,15 +129,16 @@ def check_diff(data: dict, old: dict | None) -> list[str]:
 
 def old_baseline_from_git(root: Path = ROOT) -> dict | None:
     for ref in ("origin/main", "main"):
-        r = subprocess.run(
-            ["git", "show", f"{ref}:{BASELINE_REL}"],
-            cwd=root, capture_output=True, text=True, check=False,
-        )
-        if r.returncode == 0:
-            try:
-                return json.loads(r.stdout)
-            except json.JSONDecodeError:
-                return None
+        for rel in (BASELINE_REL, "5-medinix-core/50-foundation/version-ratchet.json"):
+            r = subprocess.run(
+                ["git", "show", f"{ref}:{rel}"],
+                cwd=root, capture_output=True, text=True, check=False,
+            )
+            if r.returncode == 0:
+                try:
+                    return json.loads(r.stdout)
+                except json.JSONDecodeError:
+                    return None
     return None
 
 

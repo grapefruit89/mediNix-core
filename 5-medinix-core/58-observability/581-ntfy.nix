@@ -114,7 +114,7 @@ lib.mkMerge [
     medinix.manifest.ntfy = {
       packageVersion = pkgs.ntfy-sh.version;
       inherit (cfg) enable;
-      num = 581;
+      num = (import ../lib/programm-register.nix).numOf "ntfy";
       unitName = "ntfy";
       transport = "uds";
       stateMode = "stateful";

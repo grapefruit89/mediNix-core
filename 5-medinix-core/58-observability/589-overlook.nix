@@ -317,7 +317,7 @@ in
         medinix.manifest.overlook = {
           packageVersion = overlook.version or null;
           inherit (cfg) enable;
-          num = 589;
+          num = (import ../lib/programm-register.nix).numOf "overlook";
           unitName = "overlook";
           transport = "tcp";
           stateMode = "stateful";

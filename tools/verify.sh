@@ -304,6 +304,14 @@ check_version_ratchet() {
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_ratchet.py
 }
 
+check_programm_versionen() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/programm_register.py --check || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/version_watch.py --check || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/programm_index.py --check || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_version_watch.py || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_programm_index.py
+}
+
 check_banned_ratchet_tests() {
   local nix_results rc
   if command -v nix >/dev/null 2>&1; then
@@ -618,7 +626,6 @@ run_fast_stage() {
   run "loss_guard" check_loss_guard
   run "wan_policy" check_wan_policy
   run "map_counts" python3 -B tools/checks/map_counts.py
-run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "landkarte" python3 -B tools/checks/landkarte.py --check
   run "network_fetch_gate" python3 -B tools/checks/network_fetch_gate.py
   run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
@@ -651,6 +658,7 @@ run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "hygiene" check_host_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests
   run "version-ratchet" check_version_ratchet
+  run "programm-versionen" check_programm_versionen
   run "scratchboard" check_scratchboard
   run "network-contract" check_network_contract
   run "nixfmt-changed" check_nixfmt_changed
@@ -677,6 +685,7 @@ CLI=(python3 -B tools/medinix-cli.py gate)
 run "loss_guard" check_loss_guard
 run "wan_policy" check_wan_policy
 run "map_counts" python3 -B tools/checks/map_counts.py
+run "landkarte" python3 -B tools/checks/landkarte.py --check
 run "network_fetch_gate" python3 -B tools/checks/network_fetch_gate.py
 run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
 run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py
@@ -720,6 +729,7 @@ run "banned" "${CLI[@]}" banned
 run "hygiene" check_host_hygiene
 run "banned-ratchet-tests" check_banned_ratchet_tests
 run "version-ratchet" check_version_ratchet
+run "programm-versionen" check_programm_versionen
 run "no-c-sources" check_no_c_sources
 run "polling"          "${CLI[@]}" polling
 run "systemd"    "${CLI[@]}" systemd

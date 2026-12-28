@@ -24,7 +24,7 @@
 
 import ../lib/arr-factory.nix { inherit lib config pkgs; } {
   name = "readarr";
-  num = 534;
+  num = (import ../lib/programm-register.nix).numOf "readarr";
   title = "Readarr";
   description = "Bücher- & Hörbuch-Verwaltung";
   binaryName = "Readarr";

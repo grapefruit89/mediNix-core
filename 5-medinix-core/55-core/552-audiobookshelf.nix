@@ -98,7 +98,7 @@ in
       medinix.manifest.audiobookshelf = {
         packageVersion = package.version or null;
         inherit (cfg) enable;
-        num = 552;
+        num = (import ../lib/programm-register.nix).numOf "audiobookshelf";
         needsSharedGroup = true; # Bibliothek lesen, D5
         unitName = "audiobookshelf";
         transport = "tcp";
@@ -106,7 +106,6 @@ in
         realization = "module";
         hardeningProfile = "nodejs";
         accessGroup = "stream";
-        wanAllowed = true;
         pocketIdGroupRestricted = true;
         pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";

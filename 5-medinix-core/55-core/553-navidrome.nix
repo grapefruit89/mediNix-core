@@ -92,7 +92,7 @@ in
       medinix.manifest.navidrome = {
         packageVersion = package.version or null;
         inherit (cfg) enable;
-        num = 553;
+        num = (import ../lib/programm-register.nix).numOf "navidrome";
         needsSharedGroup = true; # Bibliothek lesen, D5
         unitName = "navidrome";
         transport = "uds";
@@ -103,7 +103,6 @@ in
         # 511 strippt Client-Header vor forward_auth und kopiert
         # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
         accessGroup = "public";
-        wanAllowed = true;
         pocketIdGroupRestricted = true;
         pocketIdGroups = [ "admins" ];
         transportClass = "stream";

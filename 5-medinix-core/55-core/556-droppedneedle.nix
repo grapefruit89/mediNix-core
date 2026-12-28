@@ -117,7 +117,7 @@ in
       medinix.manifest.droppedneedle = {
         packageVersion = if cfg.package != null then cfg.package.version or null else null;
         inherit (cfg) enable;
-        num = 556;
+        num = (import ../lib/programm-register.nix).numOf "droppedneedle";
         unitName = "droppedneedle";
         transport = "tcp";
         stateMode = "stateful";
@@ -129,7 +129,6 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
-        wanAllowed = true;
         pocketIdGroupRestricted = true;
         pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";

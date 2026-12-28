@@ -1,0 +1,196 @@
+{
+  "checked_at": "2026-12-28",
+  "projects": {
+    "audiobookshelf": {
+      "latest_version": "3.0.1",
+      "published_at": "2026-12-22T23:33:32Z",
+      "source": "github-release",
+      "tag": "v3.0.1",
+      "url": "https://github.com/audiobookshelf/audiobookshelf/releases/tag/v3.0.1"
+    },
+    "blocky": {
+      "latest_version": "0.39.0",
+      "published_at": "2026-12-23T12:58:42Z",
+      "source": "github-release",
+      "tag": "v0.39.0",
+      "url": "https://github.com/0xERR0R/blocky/releases/tag/v0.39.0"
+    },
+    "caddy": {
+      "latest_version": "2.11.9",
+      "published_at": "2026-11-05T01:30:24Z",
+      "source": "github-release",
+      "tag": "v2.11.9",
+      "url": "https://github.com/caddyserver/caddy/releases/tag/v2.11.9"
+    },
+    "crowdsec": {
+      "latest_version": "1.8.3",
+      "published_at": "2026-12-07T12:21:53Z",
+      "source": "github-release",
+      "tag": "v1.8.3",
+      "url": "https://github.com/crowdsecurity/crowdsec/releases/tag/v1.8.3"
+    },
+    "droppedneedle": {
+      "latest_version": "3.5.0",
+      "published_at": "2026-12-21T23:06:46Z",
+      "source": "github-release",
+      "tag": "v3.5.0",
+      "url": "https://github.com/DroppedNeedle/DroppedNeedle/releases/tag/v3.5.0"
+    },
+    "exportarr": {
+      "latest_version": "2.3.0",
+      "published_at": "2025-08-12T04:16:34Z",
+      "source": "github-release",
+      "tag": "v2.3.0",
+      "url": "https://github.com/onedr0p/exportarr/releases/tag/v2.3.0"
+    },
+    "fladder": {
+      "latest_version": "0.12.1",
+      "published_at": "2026-11-20T18:51:46Z",
+      "source": "github-release",
+      "tag": "v0.12.1",
+      "url": "https://github.com/DonutWare/Fladder/releases/tag/v0.12.1"
+    },
+    "gatus": {
+      "latest_version": "5.38.0",
+      "published_at": "2026-10-28T20:44:28Z",
+      "source": "github-release",
+      "tag": "v5.38.0",
+      "url": "https://github.com/TwiN/gatus/releases/tag/v5.38.0"
+    },
+    "jellyfin": {
+      "latest_version": "12.4",
+      "published_at": "2026-10-26T21:30:17Z",
+      "source": "github-release",
+      "tag": "v12.4",
+      "url": "https://github.com/jellyfin/jellyfin/releases/tag/v12.4"
+    },
+    "lidarr": {
+      "latest_version": "3.1.6.5079",
+      "published_at": "2026-10-26T01:51:41Z",
+      "source": "github-release",
+      "tag": "v3.1.6.5079",
+      "url": "https://github.com/Lidarr/Lidarr/releases/tag/v3.1.6.5079"
+    },
+    "moonlight": {
+      "latest_version": "6.2.0",
+      "published_at": "2026-10-04T00:44:48Z",
+      "source": "github-release",
+      "tag": "v6.2.0",
+      "url": "https://github.com/moonlight-stream/moonlight-qt/releases/tag/v6.2.0"
+    },
+    "navidrome": {
+      "latest_version": "0.66.0",
+      "published_at": "2026-12-22T22:38:11Z",
+      "source": "github-release",
+      "tag": "v0.66.0",
+      "url": "https://github.com/navidrome/navidrome/releases/tag/v0.66.0"
+    },
+    "ntfy": {
+      "latest_version": "2.40.0",
+      "published_at": "2026-12-28T16:45:37Z",
+      "source": "github-release",
+      "tag": "v2.40.0",
+      "url": "https://github.com/binwiederhier/ntfy/releases/tag/v2.40.0"
+    },
+    "oauth2-proxy": {
+      "latest_version": "7.15.6",
+      "published_at": "2026-11-05T15:16:01Z",
+      "source": "github-release",
+      "tag": "v7.15.6",
+      "url": "https://github.com/oauth2-proxy/oauth2-proxy/releases/tag/v7.15.6"
+    },
+    "overlook": {
+      "latest_version": "0.9.0",
+      "published_at": "2026-12-10T13:52:24Z",
+      "source": "github-release",
+      "tag": "v0.9.0",
+      "url": "https://github.com/bnlqn/overlook/releases/tag/v0.9.0"
+    },
+    "pocket-id": {
+      "latest_version": "3.5.0",
+      "published_at": "2026-12-27T21:09:39Z",
+      "source": "github-release",
+      "tag": "v3.5.0",
+      "url": "https://github.com/pocket-id/pocket-id/releases/tag/v3.5.0"
+    },
+    "prowlarr": {
+      "latest_version": "3.2.1.5871",
+      "published_at": "2026-12-20T19:57:10Z",
+      "source": "github-release",
+      "tag": "v3.2.1.5871",
+      "url": "https://github.com/Prowlarr/Prowlarr/releases/tag/v3.2.1.5871"
+    },
+    "radarr": {
+      "latest_version": "7.1.2.11103",
+      "published_at": "2026-12-20T19:58:06Z",
+      "source": "github-release",
+      "tag": "v7.1.2.11103",
+      "url": "https://github.com/Radarr/Radarr/releases/tag/v7.1.2.11103"
+    },
+    "rclone": {
+      "latest_version": "1.76.1",
+      "published_at": "2026-12-09T20:24:19Z",
+      "source": "github-release",
+      "tag": "v1.76.1",
+      "url": "https://github.com/rclone/rclone/releases/tag/v1.76.1"
+    },
+    "readarr": {
+      "latest_version": "2.0.0.4645",
+      "published_at": null,
+      "source": "github-tag",
+      "tag": "v2.0.0.4645",
+      "url": "https://github.com/Readarr/Readarr/releases/tag/v2.0.0.4645"
+    },
+    "readmeabook": {
+      "latest_version": "1.4.0",
+      "published_at": "2026-12-10T19:44:54Z",
+      "source": "github-release",
+      "tag": "v1.4.0",
+      "url": "https://github.com/kikootwo/ReadMeABook/releases/tag/v1.4.0"
+    },
+    "recyclarr": {
+      "latest_version": "9.3.0",
+      "published_at": "2026-12-27T02:55:39Z",
+      "source": "github-release",
+      "tag": "v9.3.0",
+      "url": "https://github.com/recyclarr/recyclarr/releases/tag/v9.3.0"
+    },
+    "restic": {
+      "latest_version": "0.20.0",
+      "published_at": "2026-11-19T12:11:52Z",
+      "source": "github-release",
+      "tag": "v0.20.0",
+      "url": "https://github.com/restic/restic/releases/tag/v0.20.0"
+    },
+    "sabnzbd": {
+      "latest_version": "5.2.0",
+      "published_at": "2026-12-14T10:32:37Z",
+      "source": "github-release",
+      "tag": "5.2.0",
+      "url": "https://github.com/sabnzbd/sabnzbd/releases/tag/5.2.0"
+    },
+    "seerr": {
+      "latest_version": "3.5.2",
+      "published_at": "2026-11-12T11:03:01Z",
+      "source": "github-release",
+      "tag": "v3.5.2",
+      "url": "https://github.com/seerr-team/seerr/releases/tag/v3.5.2"
+    },
+    "sonarr": {
+      "latest_version": "4.0.20.3014",
+      "published_at": "2026-09-16T16:39:36Z",
+      "source": "github-release",
+      "tag": "v4.0.20.3014",
+      "url": "https://github.com/Sonarr/Sonarr/releases/tag/v4.0.20.3014"
+    },
+    "victoriametrics": {
+      "latest_version": "1.159.0",
+      "published_at": "2026-12-21T08:56:59Z",
+      "source": "github-release",
+      "tag": "v1.159.0",
+      "url": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases/tag/v1.159.0"
+    }
+  },
+  "schema": "medinix-upstream-versions/v1",
+  "source": "GitHub Releases API (releases/latest, Fallback tags)"
+}

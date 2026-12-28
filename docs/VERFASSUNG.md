@@ -17,7 +17,7 @@ abgeleitete Sicht direkt daraus, maximal eine Stufe.
 | ID | Invariante | Eigentuemer | Gate | Beweis | Messgroesse | Schwelle |
 |---|---|---|---|---|---|---|
 | I1 | WAN nur 55-core mit wanAllowed, Edge/IdP 511/512 Ausnahme | Manifest | wan_policy | ci | WAN-Dienste ohne Erlaubnis | = 0 |
-| I2 | Versions-Ratsche nur vorwaerts, kein Downgrade | version-ratchet.json | version_ratchet | ci | Programme unter Mindestversion | = 0 |
+| I2 | Versions-Ratsche nur vorwaerts, kein Downgrade | programm-register.json | version_ratchet | ci | Programme unter Mindestversion | = 0 |
 | I3 | CI-Standard Ziel 5, hart hoechstens 10 Minuten | Entscheidungsregister D9 | ci_standard | ci | Standard-Laufzeit Minuten | <= 10 |
 | I4 | LAN-only fail-closed ausserhalb 55-core | Manifest | wan_policy | ci | LAN-Dienste mit WAN-Bindung | = 0 |
 | I5 | Secrets nur systemd-creds, nie Werte in Repo/Logs | Gesetz | secret_scan | ci | Secret-Werte im Repo | = 0 |
