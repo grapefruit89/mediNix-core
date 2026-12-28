@@ -14,9 +14,10 @@
 # ---
 # 51-access/517-oauth2-proxy.nix — forward-auth bridge (ADR-51)
 #
-# Role: Caddy (511) asks this proxy for `forward_auth`; the proxy asks the
-# IdP (Pocket ID, 512) via OIDC. No dedicated vhost: 511 forwards `/oauth2/*`
-# from every protected vhost to this module.
+# Role: Caddy (`5-medinix-core/51-access/511-caddy.nix`) asks this proxy for
+# `forward_auth`; the proxy asks the IdP
+# (`5-medinix-core/51-access/512-pocket-id.nix`) via OIDC. No dedicated vhost:
+# 511 forwards `/oauth2/*` from every protected vhost to this module.
 #
 # Contract with 511:
 #   517 provides: process on Unix socket `unix:///run/oauth2-proxy/oauth2-proxy.sock`,
@@ -27,6 +28,21 @@
 #
 # Secrets are sealed (ADR-52): plaintext lives only in the unit's credential
 # directory (`%d`); the Nix store only sees paths.
+#
+# References:
+#   ADR-51 access:    `docs/adr/ADR-51-access.md`
+#   ADR-52 security:  `docs/adr/ADR-52-security.md`
+#   Semantic anchors: `defense-in-depth`, `least-privilege`,
+#     `separation-of-concerns`, `deep-modules`
+#     (definitions: `docs/anchors/<id>.md`; vocabulary: `tools/gesetz/anchors.json`)
+#   Tests: `tools/tests/test_ingress_hardening.py` (`test_oauth_pins`)
+#
+# Sections (nano routing, Issue #229):
+#   `_0 foundation`  public options and defaults
+#   `_1 access`      manifest entry, oauth2-proxy service, 511 wiring
+#   `_2 security`    unit hardening and sealed credentials
+#   `_7 maintenance` runtime and state directories
+#   `_9 guardrails`  fail-closed assertions
 {
   config,
   lib,
@@ -100,6 +116,8 @@ in
   # _1 access
   # ADR-0000 / UPG: register the manifest entry. The engine (501) derives
   # users.users.oauth2-proxy (UID 5170) and users.groups.oauth2-proxy (GID 5170).
+  # Wiring contract: `docs/adr/ADR-51-access.md`; Caddy side:
+  # `5-medinix-core/51-access/511-caddy.nix`.
   config.medinix.manifest.oauth2-proxy = lib.mkIf oa.enable {
     packageVersion = config.services.oauth2-proxy.package.version;
     inherit (oa) enable;
@@ -191,6 +209,9 @@ in
   );
 
   # _2 security
+  # Threat model and secret handling: `docs/adr/ADR-52-security.md`.
+  # Semantic anchors: `docs/anchors/defense-in-depth.md`,
+  # `docs/anchors/least-privilege.md`.
   config.systemd.services.oauth2-proxy.serviceConfig.UMask = lib.mkIf oa.enable "0007";
   config.systemd.services.oauth2-proxy.serviceConfig.LoadCredentialEncrypted = lib.mkIf oa.enable [
     "client-secret:${oa.clientSecretCredential}"
@@ -225,6 +246,8 @@ in
   config.systemd.services.oauth2-proxy.serviceConfig.StateDirectoryMode = lib.mkIf oa.enable "0700";
 
   # _9 guardrails
+  # Fail-closed contract checks (assertions fail the evaluation on misconfig).
+  # Semantic anchor: `docs/anchors/defense-in-depth.md`.
   config.assertions = lib.mkIf oa.enable [
     {
       assertion = oa.oidcIssuerUrl != "";

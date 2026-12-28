@@ -175,28 +175,47 @@ def render_text(sections, data_errors=None, root=None):
     return "\n".join(out)
 
 
+def _link_quellen():
+    quellen = []
+    docs = ROOT / "docs"
+    if docs.exists():
+        quellen.extend(sorted(docs.rglob("*.md")))
+    core = ROOT / "5-medinix-core"
+    if core.exists():
+        quellen.extend(sorted(core.rglob("*.nix")))
+    return quellen
+
+
 def check_links(sections):
     known = {(s["path"], s["decade"], s["role"]) for s in sections}
     errors = []
-    docs = ROOT / "docs"
-    if not docs.exists():
-        return errors
-    for md in sorted(docs.rglob("*.md")):
+    for quelle in _link_quellen():
         try:
-            text = md.read_text(encoding="utf-8", errors="ignore")
+            text = quelle.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
         for m in LINK_ANCHOR.finditer(text):
             target, d, role = m.group(1), int(m.group(2)), m.group(3)
             if target.startswith(("http://", "https://")):
                 continue
-            ziel = (md.parent / target).resolve()
-            try:
-                rel = ziel.relative_to(ROOT).as_posix()
-            except ValueError:
-                continue
+            kandidaten = [(quelle.parent / target).resolve(), (ROOT / target).resolve()]
+            rel = None
+            for ziel in kandidaten:
+                try:
+                    kandidat = ziel.relative_to(ROOT).as_posix()
+                except ValueError:
+                    continue
+                if (ROOT / kandidat).exists():
+                    rel = kandidat
+                    break
+            if rel is None:
+                rel = target.lstrip("./")
             if (rel, d, role) not in known:
-                errors.append({"path": md.relative_to(ROOT).as_posix(),
+                try:
+                    qrel = quelle.relative_to(ROOT).as_posix()
+                except ValueError:
+                    qrel = str(quelle)
+                errors.append({"path": qrel,
                                "line": text[:m.start()].count("\n") + 1,
                                "error": f"toter Sektionslink {m.group(0)}"})
     return errors

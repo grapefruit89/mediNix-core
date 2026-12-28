@@ -126,6 +126,25 @@ def main() -> int:
             ok = any("toter Sektionslink" in e["error"] for e in fehler_liste)
             print(f"{'PASS' if ok else 'FAIL'}  S9  toter Sektionslink ist Fehler")
             fehler += 0 if ok else 1
+            (docs / "bad.md").unlink()
+
+            nix_quelle = world / "51-access" / "511-test.nix"
+            original_nix = nix_quelle.read_text(encoding="utf-8")
+            nix_quelle.write_text(
+                original_nix + "\n# see 5-medinix-core/51-access/511-test.nix#_1-access\n",
+                encoding="utf-8")
+            ok = sektionen.check_links(data["sections"]) == []
+            print(f"{'PASS' if ok else 'FAIL'}  S10 gueltiger Sektionslink in .nix-Kommentar")
+            fehler += 0 if ok else 1
+
+            nix_quelle.write_text(
+                original_nix + "\n# see 5-medinix-core/51-access/511-test.nix#_2-security\n",
+                encoding="utf-8")
+            ok = any("toter Sektionslink" in e["error"]
+                     for e in sektionen.check_links(data["sections"]))
+            print(f"{'PASS' if ok else 'FAIL'}  S11 toter Sektionslink in .nix-Kommentar ist Fehler")
+            fehler += 0 if ok else 1
+            nix_quelle.write_text(original_nix, encoding="utf-8")
         finally:
             sektionen.ROOT = alt_root
     finally:
