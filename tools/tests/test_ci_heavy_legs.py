@@ -25,7 +25,7 @@ expect("gate-fail-closed", "needs: [classify, standard, installer, droppedneedle
 expect("full-split-drei-legs", "  full-checks:\n" in WF and "  full-packages:\n" in WF and "  full-installer:\n" in WF)
 expect("full-gate-alle-drei", "FULL_CHECKS_RESULT" in WF and "FULL_PACKAGES_RESULT" in WF and "FULL_INSTALLER_RESULT" in WF and "FAIL: full-checks nicht success" in WF and "FAIL: full-packages nicht success" in WF and "FAIL: full-installer nicht success" in WF)
 expect("full-packages-ohne-installer", 'removeAttrs packages [ "installer-img" ]' in WF)
-expect("sha-pins", "@v" not in "\n".join(l for l in WF.splitlines() if "uses:" in l))
+expect("sha-pins", "@v" not in "\n".join(line for line in WF.splitlines() if "uses:" in line))
 expect("kein-cache", "cache-nix-action" not in WF and "magic-nix-cache" not in WF)
 
 if failures:
