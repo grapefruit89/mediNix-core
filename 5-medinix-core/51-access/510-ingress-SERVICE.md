@@ -170,8 +170,9 @@ medinix.ingress.tls.acmeCredential = "/path/to/cf.cred";
 ```
 
 `tls.mode` has three states: ACME via `tls.acmeHost` (the usual path), `"internal"`
-(self-signed, LAN-only) and `"custom"` (your own cert paths). `"off"` (default)
-serves WAN vhosts over **plain HTTP** — only for LAN-only/testing hosts.
+(LAN-only) and `"custom"` (your own cert paths). `"off"` (default) is LAN-only;
+WAN-Dienste (`public`/`stream`/`idp`) brechen ohne aktives TLS per Assertion ab
+(fail-closed, 511).
 
 ## What makes the build fail (fail-closed)
 
@@ -217,4 +218,4 @@ curl -sI https://seerr.example.tld | grep -i 'strict-transport-security'   # TLS
 dig +short seerr.example.tld          # expliziter WAN-CNAME -> wan.{zone} (513)
 ```
 
-Without TLS (`tls.mode = "off"`) the vhost answers on `http://` only.
+Ohne TLS (`tls.mode = "off"`) antwortet nur ein LAN-only-Vhost auf `http://`; WAN-Vhosts brauchen ACME/custom/internal (511-Assertion).

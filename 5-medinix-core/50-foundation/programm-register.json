@@ -2,7 +2,7 @@
   "schema": "medinix-programm-register/v1",
   "stand": "2026-12-28",
   "policy": "Einzige kuratierte Wahrheit fuer Programme: Identitaet (slug/num), Version (minMajor/minVersion/pinnedVersion), WAN-Politik und Informationsquellen. Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json.",
-  "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+  "nixpkgsRev": "ab7e40905a44a97ca10884a6717fb97ae257d100",
   "cve_politik": {
     "stand": "2026-12-27",
     "quellen": [
@@ -549,7 +549,7 @@
         "openapi": "https://pocket-id.org/openapi.json",
         "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
       },
-      "nixos_referenz": "nixos/modules/services/security/pocket-id.nix",
+      "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
       "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: Mindestversion 3.5.0 (K-01, #225).",
       "kategorie": "support"
     },

@@ -2280,8 +2280,9 @@
               # kopiert: der copy_headers-Block (bis zur schliessenden Klammer).
               # `_` gehoert in die Zeichenklasse: sonst zerfaellt die Direktive
               # "copy_headers" in "copy" + "headers" und grep -vx entfernt sie nicht.
-              sed -n '/copy_headers/,/}/p' "$f" \
-                | grep -oE '[A-Za-z][A-Za-z0-9_-]*' | grep -vx 'copy_headers' | sort -u > copied
+              grep -E '^[[:space:]]*copy_headers[[:space:]]' "$f" \
+                | sed -E 's/^[[:space:]]*copy_headers[[:space:]]+//' \
+                | tr ' ' '\n' | grep -v '^$' | sort -u > copied
               comm -23 copied stripped > missing
               if [ -s missing ]; then
                 echo "FAIL: copied but not stripped: $(tr '\n' ' ' < missing)"; exit 1
@@ -2764,6 +2765,9 @@
                 );
               }).config;
             standalone = cfgOf { medinix.ingress.mode = "standalone"; };
+            standaloneCaddyfile =
+              pkgs.writeText "caddy-single-owner.Caddyfile"
+                standalone.environment.etc."caddy-media/Caddyfile".text;
             global = cfgOf {
               medinix.ingress.mode = "global";
               services.caddy.enable = true;
@@ -2778,9 +2782,20 @@
           else if global.systemd.services.caddy.serviceConfig.OOMScoreAdjust != -900 then
             throw "H12b: global caddy unit lost its OOMScoreAdjust."
           else
-            pkgs.runCommand "caddy-single-owner-ok" { } ''
-              echo 'ok: standalone => caddy-media only; global => caddy (+OOMScoreAdjust)' > $out
-            '';
+            pkgs.runCommand "caddy-single-owner-ok"
+              {
+                nativeBuildInputs = [ pkgs.caddy ];
+              }
+              ''
+                                export HOME=$TMPDIR XDG_DATA_HOME=$TMPDIR/data XDG_CONFIG_HOME=$TMPDIR/config
+                                caddy validate --config ${standaloneCaddyfile} --adapter caddyfile
+                                printf '{ invalid-directive-xyz }
+                ' > invalid.Caddyfile
+                                if caddy validate --config invalid.Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+                                  echo "FAIL: caddy validate akzeptierte absichtlich ungueltiges Caddyfile"; exit 1
+                                fi
+                                echo 'ok: standalone => caddy-media only; global => caddy (+OOMScoreAdjust); Caddyfile valid; Negativtest rot' > $out
+              '';
 
         # H28: mediNix-owned InaccessiblePaths must be existence-tolerant
         # ("-" prefix, systemd.exec). Without it a missing path (/run/secrets,

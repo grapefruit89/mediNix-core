@@ -55,7 +55,7 @@ expect("pin-unter-baseline-rot", vr.check_schema(below) != [])
 
 # Positiv: Baseline anheben ist erlaubt.
 raised = copy.deepcopy(data)
-raised["programs"]["pocket-id"]["minVersion"] = "3.3"
+raised["programs"]["pocket-id"]["minVersion"] = "3.6"
 expect("anheben-ok", vr.check_diff(raised, data) == [])
 
 # Versionsvergleich-Grundlagen.
