@@ -3569,6 +3569,99 @@
       ]
     },
     {
+      "id": "law.vorrang-matrix",
+      "title": "Vorrang-Matrix (#159)",
+      "description": "Vorrang-Matrix (#159)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/vorrang_matrix.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/vorrang_matrix.py"]
+    },
+    {
+      "id": "security.cve-policy",
+      "title": "CVE-Policy (#160)",
+      "description": "CVE-Policy (#160)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/cve_policy.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/cve_policy.py"]
+    },
+    {
+      "id": "security.bind-guard-probe",
+      "title": "Bind-Guard-Probe Dry-Run (#163)",
+      "description": "Bind-Guard-Probe Dry-Run (#163)",
+      "groups": ["security"],
+      "profiles": ["fast", "eval", "full"],
+      "blocking": true,
+      "legacy": false,
+      "execution": {"kind": "command", "command": ["python3", "-B", "tools/checks/bind_guard_probe.py"]},
+      "sources": ["tools/verify.sh", "tools/checks/bind_guard_probe.py"]
+    },
+    {
+      "id": "docs.spiderweb",
+      "title": "Doku-Spinnennetz-Gate (#187-#191)",
+      "description": "Orphan/Navigation/Frontmatter/Backlink, Allowlist-Ratsche.",
+      "groups": [
+        "docs",
+        "tests"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_docs_spiderweb.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/docs_spiderweb.py",
+        "tools/checks/docs-spiderweb-allowlist.json",
+        "docs/NAVIGATION-INDEX.md"
+      ]
+    },
+    {
+      "id": "security.ingress-hardening",
+      "title": "Ingress-Haertung (#21/#30/#100/#31)",
+      "description": "Baseline-Header, handle_errors, persist_config off, Log-Redaktion, Pocket-ID-Defaults explizit.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_ingress_hardening.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/ingress_hardening.py",
+        "tools/tests/test_ingress_hardening.py",
+        "5-medinix-core/51-access/511-caddy.nix",
+        "5-medinix-core/51-access/512-pocket-id.nix"
+      ]
+    },
+    {
       "id": "docs.rest182-gates",
       "title": "Rest #182-#186 Generatoren/Skill/Fuzz/VM",
       "description": "ADR-Index- und Gate-Inventory-Drift, Skill-Regel-Inventar, Fuzz-Vertrag ohne Timer, VM-Timeouts/Serial-Filter.",
@@ -3658,6 +3751,15 @@
         "verfassung_gate": [
           "law.verfassungs-gate"
         ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
+        ],
         "channel_policy": [
           "release.channel-policy"
         ],
@@ -3702,6 +3804,12 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "docs_spiderweb": [
+          "docs.spiderweb"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ],
         "rest182_gates": [
           "docs.rest182-gates"
@@ -3814,6 +3922,15 @@
         "verfassung_gate": [
           "law.verfassungs-gate"
         ],
+        "vorrang_matrix": [
+          "law.vorrang-matrix"
+        ],
+        "cve_policy": [
+          "security.cve-policy"
+        ],
+        "bind_guard_probe": [
+          "security.bind-guard-probe"
+        ],
         "channel_policy": [
           "release.channel-policy"
         ],
@@ -3858,6 +3975,12 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "docs_spiderweb": [
+          "docs.spiderweb"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ],
         "rest182_gates": [
           "docs.rest182-gates"

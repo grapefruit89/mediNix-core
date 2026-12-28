@@ -624,9 +624,14 @@ run_fast_stage() {
   run "eval_budget" python3 -B tools/tests/test_eval_budget.py
   run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
   run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
+  run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
+  run "cve_policy" python3 -B tools/checks/cve_policy.py
+  run "bind_guard_probe" python3 -B tools/checks/bind_guard_probe.py
   run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
   run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
   run "backup_policy" python3 -B tools/tests/test_backup_policy.py
@@ -671,10 +676,15 @@ run "workflow_policy" python3 -B tools/tests/test_workflow_policy.py
 run "ci_heavy_legs" python3 -B tools/tests/test_ci_heavy_legs.py
 run "eval_budget" python3 -B tools/tests/test_eval_budget.py
 run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
-run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
+  run "rest182_gates" python3 -B tools/tests/test_rest182_gates.py
+run "docs_spiderweb" python3 -B tools/tests/test_docs_spiderweb.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
+  run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
+  run "cve_policy" python3 -B tools/checks/cve_policy.py
+  run "bind_guard_probe" python3 -B tools/checks/bind_guard_probe.py
 run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
 run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
 run "backup_policy" python3 -B tools/tests/test_backup_policy.py

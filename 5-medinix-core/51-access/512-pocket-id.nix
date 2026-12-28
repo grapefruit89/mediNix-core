@@ -238,6 +238,11 @@ in
           ANALYTICS_DISABLED = true;
           VERSION_CHECK_DISABLED = true;
           LOG_JSON = true;
+          LOG_QUERY_ARGS = false;
+          ALLOW_USER_SIGNUPS = "disabled";
+          EMAIL_LOGIN_CODES = "disabled";
+          DISABLE_RATE_LIMITING = false;
+          ICON_LIBRARY_URL = "disabled";
         }
         // lib.optionalAttrs (cfg.host.domain != null) {
           APP_URL = "https://pocket-id.${cfg.host.domain}";

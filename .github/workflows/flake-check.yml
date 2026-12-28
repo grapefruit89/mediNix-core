@@ -55,7 +55,7 @@ jobs:
       installer: ${{ steps.detect.outputs.installer }}
       droppedneedle: ${{ steps.detect.outputs.droppedneedle }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # Volle Historie nur hier: classify diffed BASE_SHA..HEAD_SHA.
@@ -134,7 +134,7 @@ jobs:
           - leg: packages
             shard: 0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -145,7 +145,7 @@ jobs:
           if [ -e /dev/kvm ]; then
             sudo chmod 666 /dev/kvm
           fi
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -219,7 +219,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -230,7 +230,7 @@ jobs:
           if [ -e /dev/kvm ]; then
             sudo chmod 666 /dev/kvm
           fi
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -254,13 +254,13 @@ jobs:
     # Paket buildet ~13-15 min; nur auf PRs mit droppedneedle-Aenderung.
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 1
       - name: Allow unprivileged user namespaces
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -276,14 +276,14 @@ jobs:
             --select 'packages: { droppedneedle = packages.droppedneedle; }' \
             --skip-cached --no-nom -j 4
 
-  full:
-    name: full
+  full-checks:
+    name: full (checks)
     needs: classify
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -294,7 +294,7 @@ jobs:
           if [ -e /dev/kvm ]; then
             sudo chmod 666 /dev/kvm
           fi
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -312,16 +312,74 @@ jobs:
           set -euo pipefail
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
             -f '.#checks.x86_64-linux' --skip-cached --no-nom -j 4
-      - name: Full packages (alle Pakete inkl. schwerer Custom-Pakete)
+
+  full-packages:
+    name: full (packages)
+    needs: classify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
+      - name: Full packages (alle Pakete inkl. droppedneedle, ohne installer-img)
         run: |
           set -euo pipefail
-          echo "full_covers_all_packages=true (inkl. installer-img und droppedneedle)"
+          echo "full_packages_covers=alle Pakete inkl. droppedneedle; installer-img eigener Leg"
           nix run --inputs-from . nixpkgs#nix-fast-build -- \
-            -f '.#packages.x86_64-linux' --skip-cached --no-nom -j 4
+            -f '.#packages.x86_64-linux' \
+            --select 'packages: builtins.removeAttrs packages [ "installer-img" ]' \
+            --skip-cached --no-nom -j 4
+
+  full-installer:
+    name: full (installer-img)
+    needs: classify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Enable KVM permissions
+        run: |
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+          fi
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            max-jobs = 4
+            cores = 1
+      - name: Build installer-img (Full)
+        run: |
+          set -euo pipefail
+          nix run --inputs-from . nixpkgs#nix-fast-build -- \
+            -f '.#packages.x86_64-linux' \
+            --select 'packages: { installer-img = packages.installer-img; }' \
+            --skip-cached --no-nom -j 4
 
   flake-check:
     name: flake-check
-    needs: [classify, standard, installer, droppedneedle, full]
+    needs: [classify, standard, installer, droppedneedle, full-checks, full-packages, full-installer]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -336,11 +394,13 @@ jobs:
           STANDARD_RESULT: ${{ needs.standard.result }}
           INSTALLER_RESULT: ${{ needs.installer.result }}
           DROPPEDNEEDLE_RESULT: ${{ needs.droppedneedle.result }}
-          FULL_RESULT: ${{ needs.full.result }}
+          FULL_CHECKS_RESULT: ${{ needs.full-checks.result }}
+          FULL_PACKAGES_RESULT: ${{ needs.full-packages.result }}
+          FULL_INSTALLER_RESULT: ${{ needs.full-installer.result }}
         run: |
           set -euo pipefail
           echo "event=${EVENT_NAME} classify=${CLASSIFY_RESULT} mode=${MODE} installer=${INSTALLER}"
-          echo "standard=${STANDARD_RESULT} installer=${INSTALLER_RESULT} full=${FULL_RESULT}"
+          echo "standard=${STANDARD_RESULT} installer=${INSTALLER_RESULT} full-checks=${FULL_CHECKS_RESULT} full-packages=${FULL_PACKAGES_RESULT} full-installer=${FULL_INSTALLER_RESULT}"
           [ "$CLASSIFY_RESULT" = "success" ] || { echo "FAIL: classify nicht success"; exit 1; }
           if [ "$EVENT_NAME" = "pull_request" ]; then
             [ "$MODE" = "standard" ] || { echo "FAIL: PR-Modus muss standard sein"; exit 1; }
@@ -355,12 +415,16 @@ jobs:
             else
               [ "$DROPPEDNEEDLE_RESULT" = "skipped" ] || { echo "FAIL: droppedneedle-Leg unerwartet gelaufen"; exit 1; }
             fi
-            [ "$FULL_RESULT" = "skipped" ] || { echo "FAIL: full darf im PR nicht laufen"; exit 1; }
+            [ "$FULL_CHECKS_RESULT" = "skipped" ] || { echo "FAIL: full-checks darf im PR nicht laufen"; exit 1; }
+            [ "$FULL_PACKAGES_RESULT" = "skipped" ] || { echo "FAIL: full-packages darf im PR nicht laufen"; exit 1; }
+            [ "$FULL_INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: full-installer darf im PR nicht laufen"; exit 1; }
           else
             [ "$MODE" = "full" ] || { echo "FAIL: Full-Ereignis muss mode=full haben"; exit 1; }
-            [ "$FULL_RESULT" = "success" ] || { echo "FAIL: full nicht success"; exit 1; }
+            [ "$FULL_CHECKS_RESULT" = "success" ] || { echo "FAIL: full-checks nicht success"; exit 1; }
+            [ "$FULL_PACKAGES_RESULT" = "success" ] || { echo "FAIL: full-packages nicht success"; exit 1; }
+            [ "$FULL_INSTALLER_RESULT" = "success" ] || { echo "FAIL: full-installer nicht success"; exit 1; }
             [ "$STANDARD_RESULT" = "skipped" ] || { echo "FAIL: standard unerwartet gelaufen"; exit 1; }
             [ "$INSTALLER_RESULT" = "skipped" ] || { echo "FAIL: installer unerwartet gelaufen"; exit 1; }
-            [ "$DROPPEDNEEDLE_RESULT" = "skipped" ] || { echo "FAIL: droppedneedle-Leg unerwartet gelaufen"; exit 1; }
+            [ "$DROPPEDNEEDLE_RESULT" = "skipped" ] || { echo "FAIL: droppedneedle unerwartet gelaufen"; exit 1; }
           fi
           echo "OK: flake-check Gate erfuellt"
