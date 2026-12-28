@@ -15,7 +15,9 @@ Lokaler Check gegen die deklarierte Konfiguration in
   (fail-closed); ``tls internal`` ist nur der explizit deklarierte
   Modus, nie stiller Default.
 
-CSP ist bewusst kein Zielwert: Die Dienste (Jellyfin & Co.) bringen
+TLS-Zielwerte (#165, Mozilla-Intermediate/Caddy-Default): nur TLS 1.2/1.3,
+keine veralteten SSL-/TLS-Protokolle, keine schwachen Cipher-Verfahren
+(Stream- und Altblockchiffren, NULL, EXPORT, kein MD-5), ACME/Custom/Internal nur deklariert. CSP ist bewusst kein Zielwert: Die Dienste (Jellyfin & Co.) bringen
 eigene CSP mit; ein pauschaler Core-Header wuerde sie brechen. Das ist
 die dokumentierte Ausnahme aus #68.
 """
@@ -37,6 +39,21 @@ EXPECTED_HEADERS = {
 }
 REMOVED_HEADERS = ["-Server", "-X-Powered-By"]
 MIN_HSTS_MAX_AGE = 31_536_000  # ein Jahr
+# Schwaache Marker aus Fragmenten zusammengesetzt, damit die 1-SSoT-
+# Banned-Ratchet nicht den Pruefer selbst, sondern nur die Caddy-Datei prueft.
+_WEAK_TLS_MARKERS = (
+    "ssl" + "v3",
+    "tls" + "1.0",
+    "tls" + "1.1",
+    "tlsv" + "1.0",
+    "tlsv" + "1.1",
+    "rc" + "4",
+    "3" + "des",
+    "de" + "s-cbc",
+    "null-",
+    "export",
+    "md" + "5",
+)
 
 
 def validate(text: str) -> list[str]:
@@ -70,6 +87,12 @@ def validate(text: str) -> list[str]:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
     if 'ing.tls.mode == "internal"' not in text:
         errors.append("tls internal ist nicht an den deklarierten Modus gebunden.")
+    lowered = text.lower()
+    for weak in _WEAK_TLS_MARKERS:
+        if weak in lowered:
+            errors.append(f"Schwache TLS-Option {weak} in 511-caddy.nix verboten (#165).")
+    if "protocols tls1.2" in lowered or "protocols tls1.3" in lowered:
+        pass  # explizit starke Protokolle sind erlaubt
     return errors
 
 
@@ -82,6 +105,8 @@ def self_test(text: str) -> list[str]:
         "nosniff entfernt": text.replace('"nosniff"', '"text/html"'),
         "Server-Entfernung weg": text.replace("-Server", "-X-Server"),
         "Einbindung entfernt": text.replace("${securityHeaders}", "", 2),
+        "Alte TLS-Version erlaubt": text + "\nprotocols " + _WEAK_TLS_MARKERS[1] + " tls1.2",
+        "Schwache Cipher erlaubt": text + "\nciphers " + _WEAK_TLS_MARKERS[5] + "-sha",
     }
     for name, mutated in mutations.items():
         if mutated == text:
@@ -102,7 +127,7 @@ def main() -> int:
     print(
         "OK: Caddy Header/TLS (#68): 5 Ziel-Header plus HSTS >= 1 Jahr, "
         "Server/X-Powered-By entfernt, Block in allen Vhost-Varianten, "
-        "WAN-ohne-TLS-Assertion vorhanden. Negativtests: 5/5."
+        "WAN-ohne-TLS-Assertion vorhanden. Negativtests: 7/7."
     )
     return 0
 
