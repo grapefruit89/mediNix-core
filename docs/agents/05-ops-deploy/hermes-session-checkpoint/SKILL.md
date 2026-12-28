@@ -3,6 +3,8 @@ name: hermes-session-checkpoint
 description: "Before /reset or deploy: snapshot repo and Memory safe."
 ---
 
+> **ARCHIVIERT (#184):** host-/tool-spezifisch bzw. Verfahren ueberholt; nicht still laden, nur als Historie lesen. Kanonik: `docs/agents/README.md` + `REGEL-INVENTAR.md`.
+
 # hermes-session-checkpoint
 
 ## Trigger
