@@ -128,6 +128,14 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
         "*.${acmeHost}"
       ]
       ++ lib.optional (cfg.domain != null && cfg.domain != acmeHost) "*.${cfg.domain}";
+      # #212: Renewal-Verhalten gepinnt statt Upstream-Defaults geerbt.
+      # validMinDays 30 = Renewal ab 30 Tagen Restlaufzeit (LE-90-Tage-
+      # Zertifikat: bei 2/3 Lebensdauer), taegliche Pruefung mit 1h
+      # Jitter, Fehlschlag-Retry nach 1h statt stillem Tagesraster.
+      validMinDays = 30;
+      renewInterval = "daily";
+      renewJitter = "1h";
+      renewIntervalFailed = "1h";
       dnsProvider = "cloudflare";
       # lego DNS resolver. (The former `environment = { CLOUDFLARE_* }` block
       # referenced security.acme.certs.<name>.environment, which does not exist
@@ -137,6 +145,9 @@ lib.mkIf (cfg.enable && ing.enable && acmeHost != null) {
   };
 
   systemd.services."acme-${acmeHost}" = {
+    # #212: Renewal-Fehlschlag wird laut (ntfy) statt still bis zum
+    # Ablauf zu warten. Muster wie 513/516.
+    unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
     after = lib.optional (
       cfg.timeBootstrap.enable && (cfg.baseline.enable || cfg.enable)
     ) "mediNix-time-gate.service";

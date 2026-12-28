@@ -75,6 +75,19 @@ in
         geladen und ueber `%d/client-secret` gelesen; nie als Klartext.
       '';
     };
+    emailDomains = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "example.com" ];
+      description = ''
+        Erlaubte E-Mail-Domains fuer den Login (oauth2-proxy
+        `email.domains`). Pflicht bei `enable` (Assertion): kein
+        geerbter Upstream-Default und kein stilles "*". Wer bewusst
+        jede vom IdP authentifizierte Adresse zulassen will, setzt
+        "*" ausdruecklich im Host — dann ist Pocket ID (512) die
+        alleinige Zugangsschranke.
+      '';
+    };
     cookieSecretCredential = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
@@ -95,6 +108,17 @@ in
           Warum: Der Browser wird zum Issuer umgeleitet; ohne URL kein Login -
             also auch kein forward_auth fuer die geschuetzten Dienste.
           Wie: medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>" setzen.
+        '';
+      }
+      {
+        assertion = oa.emailDomains != [ ];
+        message = ''
+          [mediNix/517] oauth2Proxy.enable = true, aber emailDomains ist leer.
+          Was: oauth2-proxy haette keinen gepinnten email.domains-Wert.
+          Warum: Der Upstream-Default darf nicht still entscheiden, wer
+            hereinkommt (Rest aus #115/#212).
+          Wie: medinix.oauth2Proxy.emailDomains = [ "<domain>" ] setzen,
+            oder bewusst [ "*" ] wenn nur Pocket ID die Schranke ist.
         '';
       }
       {
@@ -119,10 +143,23 @@ in
       # 511 setzt die X-Forwarded-*-Header; ohne reverseProxy verwirft der
       # Proxy sie, ohne setXauthrequest sieht der Dienst keinen Benutzer.
       reverseProxy = true;
+      # #212: X-Forwarded-* nur von Loopback vertrauen statt Upstream-
+      # Default 0.0.0.0/0 + ::/0. Der Listener ist UDS-only (Socket-
+      # Gruppe oauth2-proxy, RuntimeDirectoryMode 0770); Caddy (511)
+      # ist der einzige regulaere Peer. Ob oauth2-proxy UDS-Peers als
+      # 127.0.0.1 wertet, ist upstream nicht dokumentiert — deshalb
+      # bleibt das ein Host-/Live-Beweis (Login-Test), kein Eval-Fakt.
+      # Faellt der Login damit aus, ist die Korrektur eine bewusste
+      # Erweiterung hier, kein Rueckfall auf den Alles-Trust-Default.
+      trustedProxyIP = [
+        "127.0.0.1"
+        "::1/128"
+      ];
       setXauthrequest = true;
+      email.domains = oa.emailDomains;
       # #115: Auth-Defaults explizit pinnen statt Upstream-Defaults zu erben.
       # Scope bewusst minimal (OIDC + E-Mail + Profil fuer Remote-Groups);
-      # email.domains bleibt Rest (kein "*" als stille Weitoeffnung).
+      # email.domains kommt als Pflicht-Host-Option von oben (#212).
       scope = "openid email profile";
       cookie = {
         secure = true;
@@ -138,6 +175,9 @@ in
       # das Modul merged extraConfig per flachem // und wuerde sonst den
       # gesamten cookie-Attrset (secure/httponly/expire/name/refresh) ersetzen.
       extraConfig = {
+        # #212: PKCE S256 pinnen statt geerbtem Aus-Default. Pocket ID
+        # muss PKCE am Client erlauben; Live-Login bleibt Host-Beweis.
+        code-challenge-method = "S256";
         client-secret-file = "%d/client-secret";
         "cookie-secret-file" = "%d/cookie-secret";
       };

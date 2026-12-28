@@ -1664,6 +1664,7 @@
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.oauth2Proxy.enable = true;
                   medinix.oauth2Proxy.oidcIssuerUrl = "https://id.example.com";
+                  medinix.oauth2Proxy.emailDomains = [ "example.com" ];
                   medinix.oauth2Proxy.clientSecretCredential = "/var/lib/credstore.encrypted/client.cred";
                   medinix.oauth2Proxy.cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
                 };
@@ -2486,6 +2487,16 @@
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.oauth2Proxy.enable = true;
               medinix.oauth2Proxy.oidcIssuerUrl = "https://id.example.com";
+            };
+
+        checks.mediNix-negative-oauth2-email-domains =
+          expectAssertion "oauth2-email-domains" "emailDomains ist leer"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+              medinix.oauth2Proxy.oidcIssuerUrl = "https://id.example.com";
+              medinix.oauth2Proxy.clientSecretCredential = "/var/lib/credstore.encrypted/client.cred";
+              medinix.oauth2Proxy.cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
             };
 
         # F3: der Upstream-Vergleich toleriert Schema/Trailing-Slash. Genau das

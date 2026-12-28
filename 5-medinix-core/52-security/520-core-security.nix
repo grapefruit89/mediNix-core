@@ -24,7 +24,10 @@ let
   manifest = config.medinix.manifest or { };
 
   # ── Keyformat-Politik (SCRATCHBOARD S-82) ─────────────────────────────────
-  # Erlaubt sind genau drei Typen: ed25519 und die beiden FIDO2-Varianten.
+  # Erlaubt sind ed25519, die beiden FIDO2-Varianten und der
+  # Post-Quantum-Hybrid ssh-mldsa44-ed25519 (OpenSSH >= 10.6, #212).
+  # Die experimentelle Schreibweise ssh-mldsa44-ed25519@openssh.com
+  # (10.4/10.5) bleibt gesperrt: sie ist nicht kompatibel zum finalen Typ.
   # ecdsa-sha2-* (Software-ECDSA), ssh-rsa (jede Laenge) und ssh-dss sind
   # gesperrt. Die Zertifikatsformen derselben Typen bleiben erlaubt (gleiche
   # Krypto, nur mit CA-Signatur).
@@ -35,6 +38,7 @@ let
   # deshalb nicht auf "rsa-sha2-*" pruefen.
   allowedKeyTypes = [
     "ssh-ed25519"
+    "ssh-mldsa44-ed25519"
     "sk-ssh-ed25519@openssh.com"
     "sk-ecdsa-sha2-nistp256@openssh.com"
   ];
@@ -180,7 +184,7 @@ in
       users.users.root.openssh.authorizedKeys.keys = cfg.security.loginKeys;
     })
 
-    # S-82: Keyformat-Politik. Nur ed25519 und die beiden FIDO2-Typen sind
+    # S-82: Keyformat-Politik. Nur ed25519, ML-DSA-Hybrid und FIDO2-Typen sind
     # erlaubt; Software-ECDSA, RSA und DSA brechen den Build (fail-closed).
     # Geprueft werden ALLE deklarierten Schluessel: loginKeys, Emergency-Keys,
     # users.users.*.openssh.authorizedKeys.keys und initrd-SSH-Keys.
@@ -190,7 +194,8 @@ in
           assertion = badKeyTypes == [ ];
           message = ''
             [mediNix] SSH-Keyformat gesperrt: ${lib.concatStringsSep ", " badKeyTypes}
-            Erlaubt sind ausschliesslich ssh-ed25519, sk-ssh-ed25519@openssh.com
+            Erlaubt sind ausschliesslich ssh-ed25519, ssh-mldsa44-ed25519,
+            sk-ssh-ed25519@openssh.com
             und sk-ecdsa-sha2-nistp256@openssh.com (jeweils auch als
             -cert-v01@openssh.com). ecdsa-sha2-* (Software), ssh-rsa (jede
             Laenge) und ssh-dss sind gesperrt; geprueft werden alle deklarierten
@@ -257,7 +262,9 @@ in
           '';
         }
       ];
-      boot.initrd.systemd.enable = true;
+      # #212: Kein boot.initrd.systemd.enable mehr — die Option ist in
+      # 26.11 entfernt (systemd Stage 1 ist der einzige Pfad). Der
+      # LUKS-TPM2-Unlock laeuft ueber crypttabExtraOpts im systemd-initrd.
       boot.initrd.luks.devices."root" = {
         device = "/dev/disk/by-uuid/${fde.rootUuid}";
         crypttabExtraOpts = [ "tpm2-device=auto" ];

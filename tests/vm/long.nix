@@ -86,7 +86,10 @@ vmStability.wrap (
         ];
         services.vpnKillSwitch.ipv6 = true;
 
-        environment.systemPackages = [ pkgs.curl ];
+        environment.systemPackages = [
+          pkgs.curl
+          pkgs.tcpdump
+        ];
 
         # #118: positiver LAN-Listener fuer die Egress-Negativkontrolle.
         systemd.services.vm-lan-probe = {
@@ -143,6 +146,33 @@ vmStability.wrap (
       machine.fail("su -s /bin/sh sabnzbd -c 'curl -sSf --connect-timeout 2 http://[2001:db8::1]/'")
       # DNS ueber einen nicht erlaubten Pfad darf nicht funktionieren.
       machine.fail("su -s /bin/sh sabnzbd -c 'getent hosts example.com'")
+
+      # #212/#29: Null-Leak-Beweis auf dem WAN-Interface (eth0).
+      # UDP-Probe als SABnzbd-UID an ein TEST-NET-Ziel darf auf eth0
+      # nicht erscheinen; dieselbe Probe als Root MUSS erscheinen
+      # (Negativkontrolle, sonst beweist die leere Aufnahme nichts).
+      wan_iface = machine.succeed(
+          "ip -4 -o route show default | sed -n 's/.*dev \\(\\S*\\).*/\\1/p' | head -n1"
+      ).strip()
+      assert wan_iface, "kein Default-Route-Interface fuer den Leak-Test gefunden"
+      machine.succeed(
+          f"tcpdump -i {wan_iface} -nn -w /tmp/wan-leak.pcap 'udp dst port 53999' "
+          ">/tmp/tcpdump-leak.log 2>&1 & echo $! > /tmp/tcpdump-leak.pid; sleep 1"
+      )
+      machine.execute(
+          "su -s /bin/bash sabnzbd -c 'echo leak > /dev/udp/198.51.100.7/53999' || true"
+      )
+      machine.succeed("sleep 1; kill $(cat /tmp/tcpdump-leak.pid) || true; sleep 1")
+      leaked = machine.succeed("tcpdump -nn -r /tmp/wan-leak.pcap 2>/dev/null | wc -l").strip()
+      assert leaked == "0", f"VPN-Leak: {leaked} SABnzbd-Paket(e) auf {wan_iface} gesehen"
+      machine.succeed(
+          f"tcpdump -i {wan_iface} -nn -w /tmp/wan-control.pcap 'udp dst port 53999' "
+          ">/tmp/tcpdump-control.log 2>&1 & echo $! > /tmp/tcpdump-control.pid; sleep 1"
+      )
+      machine.succeed("bash -c 'echo control > /dev/udp/198.51.100.7/53999'")
+      machine.succeed("sleep 1; kill $(cat /tmp/tcpdump-control.pid) || true; sleep 1")
+      control = machine.succeed("tcpdump -nn -r /tmp/wan-control.pcap 2>/dev/null | wc -l").strip()
+      assert int(control) >= 1, "Negativkontrolle leer: tcpdump-Aufnahme beweist nichts"
 
       machine.execute("ip link del dev wg0")
       machine.wait_until_fails("systemctl is-active sabnzbd.service")

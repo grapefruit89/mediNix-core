@@ -230,6 +230,14 @@ in
       # ── Engine (nativ) ────────────────────────────────────────────────
       services.crowdsec = {
         enable = true;
+        # #212: Hub-Verhalten gepinnt. Kein Hub-Update im Setup-Schritt
+        # (Boot ohne Netz darf die Engine nicht blind/aus lassen; sie
+        # startet mit dem letzten Hub-Stand), dafuer taeglicher
+        # autoUpdateService-Timer als einziger Hub-Update-Pfad.
+        # Erstinstallation ohne Netz bleibt Host-Beweis: Collections
+        # muessen einmal geladen worden sein.
+        autoUpdateService = true;
+        hub.updateOnStart = false;
         # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy,
         # zieht crowdsecurity/base-http-scenarios inkl. http-probing nach).
         hub.collections = [
@@ -313,6 +321,9 @@ in
       # Schwester-Units ohne eigenen State-Dir-Mount (Setup, Bouncer-Register)
       # scheitern an cscli ("mkdir /var/lib/crowdsec: file exists").
       # Alle drei Units laufen daher mit dem statischen Account.
+      # #212: Setup-/Hub-Update-Fehlschlag wird laut statt still.
+      systemd.services.crowdsec-setup.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      systemd.services.crowdsec-update-hub.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       systemd.services.crowdsec-setup.serviceConfig = {
         DynamicUser = lib.mkForce false;
         NoNewPrivileges = true;
