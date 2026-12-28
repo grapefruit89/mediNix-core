@@ -76,17 +76,15 @@ One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come 
 
 **Why.** Need an IdP on the box without Authelia/Keycloak. Pocket ID is small and systemd-native.
 
-**How.** `512-pocket-id.nix` starts `services.pocket-id` on `127.0.0.1:5120` (UID 5120). It does not write Caddy, ACME, or DNS. 511 is the only publisher.
+**How.** `512-pocket-id.nix` starts `services.pocket-id` on the Unix socket `/run/pocket-id/pocket-id.sock` (UID 5120, no TCP listener). It does not write Caddy, ACME, or DNS. 511 is the only publisher.
 
 **Enable.** `medinix.pocketId.enable = true`. Forward-auth does **not** auto-start this unit (that broke 511 when an external proxy was used).
 
-**Exposure.** `pocketId.exposure`: `idp` (browser login, no forward_auth, no CIDR abort), `internal` (trustedCidrs only), `none` (loopback only; 511 can still forward_auth to `:5120`).
+**Exposure.** `pocketId.exposure` sets the manifest accessGroup: `idp` (browser login, no forward_auth, no CIDR abort; `/api/admin/*` only from private ranges, K-02 #225), `internal` (trustedCidrs only), `none` (no vhost; the IdP is not browser-reachable and is never a forward_auth upstream — 511 talks only to 517).
 
-**First-run guard (RT-2).** Pocket-ID serves `/setup` until the first account exists, and the first visitor becomes the admin (upstream Issue #1275). Since Pocket-ID is the IdP behind `forward_auth`, `exposure = "idp"` therefore requires the explicit ack `pocketId.setupCompleted = true`. Bootstrap order: `internal` → create admin + passkey → `setupCompleted = true` → `idp`. Same guard as 552/553.
+**First-run guard (RT-2).** Pocket-ID serves `/setup` until the first account exists, and the first created user becomes the admin (first-admin behaviour, upstream initial-setup docs). Since Pocket-ID is the IdP behind `forward_auth`, effective WAN exposure therefore requires the explicit ack `pocketId.setupCompleted = true`. Bootstrap order: `internal` → create admin + passkey → `setupCompleted = true` → `idp`. Same guard as 552/553.
 
-**First-run guard (RT-2).** Pocket-ID serves `/setup` until the first account exists, and the first visitor becomes the admin (upstream Issue #1275). Since Pocket-ID is the IdP behind `forward_auth`, `exposure = "idp"` therefore requires the explicit ack `pocketId.setupCompleted = true`. Bootstrap order: `internal` → create admin + passkey → `setupCompleted = true` → `idp`. Same guard as 552/553.
-
-**Auth wiring lives in 511.** Empty `forwardAuthUpstream` + this unit on → `127.0.0.1:5120`. External proxy → `authProxyPresent` + explicit upstream, this unit stays off.
+**Auth wiring lives in 511.** Pocket-ID is an OIDC provider without a forward-auth endpoint and is never the `forwardAuthUpstream`; that is 517 oauth2-proxy (UDS) when present. Empty `forwardAuthUpstream` + this unit on → no local forward_auth at all. External proxy → `authProxyPresent` + explicit upstream, this unit stays off unless explicitly enabled.
 
 **Rejected.** Authelia. Three older ADRs (`lightweight-identity`, `oidc-auth-pocketid-authelia`, `pocket-id-oidc-module`) said the same thing twice and kept Authelia as a ghost option.
 

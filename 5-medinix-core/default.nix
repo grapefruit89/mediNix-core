@@ -287,7 +287,7 @@ in
           mit dem Pocket-ID ENCRYPTION_KEY (mindestens 16 Zeichen, ohne
           Trailing-Newline). Wird via LoadCredentialEncrypted geladen und als
           ENCRYPTION_KEY_FILE=%d/encryption-key bereitgestellt. Pflicht, sobald
-          medinix.pocketId.enable = true ist (Pocket-ID v2 verweigert sonst den Start).
+          medinix.pocketId.enable = true ist (Pocket-ID v3 verweigert sonst den Start).
         '';
       };
     };

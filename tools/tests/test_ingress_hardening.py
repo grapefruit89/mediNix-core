@@ -19,6 +19,12 @@ class TestIngress(unittest.TestCase):
             (self.caddy, self.pocket.replace('ALLOW_USER_SIGNUPS = "disabled"', 'ALLOW_USER_SIGNUPS = "open"')),
             (self.caddy, self.pocket.replace("DISABLE_RATE_LIMITING = false", "DISABLE_RATE_LIMITING = true")),
             (self.caddy, self.pocket.replace('healthPath = "/healthz"', 'healthPath = "/"')),
+            # K-02 (#225): Admin-Sperre darf nicht still verschwinden/invertieren.
+            (self.caddy.replace("path /api/admin/*", "path /api/*"), self.pocket),
+            (self.caddy.replace("not remote_ip private_ranges", "remote_ip private_ranges"), self.pocket),
+            (self.caddy.replace("respond @admin-outside 403", ""), self.pocket),
+            # K-04 (#225): unsichere Callback-URLs bleiben verboten.
+            (self.caddy, self.pocket.replace("ALLOW_INSECURE_CALLBACK_URLS = false", "ALLOW_INSECURE_CALLBACK_URLS = true")),
         ]
         for c, p in muts:
             self.assertTrue(ih.validate(c, p))
