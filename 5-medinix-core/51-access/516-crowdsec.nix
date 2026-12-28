@@ -230,14 +230,13 @@ in
       # ── Engine (nativ) ────────────────────────────────────────────────
       services.crowdsec = {
         enable = true;
-        # #212: Hub-Verhalten gepinnt. Kein Hub-Update im Setup-Schritt
-        # (Boot ohne Netz darf die Engine nicht blind/aus lassen; sie
-        # startet mit dem letzten Hub-Stand), dafuer taeglicher
-        # autoUpdateService-Timer als einziger Hub-Update-Pfad.
-        # Erstinstallation ohne Netz bleibt Host-Beweis: Collections
-        # muessen einmal geladen worden sein.
+        # #212: Hub-Update-Verhalten gepinnt: taeglicher
+        # autoUpdateService-Timer statt geerbtem Aus-Default.
+        # Boot ohne Netz bleibt Rest: das Setup laedt Hub-Collections
+        # beim Start (nixpkgs kennt in der gepinnten Rev kein
+        # hub.updateOnStart, CI-Eval PR #214); Fehlschlag wird per
+        # OnFailure unten laut statt still blind.
         autoUpdateService = true;
-        hub.updateOnStart = false;
         # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy,
         # zieht crowdsecurity/base-http-scenarios inkl. http-probing nach).
         hub.collections = [
