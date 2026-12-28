@@ -1307,6 +1307,46 @@ def _dekade_der_zeile(code, p, traeger=None):
     return nach_laenge[max(nach_laenge)]
 
 
+A9_WURZELN = frozenset({
+    "options", "medinix", "services", "systemd", "assertions", "warnings",
+    "users", "groups", "security", "networking", "boot", "environment",
+    "programs", "virtualisation", "hardware", "nix", "i18n", "time",
+    "console", "fileSystems", "swapDevices", "documentation", "system",
+    "fonts", "sound", "powerManagement", "zramSwap", "containers",
+})
+
+
+def _a9_bindungen(inhalt):
+    """Modul-Bindungen in einem Abschnitt, auch in mkIf/mkMerge-Wrappern.
+
+    Flache Zeilen (2 Leerzeichen) werden wie bisher vollstaendig geprueft;
+    tiefer eingerueckte Zeilen zaehlen nur mit bekannter Modul-Wurzel, damit
+    verschachtelte Attribute in einem Dienst-Attrset aussen vor bleiben.
+    """
+    aus = []
+    in_string, in_block = False, 0
+    for z in inhalt:
+        flach = z.startswith("  ") and not z.startswith("    ")
+        code, in_string, in_block = _nix_code(z, in_string, in_block)
+        code = code.strip()
+        if not code or "=" not in code:
+            continue
+        m = re.match(r'^([A-Za-z_][A-Za-z0-9_."-]*(?:\.[A-Za-z0-9_."-]+)*)\s*=', code)
+        if not m:
+            continue
+        schluessel = m.group(1)
+        if schluessel == "config":
+            continue
+        if schluessel.startswith("config."):
+            schluessel = schluessel[len("config."):]
+        if schluessel == "imports":
+            continue
+        if not flach and schluessel.split(".", 1)[0] not in A9_WURZELN:
+            continue
+        aus.append((code, schluessel))
+    return aus
+
+
 def a9(repo, dateien, reg, p):
     fund, offen, doppelt = [], 0, []
     for d in dateien:
@@ -1315,18 +1355,7 @@ def a9(repo, dateien, reg, p):
         traeger = zahl(d["num"])[1] if d["num"] else None
         gesehen = {}
         for s in sektionen:
-            for z in s["inhalt"]:
-                if not z.startswith("  ") or z.startswith("    "):
-                    continue
-                code = re.split(r"\s#", z, maxsplit=1)[0].strip()
-                if not code or code.startswith("#"):
-                    continue
-                if code in ("};", "]", "}", "];", ");") or code[0] in "]})":
-                    continue
-                if code.startswith(("++", "+ ", "//", "&&", "||")):
-                    continue
-                if code.startswith("''"):
-                    continue
+            for code, schluessel in _a9_bindungen(s["inhalt"]):
                 # Art. 9 Abs. 2: eine Bindung darf nicht vollstaendig in zwei
                 # Sektionen stehen. Verglichen wird der ganze Ausdruck, damit
                 # gleichnamige Schluessel unter verschiedenen Eltern nicht als
@@ -1338,11 +1367,6 @@ def a9(repo, dateien, reg, p):
                                     "msg": f"Bindung steht vollstaendig unter _{vorher} "
                                            f"und _{s['ziffer']}: {norm[:60]}"})
                 gesehen[norm] = s["ziffer"]
-                schluessel = code.split("=")[0].strip()
-                if schluessel.startswith("config."):
-                    schluessel = schluessel[len("config."):]
-                if schluessel == "imports":
-                    continue
                 treffer = _dekade_der_zeile(schluessel, p, traeger)
                 if not treffer:
                     offen += 1

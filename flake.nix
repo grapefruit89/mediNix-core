@@ -1671,12 +1671,23 @@
               }).config;
             uid = c.users.users.oauth2-proxy.uid;
             gid = c.users.groups.oauth2-proxy.gid;
+            runtimeMode = c.systemd.services.oauth2-proxy.serviceConfig.RuntimeDirectoryMode;
+            umask = c.systemd.services.oauth2-proxy.serviceConfig.UMask;
           in
           pkgs.runCommand "oauth2-proxy-upg-ok" { } ''
             test "${toString uid}" = "5170" || { echo "FAIL: oauth2-proxy uid != 5170 (${toString uid})"; exit 1; }
             test "${toString gid}" = "5170" || { echo "FAIL: oauth2-proxy gid != 5170 (${toString gid})"; exit 1; }
-            echo "ok: oauth2-proxy conforms to UPG (UID=GID=5170)" > $out
+            test "${toString runtimeMode}" = "0770" || { echo "FAIL: oauth2-proxy RuntimeDirectoryMode != 0770 (${toString runtimeMode})"; exit 1; }
+            test "${toString umask}" = "0007" || { echo "FAIL: oauth2-proxy UMask != 0007 (${toString umask})"; exit 1; }
+            echo "ok: oauth2-proxy conforms to UPG (UID=GID=5170) and UDS mode" > $out
           '';
+
+        # Disabled 517 must not leak an empty systemd service (dotted mkIf trap).
+        checks.mediNix-oauth2-proxy-disabled =
+          if builtins.hasAttr "oauth2-proxy" nixosConfigurations.check.config.systemd.services then
+            throw "FAIL: disabled oauth2-proxy leaks a systemd unit"
+          else
+            pkgs.runCommand "oauth2-proxy-disabled-ok" { } "echo ok > $out";
         # Blocky erzeugt explizite Service-Records aus derselben Manifest-Basis
         # wie Caddy: <name>.lan und (bei Host-Domain) <name>.<domain>.
         checks.mediNix-blocky-service-records =

@@ -223,6 +223,7 @@ check_systemd_hygiene() {
 check_gesetz_fast() {
   local json rc=0
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/gesetz/test_sektionen.py || rc=1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/gesetz/sektionen.py --check --links || rc=1
   json="$(PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/pruefer.py --bestand 5-medinix-core --json 2>&1)" || true
   printf '%s' "$json" | PYTHONDONTWRITEBYTECODE=1 python3 -c '
 import json, pathlib, sys
@@ -428,6 +429,8 @@ check_gesetz() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/test_pruefer.py || rc=1
   echo "-- tools/gesetz/test_sektionen.py"
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/test_sektionen.py || rc=1
+  echo "-- tools/gesetz/sektionen.py --check --links"
+  PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/sektionen.py --check --links || rc=1
   echo "-- tools/gesetz/ratschen.py"
   PYTHONDONTWRITEBYTECODE=1 python3 tools/gesetz/ratschen.py || rc=1
   echo "-- tools/gesetz/pruefer.py --bestand 5-medinix-core --json"

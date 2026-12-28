@@ -293,17 +293,23 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
 
 ### Konsequenzen / nötige Änderungen
 
-- **Neu `51-access/517-oauth2-proxy.nix`** (loopback-only, `accessGroup = "none"`,
+- **Neu `51-access/517-oauth2-proxy.nix`** (UDS-only auf
+  `unix:///run/oauth2-proxy/oauth2-proxy.sock`, `accessGroup = "none"`,
   Port/UID 5170 nach ADR-0000): `services.oauth2-proxy` mit `provider = "oidc"`,
-  `oidcIssuerUrl` = Pocket-ID, Client-ID + **versiegelte** Secrets
-  (`clientSecretFile`/`cookie.secretFile`, ADR-521), `setXauthrequest = true`.
+  `oidcIssuerUrl` = Pocket-ID, Client-ID + **versiegelte** Credentials
+  (`clientSecretCredential`/`cookieSecretCredential` mit `--name=client-secret`
+  bzw. `--name=cookie-secret`, gelesen aus `%d/client-secret` und
+  `%d/cookie-secret`, ADR-521), PKCE `S256`, `setXauthrequest = true`,
+  `reverseProxy = true`, expliziter `trustedProxyIP` statt Trust-all.
 - **`511` muss `/oauth2/*` auf jedem geschützten vhost an den Proxy routen** —
   sonst ist der Browser-Callback (`/oauth2/start`, `/oauth2/callback`) nicht
   erreichbar und `forward_auth` kann nie einloggen. Das ist der eigentliche
   fehlende Baustein.
-- **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true`,
-  `medinix.authProxyPresent = true`, `ingress.auth.forwardAuthUpstream` =
-  `http://127.0.0.1:5170`, `forwardAuthUri = "/oauth2/auth"`.
+- **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true` und die zwei
+  versiegelten Credential-Pfade (`clientSecretCredential`,
+  `cookieSecretCredential`). `medinix.authProxyPresent = true` sowie
+  `ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock"`
+  setzt 517 per `mkDefault`; `forwardAuthUri = "/oauth2/auth"` bleibt an 511.
 - **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login;
   einzige Anfrage-Ausnahme ohne OIDC).
 - **551 Jellyfin:** bleibt `stream` — natives OIDC per SSO-Plugin.
@@ -323,8 +329,9 @@ Beide Teile sind gebaut (Review 51-access, Finding 19):
   <forwardAuthUpstream> }` vor der `route`, Pfad ungestrippt). Gilt für externe
   wie für den lokalen Proxy. Beweis: der gerenderte Caddyfile aus
   `checks.mediNix-ingress-header-strip` enthält das `handle` vor der `route`.
-- **`51-access/517-oauth2-proxy.nix`** existiert: loopback-only auf 5170,
-  `provider = "oidc"`, `setXauthrequest`/`reverseProxy` gesetzt,
+- **`51-access/517-oauth2-proxy.nix`** existiert: UDS-only auf
+  `/run/oauth2-proxy/oauth2-proxy.sock` (UID 5170, kein TCP-Listener),
+  `provider = "oidc"`, PKCE `S256`, `setXauthrequest`/`reverseProxy` gesetzt,
   `accessGroup`-Klasse bleibt am jeweiligen Dienst (kein eigener vhost).
 - **Kein manueller Spiegel mehr:** `medinix.authProxyPresent` und
   `ingress.auth.forwardAuthUpstream` werden von 517 per `mkDefault` gesetzt -

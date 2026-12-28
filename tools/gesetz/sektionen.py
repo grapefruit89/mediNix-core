@@ -29,7 +29,7 @@ sys.path.insert(0, str(HIER))
 import pruefer  # noqa: E402
 
 SCHEMA = "medinix-sections/1"
-LINK_ANCHOR = re.compile(r"([^\s)\]()#'\"]+\.nix)#_([0-9])-([a-z][a-z-]*)")
+LINK_ANCHOR = re.compile(r"([^\s)\]()#'\"`]+\.nix)#_([0-9])-([a-z][a-z-]*)")
 
 
 def _rel(d):

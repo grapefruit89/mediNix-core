@@ -16,7 +16,7 @@
 | [514-acme.nix](514-acme.nix) | acme | mod | 167 | Flake-managed ACME (Lego) with Cloudflare DNS-01 | acme | — | — |
 | [515-blocky.nix](515-blocky.nix) | blocky | mod | 455 | Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi) | blocky | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [programm-register](../lib/programm-register.nix) | — |
 | [516-crowdsec.nix](516-crowdsec.nix) | crowdsec | mod | 552 | CrowdSec — Edge-IPS (Engine + Firewall-Bouncer) | crowdsec | [framework](../lib/framework.nix), [ingress-access](../lib/ingress-access.nix), [service-factory](../lib/service-factory.nix), [caddy](511-caddy.nix), [policies](../50-foundation/503-policies.nix), [programm-register](../lib/programm-register.nix) | — |
-| [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 262 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../lib/framework.nix), [programm-register](../lib/programm-register.nix) | — |
+| [517-oauth2-proxy.nix](517-oauth2-proxy.nix) | oauth2-proxy | mod | 293 | oauth2-proxy — forward-auth bridge to the IdP (ADR-51) | oauth2-proxy | [framework](../lib/framework.nix), [programm-register](../lib/programm-register.nix) | — |
 | [518-landingpage.nix](518-landingpage.nix) | landingpage | mod | 185 | Family icon page — HTML organ of 511 | landingpage | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
 | [519-ingress-guardrails.nix](519-ingress-guardrails.nix) | ingress-guardrails | mod | 240 | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) | ingress-guardrails | [caddy](511-caddy.nix), [ingress-access](../lib/ingress-access.nix) | — |
 
