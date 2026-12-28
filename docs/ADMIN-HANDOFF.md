@@ -1,3 +1,7 @@
+---
+title: mediNix — Administrator Handoff & Host Integration
+status: active
+---
 # mediNix — Administrator Handoff & Host Integration
 
 > **Einstieg:** [ONBOARDING.md](ONBOARDING.md) §0 (5-Minuten-Pfad) → diese Host-Anbindung.

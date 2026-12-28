@@ -2,6 +2,7 @@
 id: adr-index
 title: Architecture decisions
 lang: en
+status: active
 ---
 
 # ADRs — read `llm-index.json` first

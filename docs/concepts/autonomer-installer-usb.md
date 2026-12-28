@@ -1,3 +1,7 @@
+---
+title: Konzept: Autonomer mediNix-Installer-USB-Stick
+status: active
+---
 # Konzept: Autonomer mediNix-Installer-USB-Stick
 
 Stand: 2026-12-15 · Status: Ist-Analyse + Architekturentwurf (read-only erhoben, keine Umsetzung)

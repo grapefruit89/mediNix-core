@@ -1,3 +1,7 @@
+---
+title: Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten
+status: active
+---
 # Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten
 
 > **Audit-Status (Issue #80):** abgeschlossen, Ist-Aufnahme 2026-12-01; durch signierten q958-Deploy 2026-12-27 ueberholt, nur noch Provenienz. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.
@@ -267,7 +271,7 @@ Home-Verzeichnis hängt.
 
 **[IST]** Ursache belegbar aus der Repo-Historie: Commit `1bb569a`
 („bring repo-root and tools into compliance with BLUEPRINT.md (Archetyp 3)") hat
-`scripts/q958-secrets.sh` → `tools/q958-secrets.sh` verschoben (`R099` im `git log --follow`).
+`scripts/q958-secrets.sh` → `q958-secrets.sh` verschoben (`R099` im `git log --follow`).
 Der Symlink im Home wurde nicht mitgezogen.
 
 **[RISIKO]** Das ist der **direkte Gegenbeweis** zur Annahme „fester Symlink ins Repo ist stabil":
@@ -823,7 +827,7 @@ Ergebnis) sichtbar.
    Quelle: `/home/moritz/repos/mediNix-core/tools/deploy/q958-deploy` (Name bewusst neu, damit die
    bestehende Datei nicht stillschweigend ihre Bedeutung ändert). Installation nach
    `/home/moritz/.local/bin/q958-rebuild` per `install -m 0755` aus einem versionierten
-   `tools/deploy/install-launchers.sh`.
+   `deploy/install-launchers.sh`.
    **Begründung:** Die Kopie ist ein **stabiler Pfad**; ein Repo-Umbau kann sie nicht brechen. Der
    Installer prüft per SHA256, ob die installierte Kopie zur versionierten passt, und meldet
    Abweichung — das ist die Selbstprüfung, die A allein fehlt.
@@ -993,7 +997,7 @@ Drift: keine Revisionskennung im System). **Risiko:** null.
 
 ### M6 — Deploy-Skript ins Repo, **installiert per Kopie**
 
-`tools/deploy/q958-deploy` + `tools/deploy/install-launchers.sh` (Kopie + SHA256-Selbstprüfung).
+`tools/deploy/q958-deploy` + `deploy/install-launchers.sh` (Kopie + SHA256-Selbstprüfung).
 Der bestehende Launcher bleibt unverändert, bis M7 grün ist.
 **Nachweis:** `install-launchers.sh --check` meldet „identisch"; `q958-rebuild` unverändert.
 **Risiko:** niedrig, weil der laufende Pfad nicht angefasst wird.
@@ -1063,7 +1067,7 @@ keine Änderung an `host.nix`, keine Entscheidung zu F2.
 | A10 | `git check-ignore -v docs/archive/todo/_input` | `.gitignore:61` |
 | A11 | `git ls-files docs/archive/todo/_input \| wc -l` | 0 |
 | A12 | `readlink -f /home/moritz/.local/bin/q958-secrets` | leer; `test -e` → NEIN (gebrochen) |
-| A13 | `git log --follow --name-status -- tools/q958-secrets.sh` | `R099 scripts/q958-secrets.sh → tools/q958-secrets.sh` (Commit `1bb569a`) |
+| A13 | `git log --follow --name-status -- q958-secrets.sh` | `R099 scripts/q958-secrets.sh → q958-secrets.sh` (Commit `1bb569a`) |
 | A14 | `rg -n "nixos\.label\|configurationRevision\|shortRev" …/nixos-config/` | keine Treffer |
 | A15 | `rg -n "home-manager\|homeManager" … (beide Bäume, *.nix)` | keine Treffer |
 | A16 | `rg -n "builtins\.(getEnv\|currentSystem\|readFile…)\|<nixpkgs>" *.nix` | keine echten Treffer |

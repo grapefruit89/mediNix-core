@@ -1,3 +1,7 @@
+---
+title: Architecture Decision Record: DNS and Ingress Strategy (Domain 51)
+status: active
+---
 # Architecture Decision Record: DNS and Ingress Strategy (Domain 51)
 
 ## 1. Context and Problem Statement

@@ -1,3 +1,7 @@
+---
+title: Host-Rollen und Zwei-Repo-Modell
+status: active
+---
 # Host-Rollen und Zwei-Repo-Modell
 
 `mediNix-core` ist host-agnostisch: Die Engine beschreibt Dienste, Ports/UIDs,

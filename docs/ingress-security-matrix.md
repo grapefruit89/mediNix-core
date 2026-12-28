@@ -1,5 +1,7 @@
 ---
+title: Ingress Security Matrix (Red-Team R1–R20)
 sections: [findings, findings-from-the-independent-cold-start-audit-2nd-pass, findings-from-the-51-access-red-team-round-3-2026-10-02, runtime-access-matrix]
+status: active
 ---
 # Ingress Security Matrix (Red-Team R1–R20)
 

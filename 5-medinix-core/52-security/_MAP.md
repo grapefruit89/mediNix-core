@@ -22,13 +22,13 @@
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [520-core-security.nix](520-core-security.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | — |
+| [520-core-security.nix](520-core-security.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | — (kein Doku-Link/Backlink) |
 | [521-creds.nix](521-creds.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | [NAVIGATION](../../docs/NAVIGATION.md), [ADR-52-security](../../docs/adr/ADR-52-security.md), [credential-audit-2026-12-22](../../docs/audit/2026-12/credential-audit-2026-12-22.md) |
-| [522-deploy-lockdown.nix](522-deploy-lockdown.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
-| [525-vpn.nix](525-vpn.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [poka-yoke](../../docs/anchors/poka-yoke.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — |
-| [526-zonen.nix](526-zonen.nix) | draft | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
-| [527-ssh-guard.nix](527-ssh-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — |
-| [528-geoip.nix](528-geoip.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — |
+| [522-deploy-lockdown.nix](522-deploy-lockdown.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — (kein Doku-Link/Backlink) |
+| [525-vpn.nix](525-vpn.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [poka-yoke](../../docs/anchors/poka-yoke.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md) | intern | — (kein Doku-Link/Backlink) |
+| [526-zonen.nix](526-zonen.nix) | draft | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
+| [527-ssh-guard.nix](527-ssh-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — (kein Doku-Link/Backlink) |
+| [528-geoip.nix](528-geoip.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
 
 ## Querverbindungen
 

@@ -1,4 +1,5 @@
 ---
+title: Profil des Dezimalrahmens
 status: active
 type: specification
 projektname: "mediNix"
@@ -218,7 +219,7 @@ Pflichtfelder in jeder Datei (sechs; `num` zusätzlich bei `kind: module`):
 | `num` | Ganzzahl 100–999 | bedingt |
 | `title` | String, nicht leer | ja |
 | `status` | `active` \| `draft` \| `archived` | ja |
-| `anchors` | 1–4 Bezeichner aus `tools/anchors.json` | ja |
+| `anchors` | 1–4 Bezeichner aus `docs/anchors/` | ja |
 | `upstream` | `github:<owner>/<repo>` \| `https://…` \| `intern` | ja |
 | `changelog` | URL der Changelog-Seite (genau, nicht geraten) | bedingt |
 | `version_source` | `nixpkgs` \| `github-release` \| `pypi` \| `other` | bedingt |

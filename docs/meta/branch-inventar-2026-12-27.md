@@ -1,3 +1,7 @@
+---
+title: Branch-Inventar — Momentaufnahme 2026-12-27
+status: active
+---
 # Branch-Inventar — Momentaufnahme 2026-12-27
 
 > **Momentaufnahme, keine Wahrheit.** Stand gegen `main` `04f9822`

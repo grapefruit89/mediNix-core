@@ -1,4 +1,5 @@
 ---
+title: LEGACY-REPO-HARVEST — medienflake-taugliche Infrastruktur-Muster
 status: historical
 type: harvest
 tags: [medinix, infrastruktur, muster, legacy, portierbar, abgearbeitet]
@@ -440,7 +441,7 @@ stille Korruption (Bit-Rot, halb geschriebene Packs).
 | Vaultwarden, Miniflux, Paperless, Readeck, Karakeep, Linkwarden, n8n, Matrix, Valkey, Forgejo | `Nix Drama/LEGACY-APPS-HALDE.md` |
 | Kernel, zram, `/boot`, GPU, Impermanence, TPM, Firewall-Zonen | `Nix Drama/LEGACY-Q958-HARVEST.md` |
 | `mkForce 0`, `sed`-SSH, `efibootmgr -B`, Klartext-Keys, `allow_anonymous`, tote Schalter | `docs/meta/antipatterns.md` (`A-50`–`A-74`) |
-| Upstream-/Inspirations-Registry je Modul | bereits vorhanden: `docs/UPSTREAM-SOURCES.md`, `ADR-0001`, Feld `upstream_github`, Ratsche `tools/check_sources.py` |
+| Upstream-/Inspirations-Registry je Modul | bereits vorhanden: `docs/UPSTREAM-SOURCES.md`, `ADR-0001`, Feld `upstream_github`, Ratsche `tools/medinix-cli.py gate sources` |
 
 ## Gemessen (2026-12-10)
 

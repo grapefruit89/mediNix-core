@@ -12,33 +12,33 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 
 ## (root)
 
-- [AGENT-READINESS — mediNix-core](AGENT-READINESS.md) — `docs/AGENT-READINESS.md` · Status: —
-- [CONVENTIONS — mediNix-core Ordnung](CONVENTIONS.md) — `docs/CONVENTIONS.md` · Status: —
-- [Host-Rollen und Zwei-Repo-Modell](HOST-PROFILES.md) — `docs/HOST-PROFILES.md` · Status: —
-- [Ingress Security Matrix (Red-Team R1–R20)](ingress-security-matrix.md) — `docs/ingress-security-matrix.md` · Status: —
+- [AGENT-READINESS — mediNix-core](AGENT-READINESS.md) — `docs/AGENT-READINESS.md` · Status: active
+- [CONVENTIONS — mediNix-core Ordnung](CONVENTIONS.md) — `docs/CONVENTIONS.md` · Status: active
+- [Host-Rollen und Zwei-Repo-Modell](HOST-PROFILES.md) — `docs/HOST-PROFILES.md` · Status: active
+- [Ingress Security Matrix (Red-Team R1–R20)](ingress-security-matrix.md) — `docs/ingress-security-matrix.md` · Status: active
 - [Landkarte](LANDKARTE.md) — `docs/LANDKARTE.md` · Status: active
-- [Lasten- & Pflichtenheft: mediNix](LASTEN-PFLICHTENHEFT.md) — `docs/LASTEN-PFLICHTENHEFT.md` · Status: —
+- [Lasten- & Pflichtenheft: mediNix](LASTEN-PFLICHTENHEFT.md) — `docs/LASTEN-PFLICHTENHEFT.md` · Status: active
 - [MCP-Server und die Kante Skills -> MCP](MCP-SETUP.md) — `docs/MCP-SETUP.md` · Status: active
 - [Modulseiten — Vorlage und Regel](MODULE-PAGES.md) — `docs/MODULE-PAGES.md` · Status: active
-- [NAVIGATION — Aufgabe → Lese-Reihenfolge](NAVIGATION.md) — `docs/NAVIGATION.md` · Status: —
+- [NAVIGATION — Aufgabe → Lese-Reihenfolge](NAVIGATION.md) — `docs/NAVIGATION.md` · Status: active
 - [NixOS-Anchors - Vokabular mit Belegen](NIXOS-ANCHORS.md) — `docs/NIXOS-ANCHORS.md` · Status: active
 - [Notfall-Recovery (Live-USB & Generationen)](EMERGENCY-RECOVERY.md) — `docs/EMERGENCY-RECOVERY.md` · Status: active
-- [Pocket ID v3 — Prüfbericht und Migrationsbündel](pocket-id-v3-migration.md) — `docs/pocket-id-v3-migration.md` · Status: —
+- [Pocket ID v3 — Prüfbericht und Migrationsbündel](pocket-id-v3-migration.md) — `docs/pocket-id-v3-migration.md` · Status: active
 - [Provisioning-Abdeckung (#69)](provisioning-coverage.md) — `docs/provisioning-coverage.md` · Status: active
-- [Prüf-Inventar (generiert, #183)](gate-inventory.md) — `docs/gate-inventory.md` · Status: —
-- [Prüfwerkzeugkasten (Gate-Toolbox)](GATE-TOOLBOX.md) — `docs/GATE-TOOLBOX.md` · Status: —
-- [RUNBOOK — mediNix-core (Betrieb & Triage)](RUNBOOK.md) — `docs/RUNBOOK.md` · Status: —
+- [Prüf-Inventar (generiert)](gate-inventory.md) — `docs/gate-inventory.md` · Status: active
+- [Prüfwerkzeugkasten (Gate-Toolbox)](GATE-TOOLBOX.md) — `docs/GATE-TOOLBOX.md` · Status: active
+- [RUNBOOK — mediNix-core (Betrieb & Triage)](RUNBOOK.md) — `docs/RUNBOOK.md` · Status: active
 - [Release-Policy (Gesetz)](RELEASE-POLICY.md) — `docs/RELEASE-POLICY.md` · Status: active
 - [Runtime-Toolbox — medinix-ops, Stream-Guard und Systemkleber](RUNTIME-TOOLBOX.md) — `docs/RUNTIME-TOOLBOX.md` · Status: active
-- [TERMINOLOGY — etablierte Begriffe (Semantic Anchors)](TERMINOLOGY.md) — `docs/TERMINOLOGY.md` · Status: —
+- [TERMINOLOGY — etablierte Begriffe (Semantic Anchors)](TERMINOLOGY.md) — `docs/TERMINOLOGY.md` · Status: active
 - [Verfassung](VERFASSUNG.md) — `docs/VERFASSUNG.md` · Status: active
-- [docs/ — Einstieg in die Wissensbasis](AGENTS.md) — `docs/AGENTS.md` · Status: —
-- [mediNix — Administrator Handoff & Host Integration](ADMIN-HANDOFF.md) — `docs/ADMIN-HANDOFF.md` · Status: —
-- [mediNix-core Knowledge Base](INDEX.md) — `docs/INDEX.md` · Status: —
-- [mediNix-core — AUDIT-LEDGER](AUDIT-LEDGER.md) — `docs/AUDIT-LEDGER.md` · Status: —
-- [mediNix-core — Akzeptanz- & Freeze-Testmatrix](ACCEPTANCE-TESTS.md) — `docs/ACCEPTANCE-TESTS.md` · Status: —
+- [docs/ — Einstieg in die Wissensbasis](AGENTS.md) — `docs/AGENTS.md` · Status: active
+- [mediNix — Administrator Handoff & Host Integration](ADMIN-HANDOFF.md) — `docs/ADMIN-HANDOFF.md` · Status: active
+- [mediNix-core Knowledge Base](INDEX.md) — `docs/INDEX.md` · Status: active
+- [mediNix-core — AUDIT-LEDGER](AUDIT-LEDGER.md) — `docs/AUDIT-LEDGER.md` · Status: active
+- [mediNix-core — Akzeptanz- & Freeze-Testmatrix](ACCEPTANCE-TESTS.md) — `docs/ACCEPTANCE-TESTS.md` · Status: active
 - [mediNix-core — Architektur & Onboarding Guide](ONBOARDING.md) — `docs/ONBOARDING.md` · Status: active
-- [mediNix-core — Upstream-Quellen & Referenzen](UPSTREAM-SOURCES.md) — `docs/UPSTREAM-SOURCES.md` · Status: —
+- [mediNix-core — Upstream-Quellen & Referenzen](UPSTREAM-SOURCES.md) — `docs/UPSTREAM-SOURCES.md` · Status: active
 
 ## adr
 
@@ -46,7 +46,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [ADR-0010 — Demarkationslinie: Boot-Seeds (Dateisystem) vs. Fachlogik (REST-API)](adr/ADR-0010-api-vs-filesystem.md) — `docs/adr/ADR-0010-api-vs-filesystem.md` · Status: Accepted
 - [ADR-0011 — UID-basiertes nftables-Routing vs. Network Namespaces (netns)](adr/ADR-0011-uid-routing-vs-netns.md) — `docs/adr/ADR-0011-uid-routing-vs-netns.md` · Status: Accepted
 - [Acquisition: *arr-Stack und Provisioning](adr/ADR-53-ingestion.md) — `docs/adr/ADR-53-ingestion.md` · Status: active
-- [Architecture decisions](adr/README.md) — `docs/adr/README.md` · Status: —
+- [Architecture decisions](adr/README.md) — `docs/adr/README.md` · Status: active
 - [Architektur-Manifest (bindend): die fuenf Prinzipien](adr/ADR-0003-architektur-manifest.md) — `docs/adr/ADR-0003-architektur-manifest.md` · Status: active
 - [Community-Flakes Benchmark & Architektur-Abgrenzung](adr/ADR-019-community-flakes-benchmark.md) — `docs/adr/ADR-019-community-flakes-benchmark.md` · Status: active
 - [Core: Assertion-Qualität und systemd-Hardening-Baseline](adr/ADR-50-foundation.md) — `docs/adr/ADR-50-foundation.md` · Status: active
@@ -188,7 +188,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [ARCH 51 — Ingress Architecture Model](arch/ARCH-51-access-architecture-model.md) — `docs/arch/ARCH-51-access-architecture-model.md` · Status: active
 - [ARCH 51 — Ingress Module Boundaries, Verification & Design Rules](arch/ARCH-51-access-modules.md) — `docs/arch/ARCH-51-access-modules.md` · Status: active
 - [ARCH 5700 impermanence storage](arch/ARCH-57-impermanence-storage.md) — `docs/arch/ARCH-57-impermanence-storage.md` · Status: active
-- [Architecture Decision Record: DNS and Ingress Strategy (Domain 51)](arch/ARCH-51-dns-and-ingress-strategy.md) — `docs/arch/ARCH-51-dns-and-ingress-strategy.md` · Status: —
+- [Architecture Decision Record: DNS and Ingress Strategy (Domain 51)](arch/ARCH-51-dns-and-ingress-strategy.md) — `docs/arch/ARCH-51-dns-and-ingress-strategy.md` · Status: active
 - [Decimal Framework — Framework Appendix (arc42, ISO 25010, STRIDE, Quality Gates)](arch/ARCH-0000-framework-appendix.md) — `docs/arch/ARCH-0000-framework-appendix.md` · Status: active
 - [Dienstmodul-Muster (Grundstein, ungetestet)](arch/Dienstmodul-Muster.md) — `docs/arch/Dienstmodul-Muster.md` · Status: draft
 - [Programm-Index](arch/PROGRAMM-INDEX.md) — `docs/arch/PROGRAMM-INDEX.md` · Status: active
@@ -197,15 +197,15 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 
 ## audit
 
-- [Audit-Archiv](audit/README.md) — `docs/audit/README.md` · Status: —
-- [F2 — Semantik von `medinix.hostIntegration.nftables`](audit/2026-12/f2-firewall-option-semantik-2026-12-01.md) — `docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md` · Status: —
-- [Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten](audit/2026-12/q958-deployment-workflow-2026-12-01.md) — `docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md` · Status: —
-- [Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22](audit/2026-12/credential-audit-2026-12-22.md) — `docs/audit/2026-12/credential-audit-2026-12-22.md` · Status: —
-- [Wissens-Audit M710q → mediNix-core (2026-12-01)](audit/2026-12/m710q-wissens-audit-2026-12-01.md) — `docs/audit/2026-12/m710q-wissens-audit-2026-12-01.md` · Status: —
+- [Audit-Archiv](audit/README.md) — `docs/audit/README.md` · Status: active
+- [F2 — Semantik von `medinix.hostIntegration.nftables`](audit/2026-12/f2-firewall-option-semantik-2026-12-01.md) — `docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md` · Status: active
+- [Q958 Deployment- und Rebuild-Workflow — Ist-Aufnahme, Risiken, Integrationsvarianten](audit/2026-12/q958-deployment-workflow-2026-12-01.md) — `docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md` · Status: active
+- [Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22](audit/2026-12/credential-audit-2026-12-22.md) — `docs/audit/2026-12/credential-audit-2026-12-22.md` · Status: active
+- [Wissens-Audit M710q → mediNix-core (2026-12-01)](audit/2026-12/m710q-wissens-audit-2026-12-01.md) — `docs/audit/2026-12/m710q-wissens-audit-2026-12-01.md` · Status: active
 
 ## concepts
 
-- [Konzept: Autonomer mediNix-Installer-USB-Stick](concepts/autonomer-installer-usb.md) — `docs/concepts/autonomer-installer-usb.md` · Status: —
+- [Konzept: Autonomer mediNix-Installer-USB-Stick](concepts/autonomer-installer-usb.md) — `docs/concepts/autonomer-installer-usb.md` · Status: active
 
 ## gesetz
 
@@ -214,12 +214,12 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 
 ## meta
 
-- [Anti-Pattern-Register (mediNix-core)](meta/antipatterns.md) — `docs/meta/antipatterns.md` · Status: —
-- [Branch-Inventar — Momentaufnahme 2026-12-27](meta/branch-inventar-2026-12-27.md) — `docs/meta/branch-inventar-2026-12-27.md` · Status: —
+- [Anti-Pattern-Register (mediNix-core)](meta/antipatterns.md) — `docs/meta/antipatterns.md` · Status: active
+- [Branch-Inventar — Momentaufnahme 2026-12-27](meta/branch-inventar-2026-12-27.md) — `docs/meta/branch-inventar-2026-12-27.md` · Status: active
 - [Decimal Framework — the Constitution of the Numbering Scheme (v2.2 Debate Draft)](meta/ADR-0000-v2-draft.md) — `docs/meta/ADR-0000-v2-draft.md` · Status: draft
-- [KNOWLEDGE JOURNEY — Werdegang des Wissens](meta/KNOWLEDGE-JOURNEY.md) — `docs/meta/KNOWLEDGE-JOURNEY.md` · Status: —
+- [KNOWLEDGE JOURNEY — Werdegang des Wissens](meta/KNOWLEDGE-JOURNEY.md) — `docs/meta/KNOWLEDGE-JOURNEY.md` · Status: active
 - [LEGACY-REPO-HARVEST — medienflake-taugliche Infrastruktur-Muster](meta/LEGACY-REPO-HARVEST.md) — `docs/meta/LEGACY-REPO-HARVEST.md` · Status: historical
-- [Register-Klassifikation (Refs #79)](meta/REGISTER-KLASSIFIKATION.md) — `docs/meta/REGISTER-KLASSIFIKATION.md` · Status: —
+- [Register-Klassifikation (Refs #79)](meta/REGISTER-KLASSIFIKATION.md) — `docs/meta/REGISTER-KLASSIFIKATION.md` · Status: active
 - [SCRATCHBOARD — Informationssammlung zu Befunden & Ideen](meta/SCRATCHBOARD.md) — `docs/meta/SCRATCHBOARD.md` · Status: active
-- [mediNix-core — Roadmap (Aktive Zukunfts-Meilensteine)](meta/ROADMAP.md) — `docs/meta/ROADMAP.md` · Status: —
-- [nixmap × mediNix-core — Konzept-Abdeckung](meta/nixmap-coverage.md) — `docs/meta/nixmap-coverage.md` · Status: —
+- [mediNix-core — Roadmap (Aktive Zukunfts-Meilensteine)](meta/ROADMAP.md) — `docs/meta/ROADMAP.md` · Status: active
+- [nixmap × mediNix-core — Konzept-Abdeckung](meta/nixmap-coverage.md) — `docs/meta/nixmap-coverage.md` · Status: active

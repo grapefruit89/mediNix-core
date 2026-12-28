@@ -780,7 +780,7 @@ def _doku_links_zelle(k, ordner_name=None, datei=None):
                 out.append(f"[Link]({s})")
     elif isinstance(raw_links, str) and raw_links.strip().startswith(("http://", "https://")):
         out.append(f"[Link]({raw_links.strip()})")
-    return ", ".join(out) or "—"
+    return ", ".join(out) or "— (kein Doku-Link/Backlink)"
 
 
 def _ordner_karte(ordner, dateien, graph=None):

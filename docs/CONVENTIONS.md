@@ -1,5 +1,7 @@
 ---
+title: CONVENTIONS — mediNix-core Ordnung
 sections: [1-ordner-regel-maschinell-geprueft, 2-weitere-ordnungs-regeln, 3-wenn-eine-ausnahme-doch-zu-klein-wirkt, 4-whitelist-kanonische-struktur, 5-nicht-ins-repo-blacklist, 6-arbeitsweise-denken-vor-tippen-methodenwahl-reflexe, adrs-formregel-verbindlich, projekt-skills-sichtbarkeit-per-symlink, die-kette-sechs-knoten-sieben-kanten, die-kette-checks-statt-handarbeit, recherche-verifikations-hierarchie-ground-truth-whitelist]
+status: active
 ---
 # CONVENTIONS — mediNix-core Ordnung
 
@@ -68,7 +70,7 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 
 | Pfad | Zweck | Pflicht |
 |---|---|---|
-| `5-medinix-core/5X-domain/NNN-dienst.nix` + generierte `AGENTS.md`/`README.md` | Module nach ADR-0000 | ja |
+| `5-medinix-core/<dekade>/<NNN>-<dienst>.nix` + generierte `AGENTS.md`/`README.md` | Module nach ADR-0000 | ja |
 | `5-medinix-core/50-foundation/` (Engine, Factory, Contract, Profiles, Registry, memory-policy, creds, repl.nix, **smoke-test.nix**, **vm-smoke-test.nix**) | geteilte Logik, Foundation & REPL. **Tests liegen hier**, neben dem Vertrag, den sie prüfen (Dezimalrahmen) — es gibt keinen eigenen `tests/`-Ordner mehr. | ja |
 | `Batches/B<NN> - <Thema>/` | Review-Scheiben: `prompt.md` + Symlinks je Batch (Methode: `Batches/README.md`); `merged.md` ist Build-Output und ignoriert | ja |
 | `packages/<name>/` | Nix-Derivationen und mitgelieferte Python-Pakete (Paket-Layout mit `default.nix`); ein Ordner mit `default.nix` ist von der 4-Dateien-Regel ausgenommen | ja |

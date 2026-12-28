@@ -1,3 +1,7 @@
+---
+title: Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22
+status: active
+---
 # Vollständiger Credential-Audit jenseits der API-Keys — 2026-12-22
 
 > **Audit-Status (Issue #80):** abgeschlossen, Luecken F-01 bis F-05 behoben (Status-Nachtrag im Bericht); aktive Nachweise in ADR-52-security verlinkt. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.

@@ -1,3 +1,8 @@
+---
+title: Prüf-Inventar (generiert)
+status: active
+---
+
 # Prüf-Inventar (generiert, #183)
 
 <!-- GENERIERT aus tools/gate/registry.json via tools/checks/gate_inventory.py --write; nicht handeditieren. Source/Sink-Graph: #56. -->

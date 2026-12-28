@@ -1,496 +1,154 @@
 {
- "entries": [
-  {
-   "kind": "backlink",
-   "path": "5-medinix-core/5X-domain/NNN-dienst.nix",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/anchors.json",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check-nixmap.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_adrs.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_banned_technologies.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_module_layout.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_no_polling.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_sources.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/check_tasks.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/deploy/install-launchers.sh",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/fetch_anchors.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/gen_runbook.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/gen_service_map.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/gen_todo.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/migrate-uids.sh",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/nixmeta_check.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/nixos_idiom_audit.py",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/q958-secrets.sh",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "backlink",
-   "path": "tools/vpn-killswitch-test.sh",
-   "reason": "historischer Pfad in Doku, Bestand 2026-12-27 (#191)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/ACCEPTANCE-TESTS.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/ADMIN-HANDOFF.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/AGENT-READINESS.md",
-   "reason": "Bestand 2026-12-27, fehlt status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/AGENTS.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/AUDIT-LEDGER.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/CONVENTIONS.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/GATE-TOOLBOX.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/HOST-PROFILES.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/INDEX.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/LASTEN-PFLICHTENHEFT.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/NAVIGATION.md",
-   "reason": "Bestand 2026-12-27, fehlt status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/RELEASE-POLICY.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/RUNBOOK.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/TERMINOLOGY.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/UPSTREAM-SOURCES.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/adr/ADR-0000-dezimalrahmen-verfassung.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/adr/README.md",
-   "reason": "Bestand 2026-12-27, fehlt status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/arch/ARCH-51-dns-and-ingress-strategy.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/arch/Dienstmodul-Muster.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/audit/2026-12/credential-audit-2026-12-22.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/audit/2026-12/f2-firewall-option-semantik-2026-12-01.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/audit/2026-12/m710q-wissens-audit-2026-12-01.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/audit/2026-12/q958-deployment-workflow-2026-12-01.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/audit/README.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/concepts/autonomer-installer-usb.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/gate-inventory.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/gesetz/00-gesetz.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/gesetz/05-profil.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/ingress-security-matrix.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/KNOWLEDGE-JOURNEY.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/LEGACY-REPO-HARVEST.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/REGISTER-KLASSIFIKATION.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/ROADMAP.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/SCRATCHBOARD.md",
-   "reason": "Bestand 2026-12-27, fehlt title; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/antipatterns.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/branch-inventar-2026-12-27.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/meta/nixmap-coverage.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "frontmatter",
-   "path": "docs/pocket-id-v3-migration.md",
-   "reason": "Bestand 2026-12-27, fehlt title,status; Ratsche, Abbau statt Wachstum (#190)",
-   "expires": "2027-06-30"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/Batches/B01 - Dezimalrahmen/prompt.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/Batches/README.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/README.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_architektur-entscheidungen-extraktion_redundant-chat1.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_boilerplate-architecture-alignment_gruendungs-session-super-repo.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixhome-v6-fresh-eyes-audit_altrepo-mynixos-v5.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixmitgrok-projektanalyse_altrepo-nixmitgrok.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixmitgrok-review_fehlgeschlagener-review-loop.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-ki-agenten-tools-vergleich_offtopic-hermes-webui.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-projekte-vergleich-synthese_redundant-mtls-tailscale.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-security-audit-report_redundant-sso-lockdown.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/antipatterns.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/blocks/_CLUSTERS.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/blocks/_NUGGETS.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/blocks/_README.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/decisions.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/09-modul-umsortierung-nach-adr-0000.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/15-adr-0000-sektions-verweise.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/18-adr-0000-slot-2-claims.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/antipatterns.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/code-diff.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/decisions.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/review/domain-matrix.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/review/werkstatt.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  },
-  {
-   "kind": "orphan",
-   "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/snippets.md",
-   "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
-   "expires": "2027-12-31"
-  }
- ]
+  "entries": [
+    {
+      "kind": "orphan",
+      "path": "docs/archive/Batches/B01 - Dezimalrahmen/prompt.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/Batches/README.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/README.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_architektur-entscheidungen-extraktion_redundant-chat1.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_boilerplate-architecture-alignment_gruendungs-session-super-repo.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixhome-v6-fresh-eyes-audit_altrepo-mynixos-v5.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixmitgrok-projektanalyse_altrepo-nixmitgrok.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixmitgrok-review_fehlgeschlagener-review-loop.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-ki-agenten-tools-vergleich_offtopic-hermes-webui.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-projekte-vergleich-synthese_redundant-mtls-tailscale.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/_archive/history-backlog/2026-10-26_nixos-security-audit-report_redundant-sso-lockdown.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/antipatterns.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/blocks/_CLUSTERS.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/blocks/_NUGGETS.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/blocks/_README.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/decisions.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/09-modul-umsortierung-nach-adr-0000.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/15-adr-0000-sektions-verweise.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/18-adr-0000-slot-2-claims.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/antipatterns.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/code-diff.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/decisions.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/review/domain-matrix.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/review/werkstatt.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "orphan",
+      "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/snippets.md",
+      "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
+      "expires": "2027-12-31"
+    }
+  ]
 }

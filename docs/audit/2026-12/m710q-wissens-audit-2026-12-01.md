@@ -1,3 +1,7 @@
+---
+title: Wissens-Audit M710q → mediNix-core (2026-12-01)
+status: active
+---
 # Wissens-Audit M710q → mediNix-core (2026-12-01)
 
 > **Audit-Status (Issue #80):** abgeschlossen, Wissens-Migration dokumentiert; Quelle bleibt Vault, Ziel ist Code/Doku im Repo. Archiv-Ort nach `docs/CONVENTIONS.md` (`docs/audit/<jahr-monat>/` ist das einzige Archiv fuer Ausgemustertes); nicht als aktive Wahrheit lesen.

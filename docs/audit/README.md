@@ -1,3 +1,7 @@
+---
+title: Audit-Archiv
+status: active
+---
 # Audit-Archiv
 
 > Archiv nach `docs/CONVENTIONS.md`: `docs/audit/<jahr-monat>/` ist das

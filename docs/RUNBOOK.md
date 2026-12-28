@@ -1,3 +1,7 @@
+---
+title: RUNBOOK — mediNix-core (Betrieb & Triage)
+status: active
+---
 # RUNBOOK — mediNix-core (Betrieb & Triage)
 
 > **Ein Runbook, viele Knöpfe.** Jedes Symptom ist ein *Playbook* mit
@@ -7,7 +11,7 @@
 >
 > **Quelle der Wahrheit:** IDs/Ports/UIDs/stateDirs kommen aus `50-foundation/registry.nix`;
 > die Playbooks aus **`packages/medinix-cli/runbook.json`** (das CLI liest dieselbe Datei).
-> §5 wird daraus **generiert** (`tools/gen_runbook.py`), nicht von Hand gepflegt.
+> §5 wird daraus **generiert** (`tools/medinix-cli.py`), nicht von Hand gepflegt.
 
 ## 0. Die Knöpfe (alles über `medinix`)
 
@@ -73,7 +77,7 @@ noch nicht existierende DB aus (Lehre **L7**) → siehe `55-core/551-jellyfin.ni
 `mutableUsers = true` → NixOS **nummeriert bestehende Benutzer nicht um**. Nach dem
 Setzen fester UIDs meldet der Switch nur „*not applying UID change of user 'X'
 (alt → neu)*"; die State-Dateien gehören dann noch der **alten** UID → beim Start
-**`permission denied`**. → einmalig `tools/migrate-uids.sh` (usermod/groupmod + chown).
+**`permission denied`**. → einmalig `migrate-uids.sh` (usermod/groupmod + chown).
 Auf einer **frischen** Installation nicht nötig.
 
 ---
