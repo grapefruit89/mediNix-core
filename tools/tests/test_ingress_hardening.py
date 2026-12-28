@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -39,11 +40,15 @@ class TestRest212Pins(unittest.TestCase):
         for needle in ("validMinDays = 30", 'renewInterval = "daily"',
                        'renewIntervalFailed = "1h"', "alert-ntfy@%p.service"):
             self.assertIn(needle, self.acme)
-    def test_blocky_phishing_hash_pin(self):
-        self.assertIn("fetchurl", self.blocky)
-        self.assertIn("phishing_army_blocklist_extended.txt", self.blocky)
-        self.assertNotIn('"https://phishing.army/download/phishing_army_blocklist_extended.txt"\n    ];', self.blocky)
-        self.assertIn("kein ungehashter Laufzeit-Abruf", self.blocky)
+    def test_blocky_phishing_snapshot(self):
+        snap = Path(__file__).resolve().parents[2] / "5-medinix-core/51-access/data/phishing-army-extended.txt"
+        data = snap.read_bytes()
+        self.assertEqual(len(data), 3193801)
+        self.assertEqual(hashlib.sha256(data).hexdigest(), "42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59")
+        self.assertIn(b"Phishing Army", data[:400])
+        self.assertIn("phishingList = ./data/phishing-army-extended.txt;", self.blocky)
+        self.assertNotIn("url = \"https://phishing.army/download/phishing_army_blocklist_extended.txt\";", self.blocky)
+        self.assertIn("kein Laufzeit-", self.blocky)
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
