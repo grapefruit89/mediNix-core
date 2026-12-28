@@ -1,6 +1,6 @@
 # mediNix-core — AGENTS.md
 
-**Mission (north star):** evolve `medinix` into a strictly host-agnostic, reusable NixOS flake — fusing separation of concerns, policy-as-code, single source of truth, ports-and-adapters, and fail-closed boundaries — so the flake owns reusable architecture, identities, and contracts; site-/hardware-specific details are injected from outside, never committed or hard-coded.
+**Mission:** host-agnostic, reusable NixOS flake — separation of concerns, policy-as-code, single source of truth, ports-and-adapters, fail-closed — owning architecture, identities, contracts; site/hardware specifics injected outside, never committed.
 
 **Anchors:** `host-agnostic-core` · `separation-of-concerns` · `policy-as-code` · `single-source-of-truth` · `ports-and-adapters` · `fail-closed` · `external-instance-inputs`.
 **Extern (nie im Flake):** Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
@@ -46,4 +46,5 @@
 - **Lokal-First:** Remote (`ssh`/`ping`/`nixos-rebuild`) und Push nur mit Freigabe. Releases: Tag `YY.MM.DD`, SSOT `release-policy.json`, Notes-Template `.github/RELEASE_NOTES_TEMPLATE.md`.
 - **Disziplin:** Gezielt lesen, nie `/` scannen; nach 3 Fehlversuchen fragen. Scope nur Aufgabe; „alle Hosts“=alle. Neue `.nix`: nixmeta-Header (`gate nixmeta`). ADR→`docs/adr/llm-index.json`; Quelle→`docs/UPSTREAM-SOURCES.md`; Doku-Drift (`README.md`, `AGENTS.md`, `*-SERVICE.md`, `meta`, Ordner-`AGENTS.md`) mitfixen; Issues nur per `docs/agents/ISSUE-PROTOCOL.md`.
 - **Entscheidungen:** `docs/agents/entscheidungsregeln.json` (E1–E5, Register).
+- **Nur main:** `main` in `/home/moritz/repos/mediNix-core`, sync mit `origin/main`; keine Branches/Worktrees.
 - **Abschluss:** `RECHERCHE-CALLS: n | EXTERN: n`; `git diff --stat`; Restrisiken nennen.

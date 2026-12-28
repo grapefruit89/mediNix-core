@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Tests fuer den Nano-Sektionsindex (tools/gesetz/sektionen.py, Issue #229)."""
+from __future__ import annotations
+
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+ROOT = HIER.parents[1]
+sys.path.insert(0, str(HIER))
+import sektionen  # noqa: E402
+
+PROFIL = ROOT / "docs" / "gesetz" / "05-profil.md"
+
+
+def _modul(root: Path, rel: str, text: str) -> Path:
+    ziel = root / "5-medinix-core" / rel
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text, encoding="utf-8")
+    return ziel
+
+
+def _kopf(num: int, provides: str = '["test"]') -> str:
+    return (
+        "# ---\n# id: \"test\"\n# kind: module\n"
+        f"# num: {num}\n# title: \"Test\"\n# status: \"active\"\n"
+        "# anchors: [\"ssot-principle\"]\n# upstream: \"intern\"\n"
+        f"# provides: {provides}\n# ---\n"
+        "{ lib, ... }:\n\nlet\n  x = 1;\nin\n{\n"
+    )
+
+
+def main() -> int:
+    fehler = 0
+    tmp = Path(tempfile.mkdtemp(prefix="sektionen-"))
+    try:
+        world = tmp / "5-medinix-core"
+        text = (
+            _kopf(511)
+            + "  # _0 foundation\n"
+            + "  options.test.enable = lib.mkEnableOption \"test\";\n\n"
+            + "  # _1 access\n"
+            + "  services.test = {\n"
+            + "    enable = true;\n"
+            + "  };\n\n"
+            + "  # _9 guardrails\n"
+            + "  assertions = [ true ];\n"
+            + "}\n"
+        )
+        _modul(tmp, "51-access/511-test.nix", text)
+        data = sektionen.sammle(str(PROFIL), world)
+        ok = (data["schema"] == "medinix-sections/1" and data["eligible"] == 1
+              and data["anchored_files"] == 1 and not data["errors"]
+              and len(data["sections"]) == 3)
+        print(f"{'PASS' if ok else 'FAIL'}  S1  drei Sektionen, keine Fehler")
+        fehler += 0 if ok else 1
+
+        s = data["sections"]
+        ok = ([x["role"] for x in s] == ["foundation", "access", "guardrails"]
+              and [x["decade"] for x in s] == [0, 1, 9]
+              and s[1]["anchor_line"] == 20 and s[1]["title"] == "services.test = {")
+        print(f"{'PASS' if ok else 'FAIL'}  S2  Rollen, Zeilen, Kurztext")
+        fehler += 0 if ok else 1
+
+        nur_security = sektionen.filter_sections(data, role="security")
+        nur_access = sektionen.filter_sections(data, role="_1")
+        per_file = sektionen.filter_sections(data, file="511-test.nix")
+        ok = (len(nur_security) == 0 and len(nur_access) == 1
+              and len(per_file) == 3)
+        print(f"{'PASS' if ok else 'FAIL'}  S3  Filter role/file/decade")
+        fehler += 0 if ok else 1
+
+        slice_text = sektionen.render_text(nur_access, root=tmp)
+        ok = ("# _1 access" in slice_text and "let\n  x = 1;\nin" in slice_text
+              and "options.test" not in slice_text and "assertions" not in slice_text)
+        print(f"{'PASS' if ok else 'FAIL'}  S4  Rollen-Slice: Geruest + nur Sektion")
+        fehler += 0 if ok else 1
+
+        # Negativfaelle: Fast-Anker, falsche Rolle, doppelt, leer, absteigend
+        _modul(tmp, "52-security/521-bad.nix", _kopf(521)
+               + "  # _2 Security\n  users.groups.test = { };\n}\n")
+        data_bad = sektionen.sammle(str(PROFIL), world)
+        ok = any("Grammatik" in e["error"] for e in data_bad["errors"])
+        print(f"{'PASS' if ok else 'FAIL'}  S5  Fast-Anker ist Fehler")
+        fehler += 0 if ok else 1
+
+        tmp2 = Path(tempfile.mkdtemp(prefix="sektionen-bad-"))
+        try:
+            world2 = tmp2 / "5-medinix-core"
+            _modul(tmp2, "51-access/511-bad.nix", _kopf(511)
+                   + "  # _1 wrong\n  services.test.enable = true;\n}\n")
+            d2 = sektionen.sammle(str(PROFIL), world2)
+            ok = any("Rolle" in e["error"] for e in d2["errors"])
+            print(f"{'PASS' if ok else 'FAIL'}  S6  falsche Rolle ist Fehler")
+            fehler += 0 if ok else 1
+
+            _modul(tmp2, "51-access/512-bad.nix", _kopf(512)
+                   + "  # _1 access\n  services.test.enable = true;\n"
+                   + "  # _1 access\n  services.test2.enable = true;\n}\n")
+            d3 = sektionen.sammle(str(PROFIL), world2)
+            ok = any("doppelt" in e["error"] for e in d3["errors"])
+            print(f"{'PASS' if ok else 'FAIL'}  S7  doppelter Anker ist Fehler")
+            fehler += 0 if ok else 1
+        finally:
+            shutil.rmtree(tmp2, ignore_errors=True)
+
+        # Link-Gate: gueltiger und toter Sektionslink
+        alt_root = sektionen.ROOT
+        try:
+            sektionen.ROOT = tmp
+            docs = tmp / "docs" / "audit"
+            docs.mkdir(parents=True, exist_ok=True)
+            (docs / "ok.md").write_text(
+                "[Test](../../5-medinix-core/51-access/511-test.nix#_1-access)\n",
+                encoding="utf-8")
+            ok = sektionen.check_links(data["sections"]) == []
+            print(f"{'PASS' if ok else 'FAIL'}  S8  gueltiger Sektionslink")
+            fehler += 0 if ok else 1
+
+            (docs / "bad.md").write_text(
+                "[Test](../../5-medinix-core/51-access/511-test.nix#_2-security)\n",
+                encoding="utf-8")
+            fehler_liste = sektionen.check_links(data["sections"])
+            ok = any("toter Sektionslink" in e["error"] for e in fehler_liste)
+            print(f"{'PASS' if ok else 'FAIL'}  S9  toter Sektionslink ist Fehler")
+            fehler += 0 if ok else 1
+        finally:
+            sektionen.ROOT = alt_root
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    print(f"\n{'OK' if fehler == 0 else 'FEHLER'} ({fehler} Fehler)")
+    return 0 if fehler == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
