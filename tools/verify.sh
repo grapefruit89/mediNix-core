@@ -625,6 +625,7 @@ run_fast_stage() {
   run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
   run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
@@ -672,6 +673,7 @@ run "eval_budget" python3 -B tools/tests/test_eval_budget.py
 run "determinism_gate" python3 -B tools/tests/test_determinism_gate.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
+  run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
 run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
 run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py

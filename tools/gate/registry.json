@@ -3567,6 +3567,36 @@
         "tools/checks/determinism_gate.py",
         "tools/checks/determinism-inventory.json"
       ]
+    },
+    {
+      "id": "security.ingress-hardening",
+      "title": "Ingress-Haertung (#21/#30/#100/#31)",
+      "description": "Baseline-Header, handle_errors, persist_config off, Log-Redaktion, Pocket-ID-Defaults explizit.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_ingress_hardening.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/checks/ingress_hardening.py",
+        "tools/tests/test_ingress_hardening.py",
+        "5-medinix-core/51-access/511-caddy.nix",
+        "5-medinix-core/51-access/512-pocket-id.nix"
+      ]
     }
   ],
   "inventory": {
@@ -3671,6 +3701,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ]
       },
       "eval": {
@@ -3824,6 +3857,9 @@
         ],
         "determinism_gate": [
           "quality.determinism-gate"
+        ],
+        "ingress_hardening": [
+          "security.ingress-hardening"
         ]
       },
       "secretsOnly": [
