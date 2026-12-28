@@ -31,7 +31,7 @@ let
   cfg = svc.overlook;
   df = import ../lib/framework.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
-  services = df.deriveServices manifest;
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") manifest;
   meta = manifest.overlook or (df.deriveIdentity "overlook" 589 // { socketPath = null; });
   inherit (meta)
     uid

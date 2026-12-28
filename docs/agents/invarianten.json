@@ -1,0 +1,152 @@
+{
+  "schema": "medinix-invarianten/v1",
+  "stand": "2026-12-28",
+  "invarianten": [
+    {
+      "id": "I1",
+      "titel": "WAN nur 55-core mit wanAllowed, Edge/IdP 511/512 Ausnahme",
+      "eigentuemer": "Manifest",
+      "quelle": "medinix.manifest.*",
+      "gate": "wan_policy",
+      "beweisstufe": "ci",
+      "messgroesse": "WAN-Dienste ohne Erlaubnis",
+      "schwelle": "= 0",
+      "mutation": "WAN-Dienst ohne wanAllowed einfuegen"
+    },
+    {
+      "id": "I2",
+      "titel": "Versions-Ratsche nur vorwaerts, kein Downgrade",
+      "eigentuemer": "version-ratchet.json",
+      "quelle": "5-medinix-core/50-foundation/version-ratchet.json",
+      "gate": "version_ratchet",
+      "beweisstufe": "ci",
+      "messgroesse": "Programme unter Mindestversion",
+      "schwelle": "= 0",
+      "mutation": "Mindestversion senken"
+    },
+    {
+      "id": "I3",
+      "titel": "CI-Standard Ziel 5, hart hoechstens 10 Minuten",
+      "eigentuemer": "Entscheidungsregister D9",
+      "quelle": "docs/agents/entscheidungsregeln.json",
+      "gate": "ci_standard",
+      "beweisstufe": "ci",
+      "messgroesse": "Standard-Laufzeit Minuten",
+      "schwelle": "<= 10",
+      "mutation": "Schweren Job in Standard legen"
+    },
+    {
+      "id": "I4",
+      "titel": "LAN-only fail-closed ausserhalb 55-core",
+      "eigentuemer": "Manifest",
+      "quelle": "medinix.manifest.*",
+      "gate": "wan_policy",
+      "beweisstufe": "ci",
+      "messgroesse": "LAN-Dienste mit WAN-Bindung",
+      "schwelle": "= 0",
+      "mutation": "Bind auf 0.0.0.0 setzen"
+    },
+    {
+      "id": "I5",
+      "titel": "Secrets nur systemd-creds, nie Werte in Repo/Logs",
+      "eigentuemer": "Gesetz",
+      "quelle": "docs/gesetz/00-gesetz.md",
+      "gate": "secret_scan",
+      "beweisstufe": "ci",
+      "messgroesse": "Secret-Werte im Repo",
+      "schwelle": "= 0",
+      "mutation": "Test-Secret committen"
+    },
+    {
+      "id": "I6",
+      "titel": "Keine hartcodierten IPs/Hostnamen im Core",
+      "eigentuemer": "Manifest/framework",
+      "quelle": "5-medinix-core/lib/framework.nix",
+      "gate": "host_hygiene",
+      "beweisstufe": "ci",
+      "messgroesse": "Hartcodierte IPs im Core",
+      "schwelle": "= 0",
+      "mutation": "IP in Core-Modul schreiben"
+    },
+    {
+      "id": "I7",
+      "titel": "s740 offline, kein Host-Deploy ohne Freigabe",
+      "eigentuemer": "Luigi-Entscheidung",
+      "quelle": "docs/agents/entscheidungsregeln.json",
+      "gate": "host_guard",
+      "beweisstufe": "host",
+      "messgroesse": "Deploys ohne Freigabe",
+      "schwelle": "= 0",
+      "mutation": "Deploy-Schritt ohne Freigabe einplanen"
+    },
+    {
+      "id": "I8",
+      "titel": "Labor-Modus: neuestes, keine Migration alter Staende",
+      "eigentuemer": "Gesetz/Profil",
+      "quelle": "docs/gesetz/05-profil.md",
+      "gate": "version_ratchet",
+      "beweisstufe": "ci",
+      "messgroesse": "Programme unter aktueller Major",
+      "schwelle": "= 0",
+      "mutation": "Alte Major pinnen"
+    },
+    {
+      "id": "I9",
+      "titel": "Ableitung maximal eine Stufe SSO zu Sicht",
+      "eigentuemer": "Metaschicht #201",
+      "quelle": "docs/agents/invarianten.json",
+      "gate": "verfassung",
+      "beweisstufe": "ci",
+      "messgroesse": "Generatoren mit generierter Eingabe",
+      "schwelle": "= 0",
+      "mutation": "Generator liest _PROGRAMME.json"
+    },
+    {
+      "id": "I10",
+      "titel": "Generierte Datei Hand-Edit ist rot",
+      "eigentuemer": "Generatoren",
+      "quelle": "tools/checks/",
+      "gate": "verfassung",
+      "beweisstufe": "ci",
+      "messgroesse": "Drift generierter Dateien",
+      "schwelle": "= 0",
+      "mutation": "VERFASSUNG.md von Hand aendern"
+    },
+    {
+      "id": "I11",
+      "titel": "Ausnahmen mit Ablaufdatum und Scharfschalt-Kriterium",
+      "eigentuemer": "Ausnahme-Register",
+      "quelle": "docs/agents/invarianten.json",
+      "gate": "verfassung",
+      "beweisstufe": "ci",
+      "messgroesse": "Ausnahmen ohne Ablauf",
+      "schwelle": "= 0",
+      "mutation": "Ausnahme ohne expires eintragen"
+    },
+    {
+      "id": "I12",
+      "titel": "Security-Baseline: Verschlechterung sofort rot, Verbesserung hebt Baseline",
+      "eigentuemer": "Baseline #201",
+      "quelle": "docs/_PROGRAMME.json",
+      "gate": "security_baseline",
+      "beweisstufe": "betrieb",
+      "messgroesse": "Rueckfaelle gegen Baseline",
+      "schwelle": "= 0",
+      "mutation": "Baseline-Wert senken"
+    }
+  ],
+  "ausnahmen": [
+    {
+      "id": "A1",
+      "titel": "Caddy 511 und Pocket ID 512 WAN-Edge/IdP",
+      "expires": "2027-06-30",
+      "kriterium": "WAN-Invariante I1 mit benannter Ausnahme gruen"
+    },
+    {
+      "id": "A2",
+      "titel": "GeoIP log-only bis D4-Beweis",
+      "expires": "2027-03-31",
+      "kriterium": "7 Tage, 0 legitime DE/AT/LT-Residential blockiert, Trefferquote dokumentiert"
+    }
+  ]
+}

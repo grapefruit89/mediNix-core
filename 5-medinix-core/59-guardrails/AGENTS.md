@@ -35,6 +35,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
+| `agent-guard` | [`594-agent-guard.nix`](594-agent-guard.nix) | active | -/5 | - |
 | `architecture-guardrails` | [`592-architecture-guardrails.nix`](592-architecture-guardrails.nix) | active | -/5 | - |
 | `bind-guard` | [`593-bind-guard.nix`](593-bind-guard.nix) | active | -/5 | - |
 | `cross-domain` | [`591-cross-domain.nix`](591-cross-domain.nix) | active | -/5 | - |
@@ -48,6 +49,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
+  agent_guard["agent-guard"]
   architecture_guardrails["architecture-guardrails"]
   bind_guard["bind-guard"]
   cross_domain["cross-domain"]

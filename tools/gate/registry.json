@@ -3691,6 +3691,36 @@
         "tools/checks/gate_inventory.py",
         "tools/checks/skill_rules.py"
       ]
+    },
+    {
+      "id": "security.agent-guard",
+      "title": "Agent-Guard: disko dry-run & Notfall-Runbook (#48)",
+      "description": "Opt-in disko-Wrapper blockiert destruktive Aufrufe ohne Dry-Run; Notfall-Runbook verlinkt.",
+      "groups": [
+        "security"
+      ],
+      "profiles": [
+        "fast",
+        "eval",
+        "full"
+      ],
+      "blocking": true,
+      "legacy": false,
+      "execution": {
+        "kind": "command",
+        "command": [
+          "python3",
+          "-B",
+          "tools/tests/test_agent_guard.py"
+        ]
+      },
+      "sources": [
+        "tools/verify.sh",
+        "tools/tests/test_agent_guard.py",
+        "5-medinix-core/59-guardrails/594-agent-guard.nix",
+        "5-medinix-core/59-guardrails/disko-guard.sh",
+        "docs/EMERGENCY-RECOVERY.md"
+      ]
     }
   ],
   "inventory": {
@@ -3813,6 +3843,9 @@
         ],
         "rest182_gates": [
           "docs.rest182-gates"
+        ],
+        "agent_guard": [
+          "security.agent-guard"
         ]
       },
       "eval": {
@@ -3984,6 +4017,9 @@
         ],
         "rest182_gates": [
           "docs.rest182-gates"
+        ],
+        "agent_guard": [
+          "security.agent-guard"
         ]
       },
       "secretsOnly": [

@@ -59,3 +59,4 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 59-guardrails/591-cross-domain.nix	591	9	grundlage		0		
 59-guardrails/592-architecture-guardrails.nix	592	9	grundlage		0		
 59-guardrails/593-bind-guard.nix	593	9	grundlage		0		
+59-guardrails/594-agent-guard.nix	594	9	grundlage		0		

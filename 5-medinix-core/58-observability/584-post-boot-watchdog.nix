@@ -26,7 +26,9 @@ let
   ntfy = "${ntfySvc.udsUrl}/mediNix-boot";
 
   df = import ../lib/framework.nix { inherit lib; };
-  services = df.deriveServices (config.medinix.manifest or { });
+  services = df.deriveServicesWithRoot (config.medinix.host.stateRoot or "/var/lib") (
+    config.medinix.manifest or { }
+  );
   # All manifest services with a systemd unit (excluding static SPAs)
   allUnits = lib.filter (u: u != null) (lib.mapAttrsToList (_: svc: svc.unitName) services);
   unitList = lib.concatStringsSep " " allUnits;
