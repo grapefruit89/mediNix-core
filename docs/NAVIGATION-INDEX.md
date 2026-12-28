@@ -188,6 +188,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Architecture Decision Record: DNS and Ingress Strategy (Domain 51)](arch/ARCH-51-dns-and-ingress-strategy.md) — `docs/arch/ARCH-51-dns-and-ingress-strategy.md` · Status: —
 - [Decimal Framework — Framework Appendix (arc42, ISO 25010, STRIDE, Quality Gates)](arch/ARCH-0000-framework-appendix.md) — `docs/arch/ARCH-0000-framework-appendix.md` · Status: active
 - [Dienstmodul-Muster (Grundstein, ungetestet)](arch/Dienstmodul-Muster.md) — `docs/arch/Dienstmodul-Muster.md` · Status: draft
+- [Programm-Index](arch/PROGRAMM-INDEX.md) — `docs/arch/PROGRAMM-INDEX.md` · Status: active
 - [Registry als abgeleitete Sicht](arch/REGISTRY-SSOT.md) — `docs/arch/REGISTRY-SSOT.md` · Status: active
 - [Superpowers-Pilot (#108–#112)](arch/SUPERPOWERS-PILOT.md) — `docs/arch/SUPERPOWERS-PILOT.md` · Status: active
 

@@ -97,18 +97,29 @@ def baue(root: Path) -> dict:
         reich = upstream.get(name, {})
         fehlend: dict[str, str] = {}
 
-        def feld(schluessel: str, wert: object, grund: str) -> object:
+        def feld(
+            schluessel: str,
+            wert: object,
+            grund: str,
+            _name: str = name,
+            _fehlend: dict[str, str] = fehlend,
+        ) -> object:
             if isinstance(wert, dict):
-                pruefe_url(name, schluessel, wert.get("url"))
+                pruefe_url(_name, schluessel, wert.get("url"))
             else:
-                pruefe_url(name, schluessel, wert)
+                pruefe_url(_name, schluessel, wert)
             if wert is None:
-                fehlend[schluessel] = grund
+                _fehlend[schluessel] = grund
             return wert
 
-        def feld_text(schluessel: str, wert: object, grund: str) -> object:
+        def feld_text(
+            schluessel: str,
+            wert: object,
+            grund: str,
+            _fehlend: dict[str, str] = fehlend,
+        ) -> object:
             if wert is None:
-                fehlend[schluessel] = grund
+                _fehlend[schluessel] = grund
             return wert
 
         for _k, _v in (reich.get("maschinenlesbar") or {}).items():
