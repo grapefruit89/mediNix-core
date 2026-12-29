@@ -764,8 +764,9 @@ in
           assertion =
             !(cfg.security.allowPlainCredentialFiles or false)
             ||
-              builtins.match "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" (cfg.security.allowPlainCredentialFilesUntil or "")
-              != null;
+              builtins.match "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" (
+                cfg.security.allowPlainCredentialFilesUntil or ""
+              ) != null;
           message = ''
             [mediNix/521] allowPlainCredentialFiles = true requires
             allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the
