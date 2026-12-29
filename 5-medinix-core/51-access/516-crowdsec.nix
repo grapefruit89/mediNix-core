@@ -12,23 +12,30 @@
 # requires: ["framework", "ingress-access", "service-factory", "caddy"]
 # package: "crowdsec"
 # ---
-# 51-access/516-crowdsec.nix — CrowdSec Edge-IPS
-# ADR-51: genau EIN Edge-Bouncer (ADR-0000 §3, _1 = Access).
+# 51-access/516-crowdsec.nix — CrowdSec edge IPS
+# ADR-51: exactly ONE edge bouncer (ADR-0000 section 3, _1 = access).
 #
-# Was hier passiert:
-#   Engine  (nativ: services.crowdsec) liest die Caddy-Access-Logs aus dem
-#           journald (511 loggt JSON nach stdout → journald, kein Datei-Umbau)
-#           und erzeugt Entscheidungen (Ban).
-#   Bouncer (services.crowdsec-firewall-bouncer) setzt die Entscheidungen in
-#           nftables um — NUR wenn der Host die Firewall verwaltet
-#           (hostIntegration.nftables == "managed", Publish-Don't-Apply).
+# What happens here:
+#   Engine  (native: services.crowdsec) reads the Caddy access logs from
+#           journald (511 logs JSON to stdout, no file rework) and creates
+#           decisions (bans).
+#   Bouncer (services.crowdsec-firewall-bouncer) applies the decisions in
+#           nftables — only when the host manages the firewall
+#           (hostIntegration.nftables == "managed", publish-don't-apply).
 #
-# Nicht hier: TLS/ACME (514), Caddyfile (511). 516 hat keinen Ingress-Port und
-# keinen Caddy-vHost (caddyClass = "none"); die lokale CrowdSec-LAPI lauscht
-# ausschliesslich auf dem Betriebsport 8080 (SocketBindAllow, kein Registry-Endpunkt).
+# Not here: TLS/ACME (514), Caddyfile (511). 516 has no ingress port and no
+# Caddy vhost (caddyClass = "none"); the local CrowdSec LAPI listens only on
+# the operating port 8080 (SocketBindAllow, no registry endpoint).
 #
-# Vorher war der Rand OHNE Bouncer: 519 (RT-3) liess fail2ban bewusst
-# ungeschoren, weil 516 nicht existierte. Mit diesem Modul greift RT-3.
+# Secrets (#236): no secret in argv/env/log. Console enroll is DISABLED:
+# `cscli console enroll` only takes the key as a positional argument (no
+# stdin/file option in the upstream CLI), which would expose it in
+# /proc/<pid>/cmdline. Env would be equally visible in /proc/<pid>/environ.
+# Until upstream offers a file/stdin handover, setting enrollKeyCredential
+# fails closed (assertion in _9) instead of leaking. Central API, signal
+# sharing and the community blocklist do not need console enroll.
+# References: `5-medinix-core/51-access/511-caddy.nix`,
+# `5-medinix-core/52-security/521-creds.nix`, issue #236.
 {
   config,
   lib,
@@ -40,25 +47,27 @@ let
   cfg = config.medinix;
   active = cfg.crowdsec.enable;
   managed = cfg.hostIntegration.nftables == "managed";
+  bouncerActive = active && cfg.crowdsec.bouncer && managed;
+  blocklistActive = active && cfg.crowdsec.centralApi.communityBlocklist;
   ia = import ../lib/ingress-access.nix { inherit lib; };
   internal = cfg.security.internalCidrs;
   df = import ../lib/framework.nix { inherit lib; };
   policies = import ../50-foundation/503-policies.nix { inherit lib config; };
-  # Statisches Bouncer-Konto statt DynamicUser (Soft-Constraint 2026-12-21).
-  # Kein Manifest-Dienst: diese Datei traegt bereits das Engine-Manifest
-  # (dendritic Artikel I) und 511-519 sind belegt; Slot 519 ist die
-  # Identitaets-Nummer des Bouncers (UID/GID 5190). Der Frameband-Check in
-  # flake.nix pinnt genau Name+UID+Systemkonto als Ausnahme (Issue #43).
+  # Static bouncer account instead of DynamicUser (soft constraint
+  # 2026-12-21). Not a manifest service: this file already carries the
+  # engine manifest (dendritic article I) and 511-519 are taken; slot 519
+  # is the bouncer identity number (UID/GID 5190). The frameband check in
+  # flake.nix pins exactly name+UID+system account as the exception (#43).
   bouncerIdent = df.deriveIdentity "crowdsec-firewall-bouncer" 519;
 
-  # Caddy schreibt den Access-Log (JSON, Header gestrippt) nach stdout →
-  # journald. Die Acquisition liest genau diese Unit — kein zusaetzliches
-  # Datei-Log, keine Rotation, keine zweite Quelle.
-  # Die Unit haengt am Modus: global laeuft der Host-Caddy (`caddy.service`),
-  # standalone die eigene `caddy-media.service`. Vorher stand hier hartkodiert
-  # `caddy-media.service` — im Global-Modus las CrowdSec damit ins Leere, ohne
-  # Assertion und ohne Warnung (stiller Blindflug, kein Ban mehr).
-  # Ref: Review 2026-10-17, Finding 13.
+  # Caddy writes the access log (JSON, headers stripped) to stdout, i.e.
+  # journald. The acquisition reads exactly this unit — no extra file log,
+  # no rotation, no second source. The unit depends on the mode: global
+  # runs the host Caddy (`caddy.service`), standalone its own
+  # `caddy-media.service`. This used to be hardcoded to
+  # `caddy-media.service`, so in global mode CrowdSec read into the void
+  # with no assertion and no warning (silent blind flight, no bans).
+  # Ref: review 2026-10-17, finding 13.
   caddyUnit = ia.caddyUnitOf cfg.ingress.mode config.services.caddy.enable;
 
   centralApi = cfg.crowdsec.centralApi;
@@ -68,13 +77,13 @@ let
     file=${lib.escapeShellArg centralApi.freshnessFile}
     max_age=$(( ${toString centralApi.maxListAgeHours} * 3600 ))
     if [ ! -s "$file" ]; then
-      echo "FAIL: CrowdSec Community-Blockliste fehlt ($file); kein stilles Weiterlaufen ohne CAPI-Liste." >&2
+      echo "FAIL: CrowdSec community blocklist missing ($file); refusing to run silently without a CAPI list." >&2
       exit 1
     fi
     now="$(${pkgs.coreutils}/bin/date +%s)"
     mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
     if [ $((now - mtime)) -gt "$max_age" ]; then
-      echo "FAIL: CrowdSec Community-Blockliste veraltet ($file aelter als ${toString centralApi.maxListAgeHours}h)." >&2
+      echo "FAIL: CrowdSec community blocklist stale ($file older than ${toString centralApi.maxListAgeHours}h)." >&2
       exit 1
     fi
   '';
@@ -86,14 +95,16 @@ let
     print(len(items))
     sys.exit(0 if items else 1)')"
         if [ "$count" -lt 1 ]; then
-          echo "FAIL: keine aktiven CAPI-Entscheidungen (Community-Blockliste leer/abgelaufen)." >&2
+          echo "FAIL: no active CAPI decisions (community blocklist empty/expired)." >&2
           exit 1
         fi
         ${pkgs.coreutils}/bin/touch ${lib.escapeShellArg centralApi.freshnessFile}
   '';
-  # Eigenes Setup-Skript: Upstream ruft `cscli capi register` auf, sobald
-  # die Runtime-Credential nicht im Setup-Namespace liegt. Unsere
-  # CAPI-Credentials liegen aber als root-only Secret-Datei bereit.
+  # Own setup script: upstream calls `cscli capi register` as soon as the
+  # runtime credential is not in the setup namespace. Our CAPI credentials
+  # are provided as a root-only secret file instead. Console enroll is
+  # deliberately absent here (#236): cscli only accepts the enroll key as
+  # argv, so enrolling would leak it via /proc. See the header.
   crowdsecSetup = pkgs.writeShellScript "mediNix-crowdsec-setup" ''
     set -o errexit
     set -o nounset
@@ -110,14 +121,69 @@ let
       ${cscli} machines add "${config.networking.hostName}" --auto --file /var/lib/crowdsec/data/local_api_credentials.yaml
     fi
 
-    ${lib.optionalString (cfg.crowdsec.centralApi.enrollKeyCredential != null) ''
-      if [ -e "$CREDENTIALS_DIRECTORY/enrollKeyFile" ]; then
-        echo "Enrolling to the online console..."
-        ${cscli} console enroll "$(<"$CREDENTIALS_DIRECTORY/enrollKeyFile")" --name "${config.networking.hostName}"
+    echo "Completed crowdsec setup"
+  '';
+  # Runtime secrets audit (#236), run as root by its own oneshot unit
+  # (mediNix-crowdsec-secrets-audit, required by and ordered before
+  # crowdsec-setup): existence + owner + mode of the plain credential files
+  # this module loads, plus the bouncer key/log and the LAPI credentials.
+  # Eval assertions cannot stat host files; this is the runtime half.
+  # It never prints file contents, only paths and modes.
+  secretsAudit = pkgs.writeShellScript "mediNix-crowdsec-secrets-audit" ''
+    set -eu
+    fail=0
+    check_root_only() {
+      # $1 = path, $2 = label; must exist, be root-owned, no group/other bits
+      if [ ! -f "$1" ]; then
+        echo "FAIL secrets-audit: $2 missing: $1" >&2; fail=1; return
+      fi
+      owner="$(${pkgs.coreutils}/bin/stat -c %U "$1")"
+      mode="$(${pkgs.coreutils}/bin/stat -c %a "$1")"
+      if [ "$owner" != "root" ]; then
+        echo "FAIL secrets-audit: $2 not root-owned ($owner): $1" >&2; fail=1
+      fi
+      case "$mode" in
+        400|600) ;;
+        *) echo "FAIL secrets-audit: $2 mode $mode, want 400 or 600: $1" >&2; fail=1 ;;
+      esac
+    }
+    check_no_other() {
+      # $1 = path, $2 = label; if present, no group/other write, no other bits
+      [ -e "$1" ] || return 0
+      mode="$(${pkgs.coreutils}/bin/stat -c %a "$1")"
+      case "$mode" in
+        400|440|600|640|700|750) ;;
+        *) echo "FAIL secrets-audit: $2 mode $mode too open: $1" >&2; fail=1 ;;
+      esac
+    }
+    capi_file=${lib.escapeShellArg centralApi.credentialsFile}
+    check_root_only "$capi_file" "CAPI credentials"
+    capi_dir="$(${pkgs.coreutils}/bin/dirname "$capi_file")"
+    if [ -d "$capi_dir" ]; then
+      dir_mode="$(${pkgs.coreutils}/bin/stat -c %a "$capi_dir")"
+      dir_owner="$(${pkgs.coreutils}/bin/stat -c %U "$capi_dir")"
+      if [ "$dir_owner" != "root" ] || [ "$dir_mode" != "700" ]; then
+        echo "FAIL secrets-audit: secrets dir $capi_dir is $dir_owner:$dir_mode, want root:700" >&2
+        fail=1
+      fi
+    fi
+    check_no_other /var/lib/crowdsec-firewall-bouncer-register/api-key.cred "bouncer API key"
+    check_no_other /var/lib/crowdsec-firewall-bouncer-register/register.log "bouncer register log"
+    check_no_other /var/lib/crowdsec/data/local_api_credentials.yaml "LAPI credentials"
+    ${lib.optionalString (cfg.security.allowPlainCredentialFiles or false) ''
+      # Plain-credential transition deadline (#236): enforced at runtime
+      # because pure eval has no clock. End state stays TPM2/systemd-creds
+      # (#34, #61); see 521-creds for the inventory and the option.
+      plain_until=${lib.escapeShellArg (cfg.security.allowPlainCredentialFilesUntil or "")}
+      if [ -z "$plain_until" ]; then
+        echo "FAIL secrets-audit: allowPlainCredentialFiles=true without allowPlainCredentialFilesUntil deadline (#236)" >&2
+        fail=1
+      elif [ "$(${pkgs.coreutils}/bin/date +%F)" \> "$plain_until" ]; then
+        echo "FAIL secrets-audit: allowPlainCredentialFiles deadline $plain_until passed; seal the credentials (TPM2/systemd-creds, #34/#61) or renew the deadline deliberately" >&2
+        fail=1
       fi
     ''}
-
-    echo "Completed crowdsec setup"
+    exit "$fail"
   '';
   cscliLocalConfig = pkgs.writeText "mediNix-crowdsec-cscli.yaml" ''
     common:
@@ -145,103 +211,130 @@ let
       type: sqlite
       db_path: /var/lib/crowdsec/data/crowdsec.db
   '';
+  # Bouncer registration (#236): stdout (the API key) and stderr are kept
+  # strictly separate. The key lands in a 0600 temp file first and is moved
+  # into place as 0400 only on success; the error log is 0600 and receives
+  # stderr only, never key material. systemd reads api-key.cred as root
+  # (LoadCredential), so 0400 does not lock out the bouncer.
   bouncerRegister = pkgs.writeShellScript "mediNix-crowdsec-bouncer-register" ''
     set -eu
-    key_file=/var/lib/crowdsec-firewall-bouncer-register/api-key.cred
-    log=/var/lib/crowdsec-firewall-bouncer-register/register.log
-    rm -f "$log"
+    umask 077
+    register_dir=/var/lib/crowdsec-firewall-bouncer-register
+    key_file="$register_dir/api-key.cred"
+    log="$register_dir/register.log"
+    err_file="$register_dir/.register.err"
+    key_tmp="$register_dir/.api-key.tmp"
+    rm -f "$log" "$err_file" "$key_tmp"
+    trap 'rm -f "$err_file" "$key_tmp"' EXIT
     cscli_local="${cscli} -c ${cscliLocalConfig}"
 
-    if ! bouncers_json="$($cscli_local bouncers list --output json 2>&1)"; then
+    if ! bouncers_json="$($cscli_local bouncers list --output json 2>"$err_file")"; then
       {
         echo "CrowdSec LAPI not reachable for bouncer registration:"
-        echo "$bouncers_json"
-      } >"$log" 2>&1 || true
-      chmod 0644 "$log" || true
+        cat "$err_file"
+      } >"$log" || true
+      chmod 0600 "$log" || true
       exit 1
     fi
 
     if printf '%s' "$bouncers_json" | ${pkgs.jq}/bin/jq -e -- \
       'any(.[]; .name == "mediNix-firewall-bouncer")' >/dev/null; then
       if [ -f "$key_file" ]; then
+        chmod 0400 "$key_file" || true
         exit 0
       fi
-      $cscli_local bouncers delete mediNix-firewall-bouncer || true
+      $cscli_local bouncers delete mediNix-firewall-bouncer 2>"$err_file" || true
     else
       rm -f "$key_file"
     fi
 
-    if ! $cscli_local bouncers add --output raw -- mediNix-firewall-bouncer >"$key_file" 2>&1; then
+    if ! $cscli_local bouncers add --output raw -- mediNix-firewall-bouncer >"$key_tmp" 2>"$err_file"; then
       {
-        echo "Failed to register bouncer:"
-        cat "$key_file"
-      } >"$log" 2>&1 || true
-      chmod 0644 "$log" || true
-      rm -f "$key_file"
+        echo "Failed to register bouncer (stderr only, key material withheld):"
+        cat "$err_file"
+      } >"$log" || true
+      chmod 0600 "$log" || true
+      rm -f "$key_tmp" "$key_file"
       exit 1
     fi
-    chmod 0440 "$key_file" || true
+    chmod 0400 "$key_tmp"
+    mv "$key_tmp" "$key_file"
+    chmod 0400 "$key_file"
   '';
 in
 {
+  # _0 foundation
   options.medinix.crowdsec = {
-    enable = lib.mkEnableOption "CrowdSec Edge-IPS (Engine + optionaler Firewall-Bouncer)";
+    enable = lib.mkEnableOption "CrowdSec edge IPS (engine + optional firewall bouncer)";
 
     bouncer = lib.mkOption {
       type = lib.types.bool;
       default = true;
       description = ''
-        Firewall-Bouncer aktivieren (setzt Entscheidungen in nftables um).
-        Verlangt `medinix.hostIntegration.nftables = "managed"` — sonst bricht
-        die Assertion ab (fail-closed), statt still nichts zu tun.
+        Enable the firewall bouncer (applies decisions in nftables).
+        Requires `medinix.hostIntegration.nftables = "managed"` — otherwise
+        the assertion aborts (fail-closed) instead of silently doing nothing.
       '';
     };
 
     centralApi = {
-      # Entscheidung Luigi 2026-12-27 (#87/#88): Signal-Sharing JA. Kein
-      # enable-Schalter/Gate mehr; es gehen nur Angreifer-IP, Szenario und
-      # Zeitstempel an die Central API, keine Inhalte/Passwoerter/Medien.
+      # Decision by Luigi 2026-12-27 (#87/#88): signal sharing YES. No
+      # enable switch/gate anymore; only attacker IP, scenario and
+      # timestamp go to the Central API, no content/passwords/media.
       enrollKeyCredential = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
         description = ''
-          Optionale root-only Secret-Datei (0600) mit dem CrowdSec-Console-
-          Enroll-Key. null = keine Console-Anmeldung; Central API,
-          Signal-Sharing und Community-Blockliste bleiben aktiv.
+          DISABLED (#236): path to a root-only secret file (0600) with the
+          CrowdSec console enroll key. `cscli console enroll` only accepts
+          the key as argv (visible in /proc), and env would be visible in
+          /proc/<pid>/environ, so enroll stays off until upstream offers a
+          stdin/file handover. Setting this fails closed via assertion
+          instead of leaking the key. null = no console enrollment;
+          Central API, signal sharing and the community blocklist stay
+          active without it.
         '';
       };
 
       credentialsFile = lib.mkOption {
         type = lib.types.str;
         default = "/var/lib/medinix/secrets/crowdsec-capi.yaml";
-        description = "Root-only Secret-Datei (0600) mit den Central-API-Credentials.";
+        description = ''
+          Root-only secret file (0600, in a root:0700 directory) with the
+          Central API credentials. Existence, owner and mode are checked
+          at runtime by the secrets audit (#236), not only at eval time.
+          Plain-file transition: see allowPlainCredentialFiles in
+          `5-medinix-core/52-security/521-creds.nix`; end state is
+          TPM2/systemd-creds (#34, #61).
+        '';
       };
 
       communityBlocklist = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Community-Blockliste ueber die Central API nutzen und Frische ueberwachen.";
+        description = "Use the community blocklist via the Central API and monitor its freshness.";
       };
 
       maxListAgeHours = lib.mkOption {
         type = lib.types.int;
         default = 24;
-        description = "Maximales Alter der Community-Blockliste, bevor das Gate Alarm ausloest.";
+        description = "Maximum age of the community blocklist before the gate raises an alarm.";
       };
 
       freshnessFile = lib.mkOption {
         type = lib.types.str;
         default = "/var/lib/crowdsec/community-blocklist.stamp";
-        description = "Stamp-Datei, die der CAPI-Blocklist-Sync aktualisiert.";
+        description = "Stamp file updated by the CAPI blocklist sync.";
       };
     };
   };
 
+  # _1 access
   config = lib.mkMerge [
     {
-      # Dienst-Steckbrief: die Engine besitzt den Account (UID = GID = 5160,
-      # UPG nach ADR-0000 §4). extraGroups systemd-journal: die Engine muss die
-      # Journal-Eintraege von caddy-media lesen duerfen.
+      # Service profile: the engine owns the account (UID = GID = 5160,
+      # UPG per ADR-0000 section 4). extraGroups systemd-journal: the
+      # engine must be able to read the Caddy journal entries.
       medinix.manifest.crowdsec = {
         packageVersion = config.services.crowdsec.package.version;
         enable = active;
@@ -256,18 +349,18 @@ in
         extraGroups = [ "systemd-journal" ];
         ui = {
           title = "CrowdSec";
-          description = "Edge-IPS (Caddy-Access-Logs)";
+          description = "Edge IPS (Caddy access logs)";
           icon = "crowdsec";
           group = "Security";
           showOnLanding = false;
         };
         monitoring = {
-          enable = false; # keine HTTP-Schnittstelle nach aussen
+          enable = false; # no HTTP interface to the outside
         };
         ops = {
           priority = "high";
           ramBudget = "256M";
-          notes = "Liest caddy-media aus dem Journal; Ban-Entscheidungen gehen an den Firewall-Bouncer.";
+          notes = "Reads Caddy from the journal; ban decisions go to the firewall bouncer.";
         };
         sources = {
           upstream = "https://docs.crowdsec.net/docs/data_sources/intro";
@@ -278,72 +371,24 @@ in
     }
 
     (lib.mkIf active {
-      assertions = [
-        {
-          # Ohne ingress.enable existiert keine Caddy-Unit — die Engine liefe
-          # ohne Datenquelle und bannte nichts (fail-open durch Stille).
-          # Ref: Review 2026-10-17, Finding 13.
-          assertion = cfg.ingress.enable;
-          message = ''
-            [mediNix/516] CrowdSec ist aktiv, aber medinix.ingress ist aus.
-            Die Engine liest ihre Daten ausschliesslich aus den Caddy-Access-Logs
-            (Unit ${caddyUnit}) — ohne Ingress gibt es keine Quelle und keine Bans.
-            Entweder medinix.ingress.enable = true setzen oder
-            medinix.crowdsec.enable = false.
-          '';
-        }
-        {
-          assertion = !(cfg.crowdsec.bouncer && !managed);
-          message = ''
-            [mediNix/516] CrowdSec Firewall-Bouncer ist aktiv (medinix.crowdsec.bouncer = true),
-            aber der Host verwaltet die Firewall nicht (medinix.hostIntegration.nftables =
-            "${cfg.hostIntegration.nftables}", erwartet "managed").
-
-            Der Bouncer schreibt in nftables - das ist Host-Hoheit (Publish-Don't-Apply,
-            ADR-0000). Zwei Wege:
-              a) Host uebernimmt die Firewall:  medinix.hostIntegration.nftables = "managed";
-              b) nur die Engine betreiben:       medinix.crowdsec.bouncer = false;
-                 (die Host-Pflicht steht dann in docs/ADMIN-HANDOFF.md)
-          '';
-        }
-        {
-          assertion =
-            cfg.crowdsec.centralApi.credentialsFile != ""
-            && (
-              cfg.crowdsec.centralApi.enrollKeyCredential == null
-              || cfg.crowdsec.centralApi.enrollKeyCredential != ""
-            );
-          message = ''
-            [mediNix/516] CrowdSec Central API ist aktiv, aber CAPI-Credentials
-            fehlen (fail-closed): ohne Zugang darf die Erkennung nicht still
-            weiterlaufen. CAPI-Secret-Datei setzen; Enroll-Key ist optional (Console).
-          '';
-        }
-        {
-          assertion =
-            !cfg.crowdsec.centralApi.communityBlocklist || cfg.crowdsec.centralApi.maxListAgeHours > 0;
-          message = "[mediNix/516] Community-Blockliste braucht ein positives Frische-Limit (maxListAgeHours > 0).";
-        }
-      ];
-
-      # ── Engine (nativ) ────────────────────────────────────────────────
+      # Engine (native). #212: hub update behaviour pinned — daily
+      # autoUpdateService timer instead of the inherited off default.
+      # Boot without network remains a residual: setup loads hub
+      # collections at start (nixpkgs in the pinned rev has no
+      # hub.updateOnStart, CI eval PR #214); failure gets loud via
+      # OnFailure below instead of silently blind.
       services.crowdsec = {
         enable = true;
-        # #212: Hub-Update-Verhalten gepinnt: taeglicher
-        # autoUpdateService-Timer statt geerbtem Aus-Default.
-        # Boot ohne Netz bleibt Rest: das Setup laedt Hub-Collections
-        # beim Start (nixpkgs kennt in der gepinnten Rev kein
-        # hub.updateOnStart, CI-Eval PR #214); Fehlschlag wird per
-        # OnFailure unten laut statt still blind.
         autoUpdateService = true;
-        # Collection = Caddy-Parser + base-http-scenarios (Hub: crowdsecurity/caddy,
-        # zieht crowdsecurity/base-http-scenarios inkl. http-probing nach).
+        # Collection = Caddy parser + base-http-scenarios (hub:
+        # crowdsecurity/caddy pulls crowdsecurity/base-http-scenarios
+        # including http-probing).
         hub.collections = [
           "crowdsecurity/caddy"
         ];
         settings = {
-          # Central API: nur Angreifer-IP, Szenario, Zeitstempel; Community-
-          # Blockliste via CAPI. Kein Kontext-/Custom-Sharing.
+          # Central API: attacker IP, scenario and timestamp only; community
+          # blocklist via CAPI. No context/custom sharing.
           config = {
             api.server.online_client = {
               credentials_path = "/run/credentials/crowdsec.service/capiCredentials";
@@ -352,8 +397,9 @@ in
               pull.blocklists = false;
             };
           };
-          console = lib.optionalAttrs (cfg.crowdsec.centralApi.enrollKeyCredential != null) {
-            enrollKeyFile = cfg.crowdsec.centralApi.enrollKeyCredential;
+          # Console sharing stays off; enroll itself is disabled (#236, see
+          # the assertion in _9): cscli only accepts the key as argv.
+          console = {
             configuration = {
               share_context = false;
               share_custom = false;
@@ -368,16 +414,15 @@ in
               labels.type = "caddy";
             }
           ];
-          # Interne Netze werden nie gebannt (Nutzer-Vorgabe 2026-12-11,
-          # Vorbild Unraid: Parser-Whitelist in s02-enrich). Der Treffer
-          # verwirft die Logzeile, BEVOR ein Szenario sie sieht — es entsteht
-          # weder Alert noch Decision. Abgedeckt: Loopback, RFC1918,
-          # Link-Local, IPv6-ULA und CGNAT (dort liegt das WireGuard-Netz
-          # 100.64.0.0/10, siehe medinix.vpn.address).
+          # Internal networks are never banned (user requirement 2026-12-11,
+          # parser whitelist in s02-enrich): the match drops the log line
+          # before any scenario sees it, so no alert/decision is created.
+          # Covered: loopback, RFC1918, link-local, IPv6 ULA and CGNAT
+          # (WireGuard net 100.64.0.0/10, see medinix.vpn.address).
           parsers.s02Enrich = [
             {
               name = "mediNix/whitelist-internal";
-              description = "RFC1918, Loopback, Link-Local, ULA und VPN: den Betreiber nie aussperren";
+              description = "RFC1918, loopback, link-local, ULA and VPN: never lock out the operator";
               whitelist = {
                 reason = "mediNix internal networks (LAN, VPN, host)";
                 ip = [ "::1" ];
@@ -396,7 +441,7 @@ in
             }
           ];
 
-          # Ohne Profil reagiert CrowdSec auf KEINE Entscheidung (Modulwarnung).
+          # Without a profile CrowdSec reacts to NO decision (module warning).
           profiles = [
             {
               name = "default.yaml";
@@ -413,112 +458,91 @@ in
         };
       };
 
-      # CrowdSec-Upstream setzt DynamicUser=true, obwohl der Dienst einen
-      # statischen Account (crowdsec, UID/GID 5160) besitzt. Mit DynamicUser
-      # zeigen State-Dirs auf /var/lib/private/crowdsec (0700 root) und
-      # Schwester-Units ohne eigenen State-Dir-Mount (Setup, Bouncer-Register)
-      # scheitern an cscli ("mkdir /var/lib/crowdsec: file exists").
-      # Alle drei Units laufen daher mit dem statischen Account.
-      # #212: Setup-/Hub-Update-Fehlschlag wird laut statt still.
+      # #212: setup/hub-update failure gets loud instead of silent.
       systemd.services.crowdsec-setup.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       systemd.services.crowdsec-update-hub.unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
-      systemd.services.crowdsec-setup.serviceConfig = {
-        DynamicUser = lib.mkForce false;
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectSystem = "strict";
-        RestrictSUIDSGID = true;
-        # Setup braucht keine Capabilities (cscli als crowdsec-Konto; das
-        # ExecStartPre=+chown laeuft per "+"-Praefix ohnehin mit vollen
-        # Rechten). Ohne diese Zeilen lag die Unit ueber der
-        # systemd_security-Baseline (Issue #43).
-        CapabilityBoundingSet = [ ];
-        MemoryDenyWriteExecute = true;
-        RemoveIPC = true;
-        ProcSubset = "pid";
-      };
       systemd.services.crowdsec-setup.serviceConfig.ExecStart = lib.mkForce "${crowdsecSetup}";
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
-        DynamicUser = lib.mkForce false;
-        NoNewPrivileges = true;
-        PrivateTmp = true;
-        ProtectSystem = "strict";
-        RestrictSUIDSGID = true;
-        RestrictAddressFamilies = lib.mkForce [
-          "AF_UNIX"
-          "AF_INET"
-          "AF_INET6"
-        ];
-        ExecStartPre = "${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 2 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/health";
-        ExecStart = lib.mkForce "${bouncerRegister}";
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStartPre =
+        "${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 2 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/health";
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStart = lib.mkForce "${
+        bouncerRegister
+      }";
+
+      # Runtime secrets audit as root before setup (#236): existence,
+      # owner and mode of the credential files; never prints contents.
+      # Own oneshot instead of ExecStartPre on crowdsec-setup: upstream
+      # sets ExecStartPre as a plain string (chown), so a list definition
+      # here cannot merge with it in serviceConfig. Setup requires the
+      # audit, so a failed audit blocks setup (fail-closed) and alerts.
+      # No PrivateUsers/user namespace: the audit stats root-owned files
+      # and must see their real owner. No RemainAfterExit: every setup
+      # start re-runs the audit.
+      systemd.services."mediNix-crowdsec-secrets-audit" = {
+        description = "CrowdSec runtime secrets audit (root-only credential files, #236)";
+        before = [ "crowdsec-setup.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${secretsAudit}";
+          Restart = "no";
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          RestrictSUIDSGID = true;
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          LockPersonality = true;
+          CapabilityBoundingSet = [ ];
+          MemoryDenyWriteExecute = true;
+          RemoveIPC = true;
+          ProcSubset = "pid";
+          SystemCallFilter = [ "@system-service" ];
+          SystemCallErrorNumber = "EPERM";
+          SystemCallArchitectures = "native";
+        };
+        unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       };
-      # State-Dirs vor den Units anlegen (statischer Account). Bewusst
-      # tmpfiles statt StateDirectory an den Upstream-Units, weil die Units
-      # dadurch reproduzierbar vorbereitet sind; die Hardening-Optionen oben
-      # halten den systemd-analyze-Score trotz statischem Account unter dem
-      # DynamicUser-Baseline.
-      systemd.tmpfiles.rules = [
-        "d /var/lib/crowdsec 0750 crowdsec crowdsec -"
-        "d /var/lib/crowdsec/data 0750 crowdsec crowdsec -"
-        "d /var/lib/crowdsec/data/hub 0750 crowdsec crowdsec -"
-      ];
+      systemd.services.crowdsec-setup.requires = [ "mediNix-crowdsec-secrets-audit.service" ];
+      systemd.services.crowdsec-setup.after = [ "mediNix-crowdsec-secrets-audit.service" ];
 
-      systemd.services."mediNix-crowdsec-blocklist-guard" =
-        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
-          {
-            description = "CrowdSec Community-Blockliste Frische-Gate (Alarm statt still)";
-            serviceConfig = policies.base // {
-              Type = "oneshot";
-              ExecStart = lib.getExe blocklistGuard;
-              User = "crowdsec";
-              Group = "crowdsec";
-              MemoryDenyWriteExecute = true;
-              PrivateDevices = true;
-            };
-            unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
-          };
-      systemd.timers."mediNix-crowdsec-blocklist-guard" =
-        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
-          {
-            description = "CrowdSec Community-Blockliste Frische-Check";
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnCalendar = "hourly";
-              Persistent = true;
-            };
-          };
+      # CrowdSec upstream sets DynamicUser=true although the service owns
+      # a static account (crowdsec, UID/GID 5160). With DynamicUser the
+      # state dirs point at /var/lib/private/crowdsec (0700 root) and
+      # sibling units without their own state-dir mount (setup, bouncer
+      # register) fail in cscli ("mkdir /var/lib/crowdsec: file exists").
+      # All three units therefore run with the static account.
+      # These serviceConfig fields follow the carrier decade (A9); the
+      # named security fields (NoNewPrivileges/PrivateTmp/ProtectSystem/
+      # CapabilityBoundingSet) live in the security section below.
+      systemd.services.crowdsec-setup.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-setup.serviceConfig.RestrictSUIDSGID = true;
+      # Setup needs no capabilities (cscli as the crowdsec account; the
+      # upstream ExecStartPre=+chown runs with full rights via the "+"
+      # prefix anyway). Without these lines the unit sat above the
+      # systemd_security baseline (issue #43).
+      systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
+      systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
+        lib.mkForce
+          [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
 
-      systemd.services."mediNix-crowdsec-blocklist-sync" =
-        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
-          {
-            description = "CrowdSec Community-Blockliste ueber CAPI pruefen und Stamp aktualisieren";
-            after = [ "crowdsec.service" ];
-            wants = [ "crowdsec.service" ];
-            serviceConfig = policies.base // {
-              Type = "oneshot";
-              ExecStart = lib.getExe blocklistSync;
-              User = "crowdsec";
-              Group = "crowdsec";
-              ReadWritePaths = [ (builtins.dirOf centralApi.freshnessFile) ];
-              MemoryDenyWriteExecute = true;
-              PrivateDevices = true;
-            };
-            unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
-          };
-      systemd.timers."mediNix-crowdsec-blocklist-sync" =
-        lib.mkIf cfg.crowdsec.centralApi.communityBlocklist
-          {
-            description = "CrowdSec Community-Blockliste stündlich ueber CAPI verifizieren";
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnCalendar = "hourly";
-              Persistent = true;
-            };
-          };
-
-      # Hardening-Injektion (kein Account: den besitzt die Engine, s. Manifest).
-      # Kein RestrictNetworkInterfaces: die Engine laedt Hub-Szenarien und
-      # Konsens-Daten aus dem Internet.
+      # Hardening injection (no account: the engine owns it, see manifest).
+      # No RestrictNetworkInterfaces: the engine loads hub scenarios and
+      # consensus data from the internet.
       systemd.services.crowdsec = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "crowdsec";
         profile = "network";
@@ -526,35 +550,80 @@ in
         ownsAccount = false;
         hardeningOnly = true;
         extraConfig = {
+          # Root-only secret files: systemd reads them as root and passes them
+          # via /run/credentials/crowdsec.service/; no plaintext in the store.
+          # Without them the engine does not start (fail-closed). The enroll
+          # key is deliberately NOT loaded (#236, enroll disabled).
+          # LoadCredential (not Encrypted) follows the carrier decade (A9).
+          LoadCredential = lib.mkForce [
+            "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
+          ];
           DynamicUser = lib.mkForce false;
           ReadWritePaths = [ "/var/lib/crowdsec" ];
           ProtectControlGroups = "strict";
           ProtectHostname = "true:${config.services.crowdsec.name}";
           ProtectKernelLogs = false;
-          # S-07: CrowdSec LAPI lauscht auf Port 8080
+          # S-07: CrowdSec LAPI listens on port 8080
           SocketBindAllow = [ "ipv4:tcp:8080" ];
-          # Root-only Secret-Dateien: systemd liest sie als root und reicht sie
-          # ueber /run/credentials/crowdsec.service/ weiter; kein Klartext im
-          # Store. Ohne sie startet die Engine nicht (fail-closed). Enroll-Key
-          # nur fuer optionale Console-Anmeldung.
-          LoadCredential = lib.mkForce (
-            [
-              "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
-            ]
-            ++ lib.optional (
-              cfg.crowdsec.centralApi.enrollKeyCredential != null
-            ) "enrollKeyFile:${cfg.crowdsec.centralApi.enrollKeyCredential}"
-          );
+        };
+      };
+    })
+
+    (lib.mkIf blocklistActive {
+      systemd.services."mediNix-crowdsec-blocklist-guard" = {
+        description = "CrowdSec community blocklist freshness gate (alarm instead of silence)";
+        serviceConfig = policies.base // {
+          Type = "oneshot";
+          ExecStart = lib.getExe blocklistGuard;
+          MemoryDenyWriteExecute = true;
+          PrivateDevices = true;
+        };
+        unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      };
+      systemd.timers."mediNix-crowdsec-blocklist-guard" = {
+        description = "CrowdSec community blocklist freshness check";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "hourly";
+          Persistent = true;
         };
       };
 
-      # ── Firewall-Bouncer (nur mit Host-Verwaltung) ────────────────────
-      systemd.services.crowdsec-firewall-bouncer.restartTriggers = lib.mkIf (
-        cfg.crowdsec.bouncer && managed
-      ) [ bouncerRegister ];
-      services.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+      systemd.services."mediNix-crowdsec-blocklist-sync" = {
+        description = "Check the CrowdSec community blocklist via CAPI and update the stamp";
+        after = [ "crowdsec.service" ];
+        wants = [ "crowdsec.service" ];
+        serviceConfig = policies.base // {
+          Type = "oneshot";
+          ExecStart = lib.getExe blocklistSync;
+          ReadWritePaths = [ (builtins.dirOf centralApi.freshnessFile) ];
+          MemoryDenyWriteExecute = true;
+          PrivateDevices = true;
+        };
+        unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      };
+      systemd.timers."mediNix-crowdsec-blocklist-sync" = {
+        description = "Verify the CrowdSec community blocklist via CAPI hourly";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "hourly";
+          Persistent = true;
+        };
+      };
+    })
+
+    (lib.mkIf bouncerActive {
+      # Firewall bouncer (only with host-managed firewall).
+      systemd.services.crowdsec-firewall-bouncer.restartTriggers = [ bouncerRegister ];
+      # Carrier-decade fields (A9); account and named security fields
+      # live in the security section below.
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RemoveIPC = true;
+      services.crowdsec-firewall-bouncer = {
         enable = true;
-        # Statischer Account statt Upstream-DynamicUser.
+        # Static account instead of the upstream DynamicUser.
         createRulesets = false;
         settings.mode = "nftables";
         settings.nftables = {
@@ -571,47 +640,63 @@ in
         };
         registerBouncer.bouncerName = "mediNix-firewall-bouncer";
       };
+    })
 
-      users.groups.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+    # _2 security
+    (lib.mkIf active {
+      # Named unit-security fields (A9); carrier-decade fields and the
+      # secrets-audit unit live in the access section above.
+      systemd.services.crowdsec-setup.serviceConfig.NoNewPrivileges = true;
+      systemd.services.crowdsec-setup.serviceConfig.PrivateTmp = true;
+      systemd.services.crowdsec-setup.serviceConfig.ProtectSystem = "strict";
+      systemd.services.crowdsec-setup.serviceConfig.CapabilityBoundingSet = [ ];
+
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.NoNewPrivileges = true;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.PrivateTmp = true;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ProtectSystem = "strict";
+    })
+
+    (lib.mkIf blocklistActive {
+      systemd.services."mediNix-crowdsec-blocklist-guard".serviceConfig.User = "crowdsec";
+      systemd.services."mediNix-crowdsec-blocklist-guard".serviceConfig.Group = "crowdsec";
+      systemd.services."mediNix-crowdsec-blocklist-sync".serviceConfig.User = "crowdsec";
+      systemd.services."mediNix-crowdsec-blocklist-sync".serviceConfig.Group = "crowdsec";
+    })
+
+    (lib.mkIf bouncerActive {
+      users.groups.crowdsec-firewall-bouncer = {
         gid = bouncerIdent.uid;
       };
-      users.users.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+      users.users.crowdsec-firewall-bouncer = {
         inherit (bouncerIdent) uid;
         group = "crowdsec-firewall-bouncer";
         isSystemUser = true;
       };
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig =
-        lib.mkIf (cfg.crowdsec.bouncer && managed)
-          {
-            User = lib.mkDefault "crowdsec-firewall-bouncer";
-            Group = lib.mkDefault "crowdsec-firewall-bouncer";
-            DynamicUser = lib.mkForce false;
-            # Die Upstream-Unit laeuft an der Factory vorbei und brachte
-            # diese Haertung nicht mit (systemd_security-Ratsche, Issue #43:
-            # Exposure 2.3 gegen Baseline 1.6). Werte wie im Factory-Profil
-            # (503-policies); CAP_NET_ADMIN bleibt als AmbientCapability des
-            # Upstreams, weil der Bouncer nftables-Sets schreiben muss.
-            # ProtectSystem=strict laesst RuntimeDirectory schreibbar.
-            NoNewPrivileges = true;
-            PrivateTmp = true;
-            ProtectSystem = "strict";
-            RestrictSUIDSGID = true;
-            MemoryDenyWriteExecute = true;
-            RemoveIPC = true;
-          };
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.User =
+        lib.mkDefault "crowdsec-firewall-bouncer";
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.Group =
+        lib.mkDefault "crowdsec-firewall-bouncer";
+      # The upstream unit bypasses the factory and did not bring this
+      # hardening (systemd_security ratchet, issue #43: exposure 2.3 vs
+      # baseline 1.6). Values as in the factory profile (503-policies);
+      # CAP_NET_ADMIN stays as the upstream AmbientCapability because the
+      # bouncer must write nftables sets. ProtectSystem=strict keeps the
+      # RuntimeDirectory writable. Carrier-decade fields live in the
+      # access section above (A9).
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.NoNewPrivileges = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.PrivateTmp = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.ProtectSystem = "strict";
 
-      # ── Kernel-nahe Ausnahme: interne Quellen werden nie verworfen ────
-      # Warum nicht im Zonen-Table (526): `accept` in einer Base-Chain ist
-      # nicht final — ein `drop` in einer anderen Base-Chain gewinnt immer.
-      # Und ein Set laesst sich in nftables nicht table-uebergreifend
-      # referenzieren. Deshalb steht die Ban-Regel in DERSELBEN Tabelle wie
-      # das Set, ergaenzt um `ip saddr != @medinix_internal`.
-      #
-      # Wirkung: selbst wenn CrowdSec eine Entscheidung fuer einen LAN-Client
-      # erzeugt (Parser-Luecke, manueller Ban, neues Szenario), verwirft der
-      # Kernel das Paket nicht. Die Engine-Whitelist (s02-enrich) bleibt die
-      # erste Schicht; das hier ist die letzte.
-      networking.nftables.tables.crowdsec = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+      # Kernel-side exception: internal sources are never dropped. Why not
+      # in the zone table (526): `accept` in a base chain is not final — a
+      # `drop` in another base chain always wins. And an nftables set
+      # cannot be referenced across tables. So the ban rule lives in the
+      # SAME table as the set, extended with `ip saddr != @medinix_internal`.
+      # Effect: even if CrowdSec creates a decision for a LAN client
+      # (parser gap, manual ban, new scenario), the kernel does not drop
+      # the packet. The engine whitelist (s02-enrich) stays the first
+      # layer; this is the last.
+      networking.nftables.tables.crowdsec = {
         family = "ip";
         content = ''
           set crowdsec-blacklists {
@@ -632,17 +717,12 @@ in
         '';
       };
 
-      networking.nftables.tables.crowdsec6 = lib.mkIf (cfg.crowdsec.bouncer && managed) {
+      networking.nftables.tables.crowdsec6 = {
         family = "ip6";
         content = ''
           set crowdsec6-blacklists {
             type ipv6_addr
             flags timeout
-          }
-
-          set medinix_internal_v6 {
-            type ipv6_addr
-            flags interval
             elements = { ${lib.concatStringsSep ", " internal.v6} }
           }
 
@@ -653,14 +733,94 @@ in
         '';
       };
     })
+
+    # _7 maintenance
+    (lib.mkIf active {
+      # State dirs created before the units (static account). Deliberately
+      # tmpfiles instead of StateDirectory on the upstream units, so the
+      # units are prepared reproducibly; the hardening options above keep
+      # the systemd-analyze score below the DynamicUser baseline despite
+      # the static account.
+      systemd.tmpfiles.rules = [
+        "d /var/lib/crowdsec 0750 crowdsec crowdsec -"
+        "d /var/lib/crowdsec/data 0750 crowdsec crowdsec -"
+        "d /var/lib/crowdsec/data/hub 0750 crowdsec crowdsec -"
+      ];
+    })
+
+    # _9 guardrails
+    (lib.mkIf active {
+      assertions = [
+        {
+          # Without ingress.enable there is no Caddy unit — the engine
+          # would run without a data source and ban nothing (fail-open by
+          # silence). Ref: review 2026-10-17, finding 13.
+          assertion = cfg.ingress.enable;
+          message = ''
+            [mediNix/516] CrowdSec is active, but medinix.ingress is off.
+            The engine reads its data exclusively from the Caddy access logs
+            (unit ${caddyUnit}) — without ingress there is no source and no bans.
+            Either set medinix.ingress.enable = true or
+            medinix.crowdsec.enable = false.
+          '';
+        }
+        {
+          assertion = !(cfg.crowdsec.bouncer && !managed);
+          message = ''
+            [mediNix/516] CrowdSec firewall bouncer is active (medinix.crowdsec.bouncer = true),
+            but the host does not manage the firewall (medinix.hostIntegration.nftables =
+            "${cfg.hostIntegration.nftables}", expected "managed").
+
+            The bouncer writes to nftables — that is host sovereignty
+            (publish-don't-apply, ADR-0000). Two ways:
+              a) host takes over the firewall:  medinix.hostIntegration.nftables = "managed";
+              b) run only the engine:           medinix.crowdsec.bouncer = false;
+                 (the host duty then stands in docs/ADMIN-HANDOFF.md)
+          '';
+        }
+        {
+          assertion = cfg.crowdsec.centralApi.credentialsFile != "";
+          message = ''
+            [mediNix/516] CrowdSec Central API is active, but the CAPI
+            credentials file is empty (fail-closed): without access the
+            detection must not silently keep running. Set the CAPI secret
+            file; existence/owner/mode are checked by the runtime secrets
+            audit (#236).
+          '';
+        }
+        {
+          # #236: no safe handover exists, so enroll is disabled instead
+          # of leaking the key via argv/env.
+          assertion = cfg.crowdsec.centralApi.enrollKeyCredential == null;
+          message = ''
+            [mediNix/516] centralApi.enrollKeyCredential is set, but console
+            enroll is disabled (#236): cscli only accepts the enroll key as
+            argv (visible in /proc/<pid>/cmdline) and env would be visible
+            in /proc/<pid>/environ. There is no stdin/file option upstream.
+            Unset enrollKeyCredential; Central API, signal sharing and the
+            community blocklist work without console enroll. Re-enable only
+            with a safe upstream handover.
+          '';
+        }
+        {
+          assertion =
+            !cfg.crowdsec.centralApi.communityBlocklist || cfg.crowdsec.centralApi.maxListAgeHours > 0;
+          message = "[mediNix/516] Community blocklist needs a positive freshness limit (maxListAgeHours > 0).";
+        }
+      ];
+    })
   ];
 }
 
-# Gold-Standard (ADR-51):
-# - Genau EIN Edge-Bouncer; fail2ban ist damit Legacy (519 RT-3 greift)
-# - Engine liest journald (511 loggt JSON nach stdout) — keine zweite Logquelle
-# - Profile sind Pflicht: ohne sie reagiert CrowdSec nicht
-# - Der Bouncer schreibt nur bei hostIntegration.nftables == "managed" in
-#   nftables; sonst ist die Host-Pflicht in ADMIN-HANDOFF.md dokumentiert
-# - UPG: Primaergruppe = crowdsec (UID/GID 5160); systemd-journal nur als
-#   supplementary group im Manifest (extraGroups)
+# Gold standard (ADR-51):
+# - Exactly ONE edge bouncer; fail2ban is legacy (519 RT-3 applies)
+# - Engine reads journald (511 logs JSON to stdout) — no second log source
+# - Profiles are mandatory: without them CrowdSec does not react
+# - The bouncer writes to nftables only with
+#   hostIntegration.nftables == "managed"; otherwise the host duty is
+#   documented in ADMIN-HANDOFF.md
+# - UPG: primary group = crowdsec (UID/GID 5160); systemd-journal only as
+#   supplementary group in the manifest (extraGroups)
+# - Secrets (#236): no secret in argv/env/log; enroll disabled, bouncer
+#   key 0400 with separated stderr and 0600 error log, runtime audit of
+#   credential existence/owner/mode

@@ -11,10 +11,10 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 50-foundation/509-installer.nix	509	0	grundlage		0		
 51-access/511-caddy.nix	511	1	modul	nixpkgs	5		
 51-access/512-pocket-id.nix	512	1	modul	nixpkgs	5		
-51-access/513-cloudflare-dns.nix	513	1	modul		0		
+51-access/513-cloudflare-dns.nix	513	1	modul		5		
 51-access/514-acme.nix	514	1	modul		3		
 51-access/515-blocky.nix	515	1	modul	nixpkgs	5		
-51-access/516-crowdsec.nix	516	1	modul	nixpkgs	0		
+51-access/516-crowdsec.nix	516	1	modul	nixpkgs	5		
 51-access/517-oauth2-proxy.nix	517	1	modul	nixpkgs	5		
 51-access/518-landingpage.nix	518	1	modul		1		
 51-access/519-ingress-guardrails.nix	519	1	modul		2		

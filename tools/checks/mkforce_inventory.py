@@ -60,6 +60,14 @@ INVENTORY: dict[str, tuple[int, str, str]] = {
         "Installer schreibt erkannte GPU-Werte in die generierte "
         "Host-Konfiguration; kein Laufzeit-Override.",
     ),
+    "5-medinix-core/51-access/513-cloudflare-dns.nix": (
+        2,
+        "maintenance-mode",
+        "RuntimeDirectoryMode 0700 fuer beide DDNS-Units: die Units schreiben "
+        "eine Token-Kopie nach $RUNTIME_DIRECTORY/cf-token, das Verzeichnis "
+        "darf nicht von Profil-Defaults geoeffnet werden (statische Haltung "
+        "wie zuvor im extraConfig, jetzt Sektion _7).",
+    ),
     "5-medinix-core/51-access/515-blocky.nix": (
         1,
         "identity",
