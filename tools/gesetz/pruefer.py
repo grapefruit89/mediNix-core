@@ -419,7 +419,11 @@ def koerper_start(text):
     in_string, in_block = False, 0
     for i, z in enumerate(text.splitlines(), 1):
         code, in_string, in_block = _nix_code(z, in_string, in_block)
-        if code == "{":
+        # Nixfmt kann die Koerperklammer an eine unindentierte Zeile haengen
+        # (z. B. `_: {` oder `// {`). Die letzte unindentierte Zeile, die auf
+        # `{` endet, ist dann die Koerperklammer; reine `{`-Zeilen bleiben der
+        # bisherige Fall.
+        if code == "{" or (code and not code[0].isspace() and code.rstrip().endswith("{")):
             letzte = i
     return letzte
 
