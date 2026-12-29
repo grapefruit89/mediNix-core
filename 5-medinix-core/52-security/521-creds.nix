@@ -188,6 +188,33 @@ let
     ) (config.systemd.services or { })
   );
 
+  # Plain-credential inventory (#236): every LoadCredential entry on a
+  # mediNix unit, as "unit:credential". This is the transition inventory
+  # for allowPlainCredentialFiles — what still has to be sealed before the
+  # deadline. Names only, never values or paths with secret content.
+  plainCredentialInventory = lib.concatLists (
+    lib.mapAttrsToList (
+      svc: unit:
+      if unscannableService svc || !(isMediNixUnit svc) then
+        [ ]
+      else
+        let
+          sc = unit.serviceConfig or { };
+          raw = sc.LoadCredential or [ ];
+          entries = lib.filter (e: e != null && e != "") (
+            if builtins.isList raw then raw else [ raw ]
+          );
+        in
+        map (
+          e:
+          let
+            m = if builtins.isString e then builtins.match "([^:]+):(.*)" e else null;
+          in
+          "${svc}:${if m == null then "?" else builtins.elemAt m 0}"
+        ) entries
+    ) (config.systemd.services or { })
+  );
+
   mkSecret = path: credentialName: service: {
     inherit credentialName service;
     path = toString path;
@@ -589,6 +616,14 @@ let
         "victorialogs.service";
     "wireless-env" = mkSecret (sealed "wireless.env") "wireless-env" "wpa_supplicant.service";
     "navidrome-oidc" = mkSecret (sealed "navidrome-oidc") "navidrome-oidc" "navidrome.service";
+    # CrowdSec plain-file transition slots (#236): root-only files loaded
+    # via LoadCredential until TPM2/systemd-creds sealing (#34, #61).
+    # LAPI credentials and the bouncer key are generated on the host and
+    # belong to the rotation inventory (#235).
+    "crowdsec-capi" = mkSecret "/var/lib/medinix/secrets/crowdsec-capi.yaml" "capiCredentials" "crowdsec.service";
+    "crowdsec-lapi" = mkSecret "/var/lib/crowdsec/data/local_api_credentials.yaml" "local-api-credentials" "crowdsec.service";
+    "crowdsec-bouncer-key" = mkSecret "/var/lib/crowdsec-firewall-bouncer-register/api-key.cred" "api-key" "crowdsec-firewall-bouncer.service";
+
   };
   catalog = catalogBase // required;
 in
@@ -633,13 +668,48 @@ in
     type = lib.types.bool;
     default = false;
     description = ''
-      Übergangsweise erlauben, dass mediNix-Units LoadCredential (Klartext)
-      aus root-only Secret-Dateien (0600) laden. Standard bleibt sealed-only;
-      Endziel bleibt TPM2/systemd-creds-Verschlüsselung.
+      Transition only (#236): allow mediNix units to load LoadCredential
+      (plaintext) from root-only secret files (0600 in a root:0700
+      directory). The default stays sealed-only; the end state remains
+      TPM2/systemd-creds encryption (#34, #61). Requires
+      allowPlainCredentialFilesUntil; the affected units/credentials are
+      listed in medinix.security.plainCredentialInventory.
+    '';
+  };
+
+  options.medinix.security.allowPlainCredentialFilesUntil = lib.mkOption {
+    type = lib.types.str;
+    default = "";
+    example = "2027-03-31";
+    description = ''
+      Deadline (YYYY-MM-DD) for the plain-credential transition (#236).
+      Required when allowPlainCredentialFiles is true; without it the
+      transition would silently become the end state. Pure eval has no
+      clock, so expiry is enforced at runtime (516 secrets audit) and the
+      deadline is surfaced in a warning with the inventory. End state:
+      TPM2/systemd-creds (#34, #61).
+    '';
+  };
+
+  options.medinix.security.plainCredentialInventory = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    internal = true;
+    description = ''
+      Derived inventory of plain LoadCredential entries on mediNix units
+      ("unit:credential", names only) for the #236 transition deadline.
     '';
   };
 
   config = lib.mkIf cfg.enable {
+    medinix.security.plainCredentialInventory = plainCredentialInventory;
+
+    warnings = lib.optional (cfg.security.allowPlainCredentialFiles or false) ''
+      [mediNix/521] allowPlainCredentialFiles is ON (transition, #236) until ${cfg.security.allowPlainCredentialFilesUntil}.
+      Plain LoadCredential inventory: ${lib.concatStringsSep ", " plainCredentialInventory}
+      Seal these with TPM2/systemd-creds (#34, #61) before the deadline; do not let the transition become the end state.
+    '';
+
     medinix.secrets = {
       inherit required catalog;
       secretsDir = lib.mkDefault creds.storeDir;
@@ -667,6 +737,21 @@ in
       ++ apiCredentialConsumerChecks
       ++ [
         (notMedia "secrets.secretsDir" cfg.secrets.secretsDir)
+        {
+          assertion =
+            !(cfg.security.allowPlainCredentialFiles or false)
+            || builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" (
+              cfg.security.allowPlainCredentialFilesUntil or ""
+            ) != null;
+          message = ''
+            [mediNix/521] allowPlainCredentialFiles = true requires
+            allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the
+            plain-file transition needs a deadline, an inventory
+            (medinix.security.plainCredentialInventory) and the TPM2/
+            systemd-creds end state (#34, #61). Set a deliberate date or
+            seal the credentials and turn the transition off.
+          '';
+        }
         {
           assertion = !(cfg.secrets.autoGenerate or false);
           message = ''

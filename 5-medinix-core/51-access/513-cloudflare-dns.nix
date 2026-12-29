@@ -9,22 +9,24 @@
 # provides: ["ddns"]
 # requires: ["service-factory", "ingress-access"]
 # ---
-# Orchestrator. Spricht NUR mit dem DNS-Provider (Cloudflare) und dem
-# Router-Adapter (über medinix._internal.ddns.routerScripts).
-# Weiß nichts über Speedport, OpenWrt oder Fritzbox — das ist im Adapter.
+# Orchestrator. Talks ONLY to the DNS provider (Cloudflare) and the router
+# adapter (via medinix._internal.ddns.routerScripts). Knows nothing about
+# Speedport, OpenWrt or Fritzbox — that lives in the adapter.
 #
-# Zwei Services:
-#   cloudflare-ddns.service           → check (alle ddns.interval, idempotent)
-#   cloudflare-ddns-reconnect.service → reconnect (05:00, EIN Reconnect, kein Retry)
+# Two services:
+#   cloudflare-ddns.service           -> check (every ddns.interval, idempotent)
+#   cloudflare-ddns-reconnect.service -> reconnect (05:00, ONE reconnect, no retry)
 #
-# Login-Budget Speedport: 1 (reconnect) + N (checks) — kein Polling, keine
-# Retry-Schleife im Orchestrator. Adapter macht alles in EINER Login-Session.
+# Speedport login budget: 1 (reconnect) + N (checks) — no polling, no retry
+# loop in the orchestrator. The adapter does everything in ONE login session.
 #
-# IPv4-only (Entscheidung 2026-12-26, Issue #42): 513 veroeffentlicht
-# ausschliesslich den A-Anker und explizite CNAMEs. AAAA werden nicht
-# publiziert; vorhandene managed-by=mediNix-core/513-AAAA entfernt der Prune
-# bewusst. WAN-IPv6 wird erst wieder erwogen, wenn ein konkreter Bedarf
-# besteht (z. B. kein oeffentliches IPv4/CGNAT); LAN-IPv6 ist davon unabhaengig.
+# IPv4-only (decision 2026-12-26, issue #42): 513 publishes exclusively the
+# A anchor and explicit CNAMEs. AAAA are not published; existing
+# managed-by=mediNix-core/513 AAAA records are deliberately removed by the
+# prune. WAN IPv6 is reconsidered only with a concrete need (e.g. no public
+# IPv4/CGNAT); LAN IPv6 is independent of this.
+# References: `5-medinix-core/51-access/511-caddy.nix`,
+# `5-medinix-core/lib/router-adapter-speedport.nix`.
 {
   lib,
   pkgs,
@@ -45,9 +47,9 @@ let
   ia = import ../lib/ingress-access.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
 
-  # Cloudflare veroeffentlicht NUR die explizite WAN-Allowlist aus derselben
-  # Routenquelle wie 511/515/518: aktive Dienste mit WAN-Klasse UND
-  # wanAllowed. Kein Wildcard-CNAME, kein Apex-CNAME, keine LAN-only-Namen.
+  # Cloudflare publishes ONLY the explicit WAN allowlist from the same
+  # route source as 511/515/518: active services with WAN class AND
+  # wanAllowed. No wildcard CNAME, no apex CNAME, no LAN-only names.
   routes = ia.routesOf cfg manifest;
   wanRoutes = lib.filterAttrs (_: r: r.wan && r.wanAllowed) routes;
   wanFqdns = lib.unique (lib.concatMap (r: r.domainHosts) (lib.attrValues wanRoutes));
@@ -55,20 +57,23 @@ let
 
   credPath = ddns.cloudflareTokenCredential or null;
 
-  # Vom Router-Adapter bereitgestellte Skripte (siehe router-adapter-speedport.nix).
-  # Leer = kein Router-Adapter konfiguriert → check nutzt externen Fallback.
+  # Scripts provided by the router adapter (see router-adapter-speedport.nix).
+  # Empty = no router adapter configured, check uses the external fallback.
   routerScripts = config.medinix._internal.ddns.routerScripts;
   hasReconnect = routerScripts ? reconnect;
+  ddnsActive = cfg.enable && cfg.dns.mode == "standalone" && ddns.enable;
 
-  # ── Der gemeinsame Script-Generator ─────────────────────────────────────
-  # Parametrisiert nach "check" oder "reconnect".
-  # Generiert den Unit-Script-String inline, damit NixOS Tests den Payload
-  # direkt auf c.systemd.services.cloudflare-ddns.script greppen können.
+  # Shared script generator, parameterised by "check" or "reconnect".
+  # It stays in the scaffold let (not extracted to lib/ddns-render.nix):
+  # the flake checks grep the payload directly on
+  # c.systemd.services.cloudflare-ddns.script, and an extraction would add
+  # generated-map/index churn for no behaviour change. Revisit if a second
+  # consumer appears.
   mkDdnsScript = action: ''
     set -euo pipefail
     ACTION="${action}"
 
-    # ── 1. IP vom Adapter holen ────────────────────────────────────────────
+    # 1. Get the IP from the adapter
     if [ "$ACTION" = "reconnect" ]; then
       ${
         if hasReconnect then
@@ -103,7 +108,7 @@ let
           ''
         else
           ''
-            # Fallback: externe IP-Ermittlung
+            # Fallback: external IP lookup
             WAN_IP=""
             for url in https://ifconfig.me https://api.ipify.org; do
               candidate=$(curl -s4 --fail-with-body --connect-timeout 5 --max-time 10 "$url" || true)
@@ -120,7 +125,7 @@ let
       }
     fi
 
-    # ── 2. IP validieren (doppelt — Adapter hat schon validiert) ────────────
+    # 2. Validate the IP (again — the adapter already validated)
     if ! printf '%s' "$WAN_IP" | grep -Eq '^(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}$'; then
       echo "FATAL: invalid IPv4: '$WAN_IP'" >&2
       exit 1
@@ -132,14 +137,13 @@ let
         ;;
     esac
 
-    # ── 2b. Gegenprobe: gemeldete IP vs. beobachtete oeffentliche IP ────────
-    # Ersetzt die Stale-History-Pruefung aus Nix-Grok (dort: ddclient's
-    # updates.json) ohne deren Cache: mediNix liest keinen Verlauf, sondern
-    # vergleicht den GEMELDETEN Wert mit einem unabhaengigen Beobachter. Drift
-    # wird dadurch laut (OnFailure -> ntfy), statt still einen falschen
-    # A-Record zu schreiben — der Fall, den ein Router-Cache erzeugt.
-    # Kein Beobachter erreichbar = nur Warnung: ein Netzproblem darf den Sync
-    # nicht blockieren. Abschaltbar ueber dns.ddns.wanIp.verify = false.
+    # 2b. Cross-check: reported IP vs. observed public IP. Replaces the
+    # stale-history check from Nix-Grok (ddclient's updates.json) without
+    # its cache: mediNix reads no history, it compares the REPORTED value
+    # with an independent observer. Drift gets loud (OnFailure -> ntfy)
+    # instead of silently writing a wrong A record — the router-cache case.
+    # No observer reachable = warning only: a network problem must not
+    # block the sync. Disable via dns.ddns.wanIp.verify = false.
     if [ "${if ddns.wanIp.verify then "1" else "0"}" = "1" ]; then
       OBSERVED=""
       for url in https://ifconfig.me/ip https://api.ipify.org; do
@@ -150,22 +154,22 @@ let
         fi
       done
       if [ -z "$OBSERVED" ]; then
-        echo "WARN: verify aktiv, aber kein Beobachter erreichbar — Gegenprobe uebersprungen" >&2
+        echo "WARN: verify active but no observer reachable — cross-check skipped" >&2
       elif [ "$OBSERVED" != "$WAN_IP" ]; then
-        echo "FATAL: IP-Drift — Adapter meldet $WAN_IP, beobachtet $OBSERVED. Kein DNS-Schreibvorgang." >&2
+        echo "FATAL: IP drift — adapter reports $WAN_IP, observed $OBSERVED. No DNS write." >&2
         exit 1
       else
-        echo "Gegenprobe OK: $WAN_IP == beobachtet"
+        echo "Cross-check OK: $WAN_IP == observed"
       fi
     fi
 
     echo "Adapter $ACTION delivered WAN_IP=$WAN_IP"
 
-    # ── 3. Cloudflare-Update ────────────────────────────────────────────────
+    # 3. Cloudflare update
     ZONE="${zone}"
     WAN_NAMES="${wanFqdnsStr}"
-    # Dry-Run (#32): Plan nur ausgeben, nichts schreiben. Option
-    # medinix.dns.ddns.dryRun, pro Lauf per DDNS_DRY_RUN=1 ueberschreibbar.
+    # Dry run (#32): print the plan only, write nothing. Option
+    # medinix.dns.ddns.dryRun, overridable per run via DDNS_DRY_RUN=1.
     DRY_RUN_DEFAULT="${if ddns.dryRun then "1" else "0"}"
     DRY_RUN="''${DDNS_DRY_RUN:-$DRY_RUN_DEFAULT}"
 
@@ -187,14 +191,14 @@ let
     AUTH=(--variable token@"$RUNTIME_DIRECTORY/cf-token" --expand-header "Authorization: Bearer {{token:trim}}")
     unset TOKEN
 
-    # Cloudflare-Call mit Status-Auswertung und begrenztem Retry (#32):
-    # - 429 wird mit retry-after (gedeckelt) wiederholt, auch bei Writes
-    #   (abgelehnte Anfrage, nichts angewendet).
-    # - GET wird bei 5xx/Netzfehler begrenzt wiederholt.
-    # - Writes werden bei 5xx NICHT wiederholt (POST ist nicht idempotent);
-    #   der naechste Timer-Lauf versucht es erneut.
-    # Ausgabe ist immer der Response-Body; Exit != 0 bei endgueltigem Fehler,
-    # damit Aufrufer die Cloudflare-Fehlermeldung ausgeben koennen.
+    # Cloudflare call with status handling and bounded retry (#32):
+    # - 429 is retried with retry-after (capped), also for writes
+    #   (rejected request, nothing applied).
+    # - GET is retried in a bounded way on 5xx/network errors.
+    # - Writes are NOT retried on 5xx (POST is not idempotent); the next
+    #   timer run tries again.
+    # Output is always the response body; exit != 0 on final failure so
+    # callers can print the Cloudflare error message.
     cf() {
       local method="$1" url="$2" data="''${3:-}"
       local attempt=1 max_attempts=3
@@ -233,10 +237,10 @@ let
           else
             wait_s=$((attempt * 2))
           fi
-          # Langes retry-after nicht aussitzen: TimeoutStartSec schuetzen und
-          # dem naechsten Timer-Lauf den Retry ueberlassen.
+          # Do not sit out a long retry-after: protect TimeoutStartSec and
+          # leave the retry to the next timer run.
           if [ "$wait_s" -le 30 ]; then
-            echo "WARN: Cloudflare $method HTTP $status (Versuch $attempt/$max_attempts), Retry in ''${wait_s}s" >&2
+            echo "WARN: Cloudflare $method HTTP $status (attempt $attempt/$max_attempts), retry in ''${wait_s}s" >&2
             sleep "$wait_s"
             attempt=$((attempt + 1))
             continue
@@ -251,7 +255,7 @@ let
       printf '%s' "$1" | jq -r '(.errors // []) | map(((.code // "?") | tostring) + ": " + (.message // tostring)) | join("; ")' 2>/dev/null || true
     }
 
-    # Schreibzugriff mit Fehlermeldung statt stillem jq-Fail (#32).
+    # Write access with an error message instead of a silent jq failure (#32).
     cf_checked() {
       local desc="$1"
       shift
@@ -267,9 +271,9 @@ let
       printf '%s' "$out"
     }
 
-    # Alle Seiten einer Listen-API lesen (#32): Cleanup und Namens-Lookups
-    # duerfen nicht bei per_page=100 aufhoeren, sonst bleiben Stale-Records
-    # jenseits Seite 1 liegen und das Loeschlimit sieht nur einen Ausschnitt.
+    # Read all pages of a list API (#32): cleanup and name lookups must
+    # not stop at per_page=100, or stale records beyond page 1 remain and
+    # the delete limit only sees a slice.
     cf_list_all() {
       local base_url="$1" desc="$2"
       local page=1 total_pages=1 merged='[]' response sep='?'
@@ -288,7 +292,7 @@ let
         merged=$(printf '%s' "$response" | jq -c --argjson acc "$merged" '$acc + .result')
         total_pages=$(printf '%s' "$response" | jq -r '.result_info.total_pages // 1')
         if [ "$total_pages" -gt 100 ]; then
-          echo "FATAL: $desc meldet $total_pages Seiten — Abbruch statt unbegrenzter Pagination." >&2
+          echo "FATAL: $desc reports $total_pages pages — aborting instead of unbounded pagination." >&2
           return 1
         fi
         page=$((page + 1))
@@ -299,7 +303,7 @@ let
     MARKER="managed-by=mediNix-core/513"
 
     if ! ZONE_RESPONSE=$(cf GET "https://api.cloudflare.com/client/v4/zones?name=$ZONE"); then
-      echo "FATAL: Cloudflare zone lookup for $ZONE failed: $(cf_error "$ZONE_RESPONSE") (Token-Scope pruefen: Zone:DNS:Edit + Zone:Read, nur diese Zone)" >&2
+      echo "FATAL: Cloudflare zone lookup for $ZONE failed: $(cf_error "$ZONE_RESPONSE") (check the token scope: Zone:DNS:Edit + Zone:Read, this zone only)" >&2
       exit 1
     fi
     if ! printf '%s' "$ZONE_RESPONSE" | jq -e '.success == true' >/dev/null 2>&1; then
@@ -312,10 +316,10 @@ let
       exit 1
     fi
 
-    # Plan/Apply-Trennung (#32): Erst wird der komplette Aenderungssatz
-    # gelesen und geprueft (Foreign-Records, Stale-Limit), dann geht er als
-    # EIN Batch-Call raus. Cloudflare fuehrt Deletes -> Patches -> Posts
-    # atomar aus; ein Fehler bedeutet keine Teil-Aenderung.
+    # Plan/apply split (#32): first the complete change set is read and
+    # checked (foreign records, stale limit), then it goes out as ONE
+    # batch call. Cloudflare runs deletes -> patches -> posts atomically;
+    # an error means no partial change.
     PLAN_DELETES='[]'
     PLAN_PATCHES='[]'
     PLAN_POSTS='[]'
@@ -387,8 +391,8 @@ let
         PLAN_POSTS=$(printf '%s' "$PLAN_POSTS" | jq -c --argjson rec "$payload" '. + [$rec]')
       elif [ "$current_content" != "$content" ] || [ "$current_proxied" != "false" ]; then
         echo "  Plan: PATCH $rtype $record_name ($current_content proxied=$current_proxied) -> $content"
-        # PATCH statt PUT (#32): nicht angegebene Felder (settings, tags)
-        # bleiben erhalten statt auf Defaults zurueckzufallen.
+        # PATCH instead of PUT (#32): unspecified fields (settings, tags)
+        # are kept instead of falling back to defaults.
         local patch_payload
         patch_payload=$(jq -n \
           --arg id "$record_id" \
@@ -408,9 +412,9 @@ let
       plan_record "$host" "CNAME" "wan.$ZONE"
     done
 
-    # Alte managed-by=mediNix-core/513-Records (Wildcard-CNAME, Apex-CNAME,
-    # LAN-only- oder entfernte Dienste) aufraeumen. Nur eigene A/AAAA/CNAME,
-    # nie _acme-challenge-TXT, mit Loeschlimit pro Lauf.
+    # Clean up old managed-by=mediNix-core/513 records (wildcard CNAME,
+    # apex CNAME, LAN-only or removed services). Only own A/AAAA/CNAME,
+    # never _acme-challenge TXT, with a delete limit per run.
     DESIRED=" wan.$ZONE $WAN_NAMES "
     if ! MANAGED=$(cf_list_all "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" "Cloudflare managed-record list"); then
       exit 1
@@ -425,7 +429,7 @@ let
       | [.id, .name, .type] | @tsv')
     STALE_COUNT=$(printf '%s\n' "$STALE_TSV" | grep -c . || true)
     if [ "$STALE_COUNT" -gt 20 ]; then
-      echo "FATAL: mehr als 20 verwaiste managed DNS-Records ($STALE_COUNT) — Abbruch statt Massenloeschung." >&2
+      echo "FATAL: more than 20 orphaned managed DNS records ($STALE_COUNT) — aborting instead of mass deletion." >&2
       exit 1
     fi
     while IFS=$'\t' read -r rid rname rtype; do
@@ -434,7 +438,7 @@ let
       plan_delete "$rid"
     done <<< "$STALE_TSV"
 
-    # Apply: ein atomarer Batch statt vieler Einzel-Calls (#32).
+    # Apply: one atomic batch instead of many single calls (#32).
     PLAN=$(jq -n \
       --argjson deletes "$PLAN_DELETES" \
       --argjson patches "$PLAN_PATCHES" \
@@ -442,9 +446,9 @@ let
       '{deletes:$deletes,patches:$patches,posts:$posts}')
     PLAN_COUNTS=$(printf '%s' "$PLAN" | jq -r '"\(.deletes | length) \(.patches | length) \(.posts | length)"')
     read -r N_DELETES N_PATCHES N_POSTS <<< "$PLAN_COUNTS"
-    # Free-Plan-Limit der Batch-API: 200 Records pro Aktion.
+    # Free-plan limit of the batch API: 200 records per action.
     if [ "$N_DELETES" -gt 200 ] || [ "$N_PATCHES" -gt 200 ] || [ "$N_POSTS" -gt 200 ]; then
-      echo "FATAL: DDNS-Plan zu gross fuer einen Batch (deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS, Limit 200/Aktion)." >&2
+      echo "FATAL: DDNS plan too large for one batch (deletes=$N_DELETES patches=$N_PATCHES posts=$N_POSTS, limit 200/action)." >&2
       exit 1
     fi
     if [ "$N_DELETES" -eq 0 ] && [ "$N_PATCHES" -eq 0 ] && [ "$N_POSTS" -eq 0 ]; then
@@ -460,25 +464,27 @@ let
 
     echo "DDNS anchor sync completed."
   '';
-
 in
 {
   imports = [ ../lib/router-adapter-speedport.nix ];
 
+  # _0 foundation
   options.medinix._internal.ddns.routerScripts = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
     default = { };
     internal = true;
     description = ''
-      Vom Router-Adapter (z. B. router-adapter-speedport.nix) bereitgestellte
-      Skripte. Schlüssel "check" und "reconnect". Leer = kein Router-Adapter.
+      Scripts provided by the router adapter (e.g.
+      router-adapter-speedport.nix). Keys "check" and "reconnect".
+      Empty = no router adapter.
     '';
   };
 
+  # _1 access
   config = lib.mkMerge [
     {
       medinix.manifest.cloudflare-dns = {
-        enable = cfg.enable && cfg.dns.mode == "standalone" && ddns.enable;
+        enable = ddnsActive;
         num = 513;
         unitName = "cloudflare-ddns";
         transport = "none";
@@ -489,7 +495,7 @@ in
         hasDaemon = false;
         ui = {
           title = "Cloudflare DDNS";
-          description = "WAN-A-Anker + explizite WAN-CNAMEs";
+          description = "WAN A anchor + explicit WAN CNAMEs";
           icon = "cloudflare";
           group = "Security";
           showOnLanding = false;
@@ -500,7 +506,7 @@ in
         ops = {
           priority = "high";
           ramBudget = "64M";
-          notes = "DDNS-Orchestrator fuer Cloudflare (getrennt vom ACME-Token).";
+          notes = "DDNS orchestrator for Cloudflare (separate from the ACME token).";
         };
         sources = {
           upstream = "https://developers.cloudflare.com/dns/manage-dns-records/";
@@ -508,8 +514,169 @@ in
         };
       };
     }
-    (lib.mkIf (cfg.enable && cfg.dns.mode == "standalone" && ddns.enable) {
 
+    (lib.mkIf ddnsActive {
+      medinix.factoryUnits."cloudflare-ddns" = {
+        uid = cfUid;
+        stateDir = cfStateDir;
+      };
+
+      # Drift check (every ddns.interval). Credential loading lives in
+      # _2 security, RuntimeDirectoryMode in _7 maintenance.
+      systemd.services.cloudflare-ddns = lib.mkMerge [
+        ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
+          name = "cloudflare-ddns";
+          uid = cfUid;
+          profile = "network";
+          stateDir = cfStateDir;
+          hardeningOnly = true;
+          extraConfig = {
+            Type = "oneshot";
+            NoExecPaths = [ "/" ];
+            ExecPaths = [ "/nix/store" ];
+          };
+        })
+        {
+          description = "mediNix 513 DDNS — drift check";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+
+          path = [
+            pkgs.curl
+            pkgs.jq
+            pkgs.iproute2
+            pkgs.gawk
+            pkgs.gnugrep
+            pkgs.gnused
+            pkgs.coreutils
+          ];
+
+          script = mkDdnsScript "check";
+
+          unitConfig = {
+            OnFailure = [ "alert-ntfy@%p.service" ];
+          };
+
+          serviceConfig = {
+            # Deliberately no restart: prevents lockout/retry storms on
+            # router or Cloudflare failure. Failure -> ntfy (OnFailure).
+            # The next interval timer checks again.
+            Restart = "no";
+            TimeoutStartSec = "120s";
+          };
+        }
+      ];
+
+      systemd.timers.cloudflare-ddns = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnUnitActiveSec = ddns.interval;
+          OnBootSec = "5m";
+          Persistent = true;
+        };
+      };
+    })
+
+    (lib.mkIf (ddnsActive && hasReconnect) {
+      # Forced reconnect (05:00, only with a router adapter).
+      systemd.services.cloudflare-ddns-reconnect = lib.mkMerge [
+        ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
+          name = "cloudflare-ddns-reconnect";
+          uid = cfUid;
+          profile = "network";
+          stateDir = cfStateDir;
+          hardeningOnly = true;
+          extraConfig = {
+            Type = "oneshot";
+            NoExecPaths = [ "/" ];
+            ExecPaths = [ "/nix/store" ];
+            # No parallel check — otherwise two Cloudflare calls with
+            # possibly different IPs.
+            Conflicts = [ "cloudflare-ddns.service" ];
+          };
+        })
+        {
+          description = "mediNix 513 DDNS — forced reconnect at 05:00";
+          wantedBy = [ ]; # timer only
+          after = [ "network-online.target" ];
+          wants = [ "network-online.target" ];
+
+          path = [
+            pkgs.curl
+            pkgs.jq
+            pkgs.iproute2
+            pkgs.gawk
+            pkgs.gnugrep
+            pkgs.gnused
+            pkgs.coreutils
+          ];
+
+          script = mkDdnsScript "reconnect";
+
+          unitConfig = {
+            OnFailure = [ "alert-ntfy@%p.service" ];
+          };
+
+          serviceConfig = {
+            # Deliberately no restart: prevents double reconnects on
+            # Cloudflare failure. Failure -> ntfy (OnFailure). The 4h
+            # check catches up later.
+            Restart = "no";
+            TimeoutStartSec = "180s";
+          };
+        }
+      ];
+
+      systemd.timers.cloudflare-ddns-reconnect = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = ddns.reconnect.time;
+          Persistent = false; # do NOT catch up
+          AccuracySec = "1s";
+        };
+      };
+    })
+
+    (lib.mkIf ddnsActive {
+      users.groups.cloudflare-ddns = {
+        gid = cfUid;
+      };
+      users.users.cloudflare-ddns = {
+        uid = cfUid;
+        group = "cloudflare-ddns";
+        isSystemUser = true;
+        home = cfStateDir;
+        createHome = true;
+      };
+
+      systemd.services.cloudflare-ddns.serviceConfig.LoadCredentialEncrypted =
+        lib.optional (credPath != null) "cf-ddns-token:${credPath}"
+        ++ lib.optional (
+          ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null
+        ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}";
+    })
+
+    (lib.mkIf (ddnsActive && hasReconnect) {
+      systemd.services.cloudflare-ddns-reconnect.serviceConfig.LoadCredentialEncrypted =
+        lib.optional (credPath != null) "cf-ddns-token:${credPath}"
+        ++ lib.optional (
+          ddns.wanIp.speedportPasswordCredential != null
+        ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}";
+    })
+
+    # _7 maintenance
+    (lib.mkIf ddnsActive {
+      systemd.services.cloudflare-ddns.serviceConfig.RuntimeDirectoryMode = lib.mkForce "0700";
+    })
+
+    (lib.mkIf (ddnsActive && hasReconnect) {
+      systemd.services.cloudflare-ddns-reconnect.serviceConfig.RuntimeDirectoryMode =
+        lib.mkForce "0700";
+    })
+
+    # _9 guardrails
+    (lib.mkIf ddnsActive {
       assertions = [
         {
           assertion = credPath != null;
@@ -541,163 +708,11 @@ in
         {
           assertion = ddns.wanIp.provider != "speedport" || hasReconnect;
           message = ''
-            [mediNix/513] wanIp.provider = "speedport", aber kein Router-Adapter
-            aktiv. Bitte router-adapter-speedport.nix importieren.
+            [mediNix/513] wanIp.provider = "speedport", but no router adapter
+            is active. Import router-adapter-speedport.nix.
           '';
         }
       ];
-
-      # ── Drift-Check (alle ddns.interval) ──────────────────────────────────
-      systemd.services.cloudflare-ddns = lib.mkMerge [
-        ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
-          name = "cloudflare-ddns";
-          uid = cfUid;
-          profile = "network";
-          stateDir = cfStateDir;
-          hardeningOnly = true;
-          extraConfig = {
-            Type = "oneshot";
-            RuntimeDirectoryMode = "0700";
-            NoExecPaths = [ "/" ];
-            ExecPaths = [ "/nix/store" ];
-          }
-          //
-            lib.optionalAttrs
-              (
-                (credPath != null)
-                || (ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null)
-              )
-              {
-                LoadCredentialEncrypted =
-                  (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
-                  ++ (lib.optional (
-                    ddns.wanIp.provider == "speedport" && ddns.wanIp.speedportPasswordCredential != null
-                  ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-              };
-        })
-        {
-          description = "mediNix 513 DDNS — drift check";
-          wantedBy = [ "multi-user.target" ];
-          after = [ "network-online.target" ];
-          wants = [ "network-online.target" ];
-
-          path = [
-            pkgs.curl
-            pkgs.jq
-            pkgs.iproute2
-            pkgs.gawk
-            pkgs.gnugrep
-            pkgs.gnused
-            pkgs.coreutils
-          ];
-
-          script = mkDdnsScript "check";
-
-          unitConfig = {
-            OnFailure = [ "alert-ntfy@%p.service" ];
-          };
-
-          serviceConfig = {
-            # BEWUSST kein Restart: verhindert Lockout/Retry-Sturm bei Router- oder CF-Ausfall.
-            # Fehlschlag → ntfy (OnFailure). Der naechste Intervall-Timer prueft erneut.
-            Restart = "no";
-            TimeoutStartSec = "120s";
-          };
-        }
-      ];
-
-      # ── Zwangstrennung (05:00, nur mit Router-Adapter) ────────────────────
-      systemd.services.cloudflare-ddns-reconnect = lib.mkIf hasReconnect (
-        lib.mkMerge [
-          ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
-            name = "cloudflare-ddns-reconnect";
-            uid = cfUid;
-            profile = "network";
-            stateDir = cfStateDir;
-            hardeningOnly = true;
-            extraConfig = {
-              Type = "oneshot";
-              RuntimeDirectoryMode = "0700";
-              NoExecPaths = [ "/" ];
-              ExecPaths = [ "/nix/store" ];
-              # Kein Parallel-Check — sonst zwei CF-Calls mit evtl. verschiedenen IPs.
-              Conflicts = [ "cloudflare-ddns.service" ];
-            }
-            // lib.optionalAttrs ((credPath != null) || (ddns.wanIp.speedportPasswordCredential != null)) {
-              LoadCredentialEncrypted =
-                (lib.optional (credPath != null) "cf-ddns-token:${credPath}")
-                ++ (lib.optional (
-                  ddns.wanIp.speedportPasswordCredential != null
-                ) "speedport-password:${ddns.wanIp.speedportPasswordCredential}");
-            };
-          })
-          {
-            description = "mediNix 513 DDNS — forced reconnect at 05:00";
-            wantedBy = [ ]; # nur per Timer
-            after = [ "network-online.target" ];
-            wants = [ "network-online.target" ];
-
-            path = [
-              pkgs.curl
-              pkgs.jq
-              pkgs.iproute2
-              pkgs.gawk
-              pkgs.gnugrep
-              pkgs.gnused
-              pkgs.coreutils
-            ];
-
-            script = mkDdnsScript "reconnect";
-
-            unitConfig = {
-              OnFailure = [ "alert-ntfy@%p.service" ];
-            };
-
-            serviceConfig = {
-              # BEWUSST kein Restart: verhindert Doppel-Reconnect bei CF-Fehler.
-              # Fehlschlag → ntfy (OnFailure). 4h-Check zieht IP später nach.
-              Restart = "no";
-              TimeoutStartSec = "180s";
-            };
-          }
-        ]
-      );
-
-      # ── Timer ─────────────────────────────────────────────────────────────
-      systemd.timers.cloudflare-ddns = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnUnitActiveSec = ddns.interval;
-          OnBootSec = "5m";
-          Persistent = true;
-        };
-      };
-
-      systemd.timers.cloudflare-ddns-reconnect = lib.mkIf hasReconnect {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = ddns.reconnect.time;
-          Persistent = false; # NICHT nachholen
-          AccuracySec = "1s";
-        };
-      };
-
-      # ── User/Group/StateDir ──────────────────────────────────────────────
-      users.groups.cloudflare-ddns = {
-        gid = cfUid;
-      };
-      users.users.cloudflare-ddns = {
-        uid = cfUid;
-        group = "cloudflare-ddns";
-        isSystemUser = true;
-        home = cfStateDir;
-        createHome = true;
-      };
-
-      medinix.factoryUnits."cloudflare-ddns" = {
-        uid = cfUid;
-        stateDir = cfStateDir;
-      };
     })
   ];
 }

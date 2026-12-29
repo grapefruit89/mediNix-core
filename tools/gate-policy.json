@@ -12,8 +12,6 @@
     "50-foundation/507-observability-baseline.nix",
     "50-foundation/508-cluster-contract.nix",
     "50-foundation/509-installer.nix",
-    "51-access/513-cloudflare-dns.nix",
-    "51-access/516-crowdsec.nix",
     "52-security/520-core-security.nix",
     "52-security/521-creds.nix",
     "52-security/522-deploy-lockdown.nix",
