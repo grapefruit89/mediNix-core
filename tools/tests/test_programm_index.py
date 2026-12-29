@@ -34,18 +34,27 @@ def fixture(root: Path) -> None:
         '  repo = "https://example.invalid/repo";\n};\n'
     )
     (root / "5-medinix-core/50-foundation/programm-register.json").write_text(json.dumps({
-        "nixpkgsRev": "abc",
-        "cve_politik": {"stand": "2026-12-28", "quellen": ["NVD"],
-                        "regel": "mindestens", "wan_cvss_min_fail_closed": 7.0},
+        "schema": "medinix-programm-register/v2",
+        "ratchet": {
+            "nixpkgsRev": "abc",
+            "cve_politik": {"stand": "2026-12-28", "quellen": ["NVD"],
+                            "regel": "mindestens", "wan_cvss_min_fail_closed": 7.0},
+            "securitySystemUnits": {},
+        },
         "programs": {"demo": {
-            "num": 551, "rolle": "dienst",
-            "package": "demo", "minMajor": "1", "minVersion": "1.2",
-            "module": "5-medinix-core/55-core/551-demo.nix",
-            "pinnedVersion": "1.2.3",
-            "wan": False, "cve_policy": "mindestversion-ratsche",
-            "upstream": "https://github.com/example/demo",
-            "changelog": None, "docs": None, "api": None, "security": None,
-            "license": "MIT",
+            "declared": {
+                "num": 551, "rolle": "dienst", "kategorie": "main",
+                "package": "demo",
+                "module": "5-medinix-core/55-core/551-demo.nix",
+                "wan": False,
+                "upstream": "https://github.com/example/demo",
+                "changelog": None, "docs": None, "api": None, "security": None,
+                "license": "MIT", "cve_id": {"github": "example/demo"},
+            },
+            "ratchet": {
+                "minMajor": "1", "minVersion": "1.2", "pinnedVersion": "1.2.3",
+                "securityScores": {}, "cve_policy": "mindestversion-ratsche",
+            },
         }},
     }))
     (root / "tools/upstream-versions.json").write_text(json.dumps({
@@ -87,11 +96,11 @@ class ProgrammIndexTest(unittest.TestCase):
     def test_security_scores_werden_gemessen_angezeigt(self) -> None:
         pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
         daten = json.loads(pfad.read_text())
-        daten["programs"]["demo"]["securityScores"] = {
+        daten["programs"]["demo"]["ratchet"]["securityScores"] = {
             "demo.service": 1.2,
             "demo-helper.service": 3.4,
         }
-        daten["securitySystemUnits"] = {"nftables.service": 9.4}
+        daten["ratchet"]["securitySystemUnits"] = {"nftables.service": 9.4}
         pfad.write_text(json.dumps(daten))
         out = programm_index.baue(self.root)
         sec = out["programme"]["demo"]["security_baseline"]
@@ -117,7 +126,7 @@ class ProgrammIndexTest(unittest.TestCase):
     def test_mutation_fehlende_mindestversion_wird_rot(self) -> None:
         pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
         daten = json.loads(pfad.read_text())
-        del daten["programs"]["demo"]["minVersion"]
+        del daten["programs"]["demo"]["ratchet"]["minVersion"]
         pfad.write_text(json.dumps(daten))
         with self.assertRaises(programm_index.Fehler):
             programm_index.baue(self.root)
@@ -125,7 +134,7 @@ class ProgrammIndexTest(unittest.TestCase):
     def test_mutation_erfundener_http_link_wird_rot(self) -> None:
         pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
         daten = json.loads(pfad.read_text())
-        daten["programs"]["demo"]["changelog"] = "http://example.invalid/releases"
+        daten["programs"]["demo"]["declared"]["changelog"] = "http://example.invalid/releases"
         pfad.write_text(json.dumps(daten))
         with self.assertRaises(programm_index.Fehler):
             programm_index.baue(self.root)

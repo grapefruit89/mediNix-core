@@ -25,8 +25,8 @@ def fixture(root: Path) -> None:
     (root / "tools/checks").mkdir(parents=True)
     (root / "5-medinix-core/50-foundation/programm-register.json").write_text(json.dumps({
         "programs": {"demo": {
-            "pinnedVersion": "1.2.3",
-            "upstream": "https://github.com/example/demo",
+            "declared": {"upstream": "https://github.com/example/demo"},
+            "ratchet": {"pinnedVersion": "1.2.3"},
         }}
     }))
     (root / "tools/upstream-versions.json").write_text(json.dumps({

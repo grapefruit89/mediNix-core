@@ -1,1071 +1,1289 @@
 {
-  "schema": "medinix-programm-register/v1",
-  "stand": "2026-12-28",
-  "policy": "Einzige kuratierte Wahrheit fuer Programme: Identitaet (slug/num), Version (minMajor/minVersion/pinnedVersion), WAN-Politik und Informationsquellen. Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json.",
-  "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
-  "cve_politik": {
-    "stand": "2026-12-27",
-    "quellen": [
-      "NVD",
-      "OSV",
-      "GHSA",
-      "NixOS-Security-Tracker"
-    ],
-    "regel": "Kein Dienst faellt still unter ein CVE-Minimum. Luecke = Assertion/Policy oder begruendete Ausnahme mit Ablaufdatum; abgelaufene Ausnahme macht das Gate rot.",
-    "wan_cvss_min_fail_closed": 7.0,
-    "ausnahmen": []
+  "schema": "medinix-programm-register/v2",
+  "stand": "2026-12-29",
+  "policy": "Einzige kuratierte Wahrheit fuer Programme, Zwei-Zonen-Schema v2 (#255): declared = vorab kuratierte Architektur-Vorgabe (Identitaet slug/num, rolle, kategorie, WAN, Lizenz, Quellen, cve_id); ratchet = gemessene, streng monotone Baseline (minMajor/minVersion/pinnedVersion/securityScores/cve_policy/lastMeasured), darf sich nur verbessern (Gate tools/checks/version_ratchet.py gegen origin/main; Verbesserung hebt die Ratsche, Hand-Edit nach unten wird rot). Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json. lastMeasured steht explizit null, solange ungemessen (offene Messung, WARN; fehlendes Feld ist Schema-Verletzung und rot, Datum setzt nur systemd_security.py init bei echter Messung, nie erfunden). securitySystemUnits = alle stack-eval-.service-Units ohne Programm-Zuordnung (mediNix-Helfer plus NixOS-/Upstream-Units inkl. example.com-ACME-Testunits der Eval-Konfiguration), bewusst die vollstaendige Eval-Flaeche statt gefiltert; neue Units (z. B. medinix-audit-*.service) misst systemd_security.py init auf dem PC (check meldet sie bis Score 6.0 als WARN, darueber rot), Scores werden nicht erfunden. cve_id nur mit github ist nicht OSV-matchbar (WARN); ecosystem+package bzw. purl sind optionaler Vertrag und werden nur recherchiert eingetragen, nie geraten.",
+  "ratchet": {
+    "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+    "cve_politik": {
+      "stand": "2026-12-27",
+      "quellen": [
+        "NVD",
+        "OSV",
+        "GHSA",
+        "NixOS-Security-Tracker"
+      ],
+      "regel": "Kein Dienst faellt still unter ein CVE-Minimum. Luecke = Assertion/Policy oder begruendete Ausnahme mit Ablaufdatum; abgelaufene Ausnahme macht das Gate rot.",
+      "wan_cvss_min_fail_closed": 7.0,
+      "ausnahmen": []
+    },
+    "securitySystemUnits": {
+      "acme-account-52722e587332e85df194.service": 1.5,
+      "acme-example.com.service": 1.5,
+      "acme-order-renew-example.com.service": 1.5,
+      "acme-setup.service": 1.5,
+      "chronyd.service": 3.3,
+      "cloudflare-ddns.service": 1.7,
+      "console-getty.service": 9.4,
+      "cpufreq.service": 9.4,
+      "dhcpcd.service": 2.0,
+      "generate-shutdown-ramfs.service": 7.4,
+      "linger-users.service": 9.4,
+      "mediNix-backup-check.service": 0.8,
+      "mediNix-crowdsec-blocklist-guard.service": 1.3,
+      "mediNix-crowdsec-blocklist-sync.service": 1.3,
+      "mediNix-mover.service": 1.6,
+      "mediNix-provision-jellyfin.service": 1.5,
+      "mediNix-provision-seerr.service": 1.5,
+      "mediNix-provision.service": 1.5,
+      "mediNix-runtime-guard.service": 1.5,
+      "mediNix-sqlite-truncate.service": 0.8,
+      "mediNix-time-bootstrap.service": 2.2,
+      "mediNix-time-gate.service": 1.9,
+      "mediNix-update-notifier.service": 1.4,
+      "medinix-disk-power.service": 1.7,
+      "medinix-disk-spindown.service": 1.7,
+      "medinix-doctor.service": 1.4,
+      "medinix-jellyfin-api-ready.service": 1.5,
+      "medinix-lidarr-api-ready.service": 1.5,
+      "medinix-orphan-cleanup.service": 9.4,
+      "medinix-prowlarr-api-ready.service": 1.5,
+      "medinix-radarr-api-ready.service": 1.5,
+      "medinix-readarr-api-ready.service": 1.5,
+      "medinix-sabnzbd-api-ready.service": 1.5,
+      "medinix-seerr-api-ready.service": 1.5,
+      "medinix-sonarr-api-ready.service": 1.5,
+      "medinix-storage-preflight.service": 0.8,
+      "network-local-commands.service": 9.4,
+      "nftables.service": 9.4,
+      "nix-gc.service": 9.4,
+      "nix-optimise.service": 9.4,
+      "nscd.service": 8.2,
+      "polkit.service": 9.4,
+      "post-boot.service": 9.4,
+      "prepare-kexec.service": 9.4,
+      "prometheus-node-exporter.service": 1.4,
+      "reload-systemd-vconsole-setup.service": 9.4,
+      "resolvconf.service": 9.4,
+      "rtkit-daemon.service": 3.6,
+      "sleep-actions.service": 9.4,
+      "smartd.service": 9.4,
+      "suid-sgid-wrappers.service": 9.4,
+      "systemd-tmpfiles-resetup.service": 9.4
+    }
   },
   "programs": {
     "audiobookshelf": {
-      "num": 552,
-      "rolle": "dienst",
-      "package": "audiobookshelf",
-      "module": "5-medinix-core/55-core/552-audiobookshelf.nix",
-      "minMajor": "3",
-      "minVersion": "3.0",
-      "pinnedVersion": "3.0.1",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/audiobookshelf/audiobookshelf",
-      "changelog": "https://github.com/audiobookshelf/audiobookshelf/releases",
-      "docs": "https://www.audiobookshelf.org/docs",
-      "api": "https://api.audiobookshelf.org/",
-      "security": "https://github.com/audiobookshelf/audiobookshelf/security/advisories",
-      "license": "GPL-3.0-only",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "audiobookshelf",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=audiobookshelf"
+      "declared": {
+        "num": 552,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "audiobookshelf",
+        "module": "5-medinix-core/55-core/552-audiobookshelf.nix",
+        "license": "GPL-3.0-only",
+        "upstream": "https://github.com/audiobookshelf/audiobookshelf",
+        "changelog": "https://github.com/audiobookshelf/audiobookshelf/releases",
+        "docs": "https://www.audiobookshelf.org/docs",
+        "api": "https://api.audiobookshelf.org/",
+        "security": "https://github.com/audiobookshelf/audiobookshelf/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "audiobookshelf",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=audiobookshelf"
+        },
+        "cve_id": {
+          "github": "audiobookshelf/audiobookshelf"
+        },
+        "context7": {
+          "library_id": "/advplyr/audiobookshelf",
+          "url": "https://context7.com/advplyr/audiobookshelf"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/audiobookshelf/audiobookshelf/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Repo von advplyr nach audiobookshelf/audiobookshelf umgezogen; Context7 noch alter Owner.",
+        "github_aliases": [
+          "advplyr/audiobookshelf"
+        ]
       },
-      "context7": {
-        "library_id": "/advplyr/audiobookshelf",
-        "url": "https://context7.com/advplyr/audiobookshelf"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/audiobookshelf/audiobookshelf/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Repo von advplyr nach audiobookshelf/audiobookshelf umgezogen; Context7 noch alter Owner.",
-      "github_aliases": [
-        "advplyr/audiobookshelf"
-      ],
-      "kategorie": "main",
-      "securityScores": {
-        "audiobookshelf.service": 1.3
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.0",
+        "pinnedVersion": "3.0.1",
+        "securityScores": {
+          "audiobookshelf.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "blocky": {
-      "num": 515,
-      "rolle": "dienst",
-      "package": "blocky",
-      "module": "5-medinix-core/51-access/515-blocky.nix",
-      "minMajor": "0.38",
-      "minVersion": "0.38",
-      "pinnedVersion": "0.38.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/0xERR0R/blocky",
-      "changelog": "https://github.com/0xERR0R/blocky/releases",
-      "docs": "https://0xerr0r.github.io/blocky/",
-      "api": "https://0xerr0r.github.io/blocky/latest/interfaces/",
-      "security": "https://github.com/0xERR0R/blocky/security/advisories",
-      "license": "Apache-2.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "blocky",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=blocky"
+      "declared": {
+        "num": 515,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "blocky",
+        "module": "5-medinix-core/51-access/515-blocky.nix",
+        "license": "Apache-2.0",
+        "upstream": "https://github.com/0xERR0R/blocky",
+        "changelog": "https://github.com/0xERR0R/blocky/releases",
+        "docs": "https://0xerr0r.github.io/blocky/",
+        "api": "https://0xerr0r.github.io/blocky/latest/interfaces/",
+        "security": "https://github.com/0xERR0R/blocky/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "blocky",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=blocky"
+        },
+        "cve_id": {
+          "github": "0xERR0R/blocky"
+        },
+        "context7": {
+          "library_id": "/0xerr0r/blocky",
+          "url": "https://context7.com/0xerr0r/blocky"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://github.com/0xERR0R/blocky/blob/main/docs/api/openapi.yaml",
+          "rss_atom": "https://github.com/0xERR0R/blocky/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/0xerr0r/blocky",
-        "url": "https://context7.com/0xerr0r/blocky"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://github.com/0xERR0R/blocky/blob/main/docs/api/openapi.yaml",
-        "rss_atom": "https://github.com/0xERR0R/blocky/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "blocky.service": 1.6
+      "ratchet": {
+        "minMajor": "0.38",
+        "minVersion": "0.38",
+        "pinnedVersion": "0.38.0",
+        "securityScores": {
+          "blocky.service": 1.6
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "caddy": {
-      "num": 511,
-      "rolle": "dienst",
-      "package": "caddy",
-      "module": "5-medinix-core/51-access/511-caddy.nix",
-      "minMajor": "2",
-      "minVersion": "2.11.9",
-      "pinnedVersion": "2.11.9",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/caddyserver/caddy",
-      "changelog": "https://github.com/caddyserver/caddy/releases",
-      "docs": "https://caddyserver.com/docs/",
-      "api": "https://caddyserver.com/docs/api",
-      "security": "https://github.com/caddyserver/caddy/security/advisories",
-      "license": "Apache-2.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "caddy",
-        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/ca/caddy"
+      "declared": {
+        "num": 511,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": true,
+        "package": "caddy",
+        "module": "5-medinix-core/51-access/511-caddy.nix",
+        "license": "Apache-2.0",
+        "upstream": "https://github.com/caddyserver/caddy",
+        "changelog": "https://github.com/caddyserver/caddy/releases",
+        "docs": "https://caddyserver.com/docs/",
+        "api": "https://caddyserver.com/docs/api",
+        "security": "https://github.com/caddyserver/caddy/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "caddy",
+          "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/ca/caddy"
+        },
+        "cve_id": {
+          "github": "caddyserver/caddy"
+        },
+        "context7": {
+          "library_id": "/websites/caddyserver",
+          "url": "https://context7.com/websites/caddyserver"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/caddyserver/caddy/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream."
       },
-      "context7": {
-        "library_id": "/websites/caddyserver",
-        "url": "https://context7.com/websites/caddyserver"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/caddyserver/caddy/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream.",
-      "kategorie": "support",
-      "securityScores": {
-        "caddy-media.service": 1.7
+      "ratchet": {
+        "minMajor": "2",
+        "minVersion": "2.11.9",
+        "pinnedVersion": "2.11.9",
+        "securityScores": {
+          "caddy-media.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "crowdsec": {
-      "num": 516,
-      "rolle": "dienst",
-      "package": "crowdsec",
-      "module": "5-medinix-core/51-access/516-crowdsec.nix",
-      "minMajor": "1",
-      "minVersion": "1.7.8",
-      "pinnedVersion": "1.8.2",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/crowdsecurity/crowdsec",
-      "changelog": "https://github.com/crowdsecurity/crowdsec/releases",
-      "docs": "https://docs.crowdsec.net/",
-      "api": "https://docs.crowdsec.net/docs/local_api/intro/",
-      "security": "https://github.com/crowdsecurity/crowdsec/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "crowdsec",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=crowdsec"
+      "declared": {
+        "num": 516,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "crowdsec",
+        "module": "5-medinix-core/51-access/516-crowdsec.nix",
+        "license": "MIT",
+        "upstream": "https://github.com/crowdsecurity/crowdsec",
+        "changelog": "https://github.com/crowdsecurity/crowdsec/releases",
+        "docs": "https://docs.crowdsec.net/",
+        "api": "https://docs.crowdsec.net/docs/local_api/intro/",
+        "security": "https://github.com/crowdsecurity/crowdsec/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "crowdsec",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=crowdsec"
+        },
+        "cve_id": {
+          "github": "crowdsecurity/crowdsec"
+        },
+        "context7": {
+          "library_id": "/crowdsecurity/crowdsec",
+          "url": "https://context7.com/crowdsecurity/crowdsec"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/crowdsecurity/crowdsec/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/crowdsecurity/crowdsec",
-        "url": "https://context7.com/crowdsecurity/crowdsec"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/crowdsecurity/crowdsec/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "crowdsec-firewall-bouncer-register.service": 1.0,
-        "crowdsec-firewall-bouncer.service": 1.5,
-        "crowdsec-setup.service": 3.2,
-        "crowdsec-update-hub.service": 3.3,
-        "crowdsec.service": 1.8
+      "ratchet": {
+        "minMajor": "1",
+        "minVersion": "1.7.8",
+        "pinnedVersion": "1.8.2",
+        "securityScores": {
+          "crowdsec-firewall-bouncer-register.service": 1.0,
+          "crowdsec-firewall-bouncer.service": 1.5,
+          "crowdsec-setup.service": 3.2,
+          "crowdsec-update-hub.service": 3.3,
+          "crowdsec.service": 1.8
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "droppedneedle": {
-      "num": 556,
-      "rolle": "dienst",
-      "package": "droppedneedle",
-      "module": "5-medinix-core/55-core/556-droppedneedle.nix",
-      "minMajor": "3",
-      "minVersion": "3.2",
-      "pinnedVersion": "3.2.0",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/DroppedNeedle/DroppedNeedle",
-      "changelog": "https://github.com/DroppedNeedle/DroppedNeedle/releases",
-      "docs": "https://droppedneedle.com/docs",
-      "api": "https://www.droppedneedle.com/docs/api",
-      "security": "https://github.com/DroppedNeedle/DroppedNeedle/security/advisories",
-      "license": "AGPL-3.0",
-      "version_source": null,
-      "nixpkgs": {
-        "attribute": null,
-        "url": null
+      "declared": {
+        "num": 556,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "droppedneedle",
+        "module": "5-medinix-core/55-core/556-droppedneedle.nix",
+        "license": "AGPL-3.0",
+        "upstream": "https://github.com/DroppedNeedle/DroppedNeedle",
+        "changelog": "https://github.com/DroppedNeedle/DroppedNeedle/releases",
+        "docs": "https://droppedneedle.com/docs",
+        "api": "https://www.droppedneedle.com/docs/api",
+        "security": "https://github.com/DroppedNeedle/DroppedNeedle/security/advisories",
+        "version_source": null,
+        "nixpkgs": {
+          "attribute": null,
+          "url": null
+        },
+        "cve_id": {
+          "github": "DroppedNeedle/DroppedNeedle"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/DroppedNeedle/DroppedNeedle/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/DroppedNeedle/DroppedNeedle/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json.",
-      "kategorie": "main",
-      "securityScores": {
-        "droppedneedle.service": 1.7
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.2",
+        "pinnedVersion": "3.2.0",
+        "securityScores": {
+          "droppedneedle.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "exportarr": {
-      "num": null,
-      "rolle": "komponente",
-      "package": "exportarr",
-      "module": "5-medinix-core/58-observability/585-exporters.nix",
-      "minMajor": "2",
-      "minVersion": "2.3",
-      "pinnedVersion": "2.3.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/onedr0p/exportarr",
-      "changelog": "https://github.com/onedr0p/exportarr/releases",
-      "docs": "https://github.com/onedr0p/exportarr",
-      "api": null,
-      "security": "https://github.com/onedr0p/exportarr/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "exportarr",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=exportarr"
+      "declared": {
+        "num": null,
+        "rolle": "komponente",
+        "kategorie": "support",
+        "wan": false,
+        "package": "exportarr",
+        "module": "5-medinix-core/58-observability/585-exporters.nix",
+        "module_num": 585,
+        "license": "MIT",
+        "upstream": "https://github.com/onedr0p/exportarr",
+        "changelog": "https://github.com/onedr0p/exportarr/releases",
+        "docs": "https://github.com/onedr0p/exportarr",
+        "api": null,
+        "security": "https://github.com/onedr0p/exportarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "exportarr",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=exportarr"
+        },
+        "cve_id": {
+          "github": "onedr0p/exportarr"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/onedr0p/exportarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/onedr0p/exportarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics.",
-      "module_num": 585,
-      "kategorie": "support",
-      "securityScores": {
-        "exportarr-lidarr.service": 1.7,
-        "exportarr-prowlarr.service": 1.7,
-        "exportarr-radarr.service": 1.7,
-        "exportarr-readarr.service": 1.7,
-        "exportarr-sonarr.service": 1.7
+      "ratchet": {
+        "minMajor": "2",
+        "minVersion": "2.3",
+        "pinnedVersion": "2.3.0",
+        "securityScores": {
+          "exportarr-lidarr.service": 1.7,
+          "exportarr-prowlarr.service": 1.7,
+          "exportarr-radarr.service": 1.7,
+          "exportarr-readarr.service": 1.7,
+          "exportarr-sonarr.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "fladder": {
-      "num": null,
-      "rolle": "komponente",
-      "package": "fladder",
-      "module": "5-medinix-core/56-player/563-fladder.nix",
-      "minMajor": "0.12",
-      "minVersion": "0.12",
-      "pinnedVersion": "0.12.1",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/DonutWare/Fladder",
-      "changelog": "https://github.com/DonutWare/Fladder/releases",
-      "docs": "https://github.com/DonutWare/Fladder",
-      "api": null,
-      "security": "https://github.com/DonutWare/Fladder/security/advisories",
-      "license": "GPL-3.0-only",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "fladder",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=fladder"
+      "declared": {
+        "num": null,
+        "rolle": "komponente",
+        "kategorie": "support",
+        "wan": false,
+        "package": "fladder",
+        "module": "5-medinix-core/56-player/563-fladder.nix",
+        "module_num": 563,
+        "license": "GPL-3.0-only",
+        "upstream": "https://github.com/DonutWare/Fladder",
+        "changelog": "https://github.com/DonutWare/Fladder/releases",
+        "docs": "https://github.com/DonutWare/Fladder",
+        "api": null,
+        "security": "https://github.com/DonutWare/Fladder/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "fladder",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=fladder"
+        },
+        "cve_id": {
+          "github": "DonutWare/Fladder"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/DonutWare/Fladder/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Client ohne eigene API, nutzt Jellyfin-API."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/DonutWare/Fladder/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Client ohne eigene API, nutzt Jellyfin-API.",
-      "module_num": 563,
-      "kategorie": "support",
-      "securityScores": {
-        "medinix-player-kiosk.service": 9.0
+      "ratchet": {
+        "minMajor": "0.12",
+        "minVersion": "0.12",
+        "pinnedVersion": "0.12.1",
+        "securityScores": {
+          "medinix-player-kiosk.service": 9.0
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "gatus": {
-      "num": 582,
-      "rolle": "dienst",
-      "package": "gatus",
-      "module": "5-medinix-core/58-observability/582-gatus.nix",
-      "minMajor": "5",
-      "minVersion": "5.38",
-      "pinnedVersion": "5.38.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/TwiN/gatus",
-      "changelog": "https://github.com/TwiN/gatus/releases",
-      "docs": "https://github.com/TwiN/gatus",
-      "api": "https://github.com/TwiN/gatus",
-      "security": "https://github.com/TwiN/gatus/security/advisories",
-      "license": "Apache-2.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "gatus",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=gatus"
+      "declared": {
+        "num": 582,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "gatus",
+        "module": "5-medinix-core/58-observability/582-gatus.nix",
+        "license": "Apache-2.0",
+        "upstream": "https://github.com/TwiN/gatus",
+        "changelog": "https://github.com/TwiN/gatus/releases",
+        "docs": "https://github.com/TwiN/gatus",
+        "api": "https://github.com/TwiN/gatus",
+        "security": "https://github.com/TwiN/gatus/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "gatus",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=gatus"
+        },
+        "cve_id": {
+          "github": "TwiN/gatus"
+        },
+        "context7": {
+          "library_id": "/twin/gatus",
+          "url": "https://context7.com/twin/gatus"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/TwiN/gatus/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/twin/gatus",
-        "url": "https://context7.com/twin/gatus"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/TwiN/gatus/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "gatus.service": 1.6
+      "ratchet": {
+        "minMajor": "5",
+        "minVersion": "5.38",
+        "pinnedVersion": "5.38.0",
+        "securityScores": {
+          "gatus.service": 1.6
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "jellyfin": {
-      "num": 551,
-      "rolle": "dienst",
-      "package": "jellyfin",
-      "module": "5-medinix-core/55-core/551-jellyfin.nix",
-      "minMajor": "12",
-      "minVersion": "12.0",
-      "pinnedVersion": "12.4",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/jellyfin/jellyfin",
-      "changelog": "https://github.com/jellyfin/jellyfin/releases",
-      "docs": "https://jellyfin.org/docs/",
-      "api": "https://api.jellyfin.org/",
-      "security": "https://github.com/jellyfin/jellyfin/security/advisories",
-      "license": "GPL-2.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "jellyfin",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"
+      "declared": {
+        "num": 551,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "jellyfin",
+        "module": "5-medinix-core/55-core/551-jellyfin.nix",
+        "license": "GPL-2.0",
+        "upstream": "https://github.com/jellyfin/jellyfin",
+        "changelog": "https://github.com/jellyfin/jellyfin/releases",
+        "docs": "https://jellyfin.org/docs/",
+        "api": "https://api.jellyfin.org/",
+        "security": "https://github.com/jellyfin/jellyfin/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "jellyfin",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=jellyfin"
+        },
+        "cve_id": {
+          "github": "jellyfin/jellyfin"
+        },
+        "context7": {
+          "library_id": "/websites/deepwiki_jellyfin_jellyfin",
+          "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
+          "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden."
       },
-      "context7": {
-        "library_id": "/websites/deepwiki_jellyfin_jellyfin",
-        "url": "https://context7.com/websites/deepwiki_jellyfin_jellyfin"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://api.jellyfin.org/openapi/jellyfin-openapi-stable.json",
-        "rss_atom": "https://github.com/jellyfin/jellyfin/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden.",
-      "kategorie": "main",
-      "securityScores": {
-        "jellyfin.service": 1.7
+      "ratchet": {
+        "minMajor": "12",
+        "minVersion": "12.0",
+        "pinnedVersion": "12.4",
+        "securityScores": {
+          "jellyfin.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "lidarr": {
-      "num": 535,
-      "rolle": "dienst",
-      "package": "lidarr",
-      "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
-      "minMajor": "3",
-      "minVersion": "3.1",
-      "pinnedVersion": "3.1.6.5079",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Lidarr/Lidarr",
-      "changelog": "https://github.com/Lidarr/Lidarr/releases",
-      "docs": "https://wiki.servarr.com/lidarr",
-      "api": "https://lidarr.audio/docs/api/",
-      "security": "https://github.com/Lidarr/Lidarr/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "lidarr",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/li/lidarr/package.nix"
+      "declared": {
+        "num": 535,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "lidarr",
+        "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/Lidarr/Lidarr",
+        "changelog": "https://github.com/Lidarr/Lidarr/releases",
+        "docs": "https://wiki.servarr.com/lidarr",
+        "api": "https://lidarr.audio/docs/api/",
+        "security": "https://github.com/Lidarr/Lidarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "lidarr",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/li/lidarr/package.nix"
+        },
+        "cve_id": {
+          "github": "Lidarr/Lidarr"
+        },
+        "context7": {
+          "library_id": "/lidarr/lidarr",
+          "url": "https://context7.com/lidarr/lidarr"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/Lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json",
+          "rss_atom": "https://github.com/Lidarr/Lidarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/lidarr/lidarr",
-        "url": "https://context7.com/lidarr/lidarr"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/Lidarr/Lidarr/develop/src/Lidarr.Api.V1/openapi.json",
-        "rss_atom": "https://github.com/Lidarr/Lidarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "lidarr.service": 1.3
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.1",
+        "pinnedVersion": "3.1.6.5079",
+        "securityScores": {
+          "lidarr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "moonlight": {
-      "num": 561,
-      "rolle": "helfer",
-      "package": "moonlight-qt",
-      "module": "5-medinix-core/56-player/561-moonlight.nix",
-      "minMajor": "6",
-      "minVersion": "6.2",
-      "pinnedVersion": "6.2.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/moonlight-stream/moonlight-qt",
-      "changelog": "https://github.com/moonlight-stream/moonlight-qt/releases",
-      "docs": "https://moonlight-stream.org",
-      "api": null,
-      "security": "https://github.com/moonlight-stream/moonlight-qt/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "moonlight-qt",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mo/moonlight-qt/package.nix"
+      "declared": {
+        "num": 561,
+        "rolle": "helfer",
+        "kategorie": "support",
+        "wan": false,
+        "package": "moonlight-qt",
+        "module": "5-medinix-core/56-player/561-moonlight.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/moonlight-stream/moonlight-qt",
+        "changelog": "https://github.com/moonlight-stream/moonlight-qt/releases",
+        "docs": "https://moonlight-stream.org",
+        "api": null,
+        "security": "https://github.com/moonlight-stream/moonlight-qt/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "moonlight-qt",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mo/moonlight-qt/package.nix"
+        },
+        "cve_id": {
+          "github": "moonlight-stream/moonlight-qt"
+        },
+        "context7": {
+          "library_id": "/moonlight-stream/moonlight-qt",
+          "url": "https://context7.com/moonlight-stream/moonlight-qt"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/moonlight-stream/moonlight-qt/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API."
       },
-      "context7": {
-        "library_id": "/moonlight-stream/moonlight-qt",
-        "url": "https://context7.com/moonlight-stream/moonlight-qt"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/moonlight-stream/moonlight-qt/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API.",
-      "kategorie": "support",
-      "securityScores": {
-        "medinix-player-input.service": 9.4,
-        "medinix-player-keymap.service": 9.4
+      "ratchet": {
+        "minMajor": "6",
+        "minVersion": "6.2",
+        "pinnedVersion": "6.2.0",
+        "securityScores": {
+          "medinix-player-input.service": 9.4,
+          "medinix-player-keymap.service": 9.4
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "navidrome": {
-      "num": 553,
-      "rolle": "dienst",
-      "package": "navidrome",
-      "module": "5-medinix-core/55-core/553-navidrome.nix",
-      "minMajor": "0.66",
-      "minVersion": "0.66",
-      "pinnedVersion": "0.66.0",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/navidrome/navidrome",
-      "changelog": "https://github.com/navidrome/navidrome/releases",
-      "docs": "https://www.navidrome.org/docs",
-      "api": "https://www.navidrome.org/docs/developers/subsonic-api/",
-      "security": "https://github.com/navidrome/navidrome/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "navidrome",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/na/navidrome/package.nix"
+      "declared": {
+        "num": 553,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "navidrome",
+        "module": "5-medinix-core/55-core/553-navidrome.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/navidrome/navidrome",
+        "changelog": "https://github.com/navidrome/navidrome/releases",
+        "docs": "https://www.navidrome.org/docs",
+        "api": "https://www.navidrome.org/docs/developers/subsonic-api/",
+        "security": "https://github.com/navidrome/navidrome/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "navidrome",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/na/navidrome/package.nix"
+        },
+        "cve_id": {
+          "github": "navidrome/navidrome"
+        },
+        "context7": {
+          "library_id": "/websites/navidrome",
+          "url": "https://context7.com/websites/navidrome"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/navidrome/navidrome/master/api/bundled/openapi.yaml",
+          "rss_atom": "https://github.com/navidrome/navidrome/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API."
       },
-      "context7": {
-        "library_id": "/websites/navidrome",
-        "url": "https://context7.com/websites/navidrome"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/navidrome/navidrome/master/api/bundled/openapi.yaml",
-        "rss_atom": "https://github.com/navidrome/navidrome/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API.",
-      "kategorie": "main",
-      "securityScores": {
-        "navidrome.service": 1.3
+      "ratchet": {
+        "minMajor": "0.66",
+        "minVersion": "0.66",
+        "pinnedVersion": "0.66.0",
+        "securityScores": {
+          "navidrome.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "ntfy": {
-      "num": 581,
-      "rolle": "dienst",
-      "package": "ntfy-sh",
-      "module": "5-medinix-core/58-observability/581-ntfy.nix",
-      "minMajor": "2",
-      "minVersion": "2.39",
-      "pinnedVersion": "2.39.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/binwiederhier/ntfy",
-      "changelog": "https://docs.ntfy.sh/releases/",
-      "docs": "https://docs.ntfy.sh/",
-      "api": "https://docs.ntfy.sh/subscribe/api/",
-      "security": "https://github.com/binwiederhier/ntfy/security/advisories",
-      "license": "Apache-2.0 OR GPL-2.0-only",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "ntfy-sh",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/nt/ntfy/package.nix"
+      "declared": {
+        "num": 581,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "ntfy-sh",
+        "module": "5-medinix-core/58-observability/581-ntfy.nix",
+        "license": "Apache-2.0 OR GPL-2.0-only",
+        "upstream": "https://github.com/binwiederhier/ntfy",
+        "changelog": "https://docs.ntfy.sh/releases/",
+        "docs": "https://docs.ntfy.sh/",
+        "api": "https://docs.ntfy.sh/subscribe/api/",
+        "security": "https://github.com/binwiederhier/ntfy/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "ntfy-sh",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/nt/ntfy/package.nix"
+        },
+        "cve_id": {
+          "github": "binwiederhier/ntfy"
+        },
+        "context7": {
+          "library_id": "/binwiederhier/ntfy",
+          "url": "https://context7.com/binwiederhier/ntfy"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/binwiederhier/ntfy/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/binwiederhier/ntfy",
-        "url": "https://context7.com/binwiederhier/ntfy"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/binwiederhier/ntfy/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "ntfy-http.service": 1.3,
-        "ntfy.service": 1.7
+      "ratchet": {
+        "minMajor": "2",
+        "minVersion": "2.39",
+        "pinnedVersion": "2.39.0",
+        "securityScores": {
+          "ntfy-http.service": 1.3,
+          "ntfy.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "oauth2-proxy": {
-      "num": 517,
-      "rolle": "dienst",
-      "package": "oauth2-proxy",
-      "module": "5-medinix-core/51-access/517-oauth2-proxy.nix",
-      "minMajor": "7",
-      "minVersion": "7.15.6",
-      "pinnedVersion": "7.15.6",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/oauth2-proxy/oauth2-proxy",
-      "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
-      "docs": "https://oauth2-proxy.github.io/oauth2-proxy/",
-      "api": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints",
-      "security": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "oauth2-proxy",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/oa/oauth2-proxy/package.nix"
+      "declared": {
+        "num": 517,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "oauth2-proxy",
+        "module": "5-medinix-core/51-access/517-oauth2-proxy.nix",
+        "license": "MIT",
+        "upstream": "https://github.com/oauth2-proxy/oauth2-proxy",
+        "changelog": "https://github.com/oauth2-proxy/oauth2-proxy/releases",
+        "docs": "https://oauth2-proxy.github.io/oauth2-proxy/",
+        "api": "https://oauth2-proxy.github.io/oauth2-proxy/features/endpoints",
+        "security": "https://github.com/oauth2-proxy/oauth2-proxy/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "oauth2-proxy",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/oa/oauth2-proxy/package.nix"
+        },
+        "cve_id": {
+          "github": "oauth2-proxy/oauth2-proxy"
+        },
+        "context7": {
+          "library_id": "/oauth2-proxy/oauth2-proxy",
+          "url": "https://context7.com/oauth2-proxy/oauth2-proxy"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/oauth2-proxy/oauth2-proxy/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/oauth2-proxy/oauth2-proxy",
-        "url": "https://context7.com/oauth2-proxy/oauth2-proxy"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/oauth2-proxy/oauth2-proxy/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "oauth2-proxy.service": 5.8
+      "ratchet": {
+        "minMajor": "7",
+        "minVersion": "7.15.6",
+        "pinnedVersion": "7.15.6",
+        "securityScores": {
+          "oauth2-proxy.service": 5.8
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "overlook": {
-      "num": 589,
-      "rolle": "dienst",
-      "package": "overlook",
-      "module": "5-medinix-core/58-observability/589-overlook.nix",
-      "minMajor": "0.9",
-      "minVersion": "0.9",
-      "pinnedVersion": "0.9.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/bnlqn/overlook",
-      "changelog": "https://github.com/bnlqn/overlook/releases",
-      "docs": "https://bnlqn.github.io/overlook/",
-      "api": null,
-      "security": "https://github.com/bnlqn/overlook/security/policy",
-      "license": "MIT",
-      "version_source": null,
-      "nixpkgs": {
-        "attribute": null,
-        "url": null
+      "declared": {
+        "num": 589,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "overlook",
+        "module": "5-medinix-core/58-observability/589-overlook.nix",
+        "license": "MIT",
+        "upstream": "https://github.com/bnlqn/overlook",
+        "changelog": "https://github.com/bnlqn/overlook/releases",
+        "docs": "https://bnlqn.github.io/overlook/",
+        "api": null,
+        "security": "https://github.com/bnlqn/overlook/security/policy",
+        "version_source": null,
+        "nixpkgs": {
+          "attribute": null,
+          "url": null
+        },
+        "cve_id": {
+          "github": "bnlqn/overlook"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/bnlqn/overlook/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/bnlqn/overlook/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz.",
-      "kategorie": "support",
-      "securityScores": {
-        "overlook.service": 1.6
+      "ratchet": {
+        "minMajor": "0.9",
+        "minVersion": "0.9",
+        "pinnedVersion": "0.9.0",
+        "securityScores": {
+          "overlook.service": 1.6
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "pocket-id": {
-      "num": 512,
-      "rolle": "dienst",
-      "package": "pocket-id",
-      "module": "5-medinix-core/51-access/512-pocket-id.nix",
-      "minMajor": "3",
-      "minVersion": "3.0",
-      "pinnedVersion": "3.3.0",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/pocket-id/pocket-id",
-      "changelog": "https://github.com/pocket-id/pocket-id/releases",
-      "docs": "https://pocket-id.org/docs/",
-      "api": "https://pocket-id.org/docs/api",
-      "security": "https://github.com/pocket-id/pocket-id/security/advisories",
-      "license": "BSD-2-Clause",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "pocket-id",
-        "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
+      "declared": {
+        "num": 512,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": true,
+        "package": "pocket-id",
+        "module": "5-medinix-core/51-access/512-pocket-id.nix",
+        "license": "BSD-2-Clause",
+        "upstream": "https://github.com/pocket-id/pocket-id",
+        "changelog": "https://github.com/pocket-id/pocket-id/releases",
+        "docs": "https://pocket-id.org/docs/",
+        "api": "https://pocket-id.org/docs/api",
+        "security": "https://github.com/pocket-id/pocket-id/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "pocket-id",
+          "url": "https://github.com/NixOS/nixpkgs/tree/master/pkgs/by-name/po/pocket-id"
+        },
+        "cve_id": {
+          "github": "pocket-id/pocket-id"
+        },
+        "context7": {
+          "library_id": "/websites/pocket-id",
+          "url": "https://context7.com/websites/pocket-id"
+        },
+        "maschinenlesbar": {
+          "llms_txt": "https://pocket-id.org/llms.txt",
+          "openapi": "https://pocket-id.org/openapi.json",
+          "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
+        },
+        "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
+        "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump."
       },
-      "context7": {
-        "library_id": "/websites/pocket-id",
-        "url": "https://context7.com/websites/pocket-id"
-      },
-      "maschinenlesbar": {
-        "llms_txt": "https://pocket-id.org/llms.txt",
-        "openapi": "https://pocket-id.org/openapi.json",
-        "rss_atom": "https://github.com/pocket-id/pocket-id/releases.atom"
-      },
-      "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
-      "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump.",
-      "kategorie": "support",
-      "securityScores": {
-        "pocket-id.service": 1.1
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.0",
+        "pinnedVersion": "3.3.0",
+        "securityScores": {
+          "pocket-id.service": 1.1
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "prowlarr": {
-      "num": 536,
-      "rolle": "dienst",
-      "package": "prowlarr",
-      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
-      "minMajor": "3",
-      "minVersion": "3.2",
-      "pinnedVersion": "3.2.1.5871",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Prowlarr/Prowlarr",
-      "changelog": "https://github.com/Prowlarr/Prowlarr/releases",
-      "docs": "https://wiki.servarr.com/prowlarr",
-      "api": "https://prowlarr.com/docs/api/",
-      "security": "https://github.com/Prowlarr/Prowlarr/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "prowlarr",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/pr/prowlarr/package.nix"
+      "declared": {
+        "num": 536,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "prowlarr",
+        "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/Prowlarr/Prowlarr",
+        "changelog": "https://github.com/Prowlarr/Prowlarr/releases",
+        "docs": "https://wiki.servarr.com/prowlarr",
+        "api": "https://prowlarr.com/docs/api/",
+        "security": "https://github.com/Prowlarr/Prowlarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "prowlarr",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/pr/prowlarr/package.nix"
+        },
+        "cve_id": {
+          "github": "Prowlarr/Prowlarr"
+        },
+        "context7": {
+          "library_id": "/websites/wiki_servarr_prowlarr",
+          "url": "https://context7.com/websites/wiki_servarr_prowlarr"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json",
+          "rss_atom": "https://github.com/Prowlarr/Prowlarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/websites/wiki_servarr_prowlarr",
-        "url": "https://context7.com/websites/wiki_servarr_prowlarr"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/Prowlarr/Prowlarr/develop/src/Prowlarr.Api.V1/openapi.json",
-        "rss_atom": "https://github.com/Prowlarr/Prowlarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "prowlarr.service": 1.3
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.2",
+        "pinnedVersion": "3.2.1.5871",
+        "securityScores": {
+          "prowlarr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "radarr": {
-      "num": 533,
-      "rolle": "dienst",
-      "package": "radarr",
-      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
-      "minMajor": "7",
-      "minVersion": "7.0",
-      "pinnedVersion": "7.0.3.10918",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Radarr/Radarr",
-      "changelog": "https://github.com/Radarr/Radarr/releases",
-      "docs": "https://wiki.servarr.com/radarr",
-      "api": "https://radarr.video/docs/api/",
-      "security": "https://github.com/Radarr/Radarr/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "radarr",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ra/radarr/package.nix"
+      "declared": {
+        "num": 533,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "radarr",
+        "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/Radarr/Radarr",
+        "changelog": "https://github.com/Radarr/Radarr/releases",
+        "docs": "https://wiki.servarr.com/radarr",
+        "api": "https://radarr.video/docs/api/",
+        "security": "https://github.com/Radarr/Radarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "radarr",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ra/radarr/package.nix"
+        },
+        "cve_id": {
+          "github": "Radarr/Radarr"
+        },
+        "context7": {
+          "library_id": "/websites/radarr_video",
+          "url": "https://context7.com/websites/radarr_video"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json",
+          "rss_atom": "https://github.com/Radarr/Radarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/websites/radarr_video",
-        "url": "https://context7.com/websites/radarr_video"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/Radarr/Radarr/develop/src/Radarr.Api.V3/openapi.json",
-        "rss_atom": "https://github.com/Radarr/Radarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "radarr.service": 1.3
+      "ratchet": {
+        "minMajor": "7",
+        "minVersion": "7.0",
+        "pinnedVersion": "7.0.3.10918",
+        "securityScores": {
+          "radarr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "rclone": {
-      "num": null,
-      "rolle": "komponente",
-      "package": "rclone",
-      "module": "5-medinix-core/57-maintenance/576-backup.nix",
-      "minMajor": "1",
-      "minVersion": "1.76",
-      "pinnedVersion": "1.76.1",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/rclone/rclone",
-      "changelog": "https://rclone.org/changelog/",
-      "docs": "https://rclone.org/docs/",
-      "api": "https://rclone.org/rc/",
-      "security": "https://github.com/rclone/rclone/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "rclone",
-        "url": "https://nixpkgs.fyi/package/rclone"
+      "declared": {
+        "num": null,
+        "rolle": "komponente",
+        "kategorie": "support",
+        "wan": false,
+        "package": "rclone",
+        "module": "5-medinix-core/57-maintenance/576-backup.nix",
+        "module_num": 576,
+        "license": "MIT",
+        "upstream": "https://github.com/rclone/rclone",
+        "changelog": "https://rclone.org/changelog/",
+        "docs": "https://rclone.org/docs/",
+        "api": "https://rclone.org/rc/",
+        "security": "https://github.com/rclone/rclone/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "rclone",
+          "url": "https://nixpkgs.fyi/package/rclone"
+        },
+        "cve_id": {
+          "github": "rclone/rclone"
+        },
+        "context7": {
+          "library_id": "/rclone/rclone",
+          "url": "https://context7.com/rclone/rclone"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/rclone/rclone/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/rclone/rclone",
-        "url": "https://context7.com/rclone/rclone"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/rclone/rclone/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "module_num": 576,
-      "kategorie": "support",
-      "securityScores": {
-        "mediNix-backup-offsite-copy.service": 1.7
+      "ratchet": {
+        "minMajor": "1",
+        "minVersion": "1.76",
+        "pinnedVersion": "1.76.1",
+        "securityScores": {
+          "mediNix-backup-offsite-copy.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "readarr": {
-      "num": 534,
-      "rolle": "dienst",
-      "package": "readarr",
-      "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
-      "minMajor": "0.4",
-      "minVersion": "0.4",
-      "pinnedVersion": "0.4.18.2805",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Readarr/Readarr",
-      "changelog": "https://github.com/Readarr/Readarr/releases",
-      "docs": "https://wiki.servarr.com/readarr",
-      "api": "https://readarr.com/docs/api/",
-      "security": "https://github.com/Readarr/Readarr/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "readarr",
-        "url": "https://nixpkgs.fyi/package/readarr"
+      "declared": {
+        "num": 534,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "readarr",
+        "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
+        "license": "GPL-3.0",
+        "upstream": "https://github.com/Readarr/Readarr",
+        "changelog": "https://github.com/Readarr/Readarr/releases",
+        "docs": "https://wiki.servarr.com/readarr",
+        "api": "https://readarr.com/docs/api/",
+        "security": "https://github.com/Readarr/Readarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "readarr",
+          "url": "https://nixpkgs.fyi/package/readarr"
+        },
+        "cve_id": {
+          "github": "Readarr/Readarr"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
-      "kategorie": "support",
-      "securityScores": {
-        "readarr.service": 1.3
+      "ratchet": {
+        "minMajor": "0.4",
+        "minVersion": "0.4",
+        "pinnedVersion": "0.4.18.2805",
+        "securityScores": {
+          "readarr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "readmeabook": {
-      "num": 555,
-      "rolle": "dienst",
-      "package": "readmeabook",
-      "module": "5-medinix-core/55-core/555-readmeabook.nix",
-      "minMajor": "1",
-      "minVersion": "1.3",
-      "pinnedVersion": "1.3.0",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/kikootwo/ReadMeABook",
-      "changelog": "https://github.com/kikootwo/ReadMeABook/releases",
-      "docs": "https://github.com/kikootwo/ReadMeABook/tree/main/documentation",
-      "api": null,
-      "security": "https://github.com/kikootwo/ReadMeABook/security/advisories",
-      "license": "AGPL-3.0",
-      "version_source": null,
-      "nixpkgs": {
-        "attribute": null,
-        "url": null
+      "declared": {
+        "num": 555,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "readmeabook",
+        "module": "5-medinix-core/55-core/555-readmeabook.nix",
+        "license": "AGPL-3.0",
+        "upstream": "https://github.com/kikootwo/ReadMeABook",
+        "changelog": "https://github.com/kikootwo/ReadMeABook/releases",
+        "docs": "https://github.com/kikootwo/ReadMeABook/tree/main/documentation",
+        "api": null,
+        "security": "https://github.com/kikootwo/ReadMeABook/security/advisories",
+        "version_source": null,
+        "nixpkgs": {
+          "attribute": null,
+          "url": null
+        },
+        "cve_id": {
+          "github": "kikootwo/ReadMeABook"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/kikootwo/ReadMeABook/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs."
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/kikootwo/ReadMeABook/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs.",
-      "kategorie": "main",
-      "securityScores": {
-        "readmeabook-migrate.service": 1.7,
-        "readmeabook.service": 1.7
+      "ratchet": {
+        "minMajor": "1",
+        "minVersion": "1.3",
+        "pinnedVersion": "1.3.0",
+        "securityScores": {
+          "readmeabook-migrate.service": 1.7,
+          "readmeabook.service": 1.7
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "recyclarr": {
-      "num": 537,
-      "rolle": "helfer",
-      "package": "recyclarr",
-      "module": "5-medinix-core/53-ingestion/537-recyclarr.nix",
-      "minMajor": "8",
-      "minVersion": "8.8",
-      "pinnedVersion": "8.8.1",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/recyclarr/recyclarr",
-      "changelog": "https://github.com/recyclarr/recyclarr/releases",
-      "docs": "https://recyclarr.dev/",
-      "api": "https://recyclarr.dev/reference/server/api/",
-      "security": "https://github.com/recyclarr/recyclarr/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "recyclarr",
-        "url": "https://nixpkgs.fyi/package/recyclarr"
+      "declared": {
+        "num": 537,
+        "rolle": "helfer",
+        "kategorie": "support",
+        "wan": false,
+        "package": "recyclarr",
+        "module": "5-medinix-core/53-ingestion/537-recyclarr.nix",
+        "license": "MIT",
+        "upstream": "https://github.com/recyclarr/recyclarr",
+        "changelog": "https://github.com/recyclarr/recyclarr/releases",
+        "docs": "https://recyclarr.dev/",
+        "api": "https://recyclarr.dev/reference/server/api/",
+        "security": "https://github.com/recyclarr/recyclarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "recyclarr",
+          "url": "https://nixpkgs.fyi/package/recyclarr"
+        },
+        "cve_id": {
+          "github": "recyclarr/recyclarr"
+        },
+        "context7": {
+          "library_id": "/recyclarr/recyclarr",
+          "url": "https://context7.com/recyclarr/recyclarr"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/recyclarr/recyclarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz."
       },
-      "context7": {
-        "library_id": "/recyclarr/recyclarr",
-        "url": "https://context7.com/recyclarr/recyclarr"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/recyclarr/recyclarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz.",
-      "kategorie": "support",
-      "securityScores": {
-        "recyclarr.service": 3.9
+      "ratchet": {
+        "minMajor": "8",
+        "minVersion": "8.8",
+        "pinnedVersion": "8.8.1",
+        "securityScores": {
+          "recyclarr.service": 3.9
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "restic": {
-      "num": null,
-      "rolle": "komponente",
-      "package": "restic",
-      "module": "5-medinix-core/57-maintenance/576-backup.nix",
-      "minMajor": "0.20",
-      "minVersion": "0.20",
-      "pinnedVersion": "0.20.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/restic/restic",
-      "changelog": "https://github.com/restic/restic/releases",
-      "docs": "https://restic.readthedocs.io/en/latest/index.html",
-      "api": "https://restic.readthedocs.io/en/latest/075_scripting.html",
-      "security": "https://github.com/restic/restic/security/advisories",
-      "license": "BSD-2-Clause",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "restic",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=restic"
+      "declared": {
+        "num": null,
+        "rolle": "komponente",
+        "kategorie": "support",
+        "wan": false,
+        "package": "restic",
+        "module": "5-medinix-core/57-maintenance/576-backup.nix",
+        "module_num": 576,
+        "license": "BSD-2-Clause",
+        "upstream": "https://github.com/restic/restic",
+        "changelog": "https://github.com/restic/restic/releases",
+        "docs": "https://restic.readthedocs.io/en/latest/index.html",
+        "api": "https://restic.readthedocs.io/en/latest/075_scripting.html",
+        "security": "https://github.com/restic/restic/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "restic",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=restic"
+        },
+        "cve_id": {
+          "github": "restic/restic"
+        },
+        "context7": {
+          "library_id": "/websites/deepwiki_restic_restic",
+          "url": "https://context7.com/websites/deepwiki_restic_restic"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/restic/restic/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki."
       },
-      "context7": {
-        "library_id": "/websites/deepwiki_restic_restic",
-        "url": "https://context7.com/websites/deepwiki_restic_restic"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/restic/restic/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki.",
-      "module_num": 576,
-      "kategorie": "support",
-      "securityScores": {
-        "restic-backups-mediNix.service": 9.2
+      "ratchet": {
+        "minMajor": "0.20",
+        "minVersion": "0.20",
+        "pinnedVersion": "0.20.0",
+        "securityScores": {
+          "restic-backups-mediNix.service": 9.2
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "sabnzbd": {
-      "num": 539,
-      "rolle": "dienst",
-      "package": "sabnzbd",
-      "module": "5-medinix-core/53-ingestion/539-sabnzbd.nix",
-      "minMajor": "5",
-      "minVersion": "5.2.0",
-      "pinnedVersion": "5.2.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/sabnzbd/sabnzbd",
-      "changelog": "https://github.com/sabnzbd/sabnzbd/releases",
-      "docs": "https://sabnzbd.org/wiki/",
-      "api": "https://sabnzbd.org/wiki/configuration/5.2/api",
-      "security": "https://github.com/sabnzbd/sabnzbd/security/advisories",
-      "license": "GPL-2.0-or-later",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "sabnzbd",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=sabnzbd"
+      "declared": {
+        "num": 539,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "sabnzbd",
+        "module": "5-medinix-core/53-ingestion/539-sabnzbd.nix",
+        "license": "GPL-2.0-or-later",
+        "upstream": "https://github.com/sabnzbd/sabnzbd",
+        "changelog": "https://github.com/sabnzbd/sabnzbd/releases",
+        "docs": "https://sabnzbd.org/wiki/",
+        "api": "https://sabnzbd.org/wiki/configuration/5.2/api",
+        "security": "https://github.com/sabnzbd/sabnzbd/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "sabnzbd",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=sabnzbd"
+        },
+        "cve_id": {
+          "github": "sabnzbd/sabnzbd"
+        },
+        "context7": null,
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": null,
+          "rss_atom": "https://github.com/sabnzbd/sabnzbd/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/sabnzbd/sabnzbd/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "support",
-      "securityScores": {
-        "sabnzbd.service": 1.2
+      "ratchet": {
+        "minMajor": "5",
+        "minVersion": "5.2.0",
+        "pinnedVersion": "5.2.0",
+        "securityScores": {
+          "sabnzbd.service": 1.2
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "seerr": {
-      "num": 554,
-      "rolle": "dienst",
-      "package": "seerr",
-      "module": "5-medinix-core/55-core/554-seerr.nix",
-      "minMajor": "3",
-      "minVersion": "3.5",
-      "pinnedVersion": "3.5.2",
-      "wan": true,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/seerr-team/seerr",
-      "changelog": "https://github.com/seerr-team/seerr/releases",
-      "docs": "https://docs.seerr.dev",
-      "api": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
-      "security": "https://github.com/seerr-team/seerr/security/advisories",
-      "license": "MIT",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "seerr",
-        "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/se/seerr/package.nix"
+      "declared": {
+        "num": 554,
+        "rolle": "dienst",
+        "kategorie": "main",
+        "wan": true,
+        "package": "seerr",
+        "module": "5-medinix-core/55-core/554-seerr.nix",
+        "license": "MIT",
+        "upstream": "https://github.com/seerr-team/seerr",
+        "changelog": "https://github.com/seerr-team/seerr/releases",
+        "docs": "https://docs.seerr.dev",
+        "api": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+        "security": "https://github.com/seerr-team/seerr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "seerr",
+          "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/se/seerr/package.nix"
+        },
+        "cve_id": {
+          "github": "seerr-team/seerr"
+        },
+        "context7": {
+          "library_id": "/seerr-team/seerr",
+          "url": "https://context7.com/seerr-team/seerr"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
+          "rss_atom": "https://github.com/seerr-team/seerr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": null
       },
-      "context7": {
-        "library_id": "/seerr-team/seerr",
-        "url": "https://context7.com/seerr-team/seerr"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/seerr-team/seerr/develop/seerr-api.yml",
-        "rss_atom": "https://github.com/seerr-team/seerr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": null,
-      "kategorie": "main",
-      "securityScores": {
-        "seerr.service": 1.3
+      "ratchet": {
+        "minMajor": "3",
+        "minVersion": "3.5",
+        "pinnedVersion": "3.5.2",
+        "securityScores": {
+          "seerr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "sonarr": {
-      "num": 532,
-      "rolle": "dienst",
-      "package": "sonarr",
-      "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
-      "minMajor": "5",
-      "minVersion": "5.0",
-      "pinnedVersion": "5.0.0.2997",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Sonarr/Sonarr",
-      "changelog": "https://github.com/Sonarr/Sonarr/releases",
-      "docs": "https://wiki.servarr.com/sonarr",
-      "api": "https://sonarr.tv/docs/api",
-      "security": "https://github.com/Sonarr/Sonarr/security/advisories",
-      "license": "GPL-3.0-only",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "sonarr",
-        "url": "https://nixpkgs.fyi/package/sonarr"
+      "declared": {
+        "num": 532,
+        "rolle": "dienst",
+        "kategorie": "support",
+        "wan": false,
+        "package": "sonarr",
+        "module": "5-medinix-core/53-ingestion/531-core-arrs.nix",
+        "license": "GPL-3.0-only",
+        "upstream": "https://github.com/Sonarr/Sonarr",
+        "changelog": "https://github.com/Sonarr/Sonarr/releases",
+        "docs": "https://wiki.servarr.com/sonarr",
+        "api": "https://sonarr.tv/docs/api",
+        "security": "https://github.com/Sonarr/Sonarr/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "sonarr",
+          "url": "https://nixpkgs.fyi/package/sonarr"
+        },
+        "cve_id": {
+          "github": "Sonarr/Sonarr"
+        },
+        "context7": {
+          "library_id": "/websites/deepwiki_sonarr_sonarr",
+          "url": "https://context7.com/websites/deepwiki_sonarr_sonarr"
+        },
+        "maschinenlesbar": {
+          "llms_txt": null,
+          "openapi": "https://raw.githubusercontent.com/Sonarr/Sonarr/main/src/Sonarr.Api.V3/openapi.json",
+          "rss_atom": "https://github.com/Sonarr/Sonarr/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat."
       },
-      "context7": {
-        "library_id": "/websites/deepwiki_sonarr_sonarr",
-        "url": "https://context7.com/websites/deepwiki_sonarr_sonarr"
-      },
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": "https://raw.githubusercontent.com/Sonarr/Sonarr/main/src/Sonarr.Api.V3/openapi.json",
-        "rss_atom": "https://github.com/Sonarr/Sonarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat.",
-      "kategorie": "support",
-      "securityScores": {
-        "sonarr.service": 1.3
+      "ratchet": {
+        "minMajor": "5",
+        "minVersion": "5.0",
+        "pinnedVersion": "5.0.0.2997",
+        "securityScores": {
+          "sonarr.service": 1.3
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "victoriametrics": {
-      "num": 588,
-      "rolle": "helfer",
-      "package": "victoriametrics",
-      "module": "5-medinix-core/58-observability/580-victoria.nix",
-      "minMajor": "1",
-      "minVersion": "1.159",
-      "pinnedVersion": "1.159.0",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/VictoriaMetrics/VictoriaMetrics",
-      "changelog": "https://docs.victoriametrics.com/victoriametrics/changelog/",
-      "docs": "https://docs.victoriametrics.com",
-      "api": "https://docs.victoriametrics.com/url-examples.html",
-      "security": "https://github.com/VictoriaMetrics/VictoriaMetrics/security/advisories",
-      "license": "Apache-2.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "victoriametrics",
-        "url": "https://search.nixos.org/packages?channel=unstable&query=victoriametrics"
+      "declared": {
+        "num": 588,
+        "rolle": "helfer",
+        "kategorie": "support",
+        "wan": false,
+        "package": "victoriametrics",
+        "module": "5-medinix-core/58-observability/580-victoria.nix",
+        "license": "Apache-2.0",
+        "upstream": "https://github.com/VictoriaMetrics/VictoriaMetrics",
+        "changelog": "https://docs.victoriametrics.com/victoriametrics/changelog/",
+        "docs": "https://docs.victoriametrics.com",
+        "api": "https://docs.victoriametrics.com/url-examples.html",
+        "security": "https://github.com/VictoriaMetrics/VictoriaMetrics/security/advisories",
+        "version_source": "nixpkgs",
+        "nixpkgs": {
+          "attribute": "victoriametrics",
+          "url": "https://search.nixos.org/packages?channel=unstable&query=victoriametrics"
+        },
+        "cve_id": {
+          "github": "VictoriaMetrics/VictoriaMetrics"
+        },
+        "context7": {
+          "library_id": "/websites/victoriametrics_victoriametrics",
+          "url": "https://context7.com/websites/victoriametrics_victoriametrics"
+        },
+        "maschinenlesbar": {
+          "llms_txt": "https://docs.victoriametrics.com/llms.txt",
+          "openapi": null,
+          "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
+        },
+        "nixos_referenz": null,
+        "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme."
       },
-      "context7": {
-        "library_id": "/websites/victoriametrics_victoriametrics",
-        "url": "https://context7.com/websites/victoriametrics_victoriametrics"
-      },
-      "maschinenlesbar": {
-        "llms_txt": "https://docs.victoriametrics.com/llms.txt",
-        "openapi": null,
-        "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
-      "kategorie": "support",
-      "securityScores": {
-        "victorialogs.service": 1.0,
-        "victoriametrics.service": 1.0
+      "ratchet": {
+        "minMajor": "1",
+        "minVersion": "1.159",
+        "pinnedVersion": "1.159.0",
+        "securityScores": {
+          "victorialogs.service": 1.0,
+          "victoriametrics.service": 1.0
+        },
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     }
-  },
-  "securitySystemUnits": {
-    "acme-account-52722e587332e85df194.service": 1.5,
-    "acme-example.com.service": 1.5,
-    "acme-order-renew-example.com.service": 1.5,
-    "acme-setup.service": 1.5,
-    "chronyd.service": 3.3,
-    "cloudflare-ddns.service": 1.7,
-    "console-getty.service": 9.4,
-    "cpufreq.service": 9.4,
-    "dhcpcd.service": 2.0,
-    "generate-shutdown-ramfs.service": 7.4,
-    "linger-users.service": 9.4,
-    "mediNix-backup-check.service": 0.8,
-    "mediNix-crowdsec-blocklist-guard.service": 1.3,
-    "mediNix-crowdsec-blocklist-sync.service": 1.3,
-    "mediNix-mover.service": 1.6,
-    "mediNix-provision-jellyfin.service": 1.5,
-    "mediNix-provision-seerr.service": 1.5,
-    "mediNix-provision.service": 1.5,
-    "mediNix-runtime-guard.service": 1.5,
-    "mediNix-sqlite-truncate.service": 0.8,
-    "mediNix-time-bootstrap.service": 2.2,
-    "mediNix-time-gate.service": 1.9,
-    "mediNix-update-notifier.service": 1.4,
-    "medinix-disk-power.service": 1.7,
-    "medinix-disk-spindown.service": 1.7,
-    "medinix-doctor.service": 1.4,
-    "medinix-jellyfin-api-ready.service": 1.5,
-    "medinix-lidarr-api-ready.service": 1.5,
-    "medinix-orphan-cleanup.service": 9.4,
-    "medinix-prowlarr-api-ready.service": 1.5,
-    "medinix-radarr-api-ready.service": 1.5,
-    "medinix-readarr-api-ready.service": 1.5,
-    "medinix-sabnzbd-api-ready.service": 1.5,
-    "medinix-seerr-api-ready.service": 1.5,
-    "medinix-sonarr-api-ready.service": 1.5,
-    "medinix-storage-preflight.service": 0.8,
-    "network-local-commands.service": 9.4,
-    "nftables.service": 9.4,
-    "nix-gc.service": 9.4,
-    "nix-optimise.service": 9.4,
-    "nscd.service": 8.2,
-    "polkit.service": 9.4,
-    "post-boot.service": 9.4,
-    "prepare-kexec.service": 9.4,
-    "prometheus-node-exporter.service": 1.4,
-    "reload-systemd-vconsole-setup.service": 9.4,
-    "resolvconf.service": 9.4,
-    "rtkit-daemon.service": 3.6,
-    "sleep-actions.service": 9.4,
-    "smartd.service": 9.4,
-    "suid-sgid-wrappers.service": 9.4,
-    "systemd-tmpfiles-resetup.service": 9.4
   }
 }

@@ -81,8 +81,8 @@ Flaches `package main`, reine Go-Stdlib, `CGO_ENABLED=0`, **kein** zentraler Roo
 | 4 | `cred-check <pfad:mode:uid>` | Existenz, Nicht-Leerheit, Oktal-Mode, Owner, kein `/nix/store`, 0 Content-Leak | ~17 Secret-/Rechte-Checks |
 | 5 | `fresh-check --file <pfad> --max-age <dur>` | Stale-Guard auf Datei-`mtime` | `516`, `528`, `500` Bash-Guards |
 | 6 | `notify --socket <sock> --topic <t> --title <...> --priority <...>` | `ntfy`-Push (Body per `stdin`, kein Secret in `argv`) | ~11 `ntfy`-`curl`-Snippets |
-| 7 | `audit-security --ratchet <json> [--json] [--notify]` | Live `systemd-analyze security <unit> --json=short` gegen `ratchet.securityScores` | #255 (Knopfdruck/Timer) |
-| 8 | `audit-cve --ratchet <json> [--json] [--notify]` | Ein-Klick-/Timer-Batch-POST an `https://api.osv.dev/v1/querybatch` (Grün `0` / Orange `11` / Rot `2`) | #255 (OSV/GHSA/NVD) |
+| 7 | `audit-security --ratchet <json> [--json] [--notify]` | Live `systemd-analyze security` (Overall-Exposure-Summary; `--json=short` liefert laut `systemd_security.py` keinen Gesamt-Score) gegen `ratchet.securityScores`, Toleranz +0.1, Drift orange `11`, Verschlechterung rot `2` | aktiv (#255, `574-doctor.nix` Oneshot+Timer) |
+| 8 | `audit-cve --ratchet <json> [--json] [--notify]` | Ein-Klick-/Timer-Batch-POST an `https://api.osv.dev/v1/querybatch` plus Detail-GET je Advisory (Batch liefert nur IDs, kein CVSS) (Grün `0` / Orange `11` / Rot `2`) | aktiv (#255, `574-doctor.nix` Oneshot+Timer) |
 
 ### Regel 4 — Universeller Plugin- & Exit-Code-Vertrag
 

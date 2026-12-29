@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Programmregister-Gate: Schema, Identitaet, Abgleich mit Nix, Bloat-Trennung.
 
-Eine Quelle: 5-medinix-core/50-foundation/programm-register.json.
+Eine Quelle: 5-medinix-core/50-foundation/programm-register.json (Schema v2,
+#255a: declared = Vorgabe, ratchet = monotone Baseline; Zonen-/Monotonie-
+Gate ist tools/checks/version_ratchet.py, hier Identitaet/Nix-Abgleich).
 Geprueft wird fail-closed:
   * Schema/Pflichtfelder, nur https-URLs, einzigartige Slugs/Nummern/Pakete
   * Min-Version/Major konsistent, pinned >= min
@@ -71,6 +73,46 @@ def github_repo(url: str) -> str | None:
     return f"{m.group(1)}/{m.group(2)}".lower() if m else None
 
 
+CVE_ID_FIELDS = {"github", "ecosystem", "package", "purl", "commit"}
+
+
+def check_cve_id(name: str, cve_id: object, repo: str | None) -> list[str]:
+    """cve_id-Vertrag wie version_ratchet.py: github und/oder OSV-Identitaet.
+
+    Nur github/ecosystem/package/purl, nicht-leere Strings, ecosystem
+    und package nur als Paar, purl mit ``pkg:``-Praefix, mindestens eine
+    Identitaet. github-only ist gueltig, aber nicht OSV-matchbar
+    (WARN in version_ratchet.py); ecosystem/purl nur recherchiert.
+    """
+    if not isinstance(cve_id, dict) or not cve_id:
+        return [f"{name}: cve_id fehlt oder kein Objekt"]
+    errors = [
+        f"{name}: cve_id unbekannter Schluessel '{key}'"
+        for key in sorted(set(cve_id) - CVE_ID_FIELDS)
+    ]
+    for key in sorted(set(cve_id) & CVE_ID_FIELDS):
+        if not isinstance(cve_id[key], str) or not cve_id[key].strip():
+            errors.append(f"{name}: cve_id.{key} muss nicht-leerer String sein")
+    github = cve_id.get("github")
+    if isinstance(github, str) and github:
+        if not re.fullmatch(r"[^/\s]+/[^/\s]+", github):
+            errors.append(f"{name}: cve_id.github kein owner/repo: {github!r}")
+        elif repo and github.lower() != repo:
+            errors.append(f"{name}: cve_id.github {github} != upstream {repo}")
+    purl = cve_id.get("purl")
+    if isinstance(purl, str) and purl and not purl.startswith("pkg:"):
+        errors.append(f"{name}: cve_id.purl muss mit 'pkg:' beginnen: {purl!r}")
+    commit = cve_id.get("commit")
+    if isinstance(commit, str) and commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errors.append(f"{name}: cve_id.commit kein 40-Hex-Hash: {commit!r}")
+    if bool(cve_id.get("ecosystem")) != bool(cve_id.get("package")):
+        errors.append(f"{name}: cve_id ecosystem/package nur als Paar")
+    if not (github or purl or (cve_id.get("ecosystem") and cve_id.get("package"))):
+        errors.append(f"{name}: cve_id braucht github owner/repo, "
+                      "purl oder {ecosystem, package}")
+    return errors
+
+
 def header_fields(text: str) -> dict:
     m = re.search(r"^# ---\n(.*?)^# ---", text, re.M | re.S)
     out = {}
@@ -128,12 +170,15 @@ def nix_sources(root: Path) -> dict:
 def check_register(root: Path) -> tuple[list[str], dict]:
     errors: list[str] = []
     reg = lade(root, REGISTER_REL)
-    if reg.get("schema") != "medinix-programm-register/v1":
-        errors.append("Register: schema != medinix-programm-register/v1")
-    for key in ("stand", "policy", "nixpkgsRev", "cve_politik", "programs"):
+    if reg.get("schema") != "medinix-programm-register/v2":
+        errors.append("Register: schema != medinix-programm-register/v2")
+    for key in ("stand", "policy", "ratchet", "programs"):
         if not reg.get(key):
             errors.append(f"Register: Top-Level-Feld '{key}' fehlt")
-    politik = reg.get("cve_politik") or {}
+    top_ratchet = reg.get("ratchet") or {}
+    if not top_ratchet.get("nixpkgsRev"):
+        errors.append("Register: ratchet.nixpkgsRev fehlt")
+    politik = top_ratchet.get("cve_politik") or {}
     for key in ("stand", "quellen", "regel", "wan_cvss_min_fail_closed"):
         if politik.get(key) in (None, "", []):
             errors.append(f"Register: cve_politik.{key} fehlt")
@@ -145,7 +190,13 @@ def check_register(root: Path) -> tuple[list[str], dict]:
     nix = nix_sources(root)
     seen_nums: dict[int, str] = {}
     seen_packages: dict[str, str] = {}
-    for name, e in sorted(programs.items()):
+    for name, eintrag in sorted(programs.items()):
+        if not isinstance(eintrag, dict) or set(eintrag) != {"declared", "ratchet"}:
+            errors.append(f"{name}: Eintrag braucht genau declared+ratchet (v2)")
+            continue
+        # Flache Sicht nur fuer den Identitaets-/Nix-Abgleich; die
+        # Zonen-Trennung selbst erzwingt version_ratchet.py.
+        e = {**(eintrag.get("declared") or {}), **(eintrag.get("ratchet") or {})}
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
             errors.append(f"{name}: ungueltiger Slug")
         rolle = e.get("rolle")
@@ -247,10 +298,24 @@ def check_register(root: Path) -> tuple[list[str], dict]:
         repo = github_repo(e.get("upstream", ""))
         if not repo:
             errors.append(f"{name}: upstream keine GitHub-URL: {e.get('upstream')!r}")
+        errors += check_cve_id(name, e.get("cve_id"), repo)
+        # lastMeasured Pflichtfeld: null = ehrlich ungemessen (WARN in
+        # version_ratchet.py), fehlend = Schema-Verletzung, Datum nur
+        # aus echter Messung (systemd_security.py init).
+        ratchet = eintrag.get("ratchet") or {}
+        if "lastMeasured" not in ratchet:
+            errors.append(f"{name}: ratchet.lastMeasured fehlt "
+                          "(Pflichtfeld; null = offene Messung)")
+        elif ratchet["lastMeasured"] is not None and not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", str(ratchet["lastMeasured"])
+        ):
+            errors.append(f"{name}: ratchet.lastMeasured kein ISO-Datum/null: "
+                          f"{ratchet['lastMeasured']!r}")
 
     # Externe Nix-Header muessen im Register stehen (inkl. deklarierter Aliase).
     registered_repos: dict[str, str] = {}
-    for name, e in programs.items():
+    for name, eintrag in programs.items():
+        e = eintrag.get("declared") or {}
         repos = [github_repo(e.get("upstream", ""))]
         repos += [a.lower() for a in (e.get("github_aliases") or [])]
         for r in repos:
@@ -266,10 +331,14 @@ def check_register(root: Path) -> tuple[list[str], dict]:
             errors.append(f"# package: \"{pkg}\" fehlt im Programmregister")
     stats = {
         "programme": len(programs),
-        "dienste": sum(1 for x in programs.values() if x.get("rolle") == "dienst"),
-        "helfer": sum(1 for x in programs.values() if x.get("rolle") == "helfer"),
-        "main": sum(1 for x in programs.values() if x.get("kategorie") == "main"),
-        "komponenten": sum(1 for x in programs.values() if x.get("rolle") == "komponente"),
+        "dienste": sum(1 for x in programs.values()
+                       if (x.get("declared") or {}).get("rolle") == "dienst"),
+        "helfer": sum(1 for x in programs.values()
+                      if (x.get("declared") or {}).get("rolle") == "helfer"),
+        "main": sum(1 for x in programs.values()
+                    if (x.get("declared") or {}).get("kategorie") == "main"),
+        "komponenten": sum(1 for x in programs.values()
+                           if (x.get("declared") or {}).get("rolle") == "komponente"),
         "externe_header": len(nix["external"]),
     }
     return errors, stats

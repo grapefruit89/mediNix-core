@@ -59,14 +59,38 @@ class CliTests(unittest.TestCase):
             self.assertEqual(os.environ["ARR_PROVISION_OWNERSHIP_MODE"], "ignore")
 
     def test_collect_readiness_targets_from_env(self) -> None:
+        # Issue #245: Arr targets come from ARR_TARGETS_JSON (generated
+        # from medinix.manifest), SYNC_<NAME> selects the phase subset.
+        import json
+
         env = {
+            "ARR_TARGETS_JSON": json.dumps(
+                [
+                    {
+                        "name": "sonarr",
+                        "host": "127.0.53.2",
+                        "port": 5320,
+                        "healthPath": "/api/v3/system/status",
+                    },
+                    {
+                        "name": "radarr",
+                        "host": "127.0.53.3",
+                        "port": 5330,
+                        "healthPath": "/api/v3/system/status",
+                    },
+                    {
+                        "name": "prowlarr",
+                        "host": "127.0.53.6",
+                        "port": 5360,
+                        "healthPath": "/api/v1/system/status",
+                    },
+                ]
+            ),
             "SYNC_SONARR": "1",
-            "SONARR_PORT": "5003",
             "SYNC_PROWLARR": "1",
-            "PROWLARR_PORT": "5002",
             "SYNC_RADARR": "0",
         }
-        with patch.dict(os.environ, env, clear=False):
+        with patch.dict(os.environ, env, clear=True):
             targets = _collect_readiness_targets()
             names = [t.name for t in targets]
             self.assertIn("sonarr", names)
