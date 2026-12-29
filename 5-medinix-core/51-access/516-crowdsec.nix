@@ -464,17 +464,9 @@ in
       systemd.services.crowdsec-setup.serviceConfig.ExecStart = lib.mkForce "${crowdsecSetup}";
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStartPre =
         "${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 2 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/health";
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStart =
-        lib.mkForce "${bouncerRegister}";
-
-      # Root-only secret files: systemd reads them as root and passes them
-      # via /run/credentials/crowdsec.service/; no plaintext in the store.
-      # Without them the engine does not start (fail-closed). The enroll
-      # key is deliberately NOT loaded (#236, enroll disabled).
-      # LoadCredential (not Encrypted) follows the carrier decade (A9).
-      systemd.services.crowdsec.serviceConfig.LoadCredential = lib.mkForce [
-        "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
-      ];
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStart = lib.mkForce "${
+        bouncerRegister
+      }";
 
       # Runtime secrets audit as root before setup (#236): existence,
       # owner and mode of the credential files; never prints contents.
@@ -538,15 +530,15 @@ in
       systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
       systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
       systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser =
-        lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser = lib.mkForce false;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
-        lib.mkForce [
-          "AF_UNIX"
-          "AF_INET"
-          "AF_INET6"
-        ];
+        lib.mkForce
+          [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
 
       # Hardening injection (no account: the engine owns it, see manifest).
       # No RestrictNetworkInterfaces: the engine loads hub scenarios and
@@ -558,6 +550,14 @@ in
         ownsAccount = false;
         hardeningOnly = true;
         extraConfig = {
+          # Root-only secret files: systemd reads them as root and passes them
+          # via /run/credentials/crowdsec.service/; no plaintext in the store.
+          # Without them the engine does not start (fail-closed). The enroll
+          # key is deliberately NOT loaded (#236, enroll disabled).
+          # LoadCredential (not Encrypted) follows the carrier decade (A9).
+          LoadCredential = lib.mkForce [
+            "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
+          ];
           DynamicUser = lib.mkForce false;
           ReadWritePaths = [ "/var/lib/crowdsec" ];
           ProtectControlGroups = "strict";
