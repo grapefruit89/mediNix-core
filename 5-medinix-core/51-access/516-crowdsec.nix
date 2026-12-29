@@ -123,8 +123,9 @@ let
 
     echo "Completed crowdsec setup"
   '';
-  # Runtime secrets audit (#236), run as root via ExecStartPre=+ on
-  # crowdsec-setup: existence + owner + mode of the plain credential files
+  # Runtime secrets audit (#236), run as root by its own oneshot unit
+  # (mediNix-crowdsec-secrets-audit, required by and ordered before
+  # crowdsec-setup): existence + owner + mode of the plain credential files
   # this module loads, plus the bouncer key/log and the LAPI credentials.
   # Eval assertions cannot stat host files; this is the runtime half.
   # It never prints file contents, only paths and modes.
@@ -466,10 +467,90 @@ in
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ExecStart =
         lib.mkForce "${bouncerRegister}";
 
+      # Root-only secret files: systemd reads them as root and passes them
+      # via /run/credentials/crowdsec.service/; no plaintext in the store.
+      # Without them the engine does not start (fail-closed). The enroll
+      # key is deliberately NOT loaded (#236, enroll disabled).
+      # LoadCredential (not Encrypted) follows the carrier decade (A9).
+      systemd.services.crowdsec.serviceConfig.LoadCredential = lib.mkForce [
+        "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
+      ];
+
+      # Runtime secrets audit as root before setup (#236): existence,
+      # owner and mode of the credential files; never prints contents.
+      # Own oneshot instead of ExecStartPre on crowdsec-setup: upstream
+      # sets ExecStartPre as a plain string (chown), so a list definition
+      # here cannot merge with it in serviceConfig. Setup requires the
+      # audit, so a failed audit blocks setup (fail-closed) and alerts.
+      # No PrivateUsers/user namespace: the audit stats root-owned files
+      # and must see their real owner. No RemainAfterExit: every setup
+      # start re-runs the audit.
+      systemd.services."mediNix-crowdsec-secrets-audit" = {
+        description = "CrowdSec runtime secrets audit (root-only credential files, #236)";
+        before = [ "crowdsec-setup.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${secretsAudit}";
+          Restart = "no";
+          NoNewPrivileges = true;
+          PrivateTmp = true;
+          PrivateDevices = true;
+          ProtectSystem = "strict";
+          ProtectHome = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          ProtectClock = true;
+          ProtectHostname = true;
+          RestrictSUIDSGID = true;
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          LockPersonality = true;
+          CapabilityBoundingSet = [ ];
+          MemoryDenyWriteExecute = true;
+          RemoveIPC = true;
+          ProcSubset = "pid";
+          SystemCallFilter = [ "@system-service" ];
+          SystemCallErrorNumber = "EPERM";
+          SystemCallArchitectures = "native";
+        };
+        unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
+      };
+      systemd.services.crowdsec-setup.requires = [ "mediNix-crowdsec-secrets-audit.service" ];
+      systemd.services.crowdsec-setup.after = [ "mediNix-crowdsec-secrets-audit.service" ];
+
+      # CrowdSec upstream sets DynamicUser=true although the service owns
+      # a static account (crowdsec, UID/GID 5160). With DynamicUser the
+      # state dirs point at /var/lib/private/crowdsec (0700 root) and
+      # sibling units without their own state-dir mount (setup, bouncer
+      # register) fail in cscli ("mkdir /var/lib/crowdsec: file exists").
+      # All three units therefore run with the static account.
+      # These serviceConfig fields follow the carrier decade (A9); the
+      # named security fields (NoNewPrivileges/PrivateTmp/ProtectSystem/
+      # CapabilityBoundingSet) live in the security section below.
+      systemd.services.crowdsec-setup.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-setup.serviceConfig.RestrictSUIDSGID = true;
+      # Setup needs no capabilities (cscli as the crowdsec account; the
+      # upstream ExecStartPre=+chown runs with full rights via the "+"
+      # prefix anyway). Without these lines the unit sat above the
+      # systemd_security baseline (issue #43).
+      systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
+      systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser =
+        lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
+        lib.mkForce [
+          "AF_UNIX"
+          "AF_INET"
+          "AF_INET6"
+        ];
+
       # Hardening injection (no account: the engine owns it, see manifest).
       # No RestrictNetworkInterfaces: the engine loads hub scenarios and
-      # consensus data from the internet. Credential loading itself lives
-      # in _2 security below.
+      # consensus data from the internet.
       systemd.services.crowdsec = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
         name = "crowdsec";
         profile = "network";
@@ -534,6 +615,12 @@ in
     (lib.mkIf bouncerActive {
       # Firewall bouncer (only with host-managed firewall).
       systemd.services.crowdsec-firewall-bouncer.restartTriggers = [ bouncerRegister ];
+      # Carrier-decade fields (A9); account and named security fields
+      # live in the security section below.
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RemoveIPC = true;
       services.crowdsec-firewall-bouncer = {
         enable = true;
         # Static account instead of the upstream DynamicUser.
@@ -557,49 +644,16 @@ in
 
     # _2 security
     (lib.mkIf active {
-      # Root-only secret files: systemd reads them as root and passes them
-      # via /run/credentials/crowdsec.service/; no plaintext in the store.
-      # Without them the engine does not start (fail-closed). The enroll
-      # key is deliberately NOT loaded (#236, enroll disabled).
-      systemd.services.crowdsec.serviceConfig.LoadCredential = lib.mkForce [
-        "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
-      ];
-      # Runtime secrets audit as root before setup (#236): existence,
-      # owner and mode of the credential files; never prints contents.
-      systemd.services.crowdsec-setup.serviceConfig.ExecStartPre = [ "+${secretsAudit}" ];
-
-      # CrowdSec upstream sets DynamicUser=true although the service owns
-      # a static account (crowdsec, UID/GID 5160). With DynamicUser the
-      # state dirs point at /var/lib/private/crowdsec (0700 root) and
-      # sibling units without their own state-dir mount (setup, bouncer
-      # register) fail in cscli ("mkdir /var/lib/crowdsec: file exists").
-      # All three units therefore run with the static account.
-      systemd.services.crowdsec-setup.serviceConfig.DynamicUser = lib.mkForce false;
+      # Named unit-security fields (A9); carrier-decade fields and the
+      # secrets-audit unit live in the access section above.
       systemd.services.crowdsec-setup.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-setup.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-setup.serviceConfig.ProtectSystem = "strict";
-      systemd.services.crowdsec-setup.serviceConfig.RestrictSUIDSGID = true;
-      # Setup needs no capabilities (cscli as the crowdsec account; the
-      # ExecStartPre=+chown runs with full rights via the "+" prefix
-      # anyway). Without these lines the unit sat above the
-      # systemd_security baseline (issue #43).
       systemd.services.crowdsec-setup.serviceConfig.CapabilityBoundingSet = [ ];
-      systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
-      systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
-      systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
 
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser =
-        lib.mkForce false;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ProtectSystem = "strict";
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
-        lib.mkForce [
-          "AF_UNIX"
-          "AF_INET"
-          "AF_INET6"
-        ];
     })
 
     (lib.mkIf blocklistActive {
@@ -622,19 +676,16 @@ in
         lib.mkDefault "crowdsec-firewall-bouncer";
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.Group =
         lib.mkDefault "crowdsec-firewall-bouncer";
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.DynamicUser = lib.mkForce false;
       # The upstream unit bypasses the factory and did not bring this
       # hardening (systemd_security ratchet, issue #43: exposure 2.3 vs
       # baseline 1.6). Values as in the factory profile (503-policies);
       # CAP_NET_ADMIN stays as the upstream AmbientCapability because the
       # bouncer must write nftables sets. ProtectSystem=strict keeps the
-      # RuntimeDirectory writable.
+      # RuntimeDirectory writable. Carrier-decade fields live in the
+      # access section above (A9).
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.ProtectSystem = "strict";
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RestrictSUIDSGID = true;
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.MemoryDenyWriteExecute = true;
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RemoveIPC = true;
 
       # Kernel-side exception: internal sources are never dropped. Why not
       # in the zone table (526): `accept` in a base chain is not final — a

@@ -26,7 +26,7 @@ expect("blocklist-sync-ueber-cscli", "mediNix-crowdsec-blocklist-sync" in MOD an
 expect("kein-fail-open-ohne-capi", "enroll" in MOD and "fail-closed" in MOD and "maxListAgeHours > 0" in MOD)
 expect("console-enroll-deaktiviert-236", "nullOr lib.types.str" in MOD and "enrollKeyCredential == null" in MOD and "console enroll" in MOD)
 expect("setup-eigenes-skript", "crowdsec-setup.serviceConfig.ExecStart = lib.mkForce" in MOD and "machines add" in MOD)
-expect("bouncer-register-netz", "RestrictAddressFamilies = lib.mkForce [" in MOD and '"AF_INET6"' in MOD)
+expect("bouncer-register-netz", "RestrictAddressFamilies =" in MOD and "lib.mkForce [" in MOD and '"AF_INET6"' in MOD)
 
 expect("hub-pins-212", "autoUpdateService = true;" in MOD)
 expect("setup-onfailure-212", "crowdsec-setup.unitConfig.OnFailure" in MOD and "crowdsec-update-hub.unitConfig.OnFailure" in MOD)
@@ -36,7 +36,7 @@ expect("kein-enroll-argv-236", "console enroll" not in MOD.split("crowdsecSetup 
 expect("bouncer-key-0400-236", 'chmod 0400 "$key_tmp"' in MOD and 'chmod 0400 "$key_file"' in MOD and "chmod 0440" not in MOD)
 expect("bouncer-stderr-getrennt-236", '>"$key_tmp" 2>"$err_file"' in MOD and "2>&1" not in MOD)
 expect("fehlerlog-0600-ohne-key-236", 'chmod 0600 "$log"' in MOD and "chmod 0644" not in MOD and 'cat "$key_file"' not in MOD)
-expect("secrets-audit-236", "mediNix-crowdsec-secrets-audit" in MOD and "ExecStartPre" in MOD and "allowPlainCredentialFilesUntil" in MOD)
+expect("secrets-audit-236", "mediNix-crowdsec-secrets-audit" in MOD and 'requires = [ "mediNix-crowdsec-secrets-audit.service" ]' in MOD and 'before = [ "crowdsec-setup.service" ]' in MOD and "allowPlainCredentialFilesUntil" in MOD and 'ExecStartPre = [ "+${secretsAudit}" ]' not in MOD)
 expect("sektionen-516", "# _0 foundation" in MOD and "# _1 access" in MOD and "# _2 security" in MOD and "# _7 maintenance" in MOD and "# _9 guardrails" in MOD)
 
 if failures:

@@ -466,9 +466,9 @@ let
   '';
 in
 {
+  # _0 foundation
   imports = [ ../lib/router-adapter-speedport.nix ];
 
-  # _0 foundation
   options.medinix._internal.ddns.routerScripts = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
     default = { };
@@ -522,7 +522,7 @@ in
       };
 
       # Drift check (every ddns.interval). Credential loading lives in
-      # _2 security, RuntimeDirectoryMode in _7 maintenance.
+      # the security section below, RuntimeDirectoryMode in maintenance.
       systemd.services.cloudflare-ddns = lib.mkMerge [
         ((import ../lib/service-factory.nix { inherit lib config pkgs; }) {
           name = "cloudflare-ddns";
@@ -638,6 +638,7 @@ in
       };
     })
 
+    # _2 security
     (lib.mkIf ddnsActive {
       users.groups.cloudflare-ddns = {
         gid = cfUid;
