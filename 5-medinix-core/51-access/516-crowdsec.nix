@@ -152,24 +152,16 @@ let
     rm -f "$log"
     cscli_local="${cscli} -c ${cscliLocalConfig}"
 
-    lapi_ok=0
-    for _ in $(seq 1 30); do
-      if $cscli_local bouncers list --output json >/dev/null 2>&1; then
-        lapi_ok=1
-        break
-      fi
-      sleep 1
-    done
-    if [ "$lapi_ok" -ne 1 ]; then
+    if ! bouncers_json="$($cscli_local bouncers list --output json 2>&1)"; then
       {
         echo "CrowdSec LAPI not reachable for bouncer registration:"
-        $cscli_local bouncers list --output json
+        echo "$bouncers_json"
       } >"$log" 2>&1 || true
       chmod 0644 "$log" || true
       exit 1
     fi
 
-    if $cscli_local bouncers list --output json | ${pkgs.jq}/bin/jq -e -- \
+    if printf '%s' "$bouncers_json" | ${pkgs.jq}/bin/jq -e -- \
       'any(.[]; .name == "mediNix-firewall-bouncer")' >/dev/null; then
       if [ -f "$key_file" ]; then
         exit 0
@@ -457,6 +449,7 @@ in
           "AF_INET"
           "AF_INET6"
         ];
+        ExecStartPre = "${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 2 --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:8080/health";
         ExecStart = lib.mkForce "${bouncerRegister}";
       };
       # State-Dirs vor den Units anlegen (statischer Account). Bewusst
