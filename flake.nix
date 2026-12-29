@@ -449,6 +449,9 @@
           # 516 CrowdSec: Engine liest caddy-media aus dem journald; der Bouncer
           # schreibt nur, wenn der Host die Firewall verwaltet (Assertion in 516).
           medinix.crowdsec.enable = true;
+          # #236 transition: the check host mirrors q958's root-only plain
+          # credential files; sealed/TPM2 remains the end state.
+          medinix.security.allowPlainCredentialFiles = true;
           medinix.hostIntegration.nftables = "managed";
           medinix.dns.ddns = {
             enable = true;
