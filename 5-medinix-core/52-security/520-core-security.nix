@@ -64,8 +64,23 @@ let
       lib.filter (key: !(builtins.elem (keyTypeOf key) allowedKeyTypesWithCerts)) declaredKeys
     )
   );
+  emergencySudoExtraConfig =
+    let
+      allowed = em.allowedServices;
+      unitOf = n: (manifest.${n} or { }).unitName or n;
+      restartCmds = map (n: "/run/current-system/sw/bin/systemctl restart ${unitOf n}.service") allowed;
+      cmdString = lib.concatStringsSep ", \\\n                                           " restartCmds;
+    in
+    lib.optionalString (restartCmds != [ ]) ''
+          media-admin ALL=(root) NOPASSWD: ${cmdString}
+        ''
+    + ''
+          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
+        '';
+
 in
 {
+  # _0 foundation
   options.medinix.firewall.debug = lib.mkEnableOption "Firewall-Debug-Modus (reject + Logging statt stillem drop)";
   options.medinix.firewall.rateLimitPort80 = lib.mkOption {
     type = lib.types.bool;
@@ -94,39 +109,14 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkMerge [
-
     (lib.mkIf cfg.enable {
       users.groups.media.gid = df.sharedGid;
       users.users.media = {
         isSystemUser = true;
         group = "media";
       };
-
-      assertions = [
-        # C1: firewall = managed → mediNix OWNS the packet filter AND it MUST be
-        # active. 500 enables networking.firewall.enable in that case; this
-        # assertion is the guardrail. external/off make no claim.
-        {
-          assertion =
-            cfg.hostIntegration.firewall != "managed"
-            || config.networking.firewall.enable
-            || config.networking.nftables.enable;
-          message = ''
-            [mediNix] hostIntegration.firewall = managed but no host firewall is
-            active (500 enables networking.firewall.enable). Ref: ADR-52.
-          '';
-        }
-        # One packet-filter owner only (firewall XOR nftables managed).
-        {
-          assertion =
-            !(cfg.hostIntegration.firewall == "managed" && cfg.hostIntegration.nftables == "managed");
-          message = ''
-            [mediNix] Set only one packet-filter owner: firewall = managed XOR
-            nftables = managed. Ref: ADR-52.
-          '';
-        }
-      ];
 
       # Host may apply these. 520 does not write boot.kernel.sysctl itself
       # (additive host integration — README).
@@ -184,6 +174,57 @@ in
       users.users.root.openssh.authorizedKeys.keys = cfg.security.loginKeys;
     })
 
+    (lib.mkIf (cfg.enable && em.enable) {
+      users.users.media-admin = {
+        isNormalUser = true;
+        extraGroups = [ "media" ];
+        openssh.authorizedKeys.keys = em.sshKeys;
+      };
+
+      # R14 / C3+C6: only the explicitly allowed units — never "all registry
+      # services" (that would auto-grow the privileged surface with the registry).
+      security.sudo.extraConfig =
+        emergencySudoExtraConfig;
+    })
+
+    (lib.mkIf (cfg.enable && fde.enable) {
+      # #212: Kein boot.initrd.systemd.enable mehr — die Option ist in
+      # 26.11 entfernt (systemd Stage 1 ist der einzige Pfad). Der
+      # LUKS-TPM2-Unlock laeuft ueber crypttabExtraOpts im systemd-initrd.
+      boot.initrd.luks.devices."root" = {
+        device = "/dev/disk/by-uuid/${fde.rootUuid}";
+        crypttabExtraOpts = [ "tpm2-device=auto" ];
+      };
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        # C1: firewall = managed → mediNix OWNS the packet filter AND it MUST be
+        # active. 500 enables networking.firewall.enable in that case; this
+        # assertion is the guardrail. external/off make no claim.
+        {
+          assertion =
+            cfg.hostIntegration.firewall != "managed"
+            || config.networking.firewall.enable
+            || config.networking.nftables.enable;
+          message = ''
+            [mediNix] hostIntegration.firewall = managed but no host firewall is
+            active (500 enables networking.firewall.enable). Ref: ADR-52.
+          '';
+        }
+        # One packet-filter owner only (firewall XOR nftables managed).
+        {
+          assertion =
+            !(cfg.hostIntegration.firewall == "managed" && cfg.hostIntegration.nftables == "managed");
+          message = ''
+            [mediNix] Set only one packet-filter owner: firewall = managed XOR
+            nftables = managed. Ref: ADR-52.
+          '';
+        }
+      ];
+    })
+
     # S-82: Keyformat-Politik. Nur ed25519, ML-DSA-Hybrid und FIDO2-Typen sind
     # erlaubt; Software-ECDSA, RSA und DSA brechen den Build (fail-closed).
     # Geprueft werden ALLE deklarierten Schluessel: loginKeys, Emergency-Keys,
@@ -207,28 +248,6 @@ in
     })
 
     (lib.mkIf (cfg.enable && em.enable) {
-      users.users.media-admin = {
-        isNormalUser = true;
-        extraGroups = [ "media" ];
-        openssh.authorizedKeys.keys = em.sshKeys;
-      };
-
-      # R14 / C3+C6: only the explicitly allowed units — never "all registry
-      # services" (that would auto-grow the privileged surface with the registry).
-      security.sudo.extraConfig =
-        let
-          allowed = em.allowedServices;
-          unitOf = n: (manifest.${n} or { }).unitName or n;
-          restartCmds = map (n: "/run/current-system/sw/bin/systemctl restart ${unitOf n}.service") allowed;
-          cmdString = lib.concatStringsSep ", \\\n                                           " restartCmds;
-        in
-        lib.optionalString (restartCmds != [ ]) ''
-          media-admin ALL=(root) NOPASSWD: ${cmdString}
-        ''
-        + ''
-          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
-        '';
-
       assertions = [
         # C6: an emergency user that may restart nothing is a config error —
         # declare intent explicitly instead of an implicit empty default.
@@ -262,13 +281,6 @@ in
           '';
         }
       ];
-      # #212: Kein boot.initrd.systemd.enable mehr — die Option ist in
-      # 26.11 entfernt (systemd Stage 1 ist der einzige Pfad). Der
-      # LUKS-TPM2-Unlock laeuft ueber crypttabExtraOpts im systemd-initrd.
-      boot.initrd.luks.devices."root" = {
-        device = "/dev/disk/by-uuid/${fde.rootUuid}";
-        crypttabExtraOpts = [ "tpm2-device=auto" ];
-      };
     })
   ];
 }

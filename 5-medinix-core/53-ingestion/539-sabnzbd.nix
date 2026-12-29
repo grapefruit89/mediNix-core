@@ -64,8 +64,13 @@ let
       "sys-subsystem-net-devices-${lib.replaceStrings [ "-" ] [ "\\x2d" ] vpnIf}.device"
     else
       "";
+
+  # Assertion helper (hoisted from the _9 body: no let in the sectioned body).
+  sabnzbdRestrictIfaces =
+    config.systemd.services.sabnzbd.serviceConfig.RestrictNetworkInterfaces or [ ];
 in
 {
+  # _0 foundation
   options.medinix.sabnzbd = {
     enable = lib.mkEnableOption "SABnzbd Usenet Downloader";
 
@@ -110,7 +115,38 @@ in
     description = "Port für sabnzbd (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.sabnzbd.serviceConfig.User = "sabnzbd";
+      systemd.services.sabnzbd.serviceConfig.UMask = "0002";
+      systemd.services.sabnzbd.serviceConfig.InaccessiblePaths = [
+          "-/run/systemd/resolve"
+          "-/run/dbus/system_bus_socket"
+          "-${creds.storeDir}"
+        ];
+      # S-06 / S-07: Least-Privilege Socket-Binding (ausschliesslich auf den
+      # SABnzbd-Port, nur IPv4; IPv6-Bind ist damit implizit verboten, #118).
+      systemd.services.sabnzbd.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+      systemd.services.sabnzbd.serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
+          (lib.mkIf (cfg.serverCredentialFile != null) [
+            "mediNix-sabnzbd-server:${cfg.serverCredentialFile}"
+          ])
+          (lib.mkIf (svc.secrets.sabnzbdApiKeyFile != null) [
+            "sabnzbd-api-key:${svc.secrets.sabnzbdApiKeyFile}"
+          ])
+        ];
+    })
+
+    # Defense-in-Depth: cgroup-BPF-Socketfilter im Linux-Kernel
+    (lib.mkIf (cfg.enable && svc.usenet-confinement.enable && vpnIf != "") {
+      systemd.services.sabnzbd.serviceConfig.RestrictNetworkInterfaces = [
+        "lo"
+        vpnIf
+      ];
+    })
+
+    # _3 ingestion
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.sabnzbd = {
@@ -160,6 +196,112 @@ in
     }
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
+    (lib.mkIf cfg.enable {
+      services.sabnzbd = {
+        enable = true;
+        user = "sabnzbd";
+        group = "sabnzbd";
+        # H30: the registry stateDir is canonical. nixpkgs derives BOTH
+        # StateDirectory and configFile (/var/lib/<stateDir>/sabnzbd.ini) from
+        # this option — so mediNix must not additionally set
+        # serviceConfig.StateDirectory (that was the conflict).
+        stateDir = "sabnzbd";
+        openFirewall = false;
+        configFile = null;
+        allowConfigWrite = false;
+        package = lib.mkIf (cfg.package != null) cfg.package;
+        settings.misc = {
+          inherit port;
+          host = ip;
+          host_whitelist = sabHostWhitelist;
+          # #118: Proxy-/Exposure-Defaults explizit pinnen, damit 5.2-/Upstream-
+          # Aenderungen nicht still ein Leck oder einen Bruch erzeugen.
+          inet_exposure = 0; # kein externer Internetzugriff; Caddy bleibt local/loopback
+          verify_xff_header = true;
+          xff_trusted_hosts = "127.0.0.1" + "/32,::1/128";
+          enable_https = false; # TLS endet an Caddy (511)
+          allow_old_ssl_tls = false;
+          config_lock = true; # UI/Config-API schreibgeschuetzt (Config-as-Code)
+          language = svc.locale.language;
+          download_dir = "${svc.storage.downloadDir}";
+          temp_dir = tempDir;
+          check_new_rel = 0;
+        };
+      };
+
+      systemd.services.sabnzbd = {
+        unitConfig = {
+          RequiresMountsFor = [
+            stateDir
+            svc.storage.downloadDir
+          ];
+        };
+        bindsTo = lib.optionals (svc.usenet-confinement.enable && vpnIf != "") [
+          vpnDevUnit
+          "wireguard-${vpnIf}.service"
+        ];
+        wants = [ "network-online.target" ];
+        after = [
+          "network-online.target"
+        ]
+        ++ lib.optionals (svc.usenet-confinement.enable && vpnIf != "") [
+          vpnDevUnit
+          "wireguard-${vpnIf}.service"
+        ];
+        wantedBy = [ "multi-user.target" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
+        preStart = ''
+          DOWNLOAD_PATH="${svc.storage.downloadDir}"
+          ${pkgs.coreutils}/bin/mkdir -p "$DOWNLOAD_PATH"
+          DEV=$(${pkgs.coreutils}/bin/df -P "$DOWNLOAD_PATH" | ${pkgs.gawk}/bin/awk 'NR>1 {print $1}')
+          DISK=$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$DEV" 2>/dev/null || ${pkgs.coreutils}/bin/basename "$DEV")
+
+          if [ -f "/sys/block/$DISK/queue/rotational" ]; then
+            ROTATIONAL=$(${pkgs.coreutils}/bin/cat "/sys/block/$DISK/queue/rotational")
+            if [ "$ROTATIONAL" -eq "1" ]; then
+              echo "[mediNix/539-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
+              echo "Usenet-Downloads und PAR2-Entpackvorgänge auf rotierenden Platten sind verboten (IOPS-Kollaps)." >&2
+              exit 1
+            fi
+          fi
+        '';
+        serviceConfig = lib.mkMerge [
+          (if svc.usenet-confinement.enable && vpnIf != "" then profiles.python-confined else profiles.python)
+          memoryPolicy.sabnzbd
+          {
+            TemporaryFileSystem = "${tempDir}:size=1G";
+            ReadWritePaths = [
+              tempDir
+              stateDir
+              "${svc.storage.downloadDir}"
+              # KEIN mediaRoot: SABnzbd laedt nur herunter, die Bibliothek
+              # gehoert Sonarr/Radarr (einordnen) und Jellyfin (ansehen/loeschen).
+            ];
+          }
+        ];
+        environment = {
+          SABNZBD__MISC__TEMP_DIR = tempDir;
+        }
+        // lib.optionalAttrs (cfg.serverCredentialFile != null) {
+          SABNZBD__SERVER_0__CREDENTIAL_FILE = "/run/credentials/sabnzbd.service/mediNix-sabnzbd-server";
+        };
+      };
+
+      medinix.persist.extraPaths = [ stateDir ];
+
+      services.vpnKillSwitch.instances.sabnzbd = {
+        enable = svc.usenet-confinement.enable;
+        inherit uid;
+        localAllow = [ port ];
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.services.sabnzbd.serviceConfig.RuntimeDirectory = "sabnzbd-tmp";
+    })
+
+    # _9 guardrails
     (lib.mkIf cfg.enable {
       assertions = [
         {
@@ -212,11 +354,8 @@ in
         }
         {
           assertion =
-            let
-              ifaces = config.systemd.services.sabnzbd.serviceConfig.RestrictNetworkInterfaces or [ ];
-            in
             (!svc.usenet-confinement.enable)
-            || (lib.elem "lo" ifaces && lib.elem vpnIf ifaces && (lib.length ifaces == 2));
+            || (lib.elem "lo" sabnzbdRestrictIfaces && lib.elem vpnIf sabnzbdRestrictIfaces && (lib.length sabnzbdRestrictIfaces == 2));
           message = ''
             [mediNix/539-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
             Die cgroup-Schnittstellenbeschränkung für SABnzbd wurde manipuliert oder ist unvollständig:
@@ -265,140 +404,11 @@ in
           message = "[mediNix/539-sabnzbd] SABnzbd benoetigt TemporaryFileSystem fuer temp_dir (keine unfertigen NZB/PAR2-Segmente auf persistentem Storage).";
         }
       ];
-
-      services.sabnzbd = {
-        enable = true;
-        user = "sabnzbd";
-        group = "sabnzbd";
-        # H30: the registry stateDir is canonical. nixpkgs derives BOTH
-        # StateDirectory and configFile (/var/lib/<stateDir>/sabnzbd.ini) from
-        # this option — so mediNix must not additionally set
-        # serviceConfig.StateDirectory (that was the conflict).
-        stateDir = "sabnzbd";
-        openFirewall = false;
-        configFile = null;
-        allowConfigWrite = false;
-        package = lib.mkIf (cfg.package != null) cfg.package;
-        settings.misc = {
-          inherit port;
-          host = ip;
-          host_whitelist = sabHostWhitelist;
-          # #118: Proxy-/Exposure-Defaults explizit pinnen, damit 5.2-/Upstream-
-          # Aenderungen nicht still ein Leck oder einen Bruch erzeugen.
-          inet_exposure = 0; # kein externer Internetzugriff; Caddy bleibt local/loopback
-          verify_xff_header = true;
-          xff_trusted_hosts = "127.0.0.1" + "/32,::1/128";
-          enable_https = false; # TLS endet an Caddy (511)
-          allow_old_ssl_tls = false;
-          config_lock = true; # UI/Config-API schreibgeschuetzt (Config-as-Code)
-          language = svc.locale.language;
-          download_dir = "${svc.storage.downloadDir}";
-          temp_dir = tempDir;
-          check_new_rel = 0;
-        };
-      };
-
       warnings = lib.optional cfg.allowUnconfinedEgress ''
         [mediNix/539-sabnzbd] ACHTUNG: medinix.sabnzbd.allowUnconfinedEgress ist gesetzt (true).
         SABnzbd laeuft dann ungeschuetzt ohne VPN-Killswitch (IP-Leak moeglich). Nur als
         bewusste Host-Ausnahme zulaessig; Default bleibt false (Poka-Yoke-Assertion).
       '';
-
-      systemd.services.sabnzbd = {
-        unitConfig = {
-          RequiresMountsFor = [
-            stateDir
-            svc.storage.downloadDir
-          ];
-        };
-        bindsTo = lib.optionals (svc.usenet-confinement.enable && vpnIf != "") [
-          vpnDevUnit
-          "wireguard-${vpnIf}.service"
-        ];
-        wants = [ "network-online.target" ];
-        after = [
-          "network-online.target"
-        ]
-        ++ lib.optionals (svc.usenet-confinement.enable && vpnIf != "") [
-          vpnDevUnit
-          "wireguard-${vpnIf}.service"
-        ];
-        wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%p.service" ];
-        preStart = ''
-          DOWNLOAD_PATH="${svc.storage.downloadDir}"
-          ${pkgs.coreutils}/bin/mkdir -p "$DOWNLOAD_PATH"
-          DEV=$(${pkgs.coreutils}/bin/df -P "$DOWNLOAD_PATH" | ${pkgs.gawk}/bin/awk 'NR>1 {print $1}')
-          DISK=$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$DEV" 2>/dev/null || ${pkgs.coreutils}/bin/basename "$DEV")
-
-          if [ -f "/sys/block/$DISK/queue/rotational" ]; then
-            ROTATIONAL=$(${pkgs.coreutils}/bin/cat "/sys/block/$DISK/queue/rotational")
-            if [ "$ROTATIONAL" -eq "1" ]; then
-              echo "[mediNix/539-sabnzbd] FATAL: Download-Verzeichnis '$DOWNLOAD_PATH' liegt auf einer HDD ($DISK)!" >&2
-              echo "Usenet-Downloads und PAR2-Entpackvorgänge auf rotierenden Platten sind verboten (IOPS-Kollaps)." >&2
-              exit 1
-            fi
-          fi
-        '';
-        serviceConfig = lib.mkMerge [
-          (if svc.usenet-confinement.enable && vpnIf != "" then profiles.python-confined else profiles.python)
-          memoryPolicy.sabnzbd
-          {
-            User = "sabnzbd";
-            UMask = "0002";
-            TemporaryFileSystem = "${tempDir}:size=1G";
-            RuntimeDirectory = "sabnzbd-tmp";
-            InaccessiblePaths = [
-              "-/run/systemd/resolve"
-              "-/run/dbus/system_bus_socket"
-              "-${creds.storeDir}"
-            ];
-            ReadWritePaths = [
-              tempDir
-              stateDir
-              "${svc.storage.downloadDir}"
-              # KEIN mediaRoot: SABnzbd laedt nur herunter, die Bibliothek
-              # gehoert Sonarr/Radarr (einordnen) und Jellyfin (ansehen/loeschen).
-            ];
-          }
-          # S-06 / S-07: Least-Privilege Socket-Binding (ausschliesslich auf den
-          # SABnzbd-Port, nur IPv4; IPv6-Bind ist damit implizit verboten, #118).
-          {
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
-          }
-          # Defense-in-Depth: cgroup-BPF-Socketfilter im Linux-Kernel
-          (lib.mkIf (svc.usenet-confinement.enable && vpnIf != "") {
-            RestrictNetworkInterfaces = [
-              "lo"
-              vpnIf
-            ];
-          })
-          {
-            LoadCredentialEncrypted = lib.mkMerge [
-              (lib.mkIf (cfg.serverCredentialFile != null) [
-                "mediNix-sabnzbd-server:${cfg.serverCredentialFile}"
-              ])
-              (lib.mkIf (svc.secrets.sabnzbdApiKeyFile != null) [
-                "sabnzbd-api-key:${svc.secrets.sabnzbdApiKeyFile}"
-              ])
-            ];
-          }
-        ];
-        environment = {
-          SABNZBD__MISC__TEMP_DIR = tempDir;
-        }
-        // lib.optionalAttrs (cfg.serverCredentialFile != null) {
-          SABNZBD__SERVER_0__CREDENTIAL_FILE = "/run/credentials/sabnzbd.service/mediNix-sabnzbd-server";
-        };
-      };
-
-      medinix.persist.extraPaths = [ stateDir ];
-
-      services.vpnKillSwitch.instances.sabnzbd = {
-        enable = svc.usenet-confinement.enable;
-        inherit uid;
-        localAllow = [ port ];
-      };
     })
   ];
 }

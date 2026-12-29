@@ -312,126 +312,8 @@ let
     else
       "${pkgs.gatus}/bin/gatus";
 
-  # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
-  conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
-in
-{
-  options.medinix.gatus = {
-    enable = lib.mkEnableOption "Gatus Health-Monitoring Dashboard";
-    storageHealth = {
-      enable = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
-        description = ''
-          Prueft jeden als `fuse.mergerfs` deklarierten Pool, der zu
-          `storage.mediaRoot` oder `storage.backends` gehoert: ist der Pool
-          gemountet, und sind alle erwarteten Branches da? Meldet das Ergebnis
-          an einen Gatus-`external-endpoint` (Push-API), damit ein
-          weggebrochener Branch nicht still wie eine volle Platte aussieht.
-        '';
-      };
-      interval = lib.mkOption {
-        type = lib.types.str;
-        default = "5m";
-        description = "systemd-Timer-Intervall der Pool-Pruefung.";
-      };
-      token = lib.mkOption {
-        type = lib.types.str;
-        default = localToken;
-        description = ''
-          Public local default token for the Gatus push API. This is not a
-          secret: it only flips dashboard status on the local endpoint.
-          Since #252 any other value fails evaluation (assertion below),
-          because a plaintext token would land in the world-readable Nix
-          store (generated script and Gatus config) and in curl argv.
-          For a real secret, seal it and set `tokenCredential` instead;
-          leave this option at its default.
-        '';
-      };
-      tokenCredential = lib.mkOption {
-        type = lib.types.nullOr (lib.types.strMatching "^/.+");
-        default = null;
-        description = ''
-          Absolute path **string** (quoted) to the sealed systemd
-          credential (ADR-521) holding the Gatus push token, sealed with
-          `--name=gatus-storage-token`. Loaded via
-          `LoadCredentialEncrypted` into both the gatus unit (exported to
-          Gatus via environment expansion in its config) and the
-          mediNix-storage-health unit (read from $CREDENTIALS_DIRECTORY,
-          handed to curl via `--config -` on stdin). The token never
-          enters the Nix store or any argv. Null (default) keeps the
-          asserted public local default token; set this before exposing
-          Gatus beyond the local endpoint. Do not pass an unquoted Nix
-          path literal: Nix would copy the secret into the store.
-        '';
-      };
-    };
-  };
-
-  options.medinix.ports.gatus = lib.mkOption {
-    type = lib.types.port;
-    default =
-      (df.deriveIdentity "gatus" ((import ../lib/programm-register.nix).numOf "gatus")).derivedPort;
-    description = "Port für gatus (Num × 10, ADR-50).";
-  };
-
-  config = lib.mkMerge [
-    # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
-    {
-      medinix.manifest.gatus = {
-        packageVersion = pkgs.gatus.version;
-        enable = active;
-        num = (import ../lib/programm-register.nix).numOf "gatus";
-        unitName = "gatus";
-        transport = "tcp";
-        stateMode = "stateful";
-        realization = "module";
-        hardeningProfile = "base";
-        accessGroup = "internal";
-
-        ui = {
-          title = "Gatus";
-          description = "Service Health & Uptime Dashboard";
-          icon = "gatus";
-          group = "Observability";
-        };
-
-        monitoring = {
-          enable = false; # Selbstreferenzielle Prüfung vermeiden
-          type = "none";
-        };
-
-        ops = {
-          priority = "high";
-          ramBudget = "128M";
-          notes = "Zentraler Health-Monitor. Reines Go-Binary.";
-        };
-      };
-    }
-
-    # ── 2. Laufzeit-Konfiguration ──────────────────────────────────────────
-    (lib.mkIf active {
-      users.groups.media.gid = sharedGid;
-
-      # ── Pool-Health: ein Oneshot je Lauf, ein Push je Pool ─────────────
-      # Jedes Skript meldet sein eigenes Ergebnis und endet mit seinem
-      # Status; der Timer-Aufruf ignoriert den Rueckgabewert (`|| true`),
-      # damit ein einzelner roter Pool nicht die ganze Unit rot macht —
-      # Alarmierung laeuft ueber Gatus/ntfy, nicht ueber systemd-Fehler.
-      systemd.services.mediNix-storage-health = lib.mkIf (shOpt.enable && pools != [ ]) {
-        description = "mergerfs pool health → Gatus external endpoints";
-        path = [
-          pkgs.util-linux
-          pkgs.curl
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = false;
-        }
-        // lib.optionalAttrs useTokenCredential {
-          LoadCredentialEncrypted = [ "gatus-storage-token:${tokenCredential}" ];
-        };
-        script = lib.concatMapStringsSep "\n" (
+  # Pool-Health-Skript je Pool (Geruest, #232): Token-Logik unveraendert.
+  poolHealthCheck =
           pool:
           let
             check = pkgs.writeShellApplication {
@@ -492,8 +374,138 @@ in
               '';
             };
           in
-          "${check}/bin/mediNix-pool-${pool.name} || true"
-        ) pools;
+          "${check}/bin/mediNix-pool-${pool.name} || true";
+
+  # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
+  conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
+in
+{
+  # _0 foundation
+  options.medinix.gatus = {
+    enable = lib.mkEnableOption "Gatus Health-Monitoring Dashboard";
+    storageHealth = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Prueft jeden als `fuse.mergerfs` deklarierten Pool, der zu
+          `storage.mediaRoot` oder `storage.backends` gehoert: ist der Pool
+          gemountet, und sind alle erwarteten Branches da? Meldet das Ergebnis
+          an einen Gatus-`external-endpoint` (Push-API), damit ein
+          weggebrochener Branch nicht still wie eine volle Platte aussieht.
+        '';
+      };
+      interval = lib.mkOption {
+        type = lib.types.str;
+        default = "5m";
+        description = "systemd-Timer-Intervall der Pool-Pruefung.";
+      };
+      token = lib.mkOption {
+        type = lib.types.str;
+        default = localToken;
+        description = ''
+          Public local default token for the Gatus push API. This is not a
+          secret: it only flips dashboard status on the local endpoint.
+          Since #252 any other value fails evaluation (assertion below),
+          because a plaintext token would land in the world-readable Nix
+          store (generated script and Gatus config) and in curl argv.
+          For a real secret, seal it and set `tokenCredential` instead;
+          leave this option at its default.
+        '';
+      };
+      tokenCredential = lib.mkOption {
+        type = lib.types.nullOr (lib.types.strMatching "^/.+");
+        default = null;
+        description = ''
+          Absolute path **string** (quoted) to the sealed systemd
+          credential (ADR-521) holding the Gatus push token, sealed with
+          `--name=gatus-storage-token`. Loaded via
+          `LoadCredentialEncrypted` into both the gatus unit (exported to
+          Gatus via environment expansion in its config) and the
+          mediNix-storage-health unit (read from $CREDENTIALS_DIRECTORY,
+          handed to curl via `--config -` on stdin). The token never
+          enters the Nix store or any argv. Null (default) keeps the
+          asserted public local default token; set this before exposing
+          Gatus beyond the local endpoint. Do not pass an unquoted Nix
+          path literal: Nix would copy the secret into the store.
+        '';
+      };
+    };
+  };
+
+  options.medinix.ports.gatus = lib.mkOption {
+    type = lib.types.port;
+    default =
+      (df.deriveIdentity "gatus" ((import ../lib/programm-register.nix).numOf "gatus")).derivedPort;
+    description = "Port für gatus (Num × 10, ADR-50).";
+  };
+
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf active {
+      users.groups.media.gid = sharedGid;
+
+      # Konfiguration deklarativ ablegen; Gatus liest sie ueber GATUS_CONFIG_PATH.
+      environment.etc."gatus/config.yaml".source =
+        (pkgs.formats.yaml { }).generate "gatus-config.yaml"
+          gatusConfig;
+    })
+
+    # _8 observability
+    # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
+    {
+      medinix.manifest.gatus = {
+        packageVersion = pkgs.gatus.version;
+        enable = active;
+        num = (import ../lib/programm-register.nix).numOf "gatus";
+        unitName = "gatus";
+        transport = "tcp";
+        stateMode = "stateful";
+        realization = "module";
+        hardeningProfile = "base";
+        accessGroup = "internal";
+
+        ui = {
+          title = "Gatus";
+          description = "Service Health & Uptime Dashboard";
+          icon = "gatus";
+          group = "Observability";
+        };
+
+        monitoring = {
+          enable = false; # Selbstreferenzielle Prüfung vermeiden
+          type = "none";
+        };
+
+        ops = {
+          priority = "high";
+          ramBudget = "128M";
+          notes = "Zentraler Health-Monitor. Reines Go-Binary.";
+        };
+      };
+    }
+
+    # ── 2. Laufzeit-Konfiguration ──────────────────────────────────────────
+    (lib.mkIf active {
+      # ── Pool-Health: ein Oneshot je Lauf, ein Push je Pool ─────────────
+      # Jedes Skript meldet sein eigenes Ergebnis und endet mit seinem
+      # Status; der Timer-Aufruf ignoriert den Rueckgabewert (`|| true`),
+      # damit ein einzelner roter Pool nicht die ganze Unit rot macht —
+      # Alarmierung laeuft ueber Gatus/ntfy, nicht ueber systemd-Fehler.
+      systemd.services.mediNix-storage-health = lib.mkIf (shOpt.enable && pools != [ ]) {
+        description = "mergerfs pool health → Gatus external endpoints";
+        path = [
+          pkgs.util-linux
+          pkgs.curl
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = false;
+        }
+        // lib.optionalAttrs useTokenCredential {
+          LoadCredentialEncrypted = [ "gatus-storage-token:${tokenCredential}" ];
+        };
+        script = lib.concatMapStringsSep "\n" poolHealthCheck pools;
       };
 
       systemd.timers.mediNix-storage-health = lib.mkIf (shOpt.enable && pools != [ ]) {
@@ -503,34 +515,6 @@ in
           OnUnitActiveSec = shOpt.interval;
         };
       };
-
-      # Konfiguration deklarativ ablegen; Gatus liest sie ueber GATUS_CONFIG_PATH.
-      environment.etc."gatus/config.yaml".source =
-        (pkgs.formats.yaml { }).generate "gatus-config.yaml"
-          gatusConfig;
-
-    })
-
-    # #252 guardrail: a custom plaintext token would be baked into the
-    # generated store script/config and curl argv. Fail closed with the
-    # migration path instead of silently leaking or silently ignoring it.
-    (lib.mkIf active {
-      assertions = [
-        {
-          assertion = shOpt.token == localToken;
-          message = ''
-            [mediNix/582] medinix.gatus.storageHealth.token must stay at the
-            public local default "${localToken}" (#252).
-            What: a custom plaintext token would land in the world-readable
-            Nix store (pool-health script, generated Gatus config) and in
-            curl argv.
-            How: seal the token with
-              systemd-creds encrypt --name=gatus-storage-token - /var/lib/medinix/secrets/gatus-storage-token.encrypted
-            and set medinix.gatus.storageHealth.tokenCredential to that
-            path (quoted string), then remove the token override.
-          '';
-        }
-      ];
     })
 
     # Nativ statt services.gatus (siehe gatusConfig oben). ownsAccount = false:
@@ -557,6 +541,29 @@ in
     (lib.mkIf (active && ntfyEnabled) {
       systemd.services.gatus.wants = [ "ntfy-http.socket" ];
       systemd.services.gatus.after = [ "ntfy-http.socket" ];
+    })
+
+    # _9 guardrails
+    # #252 guardrail: a custom plaintext token would be baked into the
+    # generated store script/config and curl argv. Fail closed with the
+    # migration path instead of silently leaking or silently ignoring it.
+    (lib.mkIf active {
+      assertions = [
+        {
+          assertion = shOpt.token == localToken;
+          message = ''
+            [mediNix/582] medinix.gatus.storageHealth.token must stay at the
+            public local default "${localToken}" (#252).
+            What: a custom plaintext token would land in the world-readable
+            Nix store (pool-health script, generated Gatus config) and in
+            curl argv.
+            How: seal the token with
+              systemd-creds encrypt --name=gatus-storage-token - /var/lib/medinix/secrets/gatus-storage-token.encrypted
+            and set medinix.gatus.storageHealth.tokenCredential to that
+            path (quoted string), then remove the token override.
+          '';
+        }
+      ];
     })
   ];
 }

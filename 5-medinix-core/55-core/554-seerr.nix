@@ -35,6 +35,7 @@ let
     if cfg.package != null then cfg.package else pkgs.seerr or (pkgs.jellyseerr or pkgs.overseerr);
 in
 {
+  # _0 foundation
   options.medinix.seerr = {
     enable = lib.mkEnableOption "Seerr request manager (https://seerr.dev)";
 
@@ -59,7 +60,13 @@ in
     description = "Port für seerr (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.seerr.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.seerr = {
@@ -118,14 +125,6 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
-      assertions = [
-      ];
-
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 seerr seerr -"
-        "d '${stateDir}/config' 0750 seerr seerr -"
-      ];
-
       systemd.services.seerr = {
         after = [
           "network-online.target"
@@ -141,7 +140,6 @@ in
             ExecStart = lib.getExe seerrPkg;
             WorkingDirectory = stateDir;
             ReadWritePaths = [ stateDir ];
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
             ExecStartPre = [
               (pkgs.writeShellScript "seerr-wal-enable" ''
                 for db in "${stateDir}/db/db.sqlite3" "${stateDir}/db.sqlite3"; do
@@ -160,6 +158,20 @@ in
           CONFIG_DIRECTORY = "${stateDir}/config";
         };
       };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 seerr seerr -"
+        "d '${stateDir}/config' 0750 seerr seerr -"
+      ];
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+      ];
     })
   ];
 }

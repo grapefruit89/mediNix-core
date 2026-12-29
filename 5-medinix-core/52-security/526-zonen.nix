@@ -81,6 +81,7 @@ let
   vpnDesc = if cfg.vpnInterfaces == [ ] then "keine" else lib.concatStringsSep ", " cfg.vpnInterfaces;
 in
 {
+  # _0 foundation
   options.medinix.security.internalCidrs = {
     v4 = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -234,61 +235,12 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.lanInterface != null;
-        message = ''
-          [mediNix/zones] security.zones.enable = true ohne lanInterface.
-          Ohne bekannte Schnittstelle gibt es keine Zone -- fail-closed
-          statt raten.
-        '';
-      }
-      {
-        assertion = config.networking.nftables.enable;
-        message = ''
-          [mediNix/zones] Braucht networking.nftables.enable = true,
-          sonst wird die Tabelle deklariert, aber nie geladen.
-        '';
-      }
-      {
-        assertion = !config.networking.firewall.enable;
-        message = ''
-          [mediNix/zones] networking.firewall.enable ist gesetzt. Dann
-          existieren ZWEI input-Ketten mit eigener Policy; die ACCEPTs
-          dieser Tabelle wuerden von der zweiten Kette wieder verworfen.
-          Entweder das NixOS-Firewall-Modul ODER diese Zonen-Tabelle.
-        '';
-      }
-      {
-        assertion = cfg.lanCidrs != [ ];
-        message = ''
-          [mediNix/zones] security.zones.enable = true ohne lanCidrs.
-          Ohne LAN-Quellnetze wuerde Regel 9 ein leeres Set rendern und
-          nft -c brechen -- fail-closed statt ungueltiger Syntax.
-        '';
-      }
-      {
-        # Fail-closed: ohne festen ListenPort waere die Transport-Regel nach
-        # dem naechsten Reboot wirkungslos, weil der Kernel einen zufaelligen
-        # Port vergibt. Nur der Host selbst kann das Interface vorgeben
-        # (useExistingInterface = true) -- dann ist der Port nicht unsere
-        # Zustaendigkeit.
-        assertion =
-          !(vpn.enable or false) || (vpn.useExistingInterface or false) || ((vpn.listenPort or null) != null);
-        message = ''
-          [mediNix/zones] medinix.vpn.enable = true, aber
-          medinix.vpn.listenPort ist null. Der Kernel vergibt dann bei jedem
-          Start einen zufaelligen UDP-Port; die Transport-Regel dieser
-          Firewall waere nach dem naechsten Reboot wirkungslos.
-          Fix: medinix.vpn.listenPort = <gemessener Port>; (Beispielwert: 38417).
-        '';
-      }
-    ];
-
-    networking.nftables.tables.medinix_zonen = {
-      family = "inet";
-      content = ''
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      networking.nftables.tables.medinix_zonen = {
+        family = "inet";
+        content = ''
         chain input {
           type filter hook input priority filter; policy drop;
 
@@ -340,8 +292,8 @@ in
           #    Peer-Authentifizierung macht WireGuard kryptografisch, nicht
           #    die Firewall.
           ${lib.optionalString (cfg.wireguardUdpPorts != [ ]) ''
-            iifname "${lanIf}" udp dport ${wgPortSet} counter accept
-          ''}
+              iifname "${lanIf}" udp dport ${wgPortSet} counter accept
+            ''}
 
           # 9) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
           #    Quelle auftreten.
@@ -349,8 +301,8 @@ in
 
           # 10) LAN-Dienste
           ${lib.optionalString (cfg.tcpPorts != [ ]) ''
-            iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
-          ''}
+              iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
+            ''}
         ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
         ${lib.concatMapStringsSep "\n" (r: ''iifname "${lanIf}" ${r}'') cfg.extraLanInputRules}
 
@@ -362,6 +314,61 @@ in
           counter drop
         }
       '';
-    };
-  };
+      };
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.lanInterface != null;
+          message = ''
+          [mediNix/zones] security.zones.enable = true ohne lanInterface.
+          Ohne bekannte Schnittstelle gibt es keine Zone -- fail-closed
+          statt raten.
+        '';
+        }
+        {
+          assertion = config.networking.nftables.enable;
+          message = ''
+          [mediNix/zones] Braucht networking.nftables.enable = true,
+          sonst wird die Tabelle deklariert, aber nie geladen.
+        '';
+        }
+        {
+          assertion = !config.networking.firewall.enable;
+          message = ''
+          [mediNix/zones] networking.firewall.enable ist gesetzt. Dann
+          existieren ZWEI input-Ketten mit eigener Policy; die ACCEPTs
+          dieser Tabelle wuerden von der zweiten Kette wieder verworfen.
+          Entweder das NixOS-Firewall-Modul ODER diese Zonen-Tabelle.
+        '';
+        }
+        {
+          assertion = cfg.lanCidrs != [ ];
+          message = ''
+          [mediNix/zones] security.zones.enable = true ohne lanCidrs.
+          Ohne LAN-Quellnetze wuerde Regel 9 ein leeres Set rendern und
+          nft -c brechen -- fail-closed statt ungueltiger Syntax.
+        '';
+        }
+        {
+          # Fail-closed: ohne festen ListenPort waere die Transport-Regel nach
+          # dem naechsten Reboot wirkungslos, weil der Kernel einen zufaelligen
+          # Port vergibt. Nur der Host selbst kann das Interface vorgeben
+          # (useExistingInterface = true) -- dann ist der Port nicht unsere
+          # Zustaendigkeit.
+          assertion =
+            !(vpn.enable or false) || (vpn.useExistingInterface or false) || ((vpn.listenPort or null) != null);
+          message = ''
+          [mediNix/zones] medinix.vpn.enable = true, aber
+          medinix.vpn.listenPort ist null. Der Kernel vergibt dann bei jedem
+          Start einen zufaelligen UDP-Port; die Transport-Regel dieser
+          Firewall waere nach dem naechsten Reboot wirkungslos.
+          Fix: medinix.vpn.listenPort = <gemessener Port>; (Beispielwert: 38417).
+        '';
+        }
+      ];
+    })
+  ];
 }

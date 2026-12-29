@@ -97,36 +97,39 @@ let
     '';
   };
 in
-lib.mkIf (cfg.enable && cfg.observability.runtimeGuard) {
-  systemd.timers.mediNix-runtime-guard = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "hourly";
-      Persistent = true;
-      Unit = "mediNix-runtime-guard.service";
+{
+  # _8 observability
+  config = lib.mkIf (cfg.enable && cfg.observability.runtimeGuard) {
+    systemd.timers.mediNix-runtime-guard = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "hourly";
+        Persistent = true;
+        Unit = "mediNix-runtime-guard.service";
+      };
     };
-  };
 
-  systemd.services.mediNix-runtime-guard = {
-    unitConfig = {
-      StartLimitIntervalSec = "1h";
-      StartLimitBurst = 2;
-    };
-    serviceConfig = profiles.script // {
-      Type = "oneshot";
-      PrivateNetwork = false;
-      # CAP_NET_ADMIN required for nft list (read-only queries need it too)
-      CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
-      AmbientCapabilities = [ "CAP_NET_ADMIN" ];
+    systemd.services.mediNix-runtime-guard = {
+      unitConfig = {
+        StartLimitIntervalSec = "1h";
+        StartLimitBurst = 2;
+      };
+      serviceConfig = profiles.script // {
+        Type = "oneshot";
+        PrivateNetwork = false;
+        # CAP_NET_ADMIN required for nft list (read-only queries need it too)
+        CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+        AmbientCapabilities = [ "CAP_NET_ADMIN" ];
 
+      };
+      path = [
+        pkgs.iproute2
+        pkgs.nftables
+        pkgs.curl
+        pkgs.procps
+        pkgs.jq
+      ];
+      script = "${lib.getExe script}";
     };
-    path = [
-      pkgs.iproute2
-      pkgs.nftables
-      pkgs.curl
-      pkgs.procps
-      pkgs.jq
-    ];
-    script = "${lib.getExe script}";
   };
 }

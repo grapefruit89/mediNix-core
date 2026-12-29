@@ -26,6 +26,7 @@ let
   cfg = config.medinix.auditPolicy;
 in
 {
+  # _0 foundation
   options.medinix.auditPolicy = {
     enable = lib.mkEnableOption "Linux-Audit (auditd) als Ereignisquelle";
 
@@ -62,6 +63,7 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkIf cfg.enable {
     security.auditd.enable = true;
     security.audit.rules = cfg.rules;
@@ -72,4 +74,8 @@ in
       pkgs.jq
     ];
   };
+
+  # _8 observability
+  # Traegeranker (provides): kein Traegerschluessel in dieser Datei,
+  # der gesamte Inhalt steht unter _2 security.
 }

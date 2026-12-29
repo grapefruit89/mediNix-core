@@ -74,12 +74,15 @@ let
       "nvidia"
     else
       "none";
+  dom = cfg.host.domain;
+  tld = if dom != null then lib.last (lib.splitString "." dom) else "";
 in
 {
   imports = [
     (lib.mkAliasOptionModule [ "medinix" "domain" ] [ "medinix" "host" "domain" ])
   ];
 
+  # _0 foundation
   options.medinix.host = {
     stateRoot = lib.mkOption {
       type = lib.types.strMatching "^/[A-Za-z0-9._/-]+$";
@@ -238,6 +241,45 @@ in
     (lib.mkIf cfg.enable {
       # ── Chamäleon Host-Integration ───────────────────────────────────────────
       services.caddy.enable = lib.mkIf (cfg.hostIntegration.reverseProxy == "managed") true;
+    })
+
+    # ── GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────────────
+    # `vendor = "none"` und leere `accelerators` setzen NICHTS. Eine explizite
+    # Wahl aktiviert Treiberpakete; Mischsysteme (Intel-Onboard + NVIDIA)
+    # kombinieren beide Listen, ohne doppelte Pakete zu erzeugen.
+    (lib.mkIf (gpuTargets != [ ]) (
+      lib.mkMerge [
+        {
+          medinix.hardware.accel = lib.mkDefault primaryAccel;
+          hardware.graphics = {
+            enable = lib.mkDefault true;
+          }
+          // lib.optionalAttrs (gpuPackages != [ ]) {
+            extraPackages = gpuPackages;
+          };
+        }
+        (lib.mkIf hasNvidia {
+          services.xserver.videoDrivers = [ "nvidia" ];
+          hardware.nvidia.open = lib.mkDefault true;
+        })
+      ]
+    ))
+
+    # ── Generische USB-Power-Regeln (VVVV:PPPP) ──────────────────────────
+
+    (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {
+      services.udev.extraRules = lib.mkAfter (
+        lib.concatStringsSep "\n" (
+          map (usbRule "power/wakeup" "enabled") usb.wakeupDevices
+          ++ map (usbRule "power/wakeup" "disabled") usb.noWakeupDevices
+          ++ map (usbRule "power/control" "on") usb.noAutosuspend
+        )
+        + "\n"
+      );
+    })
+
+    # _2 security
+    (lib.mkIf cfg.enable {
       networking.firewall.enable = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
         lib.mkDefault true
       );
@@ -253,13 +295,11 @@ in
       # (strict) ist dort per Assertion verboten, weil es asymmetrisches
       # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
       # selbst (Host-Doku).
+    })
 
-      # ── Host & Domain Assertions ─────────────────────────────────────────────
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
       assertions =
-        let
-          dom = cfg.host.domain;
-          tld = if dom != null then lib.last (lib.splitString "." dom) else "";
-        in
         [
           {
             assertion =
@@ -332,29 +372,6 @@ in
         ];
     })
 
-    # ── GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────────────
-    # `vendor = "none"` und leere `accelerators` setzen NICHTS. Eine explizite
-    # Wahl aktiviert Treiberpakete; Mischsysteme (Intel-Onboard + NVIDIA)
-    # kombinieren beide Listen, ohne doppelte Pakete zu erzeugen.
-    (lib.mkIf (gpuTargets != [ ]) (
-      lib.mkMerge [
-        {
-          medinix.hardware.accel = lib.mkDefault primaryAccel;
-          hardware.graphics = {
-            enable = lib.mkDefault true;
-          }
-          // lib.optionalAttrs (gpuPackages != [ ]) {
-            extraPackages = gpuPackages;
-          };
-        }
-        (lib.mkIf hasNvidia {
-          services.xserver.videoDrivers = [ "nvidia" ];
-          hardware.nvidia.open = lib.mkDefault true;
-        })
-      ]
-    ))
-
-    # ── Generische USB-Power-Regeln (VVVV:PPPP) ──────────────────────────
     (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {
       assertions = [
         {
@@ -362,14 +379,6 @@ in
           message = "[mediNix/host.usb] Alle USB-Geraete muessen im Format VVVV:PPPP (4 Hex-Zeichen, Doppelpunkt, 4 Hex-Zeichen) angegeben werden.";
         }
       ];
-      services.udev.extraRules = lib.mkAfter (
-        lib.concatStringsSep "\n" (
-          map (usbRule "power/wakeup" "enabled") usb.wakeupDevices
-          ++ map (usbRule "power/wakeup" "disabled") usb.noWakeupDevices
-          ++ map (usbRule "power/control" "on") usb.noAutosuspend
-        )
-        + "\n"
-      );
     })
   ];
 }

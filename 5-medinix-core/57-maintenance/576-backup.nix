@@ -208,8 +208,147 @@ let
   unitList = lib.concatMapStringsSep ", " (u: "\"${u}\"") units;
 in
 {
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf bkp.enable {
+      environment.etc."medinix/backup-state-list.json".text = builtins.toJSON {
+        source = "manifest";
+        services = lib.attrNames enabledStateful;
+        paths = mediaStateDirs;
+        excludes = backupExcludeEntries;
+        stateRoot = cfg.host.stateRoot or "/var/lib";
+        secrets = cfg.secrets.secretsDir;
+        offsite = lib.optionalAttrs bkp.offsite.enable {
+          provider = bkp.offsite.provider;
+          objectLock = bkp.offsite.objectLock;
+          objectLockRetentionDays = bkp.offsite.objectLockRetentionDays;
+          costCapEur = bkp.offsite.costCapEur;
+          maxStorageGb = bkp.offsite.maxStorageGb;
+        };
+      };
+      environment.systemPackages = [ restoreDrillCmd ];
+      systemd.services."restic-backups-mediNix".serviceConfig.LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
+      systemd.services."mediNix-backup-check".serviceConfig.LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
+    })
+
+    (lib.mkIf (bkp.enable && bkp.offsite.enable) {
+      systemd.services."mediNix-backup-offsite-copy".serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
+          [ "restic-password-offsite:${toString bkp.offsite.passwordCredentialPath}" ]
+          (lib.optional (
+            bkp.offsite.rcloneConfigFile != null
+          ) "rclone.conf:${toString bkp.offsite.rcloneConfigFile}")
+        ];
+    })
+
+    (lib.mkIf sshCfg.enable {
+      users.users.backup = {
+        isNormalUser = true;
+        extraGroups = [ "media" ];
+        openssh.authorizedKeys.keys = sshCfg.sshKeys;
+      };
+      security.polkit.extraConfig = ''
+        polkit.addRule(function(action, subject) {
+          var allowedUnits = [ ${unitList} ];
+          if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "backup") {
+            var unit = action.lookup("unit");
+            if (allowedUnits.indexOf(unit) !== -1) {
+              return polkit.Result.YES;
+            }
+          }
+        });
+      '';
+    })
+
+    # _7 maintenance
     # ── Restic Backup Engine ─────────────────────────────────────────────────
+    (lib.mkIf bkp.enable {
+      services.restic.backups.mediNix = {
+        inherit (bkp) repository;
+        paths = mediaStateDirs ++ [ cfg.secrets.secretsDir ];
+        passwordFile = primaryPasswordFile;
+        timerConfig.OnCalendar = bkp.schedule;
+        backupPrepareCommand = lib.getExe preCmd;
+        backupCleanupCommand = lib.getExe postCmd;
+        pruneOpts = [
+          "--keep-daily 7"
+          "--keep-weekly 4"
+          "--keep-monthly 6"
+        ];
+        extraBackupArgs = lib.map (e: "--exclude=${e.pattern}") backupExcludeEntries;
+      };
+
+      systemd.services."mediNix-backup-check" = {
+        description = "mediNix restic check";
+        serviceConfig = lib.mkMerge [
+          profiles.script
+          {
+            Type = "oneshot";
+            ExecStart = lib.getExe checkCmd;
+          }
+        ];
+      };
+      systemd.timers."mediNix-backup-check" = {
+        description = "Weekly restic check";
+        wantedBy = [ "timers.target" ];
+        timerConfig.OnCalendar = "weekly";
+        timerConfig.Persistent = true;
+      };
+
+      systemd.services."restic-backups-mediNix".unitConfig.OnSuccess = lib.mkMerge [
+        (lib.mkIf bkp.offsite.enable [ "mediNix-backup-offsite-copy.service" ])
+        (lib.mkIf (bkp.healthcheckUrl != null) [ "mediNix-backup-healthcheck.service" ])
+      ];
+    })
+
+    # ── Optionaler SSH-Pull Backup User (ehemals 579-backup-ssh) ─────────────
+    (lib.mkIf sshCfg.enable {
+      services.openssh.extraConfig = ''
+        Match User backup
+          AllowTcpForwarding no
+          X11Forwarding no
+          PermitTTY no
+          ForceCommand ${pkgs.rsync}/bin/rsync --server --sender -vlogDtprze.iLsfxCIvu . /var/lib/
+      '';
+
+    })
+    (lib.mkIf (bkp.enable && bkp.offsite.enable) {
+      systemd.services."mediNix-backup-offsite-copy" = {
+        description = "mediNix offsite restic copy";
+        serviceConfig = lib.mkMerge [
+          profiles.client
+          {
+            Type = "oneshot";
+            ExecStart = lib.getExe offsiteCopyCmd;
+          }
+        ];
+        environment = lib.mkIf (bkp.offsite.rcloneConfigFile != null) {
+          RCLONE_CONFIG = "%d/rclone.conf";
+        };
+      };
+    })
+
+    # ── G7: Dead-Man-Switch nach erfolgreichem Backup ───────────────────────
+    # restic meldet Fehlschläge (OnFailure -> alert-ntfy), aber nie Abwesenheit.
+    # Ein stillgelegter Timer, eine wochenlang abgeschaltete Maschine oder ein
+    # verschluckter Lauf bleiben unsichtbar. Der externe Wächter schlägt nur
+    # aus, wenn dieser Ping AUSBLEIBT — deshalb muss er bei Erfolg laufen und
+    # bei Netzfehler laut scheitern (kein `|| true`).
+    (lib.mkIf (bkp.enable && bkp.healthcheckUrl != null) {
+      systemd.services."mediNix-backup-healthcheck" = {
+        description = "mediNix backup liveness ping (dead-man-switch)";
+        serviceConfig = lib.mkMerge [
+          # `client`, NICHT `script`: das script-Profil setzt PrivateNetwork=true
+          # und RestrictAddressFamilies=[AF_UNIX] — der Ping käme nie raus.
+          profiles.client
+          {
+            Type = "oneshot";
+            ExecStart = lib.getExe healthcheckCmd;
+          }
+        ];
+      };
+    })
+
+    # _9 guardrails
     (lib.mkIf bkp.enable {
       assertions = [
         ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "restic" pkgs.restic.version)
@@ -254,137 +393,9 @@ in
           message = "mediNix: maintenance.backup.checkDataSubset muss '<n>%', '<n>K|M|G|T' oder '<n>/<m>' sein (restic --read-data-subset), gegeben: '${bkp.checkDataSubset}'.";
         }
       ];
-
       warnings =
         lib.optional (bkp.offsite.enable && bkp.offsite.maxStorageGb > 10)
           "mediNix: Offsite maxStorageGb > 10 GB (${toString bkp.offsite.maxStorageGb} GB) — Warnung, kein Abbruch (#91).";
-
-      services.restic.backups.mediNix = {
-        inherit (bkp) repository;
-        paths = mediaStateDirs ++ [ cfg.secrets.secretsDir ];
-        passwordFile = primaryPasswordFile;
-        timerConfig.OnCalendar = bkp.schedule;
-        backupPrepareCommand = lib.getExe preCmd;
-        backupCleanupCommand = lib.getExe postCmd;
-        pruneOpts = [
-          "--keep-daily 7"
-          "--keep-weekly 4"
-          "--keep-monthly 6"
-        ];
-        extraBackupArgs = lib.map (e: "--exclude=${e.pattern}") backupExcludeEntries;
-      };
-
-      environment.etc."medinix/backup-state-list.json".text = builtins.toJSON {
-        source = "manifest";
-        services = lib.attrNames enabledStateful;
-        paths = mediaStateDirs;
-        excludes = backupExcludeEntries;
-        stateRoot = cfg.host.stateRoot or "/var/lib";
-        secrets = cfg.secrets.secretsDir;
-        offsite = lib.optionalAttrs bkp.offsite.enable {
-          provider = bkp.offsite.provider;
-          objectLock = bkp.offsite.objectLock;
-          objectLockRetentionDays = bkp.offsite.objectLockRetentionDays;
-          costCapEur = bkp.offsite.costCapEur;
-          maxStorageGb = bkp.offsite.maxStorageGb;
-        };
-      };
-      environment.systemPackages = [ restoreDrillCmd ];
-
-      systemd.services."restic-backups-mediNix".serviceConfig = {
-        LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
-      };
-
-      systemd.services."mediNix-backup-offsite-copy" = lib.mkIf bkp.offsite.enable {
-        description = "mediNix offsite restic copy";
-        serviceConfig = lib.mkMerge [
-          profiles.client
-          {
-            Type = "oneshot";
-            ExecStart = lib.getExe offsiteCopyCmd;
-            LoadCredentialEncrypted = lib.mkMerge [
-              [ "restic-password-offsite:${toString bkp.offsite.passwordCredentialPath}" ]
-              (lib.optional (
-                bkp.offsite.rcloneConfigFile != null
-              ) "rclone.conf:${toString bkp.offsite.rcloneConfigFile}")
-            ];
-          }
-        ];
-        environment = lib.mkIf (bkp.offsite.rcloneConfigFile != null) {
-          RCLONE_CONFIG = "%d/rclone.conf";
-        };
-      };
-
-      systemd.services."mediNix-backup-check" = {
-        description = "mediNix restic check";
-        serviceConfig = lib.mkMerge [
-          profiles.script
-          {
-            Type = "oneshot";
-            ExecStart = lib.getExe checkCmd;
-            LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
-          }
-        ];
-      };
-      systemd.timers."mediNix-backup-check" = {
-        description = "Weekly restic check";
-        wantedBy = [ "timers.target" ];
-        timerConfig.OnCalendar = "weekly";
-        timerConfig.Persistent = true;
-      };
-
-      # ── G7: Dead-Man-Switch nach erfolgreichem Backup ───────────────────────
-      # restic meldet Fehlschläge (OnFailure -> alert-ntfy), aber nie Abwesenheit.
-      # Ein stillgelegter Timer, eine wochenlang abgeschaltete Maschine oder ein
-      # verschluckter Lauf bleiben unsichtbar. Der externe Wächter schlägt nur
-      # aus, wenn dieser Ping AUSBLEIBT — deshalb muss er bei Erfolg laufen und
-      # bei Netzfehler laut scheitern (kein `|| true`).
-      systemd.services."mediNix-backup-healthcheck" = lib.mkIf (bkp.healthcheckUrl != null) {
-        description = "mediNix backup liveness ping (dead-man-switch)";
-        serviceConfig = lib.mkMerge [
-          # `client`, NICHT `script`: das script-Profil setzt PrivateNetwork=true
-          # und RestrictAddressFamilies=[AF_UNIX] — der Ping käme nie raus.
-          profiles.client
-          {
-            Type = "oneshot";
-            ExecStart = lib.getExe healthcheckCmd;
-          }
-        ];
-      };
-
-      systemd.services."restic-backups-mediNix".unitConfig.OnSuccess = lib.mkMerge [
-        (lib.mkIf bkp.offsite.enable [ "mediNix-backup-offsite-copy.service" ])
-        (lib.mkIf (bkp.healthcheckUrl != null) [ "mediNix-backup-healthcheck.service" ])
-      ];
-    })
-
-    # ── Optionaler SSH-Pull Backup User (ehemals 579-backup-ssh) ─────────────
-    (lib.mkIf sshCfg.enable {
-      users.users.backup = {
-        isNormalUser = true;
-        extraGroups = [ "media" ];
-        openssh.authorizedKeys.keys = sshCfg.sshKeys;
-      };
-
-      services.openssh.extraConfig = ''
-        Match User backup
-          AllowTcpForwarding no
-          X11Forwarding no
-          PermitTTY no
-          ForceCommand ${pkgs.rsync}/bin/rsync --server --sender -vlogDtprze.iLsfxCIvu . /var/lib/
-      '';
-
-      security.polkit.extraConfig = ''
-        polkit.addRule(function(action, subject) {
-          var allowedUnits = [ ${unitList} ];
-          if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "backup") {
-            var unit = action.lookup("unit");
-            if (allowedUnits.indexOf(unit) !== -1) {
-              return polkit.Result.YES;
-            }
-          }
-        });
-      '';
     })
   ];
 }

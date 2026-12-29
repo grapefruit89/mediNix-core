@@ -72,8 +72,78 @@ let
       targetIp = if target != null then target.ip else "127.0.0.0/8";
     in
     ''oifname "lo" ip daddr ${targetIp} tcp dport ${toString port} counter accept'';
+  peerPresharedKeyOk =
+    ifaceName: peer:
+    let
+      managedOverride =
+        cfg.vpn.enable
+        && !cfg.vpn.useExistingInterface
+        && ifaceName == ifName
+        && (peer.publicKey or "") == cfg.vpn.peer.publicKey
+        && cfg.vpn.peer.allowMissingPresharedKey;
+    in
+    managedOverride || (peer.presharedKeyFile or null) != null;
+  vpnFilterContent =
+    let
+      v4Dns = lib.filter (d: !(lib.hasInfix ":" d)) ksCfg.dnsServers;
+      v6Dns = lib.filter (d: lib.hasInfix ":" d) ksCfg.dnsServers;
+      v4DnsSet = lib.concatStringsSep ", " v4Dns;
+      v6DnsSet = lib.concatStringsSep ", " v6Dns;
+    in
+    ''
+            chain killswitch {
+              type filter hook output priority 0; policy accept;
+              ${lib.concatMapStringsSep "\n" (name: ''
+          meta skuid ${toString activeInstances.${name}.uid} jump kill_${name}
+        '') (lib.attrNames activeInstances)}
+            }
+            ${lib.concatMapStringsSep "\n" (name: ''
+        chain kill_${name} {
+          # S-06: 1) Nur Antwortpakete auf eingehende Verbindungen (Caddy/*arr/Gatus -> meta.ip)
+          oifname "lo" ct state established,related ct direction reply counter accept
+
+          # S-06: 2) Explizite East-West-Allowlist (jeweilige meta.ip + definierter TCP-Zielport)
+          ${lib.optionalString (activeInstances.${name}.localAllow != [ ]) (
+            lib.concatMapStringsSep "\n" (
+              port: "                  " + localAllowRule port
+            ) activeInstances.${name}.localAllow
+          )}
+
+          # S-06: 3) Alle uebrigen lokalen Ziele (lo, 127/8, ::1) hart droppen
+          oifname "lo" counter drop
+          ip daddr 127.0.0.0/8 counter drop
+          ip6 daddr ::1/128 counter drop
+
+          # 4) Explizite LAN-CIDRs
+          ${lib.optionalString (activeInstances.${name}.allowedLanCidrs != [ ]) ''
+                  ip daddr { ${lib.concatStringsSep ", " activeInstances.${name}.allowedLanCidrs} } accept
+                ''}
+
+          # DNS-Leak-Schutz: Ausschließlich an konfigurierte VPN-DNS-Server durch den Tunnel
+          ${lib.optionalString (v4DnsSet != "") ''
+                  ip daddr { ${v4DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+                  ip daddr { ${v4DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+                ''}
+          ${lib.optionalString (ksCfg.ipv6 && v6DnsSet != "") ''
+                  ip6 daddr { ${v6DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+                  ip6 daddr { ${v6DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+                ''}
+          udp dport { 53, 853, 5353 } counter drop
+          tcp dport { 53, 853 } counter drop
+
+          # IPv6 bei IPv4-only VPN verwerfen
+          ${lib.optionalString (!ksCfg.ipv6) ''
+                  meta nfproto ipv6 counter drop
+                ''}
+
+          meta mark ${mark} oifname "${vpnIf}" accept
+          counter drop
+        }
+      '') (lib.attrNames activeInstances)}
+          '';
 in
 {
+  # _0 foundation
   options.services.vpnKillSwitch = {
     vpnInterface = lib.mkOption {
       type = lib.types.str;
@@ -111,76 +181,9 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkMerge [
-    # ── WireGuard Interface (Flake-managed) ──────────────────────────────────
     (lib.mkIf (cfg.enable && vpn.enable && !vpn.useExistingInterface) {
-      assertions = [
-        {
-          assertion = vpn.privateKeyCredentialPath != null;
-          message = ''
-            [mediNix] vpn.enable is active and useExistingInterface = false, but vpn.privateKeyCredentialPath is null!
-
-            [AI/Admin Context]
-            Reason: mediNix creates the WireGuard interface and needs a TPM-sealed Private Key credential.
-            Without it, networking.wireguard.interfaces.${ifName}.privateKeyFile points to a non-existent path,
-            causing cryptic systemd failures instead of clear guardrail messages.
-            Ref: ADR-52 (Flake-managed WireGuard Interface)
-            Fix: Set medinix.vpn.privateKeyCredentialPath to the path of the TPM-sealed .cred file
-            (systemd-creds encrypt --with-key=tpm2+host), or set medinix.vpn.useExistingInterface = true.
-          '';
-        }
-        {
-          assertion = vpn.address != [ ];
-          message = "[mediNix/525] medinix.vpn.address darf bei aktivem WireGuard-Interface nicht leer sein.";
-        }
-        {
-          assertion = vpn.peer.endpoint != "";
-          message = "[mediNix/525] medinix.vpn.peer.endpoint ist leer — Tunnel baut keinen Handshake auf.";
-        }
-        {
-          assertion = vpn.peer.allowedIPs != [ ];
-          message = "[mediNix/525] medinix.vpn.peer.allowedIPs ist leer — Cryptokey-Routing verwirft alle Pakete.";
-        }
-        {
-          assertion = vpn.privateKeyCredentialPath != vpn.peer.presharedKeyCredentialPath;
-          message = "[mediNix/525] privateKeyCredentialPath und presharedKeyCredentialPath sind identisch (Copy-Paste-Fehler).";
-        }
-        {
-          assertion = vpn.peer.presharedKeyCredentialPath != null || vpn.peer.allowMissingPresharedKey;
-          message = ''
-            [mediNix/525] vpn.enable = true ohne presharedKeyCredentialPath:
-            Der WireGuard-Peer braucht einen 256-Bit-PSK ueber systemd-creds (HNDL-Schutz, PP-26-4956).
-            Fix: medinix.vpn.peer.presharedKeyCredentialPath auf die TPM-sealed wg-psk.cred setzen,
-            oder bei Providern ohne PSK-Unterstuetzung allowMissingPresharedKey nur hostseitig setzen.
-          '';
-        }
-        {
-          assertion =
-            vpn.peer.allowMissingPresharedKey
-            || lib.all (peer: (peer.presharedKeyFile or null) != null) (
-              (config.networking.wireguard.interfaces.${ifName} or { }).peers or [ ]
-            );
-          message = ''
-            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
-            besitzen (HNDL-Schutz, PP-26-4956).
-          '';
-        }
-        {
-          assertion = (config.medinix.vpn.dns or [ ]) != [ ];
-          message = "[mediNix/vpn] Schutz vor unverschlüsselten DNS-Leaks: 'medinix.vpn.dns' darf bei aktivem VPN nicht leer sein!";
-        }
-        {
-          # A3: ein peerloses WireGuard-Interface ist up, traegt aber keinen
-          # Verkehr — "VPN down, und niemand merkt es".
-          assertion = vpn.peer.publicKey != "";
-          message = ''
-            [mediNix] vpn.enable = true and useExistingInterface = false, but
-            vpn.peer.publicKey is empty. A peerless WireGuard interface carries no
-            traffic. Ref: ADR-52.
-          '';
-        }
-      ];
-
       medinix.vpn.interface = lib.mkDefault ifName;
       medinix.vpn.dnsServers = lib.mkDefault vpn.dns;
       services.vpnKillSwitch.vpnInterface = lib.mkDefault ifName;
@@ -223,108 +226,7 @@ in
       };
     })
 
-    # ── WireGuard-PSK-Pflicht fuer ALLE aktiven Peers ───────────────────────
-    (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = lib.all (
-            ifaceName:
-            lib.all (
-              peer:
-              let
-                managedOverride =
-                  cfg.vpn.enable
-                  && !cfg.vpn.useExistingInterface
-                  && ifaceName == ifName
-                  && (peer.publicKey or "") == cfg.vpn.peer.publicKey
-                  && cfg.vpn.peer.allowMissingPresharedKey;
-              in
-              managedOverride || (peer.presharedKeyFile or null) != null
-            ) ((config.networking.wireguard.interfaces.${ifaceName} or { }).peers or [ ])
-          ) (builtins.attrNames (config.networking.wireguard.interfaces or { }));
-          message = ''
-            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
-            besitzen (HNDL-Schutz, PP-26-4956).
-          '';
-        }
-      ];
-    })
-
-    # ── Policy Routing & nftables Killswitch ────────────────────────────────
     (lib.mkIf (activeInstances != { }) {
-      assertions = [
-        {
-          assertion = ksCfg.dnsServers != [ ];
-          message = "[vpnKillSwitch] dnsServers must not be empty. An empty resolv.conf causes DNS leaks via 127.0.0.1.";
-        }
-        {
-          assertion = ksCfg.vpnInterface != "";
-          message = "[vpnKillSwitch] vpnInterface must be defined when instances are active.";
-        }
-        {
-          assertion = !ksCfg.ipv6 || lib.any (d: lib.hasInfix ":" d) ksCfg.dnsServers;
-          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert mindestens einen IPv6-DNS-Server in dnsServers.";
-        }
-        {
-          assertion =
-            !ksCfg.ipv6
-            || vpn.useExistingInterface
-            || lib.any (cidr: lib.hasInfix ":" cidr) vpn.peer.allowedIPs;
-          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert bei flake-managed VPN mindestens ein IPv6-CIDR in vpn.peer.allowedIPs.";
-        }
-        {
-          assertion = lib.all (n: lib.hasAttr n config.systemd.services) (lib.attrNames activeInstances);
-          message = "vpnKillSwitch.instances.<name> must match an existing systemd service name.";
-        }
-        {
-          assertion = lib.all (name: lib.all isExactHostCidr activeInstances.${name}.allowedLanCidrs) (
-            lib.attrNames activeInstances
-          );
-          message = ''
-            [mediNix/525] allowedLanCidrs enthaelt eine zu breite/ungueltige CIDR.
-            Erlaubt sind nur exakte Host-Ziele (/32 IPv4 bzw. /128 IPv6), keine
-            Default-Routen oder LAN-/WAN-Netze (Killswitch-Aushebelung, #118).
-          '';
-        }
-        {
-          assertion = identityBroken == [ ];
-          message = ''
-            [vpnKillSwitch] R15 identity chain broken. For every active instance
-            registry.uid == instance.uid == users.<unit-user>.uid must hold.
-            Offenders: ${lib.concatStringsSep ", " identityBroken}
-          '';
-        }
-        {
-          assertion = ksCfg.ipv6 || !(config.networking.enableIPv6 or false);
-          message = ''
-            [vpnKillSwitch] R16 fail-open IPv6: networking.enableIPv6 is on but
-            services.vpnKillSwitch.ipv6 is false. Set ipv6 = true (or disable
-            IPv6 on the host).
-          '';
-        }
-        {
-          assertion = !(lib.elem "medinix-vpn-route" (lib.attrNames activeInstances));
-          message = ''
-            [vpnKillSwitch] Instance name "medinix-vpn-route" collides with the
-            route-setup service defined in this module. The left side of the `//`
-            merge would be silently replaced by the instance entry. Rename the
-            instance. Ref: ADR-52.
-          '';
-        }
-        {
-          assertion = config.networking.firewall.checkReversePath != true;
-          message = "[mediNix/vpn] 'checkReversePath = true' (strict) verwirft asymmetrische Pakete im WireGuard-Routing! Zwingend 'loose' oder false erforderlich.";
-        }
-        {
-          assertion = config.networking.nftables.enable;
-          message = ''
-            [vpnKillSwitch] Active instances require networking.nftables.enable = true.
-            Otherwise the killswitch tables are declared but never loaded and confined
-            UIDs escape via the default route. Ref: ADR-52.
-          '';
-        }
-      ];
-
       networking.firewall.checkReversePath = lib.mkDefault "loose";
       networking.firewall.logReversePathDrops = lib.mkDefault true;
 
@@ -352,64 +254,7 @@ in
 
       networking.nftables.tables.medinix_vpn_filter = lib.mkIf config.networking.nftables.enable {
         family = "inet";
-        content =
-          let
-            v4Dns = lib.filter (d: !(lib.hasInfix ":" d)) ksCfg.dnsServers;
-            v6Dns = lib.filter (d: lib.hasInfix ":" d) ksCfg.dnsServers;
-            v4DnsSet = lib.concatStringsSep ", " v4Dns;
-            v6DnsSet = lib.concatStringsSep ", " v6Dns;
-          in
-          ''
-            chain killswitch {
-              type filter hook output priority 0; policy accept;
-              ${lib.concatMapStringsSep "\n" (name: ''
-                meta skuid ${toString activeInstances.${name}.uid} jump kill_${name}
-              '') (lib.attrNames activeInstances)}
-            }
-            ${lib.concatMapStringsSep "\n" (name: ''
-              chain kill_${name} {
-                # S-06: 1) Nur Antwortpakete auf eingehende Verbindungen (Caddy/*arr/Gatus -> meta.ip)
-                oifname "lo" ct state established,related ct direction reply counter accept
-
-                # S-06: 2) Explizite East-West-Allowlist (jeweilige meta.ip + definierter TCP-Zielport)
-                ${lib.optionalString (activeInstances.${name}.localAllow != [ ]) (
-                  lib.concatMapStringsSep "\n" (
-                    port: "                  " + localAllowRule port
-                  ) activeInstances.${name}.localAllow
-                )}
-
-                # S-06: 3) Alle uebrigen lokalen Ziele (lo, 127/8, ::1) hart droppen
-                oifname "lo" counter drop
-                ip daddr 127.0.0.0/8 counter drop
-                ip6 daddr ::1/128 counter drop
-
-                # 4) Explizite LAN-CIDRs
-                ${lib.optionalString (activeInstances.${name}.allowedLanCidrs != [ ]) ''
-                  ip daddr { ${lib.concatStringsSep ", " activeInstances.${name}.allowedLanCidrs} } accept
-                ''}
-
-                # DNS-Leak-Schutz: Ausschließlich an konfigurierte VPN-DNS-Server durch den Tunnel
-                ${lib.optionalString (v4DnsSet != "") ''
-                  ip daddr { ${v4DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                  ip daddr { ${v4DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                ''}
-                ${lib.optionalString (ksCfg.ipv6 && v6DnsSet != "") ''
-                  ip6 daddr { ${v6DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                  ip6 daddr { ${v6DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                ''}
-                udp dport { 53, 853, 5353 } counter drop
-                tcp dport { 53, 853 } counter drop
-
-                # IPv6 bei IPv4-only VPN verwerfen
-                ${lib.optionalString (!ksCfg.ipv6) ''
-                  meta nfproto ipv6 counter drop
-                ''}
-
-                meta mark ${mark} oifname "${vpnIf}" accept
-                counter drop
-              }
-            '') (lib.attrNames activeInstances)}
-          '';
+        content = vpnFilterContent;
       };
 
       systemd.services =
@@ -529,6 +374,166 @@ in
         shadow: files
         hosts:  files dns
       '';
+    })
+
+    # _9 guardrails
+    (lib.mkIf (cfg.enable && vpn.enable && !vpn.useExistingInterface) {
+      assertions = [
+        {
+          assertion = vpn.privateKeyCredentialPath != null;
+          message = ''
+            [mediNix] vpn.enable is active and useExistingInterface = false, but vpn.privateKeyCredentialPath is null!
+
+            [AI/Admin Context]
+            Reason: mediNix creates the WireGuard interface and needs a TPM-sealed Private Key credential.
+            Without it, networking.wireguard.interfaces.${ifName}.privateKeyFile points to a non-existent path,
+            causing cryptic systemd failures instead of clear guardrail messages.
+            Ref: ADR-52 (Flake-managed WireGuard Interface)
+            Fix: Set medinix.vpn.privateKeyCredentialPath to the path of the TPM-sealed .cred file
+            (systemd-creds encrypt --with-key=tpm2+host), or set medinix.vpn.useExistingInterface = true.
+          '';
+        }
+        {
+          assertion = vpn.address != [ ];
+          message = "[mediNix/525] medinix.vpn.address darf bei aktivem WireGuard-Interface nicht leer sein.";
+        }
+        {
+          assertion = vpn.peer.endpoint != "";
+          message = "[mediNix/525] medinix.vpn.peer.endpoint ist leer — Tunnel baut keinen Handshake auf.";
+        }
+        {
+          assertion = vpn.peer.allowedIPs != [ ];
+          message = "[mediNix/525] medinix.vpn.peer.allowedIPs ist leer — Cryptokey-Routing verwirft alle Pakete.";
+        }
+        {
+          assertion = vpn.privateKeyCredentialPath != vpn.peer.presharedKeyCredentialPath;
+          message = "[mediNix/525] privateKeyCredentialPath und presharedKeyCredentialPath sind identisch (Copy-Paste-Fehler).";
+        }
+        {
+          assertion = vpn.peer.presharedKeyCredentialPath != null || vpn.peer.allowMissingPresharedKey;
+          message = ''
+            [mediNix/525] vpn.enable = true ohne presharedKeyCredentialPath:
+            Der WireGuard-Peer braucht einen 256-Bit-PSK ueber systemd-creds (HNDL-Schutz, PP-26-4956).
+            Fix: medinix.vpn.peer.presharedKeyCredentialPath auf die TPM-sealed wg-psk.cred setzen,
+            oder bei Providern ohne PSK-Unterstuetzung allowMissingPresharedKey nur hostseitig setzen.
+          '';
+        }
+        {
+          assertion =
+            vpn.peer.allowMissingPresharedKey
+            || lib.all (peer: (peer.presharedKeyFile or null) != null) (
+              (config.networking.wireguard.interfaces.${ifName} or { }).peers or [ ]
+            );
+          message = ''
+            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
+            besitzen (HNDL-Schutz, PP-26-4956).
+          '';
+        }
+        {
+          assertion = (config.medinix.vpn.dns or [ ]) != [ ];
+          message = "[mediNix/vpn] Schutz vor unverschlüsselten DNS-Leaks: 'medinix.vpn.dns' darf bei aktivem VPN nicht leer sein!";
+        }
+        {
+          # A3: ein peerloses WireGuard-Interface ist up, traegt aber keinen
+          # Verkehr — "VPN down, und niemand merkt es".
+          assertion = vpn.peer.publicKey != "";
+          message = ''
+            [mediNix] vpn.enable = true and useExistingInterface = false, but
+            vpn.peer.publicKey is empty. A peerless WireGuard interface carries no
+            traffic. Ref: ADR-52.
+          '';
+        }
+      ];
+    })
+
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = lib.all (
+            ifaceName:
+            lib.all (peerPresharedKeyOk ifaceName) ((config.networking.wireguard.interfaces.${ifaceName} or { }).peers or [ ])
+          ) (builtins.attrNames (config.networking.wireguard.interfaces or { }));
+          message = ''
+            [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null
+            besitzen (HNDL-Schutz, PP-26-4956).
+          '';
+        }
+      ];
+    })
+
+    (lib.mkIf (activeInstances != { }) {
+      assertions = [
+        {
+          assertion = ksCfg.dnsServers != [ ];
+          message = "[vpnKillSwitch] dnsServers must not be empty. An empty resolv.conf causes DNS leaks via 127.0.0.1.";
+        }
+        {
+          assertion = ksCfg.vpnInterface != "";
+          message = "[vpnKillSwitch] vpnInterface must be defined when instances are active.";
+        }
+        {
+          assertion = !ksCfg.ipv6 || lib.any (d: lib.hasInfix ":" d) ksCfg.dnsServers;
+          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert mindestens einen IPv6-DNS-Server in dnsServers.";
+        }
+        {
+          assertion =
+            !ksCfg.ipv6
+            || vpn.useExistingInterface
+            || lib.any (cidr: lib.hasInfix ":" cidr) vpn.peer.allowedIPs;
+          message = "[mediNix/525] vpnKillSwitch.ipv6 = true erfordert bei flake-managed VPN mindestens ein IPv6-CIDR in vpn.peer.allowedIPs.";
+        }
+        {
+          assertion = lib.all (n: lib.hasAttr n config.systemd.services) (lib.attrNames activeInstances);
+          message = "vpnKillSwitch.instances.<name> must match an existing systemd service name.";
+        }
+        {
+          assertion = lib.all (name: lib.all isExactHostCidr activeInstances.${name}.allowedLanCidrs) (
+            lib.attrNames activeInstances
+          );
+          message = ''
+            [mediNix/525] allowedLanCidrs enthaelt eine zu breite/ungueltige CIDR.
+            Erlaubt sind nur exakte Host-Ziele (/32 IPv4 bzw. /128 IPv6), keine
+            Default-Routen oder LAN-/WAN-Netze (Killswitch-Aushebelung, #118).
+          '';
+        }
+        {
+          assertion = identityBroken == [ ];
+          message = ''
+            [vpnKillSwitch] R15 identity chain broken. For every active instance
+            registry.uid == instance.uid == users.<unit-user>.uid must hold.
+            Offenders: ${lib.concatStringsSep ", " identityBroken}
+          '';
+        }
+        {
+          assertion = ksCfg.ipv6 || !(config.networking.enableIPv6 or false);
+          message = ''
+            [vpnKillSwitch] R16 fail-open IPv6: networking.enableIPv6 is on but
+            services.vpnKillSwitch.ipv6 is false. Set ipv6 = true (or disable
+            IPv6 on the host).
+          '';
+        }
+        {
+          assertion = !(lib.elem "medinix-vpn-route" (lib.attrNames activeInstances));
+          message = ''
+            [vpnKillSwitch] Instance name "medinix-vpn-route" collides with the
+            route-setup service defined in this module. The left side of the `//`
+            merge would be silently replaced by the instance entry. Rename the
+            instance. Ref: ADR-52.
+          '';
+        }
+        {
+          assertion = config.networking.firewall.checkReversePath != true;
+          message = "[mediNix/vpn] 'checkReversePath = true' (strict) verwirft asymmetrische Pakete im WireGuard-Routing! Zwingend 'loose' oder false erforderlich.";
+        }
+        {
+          assertion = config.networking.nftables.enable;
+          message = ''
+            [vpnKillSwitch] Active instances require networking.nftables.enable = true.
+            Otherwise the killswitch tables are declared but never loaded and confined
+            UIDs escape via the default route. Ref: ADR-52.
+          '';
+        }
+      ];
     })
   ];
 }

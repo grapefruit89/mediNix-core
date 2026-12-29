@@ -47,8 +47,16 @@ let
     "public"
     "idp"
   ];
+
+  # Assertion helpers (hoisted from the _9 body: no let in the sectioned body).
+  audiobookshelfReadWritePaths =
+    lib.toList (config.systemd.services.audiobookshelf.serviceConfig.ReadWritePaths or [ ]);
+  audiobookshelfInsideMediaRoot = entry:
+    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/")
+      (lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/");
 in
 {
+  # _0 foundation
   options.medinix.audiobookshelf = {
     enable = lib.mkEnableOption "Audiobookshelf Server";
 
@@ -94,7 +102,20 @@ in
     description = "Port für audiobookshelf (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.audiobookshelf.serviceConfig.User = "audiobookshelf";
+      systemd.services.audiobookshelf.serviceConfig.Group = "audiobookshelf"; # UPG (ADR-0000 §4): media nur als Supplementary
+      systemd.services.audiobookshelf.serviceConfig.UMask = "0002";
+      systemd.services.audiobookshelf.serviceConfig.SupplementaryGroups = [ "media" ];
+      systemd.services.audiobookshelf.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+      systemd.services.audiobookshelf.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+      # users.users.audiobookshelf besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
+      users.groups.media.gid = sharedGid;
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.audiobookshelf = {
@@ -136,6 +157,43 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
+      systemd.services.audiobookshelf = {
+        after = [ "network-online.target" ];
+        requires = [ "network-online.target" ];
+        wantedBy = [ "multi-user.target" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
+        serviceConfig = lib.mkMerge [
+          profiles.nodejs
+          memoryPolicy.audiobookshelf
+          {
+            ExecStart = "${package}/bin/audiobookshelf";
+            ReadWritePaths = [
+              stateDir
+              metadataDir
+            ];
+            BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/audiobooks:${svc.storage.mediaRoot}/audiobooks" ];
+          }
+        ];
+        environment = {
+          PORT = toString port;
+          HOST = ip;
+          CONFIG_PATH = stateDir;
+          METADATA_PATH = metadataDir;
+          AUDIOBOOKS_PATH = "${svc.storage.mediaRoot}/audiobooks";
+        };
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 audiobookshelf audiobookshelf -"
+        "d '${metadataDir}' 0775 audiobookshelf audiobookshelf -"
+      ];
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
       assertions = [
         {
           assertion =
@@ -167,17 +225,7 @@ in
         # Cache) und metadataDir (Cover). Ein ReadWritePaths-Eintrag unter
         # storage.mediaRoot wuerde die Tier-C-Grenze (G2) unterlaufen.
         {
-          assertion =
-            let
-              rw = lib.toList (config.systemd.services.audiobookshelf.serviceConfig.ReadWritePaths or [ ]);
-              insideMediaRoot =
-                entry:
-                let
-                  p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
-                in
-                lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
-            in
-            !(lib.any insideMediaRoot rw);
+          assertion = !(lib.any audiobookshelfInsideMediaRoot audiobookshelfReadWritePaths);
           message = ''
             [mediNix/552-audiobookshelf] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
             (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit.
@@ -187,46 +235,6 @@ in
           '';
         }
       ];
-
-      # users.users.audiobookshelf besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
-      users.groups.media.gid = sharedGid;
-
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 audiobookshelf audiobookshelf -"
-        "d '${metadataDir}' 0775 audiobookshelf audiobookshelf -"
-      ];
-
-      systemd.services.audiobookshelf = {
-        after = [ "network-online.target" ];
-        requires = [ "network-online.target" ];
-        wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%p.service" ];
-        serviceConfig = lib.mkMerge [
-          profiles.nodejs
-          memoryPolicy.audiobookshelf
-          {
-            ExecStart = "${package}/bin/audiobookshelf";
-            User = "audiobookshelf";
-            Group = "audiobookshelf"; # UPG (ADR-0000 §4): media nur als Supplementary
-            UMask = "0002";
-            SupplementaryGroups = [ "media" ];
-            ReadWritePaths = [
-              stateDir
-              metadataDir
-            ];
-            BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/audiobooks:${svc.storage.mediaRoot}/audiobooks" ];
-            InaccessiblePaths = [ "-${creds.storeDir}" ];
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
-          }
-        ];
-        environment = {
-          PORT = toString port;
-          HOST = ip;
-          CONFIG_PATH = stateDir;
-          METADATA_PATH = metadataDir;
-          AUDIOBOOKS_PATH = "${svc.storage.mediaRoot}/audiobooks";
-        };
-      };
     })
   ];
 }

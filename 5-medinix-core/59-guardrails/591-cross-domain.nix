@@ -229,172 +229,177 @@ let
     in
     !scfEmpty && scenEmpty
   ) (lib.filter (s: lib.elem s medinixUnitNames) (lib.attrNames (config.systemd.services or { })));
+  crossDomainCheck1 =
+    lib.all
+      (
+        svc:
+        let
+          sc = config.systemd.services.${svc}.serviceConfig or { };
+        in
+        !(sc.MemoryDenyWriteExecute or false)
+      )
+      (
+        lib.filter (
+          s:
+          (config.systemd.services.${s}.enable or false)
+          && (lib.elem s [
+            "sonarr"
+            "radarr"
+            "prowlarr"
+            "lidarr"
+            "readarr"
+          ])
+        ) (lib.attrNames (config.systemd.services or { }))
+      );
+  crossDomainCheck2 =
+    let
+      vpnIf = ks.vpnInterface or "";
+      activeNames = lib.attrNames (lib.filterAttrs (_: v: v.enable) ks.instances);
+      toList =
+        v:
+        if builtins.isList v then
+          v
+        else if builtins.isString v then
+          lib.filter (x: x != "") (lib.splitString " " v)
+        else
+          [ ];
+    in
+    activeNames == [ ]
+    || (
+      vpnIf != ""
+      && lib.all (
+        name:
+        let
+          u = config.systemd.services.${name} or { };
+          binds = toList (u.bindsTo or [ ]) ++ toList (u.unitConfig.BindsTo or "");
+          routeRefs = binds ++ toList (u.requires or [ ]);
+        in
+        lib.elem "wireguard-${vpnIf}.service" binds && lib.elem "medinix-vpn-route.service" routeRefs
+      ) activeNames
+    );
 in
-lib.mkIf cfg.enable {
-  # Diese Assertions pruefen den VOLLZUG der Engine: sie lesen die abgeleiteten
-  # Werte (config.systemd.services, config.users.users, config.users.groups) und
-  # pruefen, ob die Fabrik sie korrekt aus der Registry gesetzt hat.
-  # Das ist die Ausnahme aus ADR-040 §3 (Vollzugs-Pruefung), nicht die Regel
-  # (Quelle -> Ableitung). Bedingung (c) jener Ausnahme ist genau dieser Kommentar.
-  # Die Quellen-Pruefungen daneben (registry, derive, manifest) bleiben die Regel.
-  assertions = [
-    {
-      assertion = udsViolations == [ ];
-      message = ''
+{
+  # _9 guardrails
+    # Diese Assertions pruefen den VOLLZUG der Engine: sie lesen die abgeleiteten
+    # Werte (config.systemd.services, config.users.users, config.users.groups) und
+    # pruefen, ob die Fabrik sie korrekt aus der Registry gesetzt hat.
+    # Das ist die Ausnahme aus ADR-040 §3 (Vollzugs-Pruefung), nicht die Regel
+    # (Quelle -> Ableitung). Bedingung (c) jener Ausnahme ist genau dieser Kommentar.
+    # Die Quellen-Pruefungen daneben (registry, derive, manifest) bleiben die Regel.
+  config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = udsViolations == [ ];
+        message = ''
         [mediNix/591] UDS-Ratsche verletzt: Folgende Dienste sind in lib/framework.nix als reiner Unix-Domain-Socket deklariert (uds_socket = true), haben aber TCP-Ports in SocketBindAllow freigegeben:
         ${lib.concatStringsSep ", " udsViolations}
         Ein UDS-Dienst darf NIEMALS auf TCP zurückfallen!
       '';
-    }
-    {
-      assertion = tcpBindViolations == [ ];
-      message = ''
+      }
+      {
+        assertion = tcpBindViolations == [ ];
+        message = ''
         [mediNix/591] SocketBindAllow-Invariante verletzt: Jeder aktive TCP-Manifest-Dienst muss exakt
         "ipv4:tcp:<meta.port>" erlauben (keine Wildcards, keine IPv6-/Port-Pauschalen):
         ${lib.concatStringsSep "\n        " tcpBindViolations}
       '';
-    }
-    {
-      assertion = cfg.usenet-confinement.enable -> confined "sabnzbd";
-      message = ''
+      }
+      {
+        assertion = cfg.usenet-confinement.enable -> confined "sabnzbd";
+        message = ''
         [mediNix] usenet-confinement.enable is set, but vpnKillSwitch.instances.sabnzbd is not active.
         Option path: medinix.usenet-confinement.enable.
       '';
-    }
-    {
-      assertion = !confined "prowlarr";
-      message = ''
+      }
+      {
+        assertion = !confined "prowlarr";
+        message = ''
         [mediNix] Prowlarr must NEVER be confined under vpnKillSwitch (it requires direct WAN access for indexers).
       '';
-    }
-    {
-      assertion = leakingPorts == [ ];
-      message = ''
+      }
+      {
+        assertion = leakingPorts == [ ];
+        message = ''
         [mediNix] service ports in networking.firewall.allowedTCPPorts/UDPPorts/PortRanges: ${toString leakingPorts}
         Publish only through 511.
       '';
-    }
-    {
-      assertion = wildcardBinds == [ ];
-      message = ''
+      }
+      {
+        assertion = wildcardBinds == [ ];
+        message = ''
         [mediNix] unit environment binds 0.0.0.0/* for: ${lib.concatStringsSep ", " wildcardBinds}
         Writers stay on their derived loopback meta.ip. 511 is the only published socket.
       '';
-    }
-    {
-      assertion = !wantsHostCaddy || config.services.caddy.enable;
-      message = ''
+      }
+      {
+        assertion = !wantsHostCaddy || config.services.caddy.enable;
+        message = ''
         [mediNix] reverseProxy = "external" and ingress.mode != "standalone",
         but services.caddy.enable is false.
       '';
-    }
-    {
-      assertion = !wantsNft || config.networking.nftables.enable;
-      message = ''
+      }
+      {
+        assertion = !wantsNft || config.networking.nftables.enable;
+        message = ''
         [mediNix] VPN/usenet needs nftables; hostIntegration.nftables = "external"
         and networking.nftables.enable is false.
       '';
-    }
-    {
-      assertion =
-        !(
-          cfg.hostIntegration.storage == "external"
-          && cfg.storage.backends ? hot
-          && cfg.storage.backends ? cold
-        )
-        || (hasFs cfg.storage.backends.hot && hasFs cfg.storage.backends.cold);
-      message = ''
+      }
+      {
+        assertion =
+          !(
+            cfg.hostIntegration.storage == "external"
+            && cfg.storage.backends ? hot
+            && cfg.storage.backends ? cold
+          )
+          || (hasFs cfg.storage.backends.hot && hasFs cfg.storage.backends.cold);
+        message = ''
         [mediNix] external storage with hot+cold backends, but fileSystems is missing those paths.
       '';
-    }
-    {
-      assertion = dfracViolations == [ ];
-      message = ''
+      }
+      {
+        assertion = dfracViolations == [ ];
+        message = ''
         [mediNix] Dezimalrahmen (ADR-0000 §4) verletzt:
         ${lib.concatStringsSep "\n        " dfracViolations}
       '';
-    }
-    {
-      assertion = factoryViolations == [ ];
-      message = ''
+      }
+      {
+        assertion = factoryViolations == [ ];
+        message = ''
         [mediNix] Service-Factory (ADR-50) verletzt:
         ${lib.concatStringsSep "\n        " factoryViolations}
       '';
-    }
-    {
-      assertion = daemonGroupViolations == [ ];
-      message = ''
+      }
+      {
+        assertion = daemonGroupViolations == [ ];
+        message = ''
         [mediNix/591] UPG-Verletzung in Manifest-Daemons (ADR-0000 §4):
         ${lib.concatStringsSep "\n        " daemonGroupViolations}
       '';
-    }
-    {
-      assertion = lib.all (m: (m ? enable) && m.enable != null) (
-        lib.attrValues (config.medinix.manifest or { })
-      );
-      message = "[mediNix] enabledOf liest aus dem Manifest: jeder Eintrag in medinix.manifest muss `enable` definieren.";
-    }
-    {
-      assertion =
-        lib.all
-          (
-            svc:
-            let
-              sc = config.systemd.services.${svc}.serviceConfig or { };
-            in
-            !(sc.MemoryDenyWriteExecute or false)
-          )
-          (
-            lib.filter (
-              s:
-              (config.systemd.services.${s}.enable or false)
-              && (lib.elem s [
-                "sonarr"
-                "radarr"
-                "prowlarr"
-                "lidarr"
-                "readarr"
-              ])
-            ) (lib.attrNames (config.systemd.services or { }))
-          );
-      message = "[mediNix/591] .NET-Dienst (*arr) hat MemoryDenyWriteExecute = true gesetzt. .NET benötigt W+X für JIT-Kompilierung!";
-    }
-    {
-      assertion = missingSyscallError == [ ];
-      message = "[mediNix/591] Folgende Dienste haben SystemCallFilter ohne SystemCallErrorNumber: ${lib.concatStringsSep ", " missingSyscallError}. Ohne SystemCallErrorNumber = EPERM tötet SIGSYS den Dienst still!";
-    }
-    {
-      assertion = (lib.filterAttrs (_: v: v.enable) ks.instances == { }) || cfg.vpn.enable;
-      message = "[mediNix/591] Aktive vpnKillSwitch-Instanz erfordert medinix.vpn.enable = true (useExistingInterface ist nur ein Untermodus davon).";
-    }
-    {
-      assertion =
-        let
-          vpnIf = ks.vpnInterface or "";
-          activeNames = lib.attrNames (lib.filterAttrs (_: v: v.enable) ks.instances);
-          toList =
-            v:
-            if builtins.isList v then
-              v
-            else if builtins.isString v then
-              lib.filter (x: x != "") (lib.splitString " " v)
-            else
-              [ ];
-        in
-        activeNames == [ ]
-        || (
-          vpnIf != ""
-          && lib.all (
-            name:
-            let
-              u = config.systemd.services.${name} or { };
-              binds = toList (u.bindsTo or [ ]) ++ toList (u.unitConfig.BindsTo or "");
-              routeRefs = binds ++ toList (u.requires or [ ]);
-            in
-            lib.elem "wireguard-${vpnIf}.service" binds && lib.elem "medinix-vpn-route.service" routeRefs
-          ) activeNames
+      }
+      {
+        assertion = lib.all (m: (m ? enable) && m.enable != null) (
+          lib.attrValues (config.medinix.manifest or { })
         );
-      message = "[mediNix/591] Jede aktive vpnKillSwitch-Unit muss per BindsTo an wireguard-<if>.service und an medinix-vpn-route.service gebunden sein (Deadswitch-Pflicht).";
-    }
-  ];
+        message = "[mediNix] enabledOf liest aus dem Manifest: jeder Eintrag in medinix.manifest muss `enable` definieren.";
+      }
+      {
+        assertion = crossDomainCheck1;
+        message = "[mediNix/591] .NET-Dienst (*arr) hat MemoryDenyWriteExecute = true gesetzt. .NET benötigt W+X für JIT-Kompilierung!";
+      }
+      {
+        assertion = missingSyscallError == [ ];
+        message = "[mediNix/591] Folgende Dienste haben SystemCallFilter ohne SystemCallErrorNumber: ${lib.concatStringsSep ", " missingSyscallError}. Ohne SystemCallErrorNumber = EPERM tötet SIGSYS den Dienst still!";
+      }
+      {
+        assertion = (lib.filterAttrs (_: v: v.enable) ks.instances == { }) || cfg.vpn.enable;
+        message = "[mediNix/591] Aktive vpnKillSwitch-Instanz erfordert medinix.vpn.enable = true (useExistingInterface ist nur ein Untermodus davon).";
+      }
+      {
+        assertion = crossDomainCheck2;
+        message = "[mediNix/591] Jede aktive vpnKillSwitch-Unit muss per BindsTo an wireguard-<if>.service und an medinix-vpn-route.service gebunden sein (Deadswitch-Pflicht).";
+      }
+    ];
+  };
 }

@@ -100,8 +100,207 @@ let
       "wpa_supplicant-"
       "wpa_supplicant@"
     ];
+  architectureCheck1 =
+    let
+      ksInst = config.services.vpnKillSwitch.instances or { };
+      active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+      toWords =
+        v:
+        if builtins.isList v then
+          v
+        else if builtins.isString v then
+          lib.filter (x: x != "") (lib.splitString " " v)
+        else
+          [ ];
+    in
+    lib.all (
+      name:
+      let
+        sc = (config.systemd.services.${name} or { }).serviceConfig or { };
+        caps = toWords (sc.CapabilityBoundingSet or [ ]);
+        ambient = toWords (sc.AmbientCapabilities or [ ]);
+        af = toWords (sc.RestrictAddressFamilies or [ ]);
+      in
+      !(lib.elem "CAP_NET_RAW" caps)
+      && !(lib.elem "CAP_NET_RAW" ambient)
+      && af != [ ]
+      && !(lib.elem "AF_PACKET" af)
+    ) active;
+  architectureCheck2 =
+    let
+      ksCfg = config.services.vpnKillSwitch or { instances = { }; };
+      vpnIf = ksCfg.vpnInterface or "";
+      ksInst = ksCfg.instances or { };
+      active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+    in
+    active == [ ]
+    || (
+      vpnIf != ""
+      && lib.all (
+        name:
+        let
+          sc = (config.systemd.services.${name} or { }).serviceConfig or { };
+          ifaces = sc.RestrictNetworkInterfaces or [ ];
+          ipAllow = sc.IPAddressAllow or [ ];
+        in
+        lib.elem "lo" ifaces
+        && lib.elem vpnIf ifaces
+        && lib.length ifaces == 2
+        && !(lib.any (
+          x:
+          lib.elem x [
+            "0.0.0.0/0"
+            "::/0"
+            "any"
+          ]
+        ) ipAllow)
+      ) active
+    );
+  architectureCheck3 =
+    let
+      ksInst = config.services.vpnKillSwitch.instances or { };
+      active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+    in
+    lib.all (
+      name:
+      let
+        u = config.systemd.services.${name} or { };
+        sc = u.serviceConfig or { };
+        uc = u.unitConfig or { };
+      in
+      !(sc.PrivateNetwork or false)
+      && (sc.NetworkNamespacePath or null) == null
+      && !(uc ? JoinsNamespaceOf)
+    ) active;
+  architectureCheck4 =
+    let
+      managed =
+        (config.medinix.enable or false)
+        && (config.medinix.vpn.enable or false)
+        && !(config.medinix.vpn.useExistingInterface or false);
+      ifaceName = config.medinix.vpn.interfaceName or "wg-medinix";
+      iface = config.networking.wireguard.interfaces.${ifaceName} or { };
+      privOk = lib.hasPrefix "/run/credentials/" (toString (iface.privateKeyFile or ""));
+      allowMissingPsk = config.medinix.vpn.peer.allowMissingPresharedKey or false;
+      managedPeerPub = config.medinix.vpn.peer.publicKey or "";
+      peerOk =
+        p:
+        let
+          pk = p.presharedKeyFile or null;
+          managedOverride = allowMissingPsk && (p.publicKey or "") == managedPeerPub;
+        in
+        if pk == null then managedOverride else lib.hasPrefix "/run/credentials/" (toString pk);
+      peersOk = lib.all peerOk (iface.peers or [ ]);
+      lanMesh =
+        (config.medinix.network.lanMesh.enable or false)
+        && ((config.medinix.enable or false) || (config.medinix.baseline.enable or false));
+      lanMeshIface =
+        config.networking.wireguard.interfaces.${config.medinix.network.lanMesh.interface or "wg-lan"}
+          or { };
+      lanMeshOk =
+        !lanMesh
+        || (
+          lib.hasPrefix "/run/credentials/" (toString (lanMeshIface.privateKeyFile or ""))
+          && lib.all (
+            p:
+            let
+              pk = p.presharedKeyFile or null;
+            in
+            pk != null && lib.hasPrefix "/run/credentials/" (toString pk)
+          ) (lanMeshIface.peers or [ ])
+        );
+    in
+    (!managed || (privOk && peersOk)) && lanMeshOk;
+  architectureCheck5 =
+    let
+      ksInst = config.services.vpnKillSwitch.instances or { };
+      active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+    in
+    lib.all (
+      name:
+      let
+        inst = ksInst.${name};
+        meta = config.medinix.manifest.${name} or null;
+      in
+      meta != null && (inst.uid or null) == meta.uid
+    ) active;
+  architectureCheck6 =
+    lib.all (
+    name:
+    let
+      svc = config.systemd.services.${name} or { };
+    in
+    !(svc.serviceConfig.PrivateNetwork or false)
+    ) (lib.attrNames (config.medinix.manifest or { }));
+  architectureCheck7 =
+    let
+      cold = (config.medinix.storage.backends or { }).cold or null;
+    in
+    cold == null
+    || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
+      lib.attrValues (config.medinix.manifest or { })
+    );
+  architectureCheck8 =
+    let
+      isIpLiteral = s: builtins.match "([0-9]{1,3}\\.){3}[0-9]{1,3}|.*:.*" s != null;
+      p = toString (config.medinix.cluster.playerHost or "");
+      s = toString (config.medinix.cluster.serverHost or "");
+    in
+    !(isIpLiteral p) && !(isIpLiteral s);
+  architectureCheck9 =
+    lib.all (
+    net:
+    let
+      mc = net.matchConfig or { };
+      name = toString (mc.Name or "");
+      mac = toString (mc.MACAddress or "");
+    in
+    mac == "" && builtins.match "(wl|wlan).*" name == null
+    ) (lib.attrValues (config.systemd.network.networks or { }));
+  architectureCheck10 =
+    let
+      lines = lib.splitString "\n" (toString (config.services.udev.extraRules or ""));
+      portPin =
+        line: lib.hasInfix "DEVPATH" line || builtins.match ".*KERNEL==\"usb[0-9]+\".*" line != null;
+    in
+    !(lib.any portPin lines);
+  architectureCheck11 =
+    let
+      manifest = config.medinix.manifest or { };
+      activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) manifest;
+    in
+    lib.all (
+      name:
+      let
+        unit = manifest.${name}.unitName or name;
+        svc = config.systemd.services.${unit} or null;
+        sc = if svc == null then { } else svc.serviceConfig or { };
+      in
+      svc != null
+      && (sc.NoNewPrivileges or false) == true
+      && (sc.ProtectSystem or null) == "strict"
+      && (sc.ProtectHome or null) == true
+    ) (lib.attrNames activeDaemons);
+  architectureCheck12 =
+    let
+      names = lib.attrNames (config.medinix.manifest or { });
+      ids = lib.map (n: config.medinix.manifest.${n}.uid) names;
+      ports = lib.filter (p: p != null) (lib.map (n: config.medinix.manifest.${n}.port) names);
+      ips = lib.map (n: config.medinix.manifest.${n}.ip) names;
+    in
+    lib.length ids == lib.length (lib.unique ids)
+    && lib.length ports == lib.length (lib.unique ports)
+    && lib.length ips == lib.length (lib.unique ips)
+    && lib.all (
+      n:
+      let
+        m = config.medinix.manifest.${n};
+      in
+      m.port == null || m.port == m.uid
+    ) names;
 in
 {
+  # _9 guardrails
   config = lib.mkMerge [
     {
       assertions = [
@@ -124,142 +323,23 @@ in
           message = "[mediNix/architecture] WireGuard-Netns (interfaceNamespace/socketNamespace) ist verboten.";
         }
         {
-          assertion =
-            let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
-              toWords =
-                v:
-                if builtins.isList v then
-                  v
-                else if builtins.isString v then
-                  lib.filter (x: x != "") (lib.splitString " " v)
-                else
-                  [ ];
-            in
-            lib.all (
-              name:
-              let
-                sc = (config.systemd.services.${name} or { }).serviceConfig or { };
-                caps = toWords (sc.CapabilityBoundingSet or [ ]);
-                ambient = toWords (sc.AmbientCapabilities or [ ]);
-                af = toWords (sc.RestrictAddressFamilies or [ ]);
-              in
-              !(lib.elem "CAP_NET_RAW" caps)
-              && !(lib.elem "CAP_NET_RAW" ambient)
-              && af != [ ]
-              && !(lib.elem "AF_PACKET" af)
-            ) active;
+          assertion = architectureCheck1;
           message = "[mediNix/architecture] L2-Bypass-Gefahr: Confined Units duerfen weder CAP_NET_RAW (CapabilityBoundingSet/AmbientCapabilities) noch AF_PACKET (RestrictAddressFamilies) besitzen.";
         }
         {
-          assertion =
-            let
-              ksCfg = config.services.vpnKillSwitch or { instances = { }; };
-              vpnIf = ksCfg.vpnInterface or "";
-              ksInst = ksCfg.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
-            in
-            active == [ ]
-            || (
-              vpnIf != ""
-              && lib.all (
-                name:
-                let
-                  sc = (config.systemd.services.${name} or { }).serviceConfig or { };
-                  ifaces = sc.RestrictNetworkInterfaces or [ ];
-                  ipAllow = sc.IPAddressAllow or [ ];
-                in
-                lib.elem "lo" ifaces
-                && lib.elem vpnIf ifaces
-                && lib.length ifaces == 2
-                && !(lib.any (
-                  x:
-                  lib.elem x [
-                    "0.0.0.0/0"
-                    "::/0"
-                    "any"
-                  ]
-                ) ipAllow)
-              ) active
-            );
+          assertion = architectureCheck2;
           message = "[mediNix/architecture] Cgroup-BPF-Invariante verletzt: Jede aktive Killswitch-Unit braucht RestrictNetworkInterfaces = [\"lo\" vpnIf] und kein Wildcard in IPAddressAllow.";
         }
         {
-          assertion =
-            let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
-            in
-            lib.all (
-              name:
-              let
-                u = config.systemd.services.${name} or { };
-                sc = u.serviceConfig or { };
-                uc = u.unitConfig or { };
-              in
-              !(sc.PrivateNetwork or false)
-              && (sc.NetworkNamespacePath or null) == null
-              && !(uc ? JoinsNamespaceOf)
-            ) active;
+          assertion = architectureCheck3;
           message = "[mediNix/architecture] Aktive VPN-confined Unit nutzt verbotenes Network-Namespace-Isolierungs-Feature (PrivateNetwork/NetworkNamespacePath/JoinsNamespaceOf).";
         }
         {
-          assertion =
-            let
-              managed =
-                (config.medinix.enable or false)
-                && (config.medinix.vpn.enable or false)
-                && !(config.medinix.vpn.useExistingInterface or false);
-              ifaceName = config.medinix.vpn.interfaceName or "wg-medinix";
-              iface = config.networking.wireguard.interfaces.${ifaceName} or { };
-              privOk = lib.hasPrefix "/run/credentials/" (toString (iface.privateKeyFile or ""));
-              allowMissingPsk = config.medinix.vpn.peer.allowMissingPresharedKey or false;
-              managedPeerPub = config.medinix.vpn.peer.publicKey or "";
-              peerOk =
-                p:
-                let
-                  pk = p.presharedKeyFile or null;
-                  managedOverride = allowMissingPsk && (p.publicKey or "") == managedPeerPub;
-                in
-                if pk == null then managedOverride else lib.hasPrefix "/run/credentials/" (toString pk);
-              peersOk = lib.all peerOk (iface.peers or [ ]);
-              lanMesh =
-                (config.medinix.network.lanMesh.enable or false)
-                && ((config.medinix.enable or false) || (config.medinix.baseline.enable or false));
-              lanMeshIface =
-                config.networking.wireguard.interfaces.${config.medinix.network.lanMesh.interface or "wg-lan"}
-                  or { };
-              lanMeshOk =
-                !lanMesh
-                || (
-                  lib.hasPrefix "/run/credentials/" (toString (lanMeshIface.privateKeyFile or ""))
-                  && lib.all (
-                    p:
-                    let
-                      pk = p.presharedKeyFile or null;
-                    in
-                    pk != null && lib.hasPrefix "/run/credentials/" (toString pk)
-                  ) (lanMeshIface.peers or [ ])
-                );
-            in
-            (!managed || (privOk && peersOk)) && lanMeshOk;
+          assertion = architectureCheck4;
           message = "[mediNix/architecture] WireGuard-Key-Hygiene verletzt: Das mediNix-verwaltete Interface muss privateKeyFile und presharedKeyFile aus /run/credentials/ (systemd-creds) beziehen.";
         }
         {
-          assertion =
-            let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
-            in
-            lib.all (
-              name:
-              let
-                inst = ksInst.${name};
-                meta = config.medinix.manifest.${name} or null;
-              in
-              meta != null && (inst.uid or null) == meta.uid
-            ) active;
+          assertion = architectureCheck5;
           message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Manifest-UID (oder unbekannter Dienst).";
         }
         {
@@ -272,13 +352,7 @@ in
           message = "[mediNix/architecture] 'containers.<name>' (systemd-nspawn) ist verboten! Alle mediNix-Dienste laufen nativ unter systemd.";
         }
         {
-          assertion = lib.all (
-            name:
-            let
-              svc = config.systemd.services.${name} or { };
-            in
-            !(svc.serviceConfig.PrivateNetwork or false)
-          ) (lib.attrNames (config.medinix.manifest or { }));
+          assertion = architectureCheck6;
           message = "[mediNix/architecture] Zero-Container-Invariante verletzt: Kein mediNix-Dienst darf 'PrivateNetwork = true' (netns) nutzen!";
         }
         {
@@ -295,14 +369,7 @@ in
         # Bewusst KEINE Namensliste erlaubter Dienste (das waere A-74: ein Gate,
         # das sich nicht selbst pflegt); die Invariante gilt fuer alle.
         {
-          assertion =
-            let
-              cold = (config.medinix.storage.backends or { }).cold or null;
-            in
-            cold == null
-            || lib.all (m: !lib.hasPrefix (toString cold) (toString m.stateDir)) (
-              lib.attrValues (config.medinix.manifest or { })
-            );
+          assertion = architectureCheck7;
           message = "[mediNix/storage] StateDirectory darf niemals auf dem Cold-Backend (Tier C, storage.backends.cold) liegen — Datenbanken und WAL gehoeren auf den Hot-Tier.";
         }
         {
@@ -327,35 +394,15 @@ in
           message = "[mediNix/architecture] USB-portabhaengiger Interface-Name in systemd.network.networks ist verboten: Wildcards en*/wl* nutzen.";
         }
         {
-          assertion =
-            let
-              isIpLiteral = s: builtins.match "([0-9]{1,3}\\.){3}[0-9]{1,3}|.*:.*" s != null;
-              p = toString (config.medinix.cluster.playerHost or "");
-              s = toString (config.medinix.cluster.serverHost or "");
-            in
-            !(isIpLiteral p) && !(isIpLiteral s);
+          assertion = architectureCheck8;
           message = "[mediNix/cluster] playerHost/serverHost muessen host-agnostische DNS-/mDNS-Namen sein, keine IPv4/IPv6-Literale (kein statisches IP-Pinning).";
         }
         {
-          assertion = lib.all (
-            net:
-            let
-              mc = net.matchConfig or { };
-              name = toString (mc.Name or "");
-              mac = toString (mc.MACAddress or "");
-            in
-            mac == "" && builtins.match "(wl|wlan).*" name == null
-          ) (lib.attrValues (config.systemd.network.networks or { }));
+          assertion = architectureCheck9;
           message = "[mediNix/architecture] WLAN darf nicht per Interface-Name/MAC in systemd.network gepinnt werden; nur generisch Type=wlan (jeder Stick in jedem Port).";
         }
         {
-          assertion =
-            let
-              lines = lib.splitString "\n" (toString (config.services.udev.extraRules or ""));
-              portPin =
-                line: lib.hasInfix "DEVPATH" line || builtins.match ".*KERNEL==\"usb[0-9]+\".*" line != null;
-            in
-            !(lib.any portPin lines);
+          assertion = architectureCheck10;
           message = "[mediNix/architecture] udev-Regeln duerfen keine USB-Portpfade (DEVPATH/KERNEL==\"usbN\") pinnen; Geraete generisch nach Typ/Kennung behandeln.";
         }
         {
@@ -371,43 +418,11 @@ in
           message = "[mediNix/engine-hygiene] Engine-Dekaden 50..58 duerfen keine konkreten Hostnamen, Home-Pfade oder Host-Hardware-Tokens enthalten (m7c5.de, /home/moritz, s740/q958, r8188eu/8188eu/rtl8xxxu/snd_hda_intel). Gefunden in: ${lib.concatStringsSep ", " hygieneOffenders}";
         }
         {
-          assertion =
-            let
-              manifest = config.medinix.manifest or { };
-              activeDaemons = lib.filterAttrs (_name: m: (m.enable or false) && (m.hasDaemon or true)) manifest;
-            in
-            lib.all (
-              name:
-              let
-                unit = manifest.${name}.unitName or name;
-                svc = config.systemd.services.${unit} or null;
-                sc = if svc == null then { } else svc.serviceConfig or { };
-              in
-              svc != null
-              && (sc.NoNewPrivileges or false) == true
-              && (sc.ProtectSystem or null) == "strict"
-              && (sc.ProtectHome or null) == true
-            ) (lib.attrNames activeDaemons);
+          assertion = architectureCheck11;
           message = "[mediNix/architecture] Jede aktive Manifest-Unit braucht NoNewPrivileges = true, ProtectSystem = \"strict\" und ProtectHome = true (service-factory/503-Profil).";
         }
         {
-          assertion =
-            let
-              names = lib.attrNames (config.medinix.manifest or { });
-              ids = lib.map (n: config.medinix.manifest.${n}.uid) names;
-              ports = lib.filter (p: p != null) (lib.map (n: config.medinix.manifest.${n}.port) names);
-              ips = lib.map (n: config.medinix.manifest.${n}.ip) names;
-            in
-            lib.length ids == lib.length (lib.unique ids)
-            && lib.length ports == lib.length (lib.unique ports)
-            && lib.length ips == lib.length (lib.unique ips)
-            && lib.all (
-              n:
-              let
-                m = config.medinix.manifest.${n};
-              in
-              m.port == null || m.port == m.uid
-            ) names;
+          assertion = architectureCheck12;
           message = "[mediNix/architecture] Manifest-Invariante verletzt: UID/Port/IP muessen eindeutig sein; TCP-Port == UID (UPG, Art. 2).";
         }
       ];

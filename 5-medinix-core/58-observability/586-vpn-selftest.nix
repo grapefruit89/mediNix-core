@@ -101,6 +101,7 @@ let
   };
 in
 {
+  # _0 foundation
   options.medinix.observability.vpnSelftest = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -115,6 +116,7 @@ in
     };
   };
 
+  # _8 observability
   config = lib.mkIf cfg.enable {
     systemd.services.medinix-vpn-selftest = {
       description = "mediNix VPN Killswitch & Routing Laufzeittest";

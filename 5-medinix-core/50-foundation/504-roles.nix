@@ -30,8 +30,24 @@
 }:
 let
   cfg = config.medinix;
+  playerGovernorOk =
+    let
+      governor = config.powerManagement.cpuFreqGovernor or "";
+      allowed = [
+        "schedutil"
+        "ondemand"
+      ];
+      kernelDefaultGovernors = builtins.filter (
+        p: lib.hasPrefix "cpufreq.default_governor=" p
+      ) config.boot.kernelParams;
+    in
+    builtins.elem governor allowed
+    && lib.all (
+      p: builtins.elem (lib.removePrefix "cpufreq.default_governor=" p) allowed
+    ) kernelDefaultGovernors;
 in
 {
+  # _0 foundation
   options.medinix.role = lib.mkOption {
     type = lib.types.enum [
       "none"
@@ -67,36 +83,27 @@ in
 
     (lib.mkIf (cfg.role == "server") {
       medinix.enable = lib.mkDefault true;
-      medinix.observability.tier = lib.mkDefault "full";
     })
 
     (lib.mkIf (cfg.role == "player") {
       medinix.enable = lib.mkDefault false;
-      medinix.player.enable = lib.mkDefault true;
-      assertions = [
-        {
-          assertion =
-            let
-              governor = config.powerManagement.cpuFreqGovernor or "";
-              allowed = [
-                "schedutil"
-                "ondemand"
-              ];
-              kernelDefaultGovernors = builtins.filter (
-                p: lib.hasPrefix "cpufreq.default_governor=" p
-              ) config.boot.kernelParams;
-            in
-            builtins.elem governor allowed
-            && lib.all (
-              p: builtins.elem (lib.removePrefix "cpufreq.default_governor=" p) allowed
-            ) kernelDefaultGovernors;
-          message = "[mediNix/player] Rolle player darf keinen Hochleistungs-/sonstigen CPU-Governor nutzen: erlaubt sind ausschliesslich schedutil oder ondemand (bedarfsgerecht, sonst ~4 W Idle). Fix: powerManagement.cpuFreqGovernor bzw. cpufreq.default_governor nicht auf performance/powersave/userspace/conservative setzen.";
-        }
-      ];
     })
 
     (lib.mkIf (cfg.role == "observer") {
       medinix.enable = lib.mkDefault false;
+    })
+
+    # _6 player
+    (lib.mkIf (cfg.role == "player") {
+      medinix.player.enable = lib.mkDefault true;
+    })
+
+    # _8 observability
+    (lib.mkIf (cfg.role == "server") {
+      medinix.observability.tier = lib.mkDefault "full";
+    })
+
+    (lib.mkIf (cfg.role == "observer") {
       medinix.observability.central.enable = lib.mkDefault true;
       medinix.observability.tier = lib.mkDefault "lite";
       # Der lite-Stack ist der sinnvolle Default; Hosts koennen einzelne
@@ -109,17 +116,30 @@ in
     (lib.mkIf (cfg.observability.tier == "lite") {
       medinix.victoria.retention = lib.mkDefault "7d";
       medinix.victoria.metrics.scrapeInterval = lib.mkDefault "60s";
+    })
+
+    (lib.mkIf (cfg.observability.tier == "standard") {
+      medinix.victoria.retention = lib.mkDefault "14d";
+      medinix.victoria.metrics.scrapeInterval = lib.mkDefault "30s";
+    })
+
+    # _9 guardrails
+    (lib.mkIf (cfg.role == "player") {
+      assertions = [
+        {
+          assertion = playerGovernorOk;
+          message = "[mediNix/player] Rolle player darf keinen Hochleistungs-/sonstigen CPU-Governor nutzen: erlaubt sind ausschliesslich schedutil oder ondemand (bedarfsgerecht, sonst ~4 W Idle). Fix: powerManagement.cpuFreqGovernor bzw. cpufreq.default_governor nicht auf performance/powersave/userspace/conservative setzen.";
+        }
+      ];
+    })
+
+    (lib.mkIf (cfg.observability.tier == "lite") {
       assertions = [
         {
           assertion = !(config.medinix.overlook.enable or false);
           message = "[mediNix/observability] tier = \"lite\" verbietet Overlook (RAM-Budget 1 GB); bitte tier \"standard\"/\"full\" waehlen oder Overlook deaktivieren.";
         }
       ];
-    })
-
-    (lib.mkIf (cfg.observability.tier == "standard") {
-      medinix.victoria.retention = lib.mkDefault "14d";
-      medinix.victoria.metrics.scrapeInterval = lib.mkDefault "30s";
     })
   ];
 }

@@ -193,8 +193,42 @@ let
       ]
       (builtins.readFile ./data/jellyfin-sso-auth.xml)
   );
+
+  # Assertion helpers (hoisted from the _9 body: no let in the sectioned body).
+  jellyfinLibs = cfg.libraries;
+  jellyfinLibAllPaths = lib.concatLists (lib.mapAttrsToList (_: l: l.paths) jellyfinLibs);
+  jellyfinLibNorm = p: lib.removeSuffix "/" (toString p);
+  jellyfinLibNormPaths = map jellyfinLibNorm jellyfinLibAllPaths;
+  jellyfinLibOverlaps = lib.concatMap (
+    a:
+    lib.concatMap (
+      b: lib.optional (a != b && (lib.hasPrefix (a + "/") b || lib.hasPrefix (b + "/") a)) 1
+    ) jellyfinLibNormPaths
+  ) jellyfinLibNormPaths;
+  jellyfinManagerRootOf = name: lib.attrByPath [ name "rootFolder" ] "" svc;
+  jellyfinTemporaryFileSystem =
+    config.systemd.services.jellyfin.serviceConfig.TemporaryFileSystem or [ ];
+  jellyfinSocketBindDeny =
+    lib.toList (config.systemd.services.jellyfin.serviceConfig.SocketBindDeny or [ ]);
+  jellyfinSocketBindAllow =
+    lib.toList (config.systemd.services.jellyfin.serviceConfig.SocketBindAllow or [ ]);
+  jellyfinMediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
+  jellyfinLibraryDirsNorm = map (p: lib.removeSuffix "/" (toString p)) libraryDirs;
+  jellyfinReadWritePathsNorm = map (entry: lib.removeSuffix "/" (toString entry)) (
+    lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ])
+  );
+  jellyfinRwMedia = lib.all (p: lib.elem p jellyfinReadWritePathsNorm) jellyfinLibraryDirsNorm;
+  jellyfinRwWholeRoot = lib.elem jellyfinMediaRootNorm jellyfinReadWritePathsNorm;
+  jellyfinBindRoParts =
+    entry: map (p: lib.removeSuffix "/" (toString p)) (lib.splitString ":" (toString entry));
+  jellyfinRoMedia = lib.any (
+    entry:
+    lib.elem jellyfinMediaRootNorm (jellyfinBindRoParts entry)
+    || lib.any (p: lib.elem p jellyfinLibraryDirsNorm) (jellyfinBindRoParts entry)
+  ) (lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]));
 in
 {
+  # _0 foundation
   options.medinix.jellyfin = {
     enable = lib.mkEnableOption "Jellyfin Media Server";
 
@@ -330,7 +364,36 @@ in
     description = "Port für jellyfin (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.jellyfin.serviceConfig.User = "jellyfin";
+      systemd.services.jellyfin.serviceConfig.Group = "jellyfin"; # UPG (ADR-0000 §4): media nur als Supplementary
+      systemd.services.jellyfin.serviceConfig.UMask = "0002";
+      # systemd >= 262 erzwingt SocketBindAllow auch beim bind() (vorher nur
+      # connect/send). Die Bind-Adresse kommt aus ASPNETCORE_URLS; diese
+      # Port-Regel erlaubt den Bind auf dem abgeleiteten Loopback-Port.
+      systemd.services.jellyfin.serviceConfig.SocketBindAllow = [
+          "ipv4:tcp:${toString port}"
+        ];
+      systemd.services.jellyfin.serviceConfig.SupplementaryGroups = [
+          "video"
+          "render"
+          "media"
+        ];
+      systemd.services.jellyfin.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+      # users.users.jellyfin besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
+      # video/render stehen im Manifest (extraGroups).
+      users.groups.media.gid = gid;
+    })
+
+    (lib.mkIf (cfg.enable && adminCred != null) {
+      systemd.services.jellyfin.serviceConfig.LoadCredentialEncrypted = [
+        "jellyfin-admin-pw:${adminCred}"
+      ];
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.jellyfin = {
@@ -416,151 +479,6 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = cfg.sso.enable;
-          message = ''
-            [mediNix/551-jellyfin] Jellyfin MUSS das SSO-Auth-OIDC-Plugin gegen
-            Pocket ID nutzen: medinix.jellyfin.sso.enable = true ist Pflicht.
-            Kein Rueckfall auf lokalen Admin-Login/allowUnauthenticated oder
-            Caddy-forward_auth (ADR-51 Stufe 2, OIDC-Plugin). Der Admin-Credential
-            bleibt optionaler Bootstrap, ersetzt aber das OIDC-Plugin nicht.
-          '';
-        }
-        {
-          assertion = !(cfg.adminPasswordFile != null && cfg.adminPasswordCredential != null);
-          message = "[mediNix/551-jellyfin] adminPasswordFile und adminPasswordCredential sind gegenseitig ausschliessend — genau eine Credential-Quelle setzen.";
-        }
-        {
-          assertion =
-            let
-              libs = cfg.libraries;
-              allPaths = lib.concatLists (lib.mapAttrsToList (_: l: l.paths) libs);
-              norm = p: lib.removeSuffix "/" (toString p);
-              normPaths = map norm allPaths;
-              overlaps = lib.concatMap (
-                a:
-                lib.concatMap (
-                  b: lib.optional (a != b && (lib.hasPrefix (a + "/") b || lib.hasPrefix (b + "/") a)) 1
-                ) normPaths
-              ) normPaths;
-            in
-            lib.all (n: n != "") (lib.attrNames libs)
-            && lib.all (l: l.paths != [ ]) (lib.attrValues libs)
-            && lib.all (l: l.refreshDays > 0) (lib.attrValues libs)
-            && lib.all (p: lib.hasPrefix "/" p) normPaths
-            && builtins.length normPaths == builtins.length (lib.unique normPaths)
-            && overlaps == [ ];
-          message = "[mediNix/551-jellyfin] Bibliothekspfade muessen nicht leer, eindeutig und strikt getrennt sein (auch Hoerbuecher vs. Buecher); keine doppelten oder verschachtelten Pfade.";
-        }
-        {
-          assertion =
-            let
-              rootOf = name: lib.attrByPath [ name "rootFolder" ] "" svc;
-            in
-            lib.all (name: !(managerActive name) || rootOf name != "") [
-              "radarr"
-              "sonarr"
-              "readarr"
-              "lidarr"
-            ];
-          message = "[mediNix/551-jellyfin] Aktiver Media-Manager braucht einen nicht-leeren rootFolder fuer die Jellyfin-Bibliothek.";
-        }
-        {
-          assertion =
-            let
-              tfs = config.systemd.services.jellyfin.serviceConfig.TemporaryFileSystem or [ ];
-            in
-            lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (lib.toList tfs);
-          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Transcoding MUSS zwingend im RAM (TemporaryFileSystem = '/transcode:size=...') stattfinden!";
-        }
-        {
-          assertion = lib.hasInfix "<EnableThrottling>true</EnableThrottling>" (
-            builtins.readFile ./data/jellyfin-encoding.xml
-          );
-          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Deklaratives Transcode-Throttling (<EnableThrottling>true</EnableThrottling>) muss in 55-core/data/jellyfin-encoding.xml aktiv bleiben!";
-        }
-        {
-          assertion = lib.versionAtLeast (package.version or "0") ssoPluginTargetAbi;
-          message = "[mediNix/551-jellyfin] SSO-Auth ${ssoPluginVersion} verlangt targetAbi >= ${ssoPluginTargetAbi}, eingesetzt wird Jellyfin ${package.version or "?"}.";
-        }
-        {
-          assertion = lib.elem "0.0.0.0/0" (lib.toList (jellyfinProfile.IPAddressAllow or [ ]));
-          message = "[mediNix/551-jellyfin] Egress-Freigabe fehlt im Profil: OIDC-Discovery, Metadaten und Untertitel brauchen ausgehendes Netz; Loopback-Bindung begrenzt den Ingress.";
-        }
-        {
-          assertion =
-            let
-              sc = config.systemd.services.jellyfin.serviceConfig;
-              deny = lib.toList (sc.SocketBindDeny or [ ]);
-              allow = lib.toList (sc.SocketBindAllow or [ ]);
-            in
-            lib.elem "any" deny && lib.elem "ipv4:tcp:${toString port}" allow;
-          message = "[mediNix/551-jellyfin] Socket-Bind-Baseline fehlt: SocketBindDeny=any und SocketBindAllow=ipv4:tcp:${toString port} muessen aktiv sein.";
-        }
-        {
-          assertion =
-            !(
-              accelResolved == "nvidia"
-              && svc.hardware.renderDevice != null
-              && lib.hasPrefix "/dev/dri" svc.hardware.renderDevice
-            );
-          message = "[mediNix/551-jellyfin] accel ist 'nvidia', aber renderDevice zeigt auf /dev/dri. NVENC benötigt /dev/nvidia*!";
-        }
-        # Festlegung 2026-12-21: Jellyfin darf Medien ueber die Weboberflaeche
-        # loeschen. Die Bibliothek steht deshalb schreibbar in ReadWritePaths
-        # (Rechte weiterhin ueber Gruppe media / 2775 und die Unit-Sandbox
-        # begrenzt); BindReadOnlyPaths darf sie nicht mehr read-only ueberschreiben.
-        {
-          assertion =
-            let
-              mediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
-              libraryDirsNorm = map (p: lib.removeSuffix "/" (toString p)) libraryDirs;
-              rw = lib.toList (config.systemd.services.jellyfin.serviceConfig.ReadWritePaths or [ ]);
-              rwNorm = map (entry: lib.removeSuffix "/" (toString entry)) rw;
-              rwMedia = lib.all (p: lib.elem p rwNorm) libraryDirsNorm;
-              rwWholeRoot = lib.elem mediaRootNorm rwNorm;
-              bindRo = lib.toList (config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths or [ ]);
-              roMedia = lib.any (
-                entry:
-                let
-                  parts = map (p: lib.removeSuffix "/" (toString p)) (lib.splitString ":" (toString entry));
-                in
-                lib.elem mediaRootNorm parts || lib.any (p: lib.elem p libraryDirsNorm) parts
-              ) bindRo;
-            in
-            rwMedia && !rwWholeRoot && !roMedia;
-          message = ''
-            [mediNix/551-jellyfin] Die konfigurierten Bibliothekspfade
-            (${lib.concatStringsSep ", " libraryDirs}) muessen in ReadWritePaths
-            stehen, der ganze mediaRoot (${toString svc.storage.mediaRoot}) aber
-            nicht (Downloads sind tabu) und BindReadOnlyPaths darf sie nicht
-            ueberschreiben: Jellyfin darf Medien loeschen (2026-12-21/23).
-          '';
-        }
-      ];
-
-      # users.users.jellyfin besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
-      # video/render stehen im Manifest (extraGroups).
-      users.groups.media.gid = gid;
-
-      # Drift-/Desired-State: Bibliotheken sind umgesetzt (551 exportiert
-      # `JELLYFIN_LIBRARIES_FILE` ueber 538; jellyfin_setup.py liest den
-      # Ist-Zustand per REST und wendet nur verwaltete Diffs an). Offen laut
-      # Issue #27 bleiben Plugins und User-Policies; weiterhin keine
-      # SQL-/DB-Schreibzugriffe, kein Pruning, Secrets ausschliesslich aus
-      # Credential-Dateien. Ein zweiter Lauf muss leerer Diff sein.
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 jellyfin jellyfin -"
-        "d '${metadataDir}' 0775 jellyfin jellyfin -"
-        "d '${jellyfinMetadataDir}' 0775 jellyfin jellyfin -"
-      ]
-      ++ lib.optionals cfg.sso.enable [
-        "d '${stateDir}/plugins' 0755 jellyfin jellyfin -"
-        "L+ '${stateDir}/plugins/${ssoPluginDir}' - - - - ${ssoPlugin}"
-        "d '${stateDir}/plugins/configurations' 0755 jellyfin jellyfin -"
-      ];
-
       systemd.services.jellyfin = {
         unitConfig = {
           RequiresMountsFor = [
@@ -708,36 +626,17 @@ in
             # --webdir=${jellyfin-web}/share/jellyfin-web bereits mit; ein eigener
             # Wert würde ihn überschreiben (und zeigte ins Leere).
             ExecStart = "${package}/bin/jellyfin --datadir ${stateDir} --cachedir /var/cache/jellyfin-cache";
-            User = "jellyfin";
-            Group = "jellyfin"; # UPG (ADR-0000 §4): media nur als Supplementary
-            UMask = "0002";
-            # systemd >= 262 erzwingt SocketBindAllow auch beim bind() (vorher nur
-            # connect/send). Die Bind-Adresse kommt aus ASPNETCORE_URLS; diese
-            # Port-Regel erlaubt den Bind auf dem abgeleiteten Loopback-Port.
-            SocketBindAllow = [
-              "ipv4:tcp:${toString port}"
-            ];
             # IPAddressDeny/Allow kommen aus dem Profil (Egress-Freigabe fuer
             # OIDC/Metadaten/Untertitel). Der Ingress ist durch die Loopback-
             # Bindung an meta.ip, SocketBindAllow/-Deny und Caddy begrenzt.
-            SupplementaryGroups = [
-              "video"
-              "render"
-              "media"
-            ];
             DeviceAllow = lib.mkIf hwAccel deviceAllows;
-            CacheDirectory = "jellyfin-cache";
             ReadWritePaths = [
               stateDir
               metadataDir
               "/var/cache/jellyfin-cache"
             ]
             ++ libraryDirs;
-            InaccessiblePaths = [ "-${creds.storeDir}" ];
             TemporaryFileSystem = "/transcode:size=4G,mode=0750,uid=${toString uid},gid=${toString gid}";
-            LoadCredentialEncrypted = lib.mkIf (adminCred != null) [
-              "jellyfin-admin-pw:${adminCred}"
-            ];
             # Jellyfin filtert LocalNetworkAddresses gegen die lokal bekannten
             # Interface-Adressen; der abgeleitete Loopback-Punkt muss auf lo
             # stehen, sonst faellt Kestrel auf 0.0.0.0 zurueck.
@@ -766,6 +665,113 @@ in
         enable = true;
         extraPackages = lib.mkDefault gpuConfig.packages;
       };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      # Drift-/Desired-State: Bibliotheken sind umgesetzt (551 exportiert
+      # `JELLYFIN_LIBRARIES_FILE` ueber 538; jellyfin_setup.py liest den
+      # Ist-Zustand per REST und wendet nur verwaltete Diffs an). Offen laut
+      # Issue #27 bleiben Plugins und User-Policies; weiterhin keine
+      # SQL-/DB-Schreibzugriffe, kein Pruning, Secrets ausschliesslich aus
+      # Credential-Dateien. Ein zweiter Lauf muss leerer Diff sein.
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 jellyfin jellyfin -"
+        "d '${metadataDir}' 0775 jellyfin jellyfin -"
+        "d '${jellyfinMetadataDir}' 0775 jellyfin jellyfin -"
+      ]
+      ++ lib.optionals cfg.sso.enable [
+        "d '${stateDir}/plugins' 0755 jellyfin jellyfin -"
+        "L+ '${stateDir}/plugins/${ssoPluginDir}' - - - - ${ssoPlugin}"
+        "d '${stateDir}/plugins/configurations' 0755 jellyfin jellyfin -"
+      ];
+      systemd.services.jellyfin.serviceConfig.CacheDirectory = "jellyfin-cache";
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.sso.enable;
+          message = ''
+            [mediNix/551-jellyfin] Jellyfin MUSS das SSO-Auth-OIDC-Plugin gegen
+            Pocket ID nutzen: medinix.jellyfin.sso.enable = true ist Pflicht.
+            Kein Rueckfall auf lokalen Admin-Login/allowUnauthenticated oder
+            Caddy-forward_auth (ADR-51 Stufe 2, OIDC-Plugin). Der Admin-Credential
+            bleibt optionaler Bootstrap, ersetzt aber das OIDC-Plugin nicht.
+          '';
+        }
+        {
+          assertion = !(cfg.adminPasswordFile != null && cfg.adminPasswordCredential != null);
+          message = "[mediNix/551-jellyfin] adminPasswordFile und adminPasswordCredential sind gegenseitig ausschliessend — genau eine Credential-Quelle setzen.";
+        }
+        {
+          assertion =
+            lib.all (n: n != "") (lib.attrNames jellyfinLibs)
+            && lib.all (l: l.paths != [ ]) (lib.attrValues jellyfinLibs)
+            && lib.all (l: l.refreshDays > 0) (lib.attrValues jellyfinLibs)
+            && lib.all (p: lib.hasPrefix "/" p) jellyfinLibNormPaths
+            && builtins.length jellyfinLibNormPaths == builtins.length (lib.unique jellyfinLibNormPaths)
+            && jellyfinLibOverlaps == [ ];
+          message = "[mediNix/551-jellyfin] Bibliothekspfade muessen nicht leer, eindeutig und strikt getrennt sein (auch Hoerbuecher vs. Buecher); keine doppelten oder verschachtelten Pfade.";
+        }
+        {
+          assertion =
+            lib.all (name: !(managerActive name) || jellyfinManagerRootOf name != "") [
+              "radarr"
+              "sonarr"
+              "readarr"
+              "lidarr"
+            ];
+          message = "[mediNix/551-jellyfin] Aktiver Media-Manager braucht einen nicht-leeren rootFolder fuer die Jellyfin-Bibliothek.";
+        }
+        {
+          assertion = lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (lib.toList jellyfinTemporaryFileSystem);
+          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Transcoding MUSS zwingend im RAM (TemporaryFileSystem = '/transcode:size=...') stattfinden!";
+        }
+        {
+          assertion = lib.hasInfix "<EnableThrottling>true</EnableThrottling>" (
+            builtins.readFile ./data/jellyfin-encoding.xml
+          );
+          message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Deklaratives Transcode-Throttling (<EnableThrottling>true</EnableThrottling>) muss in 55-core/data/jellyfin-encoding.xml aktiv bleiben!";
+        }
+        {
+          assertion = lib.versionAtLeast (package.version or "0") ssoPluginTargetAbi;
+          message = "[mediNix/551-jellyfin] SSO-Auth ${ssoPluginVersion} verlangt targetAbi >= ${ssoPluginTargetAbi}, eingesetzt wird Jellyfin ${package.version or "?"}.";
+        }
+        {
+          assertion = lib.elem "0.0.0.0/0" (lib.toList (jellyfinProfile.IPAddressAllow or [ ]));
+          message = "[mediNix/551-jellyfin] Egress-Freigabe fehlt im Profil: OIDC-Discovery, Metadaten und Untertitel brauchen ausgehendes Netz; Loopback-Bindung begrenzt den Ingress.";
+        }
+        {
+          assertion =
+            lib.elem "any" jellyfinSocketBindDeny && lib.elem "ipv4:tcp:${toString port}" jellyfinSocketBindAllow;
+          message = "[mediNix/551-jellyfin] Socket-Bind-Baseline fehlt: SocketBindDeny=any und SocketBindAllow=ipv4:tcp:${toString port} muessen aktiv sein.";
+        }
+        {
+          assertion =
+            !(
+              accelResolved == "nvidia"
+              && svc.hardware.renderDevice != null
+              && lib.hasPrefix "/dev/dri" svc.hardware.renderDevice
+            );
+          message = "[mediNix/551-jellyfin] accel ist 'nvidia', aber renderDevice zeigt auf /dev/dri. NVENC benötigt /dev/nvidia*!";
+        }
+        # Festlegung 2026-12-21: Jellyfin darf Medien ueber die Weboberflaeche
+        # loeschen. Die Bibliothek steht deshalb schreibbar in ReadWritePaths
+        # (Rechte weiterhin ueber Gruppe media / 2775 und die Unit-Sandbox
+        # begrenzt); BindReadOnlyPaths darf sie nicht mehr read-only ueberschreiben.
+        {
+          assertion = jellyfinRwMedia && !jellyfinRwWholeRoot && !jellyfinRoMedia;
+          message = ''
+            [mediNix/551-jellyfin] Die konfigurierten Bibliothekspfade
+            (${lib.concatStringsSep ", " libraryDirs}) muessen in ReadWritePaths
+            stehen, der ganze mediaRoot (${toString svc.storage.mediaRoot}) aber
+            nicht (Downloads sind tabu) und BindReadOnlyPaths darf sie nicht
+            ueberschreiben: Jellyfin darf Medien loeschen (2026-12-21/23).
+          '';
+        }
+      ];
     })
   ];
 }

@@ -24,6 +24,7 @@
   ...
 }:
 {
+  # _3 ingestion
   imports = [
     ((import ../lib/arr-factory.nix { inherit lib config pkgs; }).mk {
       name = "sonarr";

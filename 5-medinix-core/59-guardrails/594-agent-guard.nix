@@ -28,7 +28,12 @@ let
   '';
 in
 {
+  # _2 security
   config = lib.mkIf cfg.security.agentGuard.enable {
     environment.systemPackages = [ guard ];
   };
+
+  # _9 guardrails
+  # Traegeranker: kein Guardrail-Schluessel in dieser Datei,
+  # der gesamte Inhalt steht unter _2 security.
 }

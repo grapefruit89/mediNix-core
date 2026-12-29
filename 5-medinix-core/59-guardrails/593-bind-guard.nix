@@ -60,6 +60,7 @@ let
   ) (lib.sort (a: b: a < b) activeTcpPorts);
 in
 {
+  # _9 guardrails
   config = lib.mkIf cfg.security.bindGuard.enable {
     assertions = [
       {
