@@ -455,7 +455,7 @@ in
           # (`not remote_ip ...`) would have opened half of IPv4 towards WAN.
           # Helper moved to `5-medinix-core/lib/ingress-access.nix` (D-14-02).
           assertion = lib.all ia.isPrivateCidr trustedCidrs;
-          message = "[mediNix/511] trustedCidrs contains non-private networks or an overly broad prefix (e.g. /1) — risk of WAN exposure.";
+          message = "[mediNix/511] trustedCidrs contains non-private, non-canonical or overly broad prefix networks (e.g. /1, a public CIDR, host bits set, or blanket 100.64.0.0/10 instead of the exact WireGuard peer subnet) — risk of WAN exposure (#250).";
         }
         {
           assertion = loopbackCidrs == [ ];

@@ -97,6 +97,13 @@ darf im Text nicht wörtlich vorkommen, sonst schneidet der Generator dort ab).
   spoofbar. Die Liste muss ein Superset der `copy_headers` sein
   (`checks.mediNix-ingress-header-strip-superset`).
 - **`trustedCidrs` muss explizit gesetzt sein** — leer + aktive vhosts = Build-Fehler.
+  Nur kanonische Privat-Netze (`isPrivateCidr`, 511-Assertion): RFC1918 als
+  exaktes LAN-Subnetz, RFC6598 nur als enges WG-Peer-Subnetz (Prefix ≥ `/16`,
+  pauschales `100.64.0.0/10` ist rot, #250); öffentliche/nicht-kanonische
+  CIDRs und Loopback sind Build-Fehler. `lanAbort` blockt Loopback +
+  `lanGateway` explizit, auch innerhalb eines vertrauten CIDR.
+  `accessGroup = "none"` = gar kein Ingress (kein `.lan`, keine Route in
+  513/515), nicht „LAN-only“ — das ist `internal`. Host-Werte: nix-private#20.
 - **516 liest die Caddy-Unit über `ia.caddyUnitOf`** (`caddy.service` bei
   `global`, `caddy-media.service` bei `standalone`) — nie hartkodieren
   (Review Finding 13).
@@ -143,6 +150,8 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 `mediNix-negative-forward-auth-upstream`, `mediNix-negative-forward-auth-upstream-scheme`,
 `mediNix-negative-ack-override-revokes`, `mediNix-negative-pocket-id-setup-vhost-override`,
 `mediNix-negative-cidr-prefix-too-wide`, `mediNix-negative-cidr-injection`,
+`mediNix-negative-cidr-public`, `mediNix-negative-cidr-cgnat-blanket`,
+`mediNix-negative-cidr-noncanonical`, `mediNix-caddy-lan-wg-trusted`,
 `mediNix-negative-crowdsec-bouncer`, `mediNix-negative-acme-domain`,
 `mediNix-negative-landing-cidrs`.
 

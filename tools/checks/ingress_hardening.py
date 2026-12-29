@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CADDY = ROOT / "5-medinix-core/51-access/511-caddy.nix"
 CADDY_RENDER = ROOT / "5-medinix-core/lib/caddy-render.nix"
 POCKET = ROOT / "5-medinix-core/51-access/512-pocket-id.nix"
+INGRESS_ACCESS = ROOT / "5-medinix-core/lib/ingress-access.nix"
+SERVICE_DOC = ROOT / "5-medinix-core/51-access/510-ingress-SERVICE.md"
 DEPLOY = ROOT / "5-medinix-core/52-security/522-deploy-lockdown.nix"
 
 
@@ -72,6 +74,32 @@ def validate(caddy: str, pocket: str) -> list[str]:
     if "wanWithoutTls = lib.attrNames wanEnabled;" in caddy or "wanWithoutDomain = lib.attrNames wanEnabled;" in caddy:
         errors.append("511: wanWithoutTls/wanWithoutDomain identisch (#223)")
     return errors
+# #250 LAN/WG: trustedCidrs-Enge + accessGroup-none-/lanAbort-Semantik.
+# Die Eval-Wahrheit pruefen die Flake-Checks mediNix-negative-cidr-{public,
+# cgnat-blanket,noncanonical} und mediNix-caddy-lan-wg-trusted; dieses Gate
+# pinnt billig die Quell-Vertraege, damit sie nicht still zurueckfallen.
+TRUSTED_NEED = [
+    # isPrivateCidr: RFC6598 nur enges WG-Peer-Subnetz, kanonische Netzadresse.
+    ("o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 16", "CGNAT-Grenze >= /16 fehlt (#250)"),
+    ("&& canonicalV4", "Kanonik-Pruefung (Host-Bits) fehlt (#250)"),
+    # accessGroup = "none" faellt vor Rendering/Routen heraus.
+    ('accessGroupOf cfg n m != "none"', 'enabledServicesOf filtert "none" nicht (#250)'),
+    # lanAbort: expliziter Loopback-/Gateway-Deny vor dem CIDR-Abort.
+    ('"127.0.0.0/8"', "lanAbort Loopback-Deny fehlt (#250)"),
+    ('"::1/128"', "lanAbort ::1-Deny fehlt (#250)"),
+    ("lib.optional (lanGateway != null) lanGateway", "lanAbort Gateway-Deny fehlt (#250)"),
+    ("@blocked not remote_ip ${trustedCidrsStr}", "lanAbort CIDR-Abort fehlt (#250)"),
+    # Doku-Vertrag 510: Enge, none-Semantik, Host-Teil ausgelagert.
+    ("blanket `100.64.0.0/10` is a build error", "510: CGNAT-Enge nicht dokumentiert (#250)"),
+    ('`accessGroup = "none"` means **no ingress at all**', "510: none-Semantik nicht dokumentiert (#250)"),
+    ("grapefruit89/nix-private#20", "510: Host-Teil-Verweis nix-private#20 fehlt (#250)"),
+]
+def validate_trusted_cidrs(ingress_access: str, caddy_render: str, service_doc: str) -> list[str]:
+    haystack = ingress_access + "\n" + caddy_render + "\n" + service_doc
+    errors = [msg for needle, msg in TRUSTED_NEED if needle not in haystack]
+    if "o2 <= 127 && prefix >= 10" in ingress_access:
+        errors.append("CGNAT-Prefix wieder auf >= /10 aufgeweicht (#250)")
+    return errors
 def validate_reload(text: str) -> list[str]:
     errors = []
     for needle in ("reload caddy-media.service", "reload caddy.service",
@@ -82,6 +110,7 @@ def validate_reload(text: str) -> list[str]:
 
 def main() -> int:
     errors = validate(caddy_source(), POCKET.read_text())
+    errors += validate_trusted_cidrs(INGRESS_ACCESS.read_text(), CADDY_RENDER.read_text(), SERVICE_DOC.read_text())
     errors += validate_reload(DEPLOY.read_text())
     for e in errors: print(f"FAIL: {e}")
     if errors: return 1

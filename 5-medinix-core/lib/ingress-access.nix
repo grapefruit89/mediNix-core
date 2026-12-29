@@ -243,13 +243,21 @@ rec {
   # bleibt fuer LAN-Vhosts/Secure-Context ueber tlsEnabledOf aktiv.
   wanTlsEnabledOf = ing: ing.tls.acmeHost != null || ing.tls.mode == "custom";
 
-  # Semantische CIDR-Validierung (D-14-02):
+  # Semantische CIDR-Validierung (D-14-02, #250):
   # Prueft, ob ein gegebener CIDR-String syntaktisch und semantisch in private
   # IP-Bereiche faellt (RFC 1918, RFC 6598 CGNAT, RFC 4193 ULA, Loopback, Link-Local)
   # und weder zu weite Prefixe noch fehlerhafte Adressen enthaelt. Die
   # Prefix-Untergrenze haengt am jeweiligen Bereich (z. B. /12 fuer das
   # mittlere RFC-1918-Reservat), damit ein zu weiter Prefix keine
   # oeffentlichen Netze mitfreigibt.
+  # #250 LAN/WireGuard: RFC 6598 ist nur als enges WG-Peer-Subnetz erlaubt
+  # (Prefix >= /16, z. B. 100.64.15.0/24) — das pauschale 100.64.0.0/10
+  # wuerde jedem CGNAT-Nachbarn vertrauen und ist ein Build-Fehler. IPv4-
+  # Eintraege muessen ausserdem die kanonische Netzadresse sein (Host-Bits
+  # null): Caddy maskiert sonst still auf ein weiteres Netz als geschrieben
+  # (192.168.2.5/24 -> 192.168.2.0/24). Loopback bleibt hier semantisch
+  # "privat", wird fuer trustedCidrs aber in 511 gesondert abgelehnt und
+  # von lanAbort explizit geblockt.
   isPrivateCidr =
     c:
     let
@@ -265,6 +273,22 @@ rec {
       v4Octets = if v4 == null then null else map parseOctet v4;
       v4Valid = v4Octets != null && lib.all (o: o != null && o <= 255) v4Octets;
 
+      # Kanonische IPv4-Netzadresse: Adresse ist ein Vielfaches der
+      # Blockgroesse 2^(32-prefix). Nur bei prefix <= 32 ausgewertet
+      # (&& ist lazy, die Reihenfolge unten ist Teil des Vertrags).
+      pow2 = n: if n == 0 then 1 else 2 * pow2 (n - 1);
+      addrInt =
+        if v4Valid then
+          (lib.elemAt v4Octets 0) * 16777216 + (lib.elemAt v4Octets 1) * 65536
+          + (lib.elemAt v4Octets 2) * 256 + (lib.elemAt v4Octets 3)
+        else
+          0;
+      canonicalV4 =
+        let
+          blockSize = pow2 (32 - prefix);
+        in
+        addrInt - (addrInt / blockSize) * blockSize == 0;
+
       ula = builtins.match "[fF][cCdD][0-9A-Fa-f]{2}:.*" addr != null;
       linkLocal = builtins.match "[fF][eE][89aAbB][0-9A-Fa-f]:.*" addr != null;
       loopback = addr == "::1";
@@ -274,6 +298,7 @@ rec {
     else if v4Octets != null then
       v4Valid
       && prefix <= 32
+      && canonicalV4
       && (
         let
           o = v4Octets;
@@ -285,7 +310,7 @@ rec {
         || (o1 == 192 && o2 == 168 && prefix >= 16)
         || (o1 == 127 && prefix >= 8)
         || (o1 == 169 && o2 == 254 && prefix >= 16)
-        || (o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 10)
+        || (o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 16)
       )
     else
       prefix <= 128

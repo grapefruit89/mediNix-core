@@ -573,14 +573,20 @@ in
         type = lib.types.listOf (lib.types.strMatching "^[0-9A-Fa-f:.]+/([1-9][0-9]{0,2})$");
         default = [ ];
         example = [
-          "192.0.2.0/24"
+          "192.168.2.0/24"
+          "100.64.15.0/24"
           "fd42:1234:5678::/64"
         ];
         description = ''
           Trust boundary: only these CIDRs may reach internal vhosts and the
-          `.local` sites. Deliberately has NO broad default (10/8, 192.168/16,
-          CGNAT) — set your real LAN CIDR(s). Enabling any vhost with an empty
-          trustedCidrs is a build error (fail-closed, no implicit LAN trust).
+          `.lan` sites (lanAbort; loopback and the LAN gateway stay blocked
+          even inside a trusted CIDR). Deliberately has NO broad default
+          (10/8, 192.168/16, CGNAT) — set your real LAN CIDR(s) and, for
+          WireGuard, the exact RFC 6598 peer subnet (prefix >= /16, never
+          blanket 100.64.0.0/10). Entries must be canonical network
+          addresses; public CIDRs are a build error (511, #250). Enabling
+          any vhost with an empty trustedCidrs is a build error
+          (fail-closed, no implicit LAN trust).
         '';
       };
       vhosts = lib.mkOption {

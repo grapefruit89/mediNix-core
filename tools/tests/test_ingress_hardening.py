@@ -174,5 +174,34 @@ class TestWanScope257(unittest.TestCase):
                      "mediNix-negative-wan-non-core",
                      "mediNix-negative-core-wan-manifest"):
             self.assertIn(name, self.flake)
+
+class TestTrustedCidrs250(unittest.TestCase):
+    """#250: LAN/WG trustedCidrs-Enge, accessGroup none, lanAbort-Deny."""
+    @classmethod
+    def setUpClass(cls):
+        cls.ia = ih.INGRESS_ACCESS.read_text()
+        cls.render = ih.CADDY_RENDER.read_text()
+        cls.doc = ih.SERVICE_DOC.read_text()
+    def test_repo_green(self):
+        self.assertEqual(ih.validate_trusted_cidrs(self.ia, self.render, self.doc), [])
+    def test_mutations_red(self):
+        muts = [
+            # CGNAT wieder pauschal /10 erlaubt.
+            (self.ia.replace("o2 <= 127 && prefix >= 16", "o2 <= 127 && prefix >= 10"), self.render, self.doc),
+            # Kanonik-Pruefung entfernt (Host-Bits wieder erlaubt).
+            (self.ia.replace("&& canonicalV4", ""), self.render, self.doc),
+            # accessGroup none wieder gerendert.
+            (self.ia.replace('accessGroupOf cfg n m != "none"', "true"), self.render, self.doc),
+            # Loopback-/Gateway-Deny aus lanAbort entfernt.
+            (self.ia, self.render.replace('"127.0.0.0/8"', '"127.0.0.0/9"'), self.doc),
+            (self.ia, self.render.replace("lib.optional (lanGateway != null) lanGateway", ""), self.doc),
+            # CIDR-Abort invertiert/entfernt.
+            (self.ia, self.render.replace("@blocked not remote_ip", "@blocked remote_ip"), self.doc),
+            # Doku-Vertrag aufgeweicht.
+            (self.ia, self.render, self.doc.replace("blanket `100.64.0.0/10` is a build error", "blanket CGNAT is fine")),
+            (self.ia, self.render, self.doc.replace("grapefruit89/nix-private#20", "the host repo")),
+        ]
+        for ia, render, doc in muts:
+            self.assertTrue(ih.validate_trusted_cidrs(ia, render, doc))
 if __name__ == "__main__":
     unittest.main(verbosity=2)

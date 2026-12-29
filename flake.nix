@@ -2652,6 +2652,84 @@
               }
               echo "ok: explicit loopback/gateway deny rendered" > $out
             '';
+        # #250 LAN/WG: eine oeffentliche CIDR in trustedCidrs wuerde
+        # lanAbort fuer WAN-Quellen oeffnen — Assertion muss greifen
+        # (bisher war nur der zu weite Prefix /1 gepinnt).
+        checks.mediNix-negative-cidr-public =
+          expectAssertion "cidr-public" "overly broad prefix"
+            {
+              medinix.ingress.trustedCidrs = [ "8.8.8.0/24" ];
+              medinix.seerr.enable = true;
+            };
+
+        # #250: RFC 6598 nur als exaktes WG-Peer-Subnetz (Prefix >= /16).
+        # Das pauschale 100.64.0.0/10 vertraut jedem CGNAT-Nachbarn.
+        checks.mediNix-negative-cidr-cgnat-blanket =
+          expectAssertion "cidr-cgnat-blanket" "overly broad prefix"
+            {
+              medinix.ingress.trustedCidrs = [
+                "192.168.2.0/24"
+                "100.64.0.0/10"
+              ];
+              medinix.seerr.enable = true;
+            };
+
+        # #250: Host-Bits gesetzt ist nicht kanonisch — Caddy wuerde still
+        # auf das weitere Netz maskieren als geschrieben.
+        checks.mediNix-negative-cidr-noncanonical =
+          expectAssertion "cidr-noncanonical" "overly broad prefix"
+            {
+              medinix.ingress.trustedCidrs = [ "100.64.15.7/24" ];
+              medinix.seerr.enable = true;
+            };
+
+        # #250 (positive): exaktes LAN- (RFC1918) + WG-Peer-Subnetz
+        # (RFC6598 /24) rendert lanAbort mit genau diesen CIDRs, Loopback
+        # und Gateway bleiben explizit geblockt, und accessGroup = "none"
+        # rendert gar keinen vHost (sonarr.lan darf nicht auftauchen).
+        checks.mediNix-caddy-lan-wg-trusted =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [
+                    "192.168.2.0/24"
+                    "100.64.15.0/24"
+                  ];
+                  medinix.host.lanGateway = "192.168.2.1";
+                  medinix.seerr.enable = true;
+                  medinix.sonarr.enable = true;
+                  medinix.ingress.vhosts.sonarr.accessGroup = "none";
+                };
+              }).config;
+            caddyfile =
+              pkgs.writeText "lan-wg-trusted.Caddyfile"
+                c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          pkgs.runCommand "caddy-lan-wg-trusted-ok"
+            {
+              nativeBuildInputs = [
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
+            ''
+              grep -q '@blocked not remote_ip 192.168.2.0/24 100.64.15.0/24' ${caddyfile} || {
+                echo "FAIL: lanAbort does not carry exactly the LAN+WG trustedCidrs"; exit 1;
+              }
+              grep -q '@explicit_blocked remote_ip 127.0.0.0/8 ::1/128 192.168.2.1' ${caddyfile} || {
+                echo "FAIL: explicit loopback/gateway deny missing in Caddyfile"; exit 1;
+              }
+              grep -q 'seerr.lan' ${caddyfile} || {
+                echo "FAIL: active service has no .lan site"; exit 1;
+              }
+              if grep -q 'sonarr.lan' ${caddyfile}; then
+                echo "FAIL: accessGroup = none rendered a vhost"; exit 1;
+              fi
+              echo "ok: LAN/WG trustedCidrs rendered, loopback/gateway denied, none has no vhost" > $out
+            '';
         # RT-1/RT-3/RT-5 (positive): ntfy's vhost (enable flag under
         # observability) must render, the admin endpoint must be the hardened
         # unix socket, and access logging must be active.
