@@ -333,8 +333,8 @@ zwei Kategorien und eine Ausschlussklasse:
 
 | Kategorie | Erkennung | Pflichtanker | SektionenErlaubt |
 |---|---|---|:---:|
-| `modul` | Kopf führt `provides` — die Datei trägt eine oder mehrere Dienstidentitäten | empfohlen: Trägeranker `_<D>` der eigenen Nummer | ja |
-| `factory` | Kopf führt mehrere `provides` (Sammelträger, z. B. 531) | empfohlen: Trägeranker `_<D>` | ja |
+| `modul` | Kopf führt `provides` — die Datei trägt eine oder mehrere Dienstidentitäten | **Pflicht: Trägeranker `_<D>` der eigenen Nummer (`traeger`)** | ja |
+| `factory` | Kopf führt mehrere `provides` (Sammelträger, z. B. 531) | **Pflicht: Trägeranker `_<D>` (`traeger`)** | ja |
 | `grundlage` | kein `provides`; Nummer in Strukturdekade (`0`, `9`) oder Blatt `0` | keiner | ja |
 | `plattformmodul` | technisches Modul ohne Dienstidentität (z. B. Host-, Policy-, Guardrail-Helfer) | keiner | ja |
 | `betriebsjob` | Oneshot/Timer ohne eigene Dienstidentität | keiner | ja |
@@ -344,8 +344,8 @@ zwei Kategorien und eine Ausschlussklasse:
 
 ```yaml
 dateikategorien:                     # Kategorie → (Pflichtanker, SektionenErlaubt)
-  modul:          { pflichtanker: null, sektionen_erlaubt: true }
-  factory:        { pflichtanker: null, sektionen_erlaubt: true }
+  modul:          { pflichtanker: traeger, sektionen_erlaubt: true }
+  factory:        { pflichtanker: traeger, sektionen_erlaubt: true }
   grundlage:      { pflichtanker: null, sektionen_erlaubt: true }
   plattformmodul: { pflichtanker: null, sektionen_erlaubt: true }
   betriebsjob:    { pflichtanker: null, sektionen_erlaubt: true }
@@ -356,11 +356,17 @@ dateikategorien:                     # Kategorie → (Pflichtanker, SektionenErl
 
 **Regeln:**
 
-1. Sektionsanker sind **optional** (empfohlen). Wenn ein Anker gesetzt ist, gelten
-   Grammatik, Rolle und nichtleere Sektion; ein fehlender Anker ist kein Verstoß.
-2. Eine **leere** Sektion ist immer ein Verstoß (Art. 8 Abs. 4). Eine fehlende ist erlaubt;
-   eine vorhandene ist in Kategorien mit `SektionenErlaubt = ja` zulässig, auch in
-   `grundlage`, weil dort kein Pflichtanker besteht.
+1. **Pflichtanker scharf (Phase 4, #233):** `modul`/`factory` tragen zwingend
+   den Trägeranker `_<D>` der eigenen Nummer (`pflichtanker: traeger`); fehlt er
+   — oder fehlt einer Datei des Bestands jeder Anker — ist das ein Verstoß und
+   das Gate (`sektionen.py --check`) rot. `sections_baseline` in
+   `tools/gate-policy.json` ist leer eingefroren und darf nur schrumpfen
+   (Wachstum ist rot). Wenn ein Anker gesetzt ist, gelten Grammatik, Rolle und
+   nichtleere Sektion.
+2. Eine **leere** Sektion ist immer ein Verstoß (Art. 8 Abs. 4). Eine vorhandene
+   ist in Kategorien mit `SektionenErlaubt = ja` zulässig, auch in `grundlage`,
+   weil dort kein eigener Pflichtanker besteht (mindestens ein Anker je Datei
+   des Bestands bleibt nach Regel 1 Pflicht).
 3. Eine Datei, die in keine Zeile der Tabelle fällt, ist ein Verstoß.
 4. Die Ausschlussklasse ist **kein** Freibrief: sie umfasst nur, was außerhalb des
    Bestands liegt.

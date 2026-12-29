@@ -9,7 +9,19 @@ validiert sie fail-closed und liefert:
 - Default: TSV `pfad:ankerzeile<TAB>_D rolle<TAB>Kurztext`
 - --json: Schema `medinix-sections/1`
 - --text: Header + Geruest + gewaehlte Sektion(en) (Rollen-Slice)
-- --check: ungueltige Anker/Formfehler melden
+- --check: Pflicht-Gate (Phase 4, #233): fehlender/ungueltiger/leerer Anker,
+  fehlender Traegeranker (modul/factory, Profil §7 pflichtanker: traeger) und
+  sections_baseline-Drift/-Wachstum sind ROT (Exit 1), nie orange.
+
+Vertrag `medinix-sections/1` (--json, Extraktor-Paritaet fuer den Go-Motor):
+Top-Level exakt {schema, ok, errors, coverage, sections}; schema ist der
+Literalstring "medinix-sections/1", ok bool (false bei jedem errors-Eintrag),
+errors Liste von {path,line,error}, coverage exakt
+{eligible,anchored_files,missing} (missing: repo-relative Pfade ohne Anker),
+sections Liste von exakt {path,file,decade,role,anchor,anchor_line,
+start_line,end_line,body_start_line,title} (decade int 0..9, Zeilen 1-basiert,
+anchor "# _<D> <rolle>"). Feldnamen/Typen sind eingefroren; neue Felder nur
+mit neuer Schema-Version. Exit: 0 ok, 1 Gate rot, 2 Aufruffehler.
 - --missing / --coverage: Bestand ohne Anker bzw. Deckung
 - --links: Markdown-Links `datei.nix#_D-role` aufloesen und pruefen
 
@@ -20,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +43,64 @@ import pruefer  # noqa: E402
 
 SCHEMA = "medinix-sections/1"
 LINK_ANCHOR = re.compile(r"([^\s)\]()#'\"`]+\.nix)#_([0-9])-([a-z][a-z-]*)")
+BASELINE_REL = "tools/gate-policy.json"
+
+
+def pflichtanker_kategorien(profil_text):
+    """Kategorien mit pflichtanker: traeger aus dem dateikategorien-Block (§7)."""
+    return set(re.findall(
+        r"^\s{2}([a-z]+):\s*\{\s*pflichtanker:\s*traeger\b",
+        profil_text, re.M))
+
+
+def baseline_fehler(baseline, missing_norm, alt_baseline=None):
+    """Ratsche (#233): Baseline leer eingefroren, darf nur schrumpfen.
+
+    Phase 4 ist der Endzustand sections_baseline == []. Jede nichtleere
+    Baseline ist Wachstum gegenueber diesem Endzustand und ROT — dafuer ist
+    keine Git-Historie noetig (CI-Checkouts sind fetch-depth: 1, #172).
+    Ist origin/main doch lesbar, gilt zusaetzlich baseline <= alt_baseline
+    (Muster tools/checks/version_ratchet.py:old_baseline_from_git).
+    missing muss exakt der Baseline entsprechen: fehlender Anker ausserhalb
+    der Baseline und veralteter Baseline-Eintrag sind beide ROT.
+    """
+    fehler = []
+    base, miss = list(baseline or []), sorted(missing_norm or [])
+    if len(base) != len(set(base)):
+        fehler.append("sections_baseline enthaelt Duplikate")
+    if base:
+        fehler.append(
+            "sections_baseline muss leer sein (Phase 4, #233), "
+            f"nicht {len(base)} Eintraege: {sorted(base)[:5]}")
+    if alt_baseline is not None and not set(base) <= set(alt_baseline):
+        fehler.append(
+            "sections_baseline ist gegenueber origin/main gewachsen: "
+            f"{sorted(set(base) - set(alt_baseline))[:5]}")
+    for m in sorted(set(miss) - set(base)):
+        fehler.append(f"fehlender Anker ausserhalb der Baseline: {m}")
+    for m in sorted(set(base) - set(miss)):
+        fehler.append(f"veralteter Baseline-Eintrag (Datei verankert): {m}")
+    return fehler
+
+
+def alt_baseline_aus_git(root=None):
+    """sections_baseline von origin/main (Fallback main), sonst None."""
+    for ref in ("origin/main", "main"):
+        r = subprocess.run(
+            ["git", "show", f"{ref}:{BASELINE_REL}"],
+            cwd=root or ROOT, capture_output=True, text=True, check=False)
+        if r.returncode == 0:
+            try:
+                return json.loads(r.stdout).get("sections_baseline") or []
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
+def lade_baseline(root=None):
+    pfad = (root or ROOT) / BASELINE_REL
+    return json.loads(pfad.read_text(encoding="utf-8")).get(
+        "sections_baseline") or []
 
 
 def _rel(d):
@@ -50,7 +121,8 @@ def sammle(profil_pfad=None, wurzel=None):
     w = Path(wurzel) if wurzel else (ROOT / "5-medinix-core")
     dateien = pruefer.lies_welt(w)
     grammatik = p.get("grammatik")
-    sections, errors, missing = [], [], []
+    sections, errors, missing, pflicht = [], [], [], []
+    traeger_kategorien = pflichtanker_kategorien(p["text"])
     anchored_files = 0
     for d in dateien:
         rel = _rel(d)
@@ -68,6 +140,19 @@ def sammle(profil_pfad=None, wurzel=None):
                 errors.append({"path": rel, "line": nr,
                                "error": "Anker verletzt Grammatik oder Rolle"})
         start = pruefer.koerper_start(text)
+        # Pflichtanker traeger (Profil §7): modul = provides gesetzt,
+        # factory = mehrere provides; beide brauchen _<D> der eigenen Nummer.
+        kopf = d.get("kopf") or {}
+        provides = kopf.get("provides")
+        kategorie = None
+        if provides:
+            kategorie = "factory" if isinstance(provides, list) and len(provides) > 1 else "modul"
+        if kategorie in traeger_kategorien and d.get("num") is not None:
+            dekade = pruefer.zahl(d["num"])[1]
+            if dekade not in {z for _, z, _ in anker}:
+                pflicht.append({"path": rel, "line": 1,
+                                "error": f"Traegeranker _{dekade} fehlt "
+                                         f"(pflichtanker: traeger, {kategorie})"})
         if not anker:
             missing.append(rel)
             continue
@@ -116,6 +201,7 @@ def sammle(profil_pfad=None, wurzel=None):
         "anchored_files": anchored_files,
         "missing": missing,
         "errors": errors,
+        "pflicht_errors": pflicht,
         "sections": sections,
     }
 
@@ -241,10 +327,18 @@ def main(argv=None):
     except SystemExit as e:
         print(str(e), file=sys.stderr)
         return 2
-    errors = list(data["errors"])
+    errors = list(data["errors"]) + list(data["pflicht_errors"])
     if args.links:
         errors.extend(check_links(data["sections"]))
     missing = data["missing"]
+    # Baseline-Ratsche nur gegen den echten Bestand (Default-Wurzel/Profil);
+    # Fixture-Laeufe mit --wurzel/--profil messen keine Repo-Policy.
+    if not args.wurzel and not args.profil:
+        missing_norm = [m[len("5-medinix-core/"):] if m.startswith(
+            "5-medinix-core/") else m for m in missing]
+        for f in baseline_fehler(lade_baseline(), missing_norm,
+                                 alt_baseline_aus_git()):
+            errors.append({"path": BASELINE_REL, "line": 1, "error": f})
     ok = not errors and (not args.require_all or not missing)
 
     if args.as_json:
@@ -271,12 +365,8 @@ def main(argv=None):
         if errors or (args.require_all and missing):
             return 1
         print(f"OK sektionen: {data['anchored_files']}/{data['eligible']} Dateien verankert, {len(data['sections'])} Sektionen.")
-        if missing:
-            print(f"ORANGE: sektionen-fortschritt: {len(missing)}/{data['eligible']} Dateien ohne Anker ({data['anchored_files']}/{data['eligible']} verankert, {len(data['sections'])} Sektionen; Ziel 0).")
-        else:
-            print(f"OK sektionen-fortschritt: alle {data['eligible']} Dateien verankert.")
-        if args.check or args.links:
-            return 0
+        print(f"OK sektionen-fortschritt: alle {data['eligible']} Dateien verankert, sections_baseline leer.")
+        return 0
 
     if args.coverage:
         print(f"eligible={data['eligible']} anchored_files={data['anchored_files']} "
