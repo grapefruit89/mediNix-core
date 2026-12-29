@@ -119,6 +119,50 @@ let
 
     echo "Completed crowdsec setup"
   '';
+  bouncerRegister = pkgs.writeShellScript "mediNix-crowdsec-bouncer-register" ''
+    set -eu
+    key_file=/var/lib/crowdsec-firewall-bouncer-register/api-key.cred
+    log=/var/lib/crowdsec-firewall-bouncer-register/register.log
+    rm -f "$log"
+
+    lapi_ok=0
+    for _ in $(seq 1 30); do
+      if ${cscli} bouncers list --output json >/dev/null 2>&1; then
+        lapi_ok=1
+        break
+      fi
+      sleep 1
+    done
+    if [ "$lapi_ok" -ne 1 ]; then
+      {
+        echo "CrowdSec LAPI not reachable for bouncer registration:"
+        ${cscli} bouncers list --output json
+      } >"$log" 2>&1 || true
+      chmod 0644 "$log" || true
+      exit 1
+    fi
+
+    if ${cscli} bouncers list --output json | ${pkgs.jq}/bin/jq -e -- \
+      'any(.[]; .name == "mediNix-firewall-bouncer")' >/dev/null; then
+      if [ -f "$key_file" ]; then
+        exit 0
+      fi
+      ${cscli} bouncers delete mediNix-firewall-bouncer || true
+    else
+      rm -f "$key_file"
+    fi
+
+    if ! ${cscli} bouncers add --output raw -- mediNix-firewall-bouncer >"$key_file" 2>&1; then
+      {
+        echo "Failed to register bouncer:"
+        cat "$key_file"
+      } >"$log" 2>&1 || true
+      chmod 0644 "$log" || true
+      rm -f "$key_file"
+      exit 1
+    fi
+    chmod 0440 "$key_file" || true
+  '';
 in
 {
   options.medinix.crowdsec = {
@@ -386,6 +430,7 @@ in
           "AF_INET"
           "AF_INET6"
         ];
+        ExecStart = lib.mkForce "${bouncerRegister}";
       };
       # State-Dirs vor den Units anlegen (statischer Account). Bewusst
       # tmpfiles statt StateDirectory an den Upstream-Units, weil die Units
