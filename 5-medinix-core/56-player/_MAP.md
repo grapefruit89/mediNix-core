@@ -17,8 +17,8 @@
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [561-player.nix](561-player.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), `blast-radius` | intern | — (kein Doku-Link/Backlink) |
-| [562-moonlight.nix](562-moonlight.nix) | active | [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), [least-privilege](../../docs/anchors/least-privilege.md) | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) · [releases](https://github.com/moonlight-stream/moonlight-qt/releases) · pkg:`moonlight-qt` | — (kein Doku-Link/Backlink) |
+| [561-player.nix](561-player.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), `blast-radius` | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
+| [562-moonlight.nix](562-moonlight.nix) | active | [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), [least-privilege](../../docs/anchors/least-privilege.md) | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) · [releases](https://github.com/moonlight-stream/moonlight-qt/releases) · pkg:`moonlight-qt` | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 
 ## Querverbindungen
 

@@ -20,11 +20,11 @@
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [531-core-arrs.nix](531-core-arrs.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | [SKILL](../../docs/agents/02-medinix-core/medinix-core/SKILL.md) |
+| [531-core-arrs.nix](531-core-arrs.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [dry](../../docs/anchors/dry.md) | intern | [SKILL](../../docs/agents/02-medinix-core/medinix-core/SKILL.md), [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 | [534-extended-arrs.nix](534-extended-arrs.nix) | active | [twelve-factor-app](../../docs/anchors/twelve-factor-app.md), [least-privilege](../../docs/anchors/least-privilege.md), [separation-of-concerns](../../docs/anchors/separation-of-concerns.md), [dry](../../docs/anchors/dry.md) | intern | [SKILL](../../docs/agents/02-medinix-core/medinix-core/SKILL.md) |
-| [537-recyclarr.nix](537-recyclarr.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [ssot-principle](../../docs/anchors/ssot-principle.md) | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) · [releases](https://github.com/recyclarr/recyclarr/releases) · pkg:`recyclarr` | — (kein Doku-Link/Backlink) |
-| [538-provisioning.nix](538-provisioning.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [design-by-contract](../../docs/anchors/design-by-contract.md) | intern | — (kein Doku-Link/Backlink) |
-| [539-sabnzbd.nix](539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | [05-profil](../../docs/gesetz/05-profil.md) |
+| [537-recyclarr.nix](537-recyclarr.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [ssot-principle](../../docs/anchors/ssot-principle.md) | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) · [releases](https://github.com/recyclarr/recyclarr/releases) · pkg:`recyclarr` | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
+| [538-provisioning.nix](538-provisioning.nix) | active | [poka-yoke](../../docs/anchors/poka-yoke.md), [design-by-contract](../../docs/anchors/design-by-contract.md) | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
+| [539-sabnzbd.nix](539-sabnzbd.nix) | active | [bulkhead](../../docs/anchors/bulkhead.md), [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) · [releases](https://github.com/sabnzbd/sabnzbd/releases) · pkg:`sabnzbd` | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md), [05-profil](../../docs/gesetz/05-profil.md) |
 
 ## Querverbindungen
 
