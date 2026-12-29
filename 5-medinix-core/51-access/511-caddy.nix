@@ -12,10 +12,25 @@
 # requires: ["framework", "ingress-access", "service-factory"]
 # package: "caddy"
 # ---
-# Catch-All *.${domain} rendert respond 404 (T-01). Wildcard-Check: Caddy matcht
-# *.${domain} nur eine Label-Ebene tief — a.b.${domain} fällt nicht unter den
-# Catch-All und wird von Caddy mit Default-404 abgewiesen.
-# Verifikation: curl -H 'Host: a.b.${domain}' → 404.
+# Catch-all *.${domain} renders respond 404 (T-01). Wildcard check: Caddy matches
+# *.${domain} only one label deep — a.b.${domain} does not fall under the
+# catch-all and is rejected by Caddy with its default 404.
+# Verification: curl -H 'Host: a.b.${domain}' → 404.
+#
+# References:
+#   ADR-51 access:    `docs/adr/ADR-51-access.md`
+#   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
+#   IdP (512):        `5-medinix-core/51-access/512-pocket-id.nix`
+#   Auth proxy (517): `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`
+#   Ingress contract: `5-medinix-core/51-access/510-ingress-SERVICE.md`
+#   Access resolver:  `5-medinix-core/lib/ingress-access.nix`
+#   Service factory:  `5-medinix-core/lib/service-factory.nix`
+#   Policies:         `5-medinix-core/50-foundation/503-policies.nix`
+#   Security matrix:  `docs/ingress-security-matrix.md`
+#   Pin tests:        `tools/tests/test_ingress_hardening.py`
+#   Hardening check:  `tools/checks/ingress_hardening.py`
+#   Semantic anchors: declared in the Nixmeta header (`anchors:`), vocabulary
+#                     `tools/gesetz/anchors.json`, definitions `docs/anchors/`
 {
   lib,
   pkgs,
@@ -31,27 +46,28 @@ let
   df = import ../lib/framework.nix { inherit lib; };
   ia = import ../lib/ingress-access.nix { inherit lib; };
 
-  # Global (Host-Caddy) oder standalone (caddy-media)? Die Logik lebt in
-  # lib/ingress-access.nix, weil 516 daraus die Journal-Unit ableitet.
+  # Global (host Caddy) or standalone (caddy-media)? The decision lives in
+  # lib/ingress-access.nix because 516 derives its journal unit from it.
   useGlobal = ia.useGlobalOf ing.mode config.services.caddy.enable;
   caddyPackage = if useGlobal then config.services.caddy.package else pkgs.caddy;
 
-  # EIN Produzent für die Exposure — jetzt wirklich geteilt: die Aufloesung lebt
-  # in lib/ingress-access.nix und wird von 511 (Rendering), 513 (DNS) und 518
-  # (Tiles) importiert. Vorher stand sie nur hier, waehrend 513/518 das Manifest
-  # direkt lasen — der Override divergierte still (F2: LAN-Client spooft
-  # Host-Header und kommt ohne Login rein; 513 publizierte sogar fuer
-  # accessGroup = "none" einen Record).
+  # Single producer for exposure — shared for real: the resolution lives in
+  # lib/ingress-access.nix and is imported by 511 (rendering), 513 (DNS), and
+  # 518 (tiles). It used to live only here while 513/518 read the manifest
+  # directly, so the override silently diverged (F2: a LAN client spoofed the
+  # Host header and got in without login; 513 even published a record for
+  # accessGroup = "none").
   accessGroupOf = ia.accessGroupOf cfg;
 
-  # Ack fuer einen bewusst unauthentifizierten public-vHost. Aufloesung wie
-  # `accessGroup` und `landing`: der Vhost-Override GEWINNT, `null` = das
-  # Manifest entscheidet.
-  # Vorher war es ein ODER aus Manifest und Vhost. Das war monoton in die
-  # falsche Richtung: eine Manifest-Ack liess sich vom Host nicht widerrufen
-  # (`vhosts.<n>.allowUnauthenticated = false` war ein No-op), eine geerbte Ack
-  # oeffnete also still. Jetzt gilt: eine verlorene Ack bricht den Build
-  # (fail-closed), ein explizites `false` widerruft das Manifest. Ref: Review 2026-10-17.
+  # Acknowledgement for a deliberately unauthenticated public vhost. Resolution
+  # follows `accessGroup` and `landing`: the vhost override WINS, `null` lets
+  # the manifest decide.
+  # Previously it was an OR of manifest and vhost. That was monotonic in the
+  # wrong direction: a manifest ack could not be revoked by the host
+  # (`vhosts.<n>.allowUnauthenticated = false` was a no-op), so an inherited
+  # ack silently opened access. Now a lost ack fails the build (fail-closed),
+  # and an explicit `false` revokes the manifest ack.
+  # Historical audit note: 2026-10-17 review.
   allowUnauthenticatedOf =
     n: m:
     let
@@ -93,7 +109,7 @@ let
     )
   );
 
-  # WAN ist ausschliesslich fuer den Kern (55x) plus pocket-id (Login) erlaubt.
+  # WAN is allowed only for core services (55x) plus pocket-id (login).
   wanNotAllowed = lib.filterAttrs (
     n: m: ia.isWan (accessGroupOf n m) && !(ia.wanAllowedOf cfg n m)
   ) enabledServices;
@@ -106,9 +122,9 @@ let
   trustedCidrsStr = builtins.concatStringsSep " " trustedCidrs;
   lanGateway = cfg.host.lanGateway or null;
 
-  # Hairpin-NAT kann eine WAN-Anfrage mit der Router-/Gateway-Adresse als
-  # LAN-Quelle erscheinen lassen. Loopback ist nie eine LAN-Quelle. Beide
-  # werden deshalb unabhaengig von trustedCidrs explizit abgeblockt.
+  # Hairpin NAT can make a WAN request appear from the router/gateway address
+  # as the LAN source. Loopback is never a LAN source. Both are therefore
+  # blocked explicitly regardless of trustedCidrs.
   explicitLanDeny = [
     "127.0.0.0/8"
     "::1/128"
@@ -122,7 +138,7 @@ let
     (builtins.match "^127\\..*" addr != null) || addr == "::1"
   ) trustedCidrs;
 
-  # Definition in lib/ingress-access.nix (Duplikat mit 518 aufgeloest).
+  # Defined in lib/ingress-access.nix (duplicate with 518 removed).
   tlsEnabled = ia.tlsEnabledOf ing;
 
   tlsDirective =
@@ -147,8 +163,8 @@ let
     }
   '';
 
-  # Baseline ohne HSTS fuer .lan/Catch-All (#30): HSTS gehoert nur auf HTTPS,
-  # die uebrigen Header gelten auf jeder Route.
+  # Baseline without HSTS for .lan/catch-all (#30): HSTS belongs on HTTPS only;
+  # the remaining headers apply on every route.
   baselineHeaders = ''
     header {
       X-Content-Type-Options "nosniff"
@@ -160,7 +176,7 @@ let
     }
   '';
 
-  # Einheitliche Fehlerantwort (#30): keine Upstream-Banner, fail-closed.
+  # Uniform error response (#30): no upstream banners, fail-closed.
   errorHandler = ''
     handle_errors {
       header -Server
@@ -168,23 +184,23 @@ let
     }
   '';
 
-  # request_header: Strip client-supplied identity headers on EVERY route.
-  # R19: die Liste MUSS ein Superset von copy_headers sein — Caddy reicht sonst
-  # ALLE uebrigen Client-Header an den Upstream durch, und ein Dienst, der z. B.
-  # X-Forwarded-User oder X-WEBAUTH-USER vertraut, waere aus dem WAN spoofbar.
-  # Der Check mediNix-ingress-header-strip-superset haelt beide Listen gleich.
+  # request_header: strip client-supplied identity headers on EVERY route.
+  # R19: the list MUST be a superset of copy_headers — otherwise Caddy passes
+  # all remaining client headers through to the upstream, and a service that
+  # trusts e.g. X-Forwarded-User or X-WEBAUTH-USER could be spoofed from WAN.
+  # The check mediNix-ingress-header-strip-superset keeps both lists equal.
   #
-  # Scope: der Strip steht seit Review 2026-10-17 am ANFANG jedes `route`-Blocks
-  # (direkt nach dem optionalen lanAbort), nicht mehr nur im `authBlock`. Vorher
-  # bekamen stream/idp/.lan und public+allowUnauthenticated KEINEN Strip — ein
-  # Dienst, der dort einem Identitaets-Header vertraut (genau das
-  # Bedrohungsmodell unten), war aus dem WAN spoofbar. Die Reihenfolge
-  # request_header < forward_auth bleibt erhalten (Check
-  # mediNix-ingress-header-strip prueft sie per Zeilennummer).
-  # SSoT fuer Identitaets-Header: `strip` gilt fuer jede Route, `copy = true`
-  # ist die Teilmenge, die oauth2-proxy per forward_auth an den Upstream
-  # weitergeben darf. Die Strip-Liste muss ein Superset von copy_headers sein
-  # (R19); zusaetzliche statische Denies stehen in extraStripHeaders.
+  # Scope: the strip has been at the START of every `route` block since the
+  # 2026-10-17 review (right after the optional lanAbort), not only in
+  # `authBlock`. Previously stream/idp/.lan and public+allowUnauthenticated got
+  # NO strip — a service trusting an identity header there (exactly the threat
+  # model below) was spoofable from WAN. The order
+  # request_header < forward_auth is preserved (the check
+  # mediNix-ingress-header-strip verifies it by line number).
+  # SSoT for identity headers: `strip` applies to every route, `copy = true`
+  # is the subset oauth2-proxy may forward to the upstream via forward_auth.
+  # The strip list must be a superset of copy_headers (R19); additional static
+  # denies live in extraStripHeaders.
   identityHeaders = [
     {
       name = "Remote-User";
@@ -263,11 +279,11 @@ let
   adminEndpoint =
     if useGlobal then "admin unix//run/caddy/admin.sock" else "admin unix//run/caddy-media/admin.sock";
 
-  # TLS internal braucht Caddys interne Zertifikatsausstellung. Ein pauschales
-  # `auto_https off` wuerde die PKI-Automatik abschalten; `disable_redirects`
-  # haelt die automatischen Redirects aus (die HTTP-Hosts sind explizit
-  # deklariert), erlaubt aber `tls internal`. ACME-/Custom-Zertifikate werden
-  # weiterhin als fertige Dateien geladen und brauchen keine Automatik.
+  # TLS internal needs Caddy's internal certificate authority. A blanket
+  # `auto_https off` would disable that PKI automation; `disable_redirects`
+  # suppresses automatic redirects (HTTP hosts are declared explicitly) while
+  # allowing `tls internal`. ACME/custom certificates continue to load as
+  # ready-made files and need no automation.
   globalOptions = ''
     ${adminEndpoint}
     persist_config off
@@ -275,9 +291,9 @@ let
     servers {
       timeouts {
         read_header 5s
-        # #223/Claude: read_body_idle 30s statt hartem read_body (P2 verworfen;
-        # kein Default-Limit, grosse Uploads duerfen nicht pauschal abbrechen).
-        # Full-Duplex-HTTP/2-Streams mit langen Sendepausen bleiben Hypothese (P3).
+        # #223/Claude: read_body_idle 30s instead of a hard read_body limit
+        # (P2 rejected; no default limit, large uploads must not abort globally).
+        # Full-duplex HTTP/2 streams with long send pauses remain a hypothesis (P3).
         read_body_idle 30s
         idle 2m
       }
@@ -306,7 +322,7 @@ let
     }
   '';
 
-  # Einheitlicher Handler-Generator für alle Service-Typen
+  # Uniform handler generator for all service types
   mkServiceBlock =
     name: m:
     {
@@ -318,14 +334,15 @@ let
           explicit = m.transportClass or null;
         in
         if explicit != null then explicit == "stream" else accessGroupOf name m == "stream";
-      # Auth-Entflechtung (ADR-51): needsAuth greift AUSSCHLIESSLICH bei
-      # accessGroup == "public" (ohne allowUnauthenticated). `stream` (Jellyfin,
-      # Audiobookshelf, ReadMeABook, DroppedNeedle — native App-Auth/OIDC) wird
-      # NIEMALS mit forward_auth gewrappt; Navidrome ist public + ExtAuth-Header
-      # hinter Caddy-forward_auth. Seerr (554) ist die akzeptierte
-      # public+allowUnauthenticated-Ausnahme (kein OIDC).
-      # .lan ist kein Trust-Boundary, wird aber nur per CIDR (lanAbort) gegated.
-      # kein localBypass-Schalter mehr (war nie verdrahtet, siehe docs/ingress-security-matrix.md R3).
+      # Auth separation (ADR-51): needsAuth applies EXCLUSIVELY to
+      # accessGroup == "public" (without allowUnauthenticated). `stream`
+      # (Jellyfin, Audiobookshelf, ReadMeABook, DroppedNeedle — native app
+      # auth/OIDC) is NEVER wrapped with forward_auth; Navidrome is public +
+      # ExtAuth header behind Caddy forward_auth. Seerr (554) is the accepted
+      # public+allowUnauthenticated exception (no OIDC).
+      # .lan is not a trust boundary but is only gated per CIDR (lanAbort).
+      # No localBypass switch anymore (it was never wired, see
+      # docs/ingress-security-matrix.md R3).
       needsAuth =
         !isLocal
         && (ing.auth.mode == "forward-auth")
@@ -347,11 +364,11 @@ let
           }
         }
       '';
-      # ADR-51: der Login-/Callback-Endpunkt des Auth-Proxy muss VOR jedem
-      # `forward_auth` erreichbar sein, sonst kann der Browser nie einloggen
-      # (Deadlock: ohne Login kein /oauth2/*, ohne /oauth2/* kein Login).
-      # Caddy sortiert `handle` vor `route` ein; der Pfad wird NICHT gestrippt -
-      # oauth2-proxy erwartet seinen eigenen `proxyPrefix` (/oauth2).
+      # ADR-51: the auth proxy's login/callback endpoint must be reachable
+      # BEFORE every `forward_auth`, otherwise the browser can never log in
+      # (deadlock: no login without /oauth2/*, no /oauth2/* without login).
+      # Caddy sorts `handle` before `route`; the path is NOT stripped —
+      # oauth2-proxy expects its own `proxyPrefix` (/oauth2).
       oauth2Block = lib.optionalString (needsAuth && ing.auth.forwardAuthUpstream != "") ''
         handle /oauth2/* {
           route {
@@ -382,11 +399,11 @@ let
               response_header_timeout 60s
             }
           '';
-      # K-02 (#225, Upstream-Hardening): Pocket-ID-Admin-API (/api/admin/*)
-      # ist auf dem WAN-IdP-vhost nur aus privaten Netzen erreichbar; der
-      # Browser-Login/OIDC-Flow braucht sie nicht. Nur !isLocal + idp, damit
-      # .lan/internal unveraendert bleiben. private_ranges ist Caddys
-      # eingebautes Makro (RFC1918 + Loopback + ULA), kein Host-Wert.
+      # K-02 (#225, upstream hardening): Pocket-ID admin API (/api/admin/*) on
+      # the WAN IdP vhost is reachable from private networks only; browser login
+      # and OIDC flow do not need it. Only !isLocal + idp so .lan/internal stay
+      # unchanged. private_ranges is Caddy's built-in macro (RFC1918 + loopback +
+      # ULA), not a host-provided value.
       adminBlock = lib.optionalString (!isLocal && accessGroupOf name m == "idp") ''
         @admin-outside {
           path /api/admin/*
@@ -426,18 +443,18 @@ let
     body = body + "\n" + accessLogBlock;
   };
 
-  # 1. Lokale VHosts: JEDER aktive Dienst bekommt unverschlüsseltes http://${name}.lan
+  # 1. Local vhosts: EVERY active service gets plain http://${name}.lan
   lanSites = lib.mapAttrsToList (
     name: meta: mkSite "http://${name}.lan" (mkServiceBlock name meta { isLocal = true; })
   ) enabledServices;
 
-  # 2. Externe WAN-VHosts: public, stream und idp.
+  # 2. External WAN vhosts: public, stream, and idp.
   wanServices = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
 
-  # 2b. Alle Nicht-WAN-Dienste bekommen bei gesetzter Host-Domain ebenfalls
-  # ihren <name>.<domain>-Namen, aber nur LAN-only per CIDR-Abort (lanAbort).
-  # Damit ist jeder Dienst unter seiner Domain erreichbar, ohne WAN-Flaeche
-  # ausserhalb von 55-core (plus pocket-id) aufzumachen.
+  # 2b. Every non-WAN service also gets its <name>.<domain> name when a host
+  # domain is set, but LAN-only via CIDR abort (lanAbort). Thus every service is
+  # reachable under its domain without opening WAN surface outside 55-core
+  # (plus pocket-id).
   lanOnlyServices = lib.filterAttrs (n: m: !(ia.isWan (accessGroupOf n m))) enabledServices;
 
   lanOnlySites = lib.optionals (domain != null) (
@@ -488,7 +505,7 @@ let
     )
   );
 
-  # 3. Landingpage & Dashboard (Split-Horizon)
+  # 3. Landing page and dashboard (split-horizon)
   landingOn = ing.landing.enable && ing.landing.root != null;
   landingLanRoot = if ing.landing.lanRoot != null then ing.landing.lanRoot else ing.landing.root;
 
@@ -522,9 +539,10 @@ let
 
   landingSites = lib.optionals landingOn (
     [ (mkSite "http://dashboard.lan" "${lanAbort}\n${landingLanHeaders}\n${landingLanFiles}") ]
-    # WAN-Apex-Landing nur auf ausdruecklichen Wunsch (Review Finding 10): sie ist
-    # unauthentifiziert und ohne CIDR-Abort und listet jeden stream-/public-Dienst
-    # mit Hostnamen. `dashboard.lan` oben (LAN, lanAbort) bleibt unabhaengig davon.
+    # WAN apex landing only on explicit request (historical review finding 10):
+    # it is unauthenticated and has no CIDR abort and lists every stream/public
+    # service with hostnames. `dashboard.lan` above (LAN, lanAbort) stays
+    # independent of this.
     ++ lib.optionals (ing.landing.wanPublic && domain != null && tlsEnabled) [
       (mkSite "http://${domain}" "redir https://{host}{uri} permanent")
       (mkSite domain ''
@@ -542,7 +560,7 @@ let
     ]
   );
 
-  # 4. Catch-All Abort für unbekannte WAN-Subdomains
+  # 4. Catch-all abort for unknown WAN subdomains
   catchAllSites = lib.optionals (domain != null) (
     [ (mkSite "http://*.${domain}" "${baselineHeaders}\nrespond \"Get off my lawn\" 404") ]
     ++ lib.optionals tlsEnabled [
@@ -573,6 +591,68 @@ let
     }
   '') allSites;
 
+  # UDS ratchet helper (assertion below): a service with uds_socket = true may
+  # be routed in the rendered Caddyfile only via its Unix socket, never
+  # additionally/fallback via TCP (checks the render result rather than a copy
+  # of the render condition).
+  udsRouteOk =
+    n:
+    let
+      m = enabledServices.${n};
+    in
+    (m.upstreamType or "tcp") != "uds"
+    || (
+      let
+        udsPath = m.socketPath or null;
+        ip = m.ip or null;
+        port = m.port or null;
+      in
+      udsPath != null
+      && lib.hasInfix "reverse_proxy unix/${udsPath}" caddyConfigStr
+      && !(
+        ip != null
+        && port != null
+        && lib.hasInfix "reverse_proxy http://${ip}:${toString port}" caddyConfigStr
+      )
+    );
+
+  # idp/stream guard helpers (historical review finding 20, 2026-10-17):
+  # `idp` and `stream` are WAN-exposed WITHOUT ingress auth. `idp` belongs to
+  # the IdP itself; `stream` only to services whose manifest entry declares
+  # stream — any deviation needs the explicit ack `ingress.streamAck`. The
+  # check uses the EFFECTIVE access group (vhost override wins) across
+  # manifest AND vhosts.
+  idpStreamAssertions =
+    let
+      names = lib.unique (
+        lib.attrNames (config.medinix.manifest or { }) ++ lib.attrNames (cfg.ingress.vhosts or { })
+      );
+      groupOf = n: accessGroupOf n (config.medinix.manifest.${n} or { });
+      declaredOf = n: config.medinix.manifest.${n}.accessGroup or "none";
+      idpNames = lib.filter (n: groupOf n == "idp") names;
+      idpBad = lib.filter (n: (config.medinix.manifest.${n}.authMode or "unspecified") != "idp") idpNames;
+      unackedStream = lib.filter (
+        n: groupOf n == "stream" && declaredOf n != "stream" && !(lib.elem n ing.streamAck)
+      ) names;
+    in
+    [
+      {
+        assertion = idpBad == [ ];
+        message = "[mediNix] accessGroup = \"idp\" is reserved for the IdP itself (manifest authMode = \"idp\"); offending: ${lib.concatStringsSep ", " idpBad}. Use \"stream\" (app login) or \"public\" + forward_auth.";
+      }
+      {
+        assertion = unackedStream == [ ];
+        message = "[mediNix] accessGroup = \"stream\" deviates from the manifest declaration for: ${lib.concatStringsSep ", " unackedStream}. stream is WAN-visible without ingress auth - acknowledge with medinix.ingress.streamAck = [ \"<service>\" ].";
+      }
+    ];
+
+  # Caddy user (global = caddy, standalone = caddy-media) and active UDS
+  # services, used by the security section to join all UDS service groups.
+  caddyUser = if useGlobal then "caddy" else "caddy-media";
+  udsServices = lib.filterAttrs (
+    _: m: (m.enable or false) && (m.upstreamType or "tcp") == "uds"
+  ) manifest;
+
   caddyStandalone =
     let
       caddyIdent = df.deriveIdentity "caddy-media" ((import ../lib/programm-register.nix).numOf "caddy"); # UID 5110, StateDir /var/lib/caddy-media
@@ -580,24 +660,25 @@ let
     (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
       name = "caddy-media";
       inherit (caddyIdent) uid;
-      # KEIN mediaGroup: ADR-0000 §4 ist explizit — "Edge ingress (511) and
-      # identity (512) never receive GID 5000". 511 serviert keine Medienablage:
-      # der Landing-Root kommt aus 518 (pkgs.runCommand -> Nix-Store-Pfad, fuer
-      # alle lesbar), alles andere geht per reverse_proxy an den Dienst. Vorher
-      # stand hier mediaGroup = true mit einem Kommentar, der §4 als Begruendung
-      # zitierte, obwohl §4 genau das verbietet (Review 2026-10-17, Finding 6).
+      # NO mediaGroup: ADR-0000 §4 is explicit — "Edge ingress (511) and
+      # identity (512) never receive GID 5000". 511 does not serve media
+      # storage: the landing root comes from 518 (pkgs.runCommand -> Nix store
+      # path, world-readable); everything else goes through reverse_proxy to
+      # the service. This previously set mediaGroup = true with a comment citing
+      # §4 as justification even though §4 forbids exactly that (historical
+      # review finding 6, 2026-10-17).
       execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
       stateDir = caddyIdent.baseStateDir;
       profile = "network";
-      # CPU/IO/Memory stehen in 50-foundation/503-policies.nix (SSoT). Hier nur, was NICHT
-      # zur Memory-/Ressourcen-Policy gehoert.
+      # CPU/IO/memory live in 5-medinix-core/50-foundation/503-policies.nix
+      # (SSoT). Here only what does NOT belong to the memory/resource policy.
       extraConfig = {
         Type = lib.mkDefault "notify";
-        # Kein WatchdogSec: Caddy 2.11 sendet READY=1/RELOADING=1/STOPPING=1 über
-        # NOTIFY_SOCKET, aber keine WATCHDOG=1-Keepalives (WatchdogSec würde zu
-        # periodischen SIGABRT-Restarts führen).
-        # Plain statt mkDefault, damit profiles.network (mkDefault "on-failure"/"5s")
-        # sauber überschrieben wird ohne Priority-1000-Kollision.
+        # No WatchdogSec: Caddy 2.11 sends READY=1/RELOADING=1/STOPPING=1 via
+        # NOTIFY_SOCKET but no WATCHDOG=1 keepalives (WatchdogSec would cause
+        # periodic SIGABRT restarts).
+        # Plain instead of mkDefault so profiles.network (mkDefault
+        # "on-failure"/"5s") is overridden cleanly without priority-1000 collision.
         Restart = "always";
         RestartSec = "2s";
         LimitNOFILE = lib.mkDefault 1048576;
@@ -607,17 +688,19 @@ let
     };
 in
 {
+  # _0 foundation
   options.medinix.ports.caddy = lib.mkOption {
     type = lib.types.port;
     default =
       (df.deriveIdentity "caddy" ((import ../lib/programm-register.nix).numOf "caddy")).derivedPort;
-    description = "Port für caddy (Num × 10, ADR-50).";
+    description = "Port for caddy (Num × 10, ADR-50).";
   };
 
+  # _1 access
   config = lib.mkMerge [
-    # Katalog-Eintrag des Ingress-Kerns selbst. hasDaemon = false: Caddy bleibt
-    # ausserhalb der Engine-Konten/Systemd-Defaults (Host-Caddy bzw. caddy-media
-    # via service-factory), aber Backup/Guardrails/Watchdog sehen den Dienst.
+    # Catalog entry for the ingress core itself. hasDaemon = false: Caddy stays
+    # outside the engine accounts/systemd defaults (host Caddy or caddy-media
+    # via service-factory), but backup/guardrails/watchdog still see the service.
     {
       medinix.manifest.caddy = {
         packageVersion = caddyPackage.version;
@@ -629,14 +712,14 @@ in
         realization = "module";
         hardeningProfile = "network";
         accessGroup = "none";
-        # Edge-Ausnahme nach #121 (51-access/wan-policy.json): Caddy ist der
-        # zentrale Ingress und darf als einziger Nicht-55-Dienst neben Pocket ID
-        # (512) WAN sein; wanAllowed macht die Freigabe explizit.
+        # Edge exception per #121 (51-access/wan-policy.json): Caddy is the
+        # central ingress and the only non-55 service besides Pocket ID (512)
+        # allowed on WAN; wanAllowed makes the exception explicit.
         hasDaemon = false;
         role = "reverse-proxy";
         ui = {
           title = "Caddy";
-          description = "Zentraler Ingress-/Reverse-Proxy";
+          description = "Central ingress/reverse proxy";
           icon = "caddy";
           group = "Security";
           showOnLanding = false;
@@ -647,7 +730,7 @@ in
         ops = {
           priority = "high";
           ramBudget = "768M";
-          notes = "Rendert ausschliesslich das medinix.manifest (manifest-only); keine Dienstnamen im Renderer.";
+          notes = "Renders only medinix.manifest (manifest-only); no service names in the renderer.";
         };
         sources = {
           upstream = "https://caddyserver.com/docs/";
@@ -656,6 +739,93 @@ in
         };
       };
     }
+
+    (lib.mkIf (ingressActive && useGlobal) {
+      services.caddy.globalConfig = globalOptions;
+      services.caddy.virtualHosts = lib.listToAttrs (
+        map (e: {
+          inherit (e) name;
+          value = {
+            extraConfig = e.body;
+          };
+        }) allSites
+      );
+    })
+
+    # Host Caddy integration (historical review finding 7, 2026-10-17): in global
+    # mode we attach to the host Caddy. Whatever the host may override stays on
+    # mkDefault. `RuntimeDirectory` stays hard: our admin endpoint points at
+    # `unix//run/caddy/admin.sock` (see `adminEndpoint` above) — if the host
+    # redirects it, the socket misses. `auto_https off` in globalConfig is also
+    # functional (TLS comes from 514/ACME), see `ingress.mode`.
+    # No time gate for Caddy: it starts with an existing certificate
+    # (/var/lib/acme/... or certFile) even in LAN emergency mode (#103).
+    (lib.mkIf (ingressActive && useGlobal) {
+      systemd.services.caddy.serviceConfig.Type = lib.mkDefault "notify";
+      systemd.services.caddy.serviceConfig.LimitNOFILE = lib.mkDefault 1048576;
+      systemd.services.caddy.serviceConfig.OOMScoreAdjust = lib.mkDefault (-900);
+    })
+
+    # caddyStandalone is an opaque factory payload from lib/service-factory.nix
+    # (mixed carrier/security/maintenance roles); it stays a documented mixed
+    # block under the carrier anchor _1.
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
+    (lib.mkIf (ingressActive && !useGlobal) {
+      systemd.services.caddy-media.reloadTriggers = [
+        config.environment.etc."caddy-media/Caddyfile".source
+      ];
+      # Caddy-media starts independently of the time gate with an existing
+      # certificate (#103).
+    })
+
+    (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
+      security.acme.certs.${ing.tls.acmeHost}.reloadServices =
+        if useGlobal then [ "caddy.service" ] else [ "caddy-media.service" ];
+    })
+
+    # _2 security
+    # Caddyfile config for the standalone caddy-media unit.
+    (lib.mkIf (ingressActive && !useGlobal) {
+      environment.etc."caddy-media/Caddyfile" = {
+        text = caddyConfigStr;
+      };
+    })
+
+    (lib.mkIf ingressActive {
+      networking.firewall.allowedTCPPorts = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
+        if tlsEnabled then
+          [
+            80
+            443
+          ]
+        else
+          [ 80 ]
+      );
+      networking.firewall.allowedUDPPorts = lib.mkIf (
+        cfg.hostIntegration.firewall == "managed" && tlsEnabled
+      ) [ 443 ];
+    })
+
+    (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
+      users.groups.caddy = { };
+    })
+
+    (lib.mkIf (ingressActive && !useGlobal && ing.tls.acmeHost != null) {
+      users.users.caddy-media.extraGroups = [ "caddy" ];
+    })
+
+    # Caddy user (global = caddy, standalone = caddy-media) in all UDS service groups.
+    (lib.mkIf ingressActive {
+      users.users.${caddyUser}.extraGroups = lib.mkAfter (lib.attrNames udsServices);
+    })
+
+    # _7 maintenance
+    (lib.mkIf (ingressActive && useGlobal) {
+      systemd.services.caddy.serviceConfig.RuntimeDirectory = "caddy";
+      systemd.services.caddy.serviceConfig.RuntimeDirectoryMode = lib.mkDefault "0700";
+    })
+
+    # _9 guardrails
     (lib.mkIf ingressActive {
       assertions = [
         {
@@ -686,7 +856,7 @@ in
         }
         {
           assertion = ing.mode != "standalone" || !config.services.caddy.enable;
-          message = "[mediNix/511] ingress.mode = standalone widerspricht services.caddy.enable = true (Portkonflikt 80/443, #223 F11); nutze mode = \"global\"/\"auto\" oder deaktiviere Host-Caddy.";
+          message = "[mediNix/511] ingress.mode = standalone contradicts services.caddy.enable = true (port conflict 80/443, #223 F11); use mode = \"global\"/\"auto\" or disable host Caddy.";
         }
         {
           assertion = duplicateSiteNames == [ ];
@@ -700,18 +870,18 @@ in
           '';
         }
         {
-          # Den Zeichensatz + `/0` + fuehrende Nullen erzwingt bereits der Optionstyp
-          # (default.nix). Hier bleibt die SEMANTIK: privates Netz UND sinnvolle
-          # Prefix-Grenzen. Vorher pruefte nur ein Praefix-Match (`10\.` …) plus
-          # `hasSuffix "/0"` — ein zu weites /1 kam damit durch, und `lanAbort`
-          # (`not remote_ip …`) haette halb IPv4 in Richtung WAN geoeffnet.
-          # Ref: Review 2026-10-17, Finding 4; ausgelagert nach lib/ingress-access.nix (D-14-02).
+          # The option type (default.nix) already enforces the character set,
+          # `/0`, and leading zeros. The SEMANTICS stay here: private network AND
+          # sensible prefix bounds. Previously only a prefix match (`10\.` ...) plus
+          # `hasSuffix "/0"` was checked — an overly broad /1 passed, and `lanAbort`
+          # (`not remote_ip ...`) would have opened half of IPv4 towards WAN.
+          # Helper moved to `5-medinix-core/lib/ingress-access.nix` (D-14-02).
           assertion = lib.all ia.isPrivateCidr trustedCidrs;
-          message = "[mediNix/511] trustedCidrs enthält Nicht-Private-Netze oder einen zu weiten Prefix (z. B. /1) — Gefahr der WAN-Freischaltung.";
+          message = "[mediNix/511] trustedCidrs contains non-private networks or an overly broad prefix (e.g. /1) — risk of WAN exposure.";
         }
         {
           assertion = loopbackCidrs == [ ];
-          message = "[mediNix/511] trustedCidrs enthält Loopback-Netze (${lib.concatStringsSep ", " loopbackCidrs}) — Loopback ist kein LAN-Trust-Boundary und wird von lanAbort explizit blockiert.";
+          message = "[mediNix/511] trustedCidrs contains loopback networks (${lib.concatStringsSep ", " loopbackCidrs}) — loopback is not a LAN trust boundary and is explicitly blocked by lanAbort.";
         }
         {
           assertion = cfg.ingress.auth.mode == "forward-auth" || publicWithoutAuth == { };
@@ -723,157 +893,30 @@ in
         }
         {
           assertion = wanNotAllowed == { };
-          message = "[mediNix/511] WAN-Gate: WAN-Exposition nur fuer 55-core-Dienste mit expliziter Manifest-Freigabe (wanAllowed = true + WAN-Klasse) und die zentral deklarierten Edge-/IdP-Ausnahmen 511 Caddy / 512 Pocket ID; betroffen: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
+          message = "[mediNix/511] WAN gate: WAN exposure is allowed only for 55-core services with explicit manifest approval (wanAllowed = true + WAN class) and the centrally declared edge/IdP exceptions 511 Caddy / 512 Pocket ID; affected: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
         }
         {
           assertion = (wanEnabled == { }) || tlsEnabled;
-          message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne aktives TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode oder stufe den Dienst auf internal zurueck.";
+          message = "[mediNix/511] WAN services (public/stream/idp) without active TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode or downgrade the service to internal.";
         }
         {
           assertion = (wanEnabled == { }) || cfg.host.domain != null;
-          message = "[mediNix/511] WAN-Dienste (public/stream/idp) ohne medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Ohne Domain gibt es keine WAN-VHosts; setze domain oder accessGroup = internal.";
+          message = "[mediNix/511] WAN services (public/stream/idp) without medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Without a domain there are no WAN vhosts; set domain or accessGroup = internal.";
         }
         {
           assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];
           message = "[mediNix] ingress.trustedCidrs is empty but vhosts/landing are enabled. Set your real LAN CIDR(s) — no implicit trust of RFC1918/CGNAT.";
         }
         {
-          # UDS-Ratsche: Ein Dienst mit uds_socket = true darf im tatsaechlich
-          # gerenderten Caddyfile nur ueber seinen Unix-Socket geroutet werden,
-          # niemals zusaetzlich/ersatzweise ueber TCP (prueft das Render-Ergebnis
-          # statt einer Kopie der Render-Bedingung).
-          assertion = lib.all (
-            n:
-            let
-              m = enabledServices.${n};
-            in
-            (m.upstreamType or "tcp") != "uds"
-            || (
-              let
-                udsPath = m.socketPath or null;
-                ip = m.ip or null;
-                port = m.port or null;
-              in
-              udsPath != null
-              && lib.hasInfix "reverse_proxy unix/${udsPath}" caddyConfigStr
-              && !(
-                ip != null
-                && port != null
-                && lib.hasInfix "reverse_proxy http://${ip}:${toString port}" caddyConfigStr
-              )
-            )
-          ) (lib.attrNames enabledServices);
-          message = "[mediNix/511] UDS-Ratsche verletzt: Ein Dienst mit upstreamType = \"uds\" wird im Caddyfile nicht ausschliesslich ueber unix/ geroutet oder socketPath fehlt!";
+          # UDS ratchet: a service with uds_socket = true may be routed in the
+          # actually rendered Caddyfile only via its Unix socket, never
+          # additionally/fallback via TCP (checks the render result rather than a
+          # copy of the render condition).
+          assertion = lib.all udsRouteOk (lib.attrNames enabledServices);
+          message = "[mediNix/511] UDS ratchet violated: a service with upstreamType = \"uds\" is not routed exclusively via unix/ in the Caddyfile or socketPath is missing!";
         }
       ]
-      ++ (
-        let
-          # Finding 20 (Review 2026-10-17): `idp` und `stream` sind WAN-offen OHNE
-          # Ingress-Auth. `idp` gehoert dem IdP selbst; `stream` nur Diensten, deren
-          # Manifest-Eintrag stream deklariert - jede Abweichung braucht die
-          # ausdrueckliche Ack `ingress.streamAck`. Geprueft wird die WIRKSAME
-          # Zugriffsgruppe (Vhost-Override gewinnt), ueber Manifest UND vhosts.
-          names = lib.unique (
-            lib.attrNames (config.medinix.manifest or { }) ++ lib.attrNames (cfg.ingress.vhosts or { })
-          );
-          groupOf = n: accessGroupOf n (config.medinix.manifest.${n} or { });
-          declaredOf = n: config.medinix.manifest.${n}.accessGroup or "none";
-          idpNames = lib.filter (n: groupOf n == "idp") names;
-          idpBad = lib.filter (n: (config.medinix.manifest.${n}.authMode or "unspecified") != "idp") idpNames;
-          unackedStream = lib.filter (
-            n: groupOf n == "stream" && declaredOf n != "stream" && !(lib.elem n ing.streamAck)
-          ) names;
-        in
-        [
-          {
-            assertion = idpBad == [ ];
-            message = "[mediNix] accessGroup = \"idp\" is reserved for the IdP itself (manifest authMode = \"idp\"); offending: ${lib.concatStringsSep ", " idpBad}. Use \"stream\" (app login) or \"public\" + forward_auth.";
-          }
-          {
-            assertion = unackedStream == [ ];
-            message = "[mediNix] accessGroup = \"stream\" deviates from the manifest declaration for: ${lib.concatStringsSep ", " unackedStream}. stream is WAN-visible without ingress auth - acknowledge with medinix.ingress.streamAck = [ \"<service>\" ].";
-          }
-        ]
-      );
-
-      services.caddy.globalConfig = lib.mkIf useGlobal globalOptions;
-
-      services.caddy.virtualHosts = lib.mkIf useGlobal (
-        lib.listToAttrs (
-          map (e: {
-            inherit (e) name;
-            value = {
-              extraConfig = e.body;
-            };
-          }) allSites
-        )
-      );
-
-      # Finding 7 (Review 2026-10-17): im Global-Modus haengen wir uns an die
-      # HOST-Caddy. Was der Host ueberschreiben koennen muss, steht auf mkDefault.
-      # `RuntimeDirectory` bleibt hart: unser Admin-Endpoint zeigt auf
-      # `unix//run/caddy/admin.sock` (siehe `adminEndpoint` oben) - biegt der Host
-      # das um, laeuft der Socket ins Leere. `auto_https off` in der globalConfig
-      # ist ebenfalls funktional (TLS kommt aus 514/ACME), siehe `ingress.mode`.
-      systemd.services.caddy = lib.mkIf useGlobal {
-        # Kein Zeit-Gate fuer Caddy: startet mit vorhandenem Zertifikat
-        # (/var/lib/acme/... oder certFile) auch im LAN-Notbetrieb (#103).
-        serviceConfig = {
-          Type = lib.mkDefault "notify";
-          LimitNOFILE = lib.mkDefault 1048576;
-          OOMScoreAdjust = lib.mkDefault (-900);
-          RuntimeDirectory = "caddy";
-          RuntimeDirectoryMode = lib.mkDefault "0700";
-        };
-      };
-
-      environment.etc."caddy-media/Caddyfile" = lib.mkIf (!useGlobal) {
-        text = caddyConfigStr;
-      };
-
-      networking.firewall.allowedTCPPorts = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
-        if tlsEnabled then
-          [
-            80
-            443
-          ]
-        else
-          [ 80 ]
-      );
-      networking.firewall.allowedUDPPorts = lib.mkIf (
-        cfg.hostIntegration.firewall == "managed" && tlsEnabled
-      ) [ 443 ];
+      ++ idpStreamAssertions;
     })
-
-    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
-    (lib.mkIf (ingressActive && !useGlobal) {
-      systemd.services.caddy-media.reloadTriggers = [
-        config.environment.etc."caddy-media/Caddyfile".source
-      ];
-      # Caddy-media startet unabhaengig vom Zeit-Gate mit vorhandenem Zertifikat (#103).
-    })
-
-    (lib.mkIf (ingressActive && ing.tls.acmeHost != null) {
-      users.groups.caddy = { };
-      security.acme.certs.${ing.tls.acmeHost}.reloadServices =
-        if useGlobal then [ "caddy.service" ] else [ "caddy-media.service" ];
-    })
-
-    (lib.mkIf (ingressActive && !useGlobal && ing.tls.acmeHost != null) {
-      users.users.caddy-media.extraGroups = [ "caddy" ];
-    })
-
-    # Caddy-User (global = caddy, standalone = caddy-media) in alle UDS-Service-Gruppen
-    (lib.mkIf ingressActive (
-      let
-        caddyUser = if useGlobal then "caddy" else "caddy-media";
-        udsServices = lib.filterAttrs (
-          _: m: (m.enable or false) && (m.upstreamType or "tcp") == "uds"
-        ) manifest;
-      in
-      {
-        users.users.${caddyUser}.extraGroups = lib.mkAfter (lib.attrNames udsServices);
-      }
-    ))
   ];
 }

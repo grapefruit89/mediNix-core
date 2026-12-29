@@ -12,7 +12,6 @@
     "50-foundation/507-observability-baseline.nix",
     "50-foundation/508-cluster-contract.nix",
     "50-foundation/509-installer.nix",
-    "51-access/511-caddy.nix",
     "51-access/513-cloudflare-dns.nix",
     "51-access/514-acme.nix",
     "51-access/515-blocky.nix",

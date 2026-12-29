@@ -83,7 +83,7 @@ def validate(text: str) -> list[str]:
             f"securityHeaders nur {uses}x eingebunden, erwartet >= 3 "
             "(Dienst-Vhosts und Landingpage)."
         )
-    if "WAN-Dienste (public/stream/idp) ohne aktives TLS" not in text:
+    if "WAN services (public/stream/idp) without active TLS" not in text:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
     if 'ing.tls.mode == "internal"' not in text:
         errors.append("tls internal ist nicht an den deklarierten Modus gebunden.")
