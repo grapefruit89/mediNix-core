@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Central WAN exception policy (Issues #121/#125/#249/#257). The only WAN target scope is 55-core (551-556, wanAllowed=true + WAN accessGroup in the manifest, enforced by 519/lib/ingress-access.nix). Only these named edge/IdP services may be exposed on WAN outside 55-core; 517 oauth2-proxy is internal behind Caddy and is not an edge exception. Everything else stays LAN/WireGuard-only (fail-closed). gateExceptions are time-limited exceptions to the 55-core Pocket ID guest-visibility invariant ('My apps', #249); each requires a non-empty reason and expiry date (YYYY-MM-DD), checked against today by tools/checks/wan_policy.py.",
+  "description": "Central WAN exception policy (Issues #121/#125/#249/#257). WAN scope is only the active 55-core services (551-556, wanAllowed=true + WAN accessGroup in the manifest, enforced by 519/lib/ingress-access.nix); only these named edge/IdP services (511 Caddy, 512 Pocket ID) may be exposed on WAN outside 55-core. 517-oauth2-proxy is not an exception: it stays internal (accessGroup none) as the forward-auth backend behind Caddy, with no public vHost. All other decades are LAN/WireGuard-only (fail-closed). gateExceptions are time-limited exceptions to the 55-core Pocket ID guest-visibility invariant ('My apps', #249: every authenticated non-admin sees all 55-core clients, no admin-group restriction); each requires a non-empty reason and expiry date (YYYY-MM-DD), checked against today by tools/checks/wan_policy.py.",
   "edgeExceptions": [
     {
       "service": "caddy",
