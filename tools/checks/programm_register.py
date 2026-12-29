@@ -73,6 +73,46 @@ def github_repo(url: str) -> str | None:
     return f"{m.group(1)}/{m.group(2)}".lower() if m else None
 
 
+CVE_ID_FIELDS = {"github", "ecosystem", "package", "purl", "commit"}
+
+
+def check_cve_id(name: str, cve_id: object, repo: str | None) -> list[str]:
+    """cve_id-Vertrag wie version_ratchet.py: github und/oder OSV-Identitaet.
+
+    Nur github/ecosystem/package/purl, nicht-leere Strings, ecosystem
+    und package nur als Paar, purl mit ``pkg:``-Praefix, mindestens eine
+    Identitaet. github-only ist gueltig, aber nicht OSV-matchbar
+    (WARN in version_ratchet.py); ecosystem/purl nur recherchiert.
+    """
+    if not isinstance(cve_id, dict) or not cve_id:
+        return [f"{name}: cve_id fehlt oder kein Objekt"]
+    errors = [
+        f"{name}: cve_id unbekannter Schluessel '{key}'"
+        for key in sorted(set(cve_id) - CVE_ID_FIELDS)
+    ]
+    for key in sorted(set(cve_id) & CVE_ID_FIELDS):
+        if not isinstance(cve_id[key], str) or not cve_id[key].strip():
+            errors.append(f"{name}: cve_id.{key} muss nicht-leerer String sein")
+    github = cve_id.get("github")
+    if isinstance(github, str) and github:
+        if not re.fullmatch(r"[^/\s]+/[^/\s]+", github):
+            errors.append(f"{name}: cve_id.github kein owner/repo: {github!r}")
+        elif repo and github.lower() != repo:
+            errors.append(f"{name}: cve_id.github {github} != upstream {repo}")
+    purl = cve_id.get("purl")
+    if isinstance(purl, str) and purl and not purl.startswith("pkg:"):
+        errors.append(f"{name}: cve_id.purl muss mit 'pkg:' beginnen: {purl!r}")
+    commit = cve_id.get("commit")
+    if isinstance(commit, str) and commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errors.append(f"{name}: cve_id.commit kein 40-Hex-Hash: {commit!r}")
+    if bool(cve_id.get("ecosystem")) != bool(cve_id.get("package")):
+        errors.append(f"{name}: cve_id ecosystem/package nur als Paar")
+    if not (github or purl or (cve_id.get("ecosystem") and cve_id.get("package"))):
+        errors.append(f"{name}: cve_id braucht github owner/repo, "
+                      "purl oder {ecosystem, package}")
+    return errors
+
+
 def header_fields(text: str) -> dict:
     m = re.search(r"^# ---\n(.*?)^# ---", text, re.M | re.S)
     out = {}
@@ -258,9 +298,19 @@ def check_register(root: Path) -> tuple[list[str], dict]:
         repo = github_repo(e.get("upstream", ""))
         if not repo:
             errors.append(f"{name}: upstream keine GitHub-URL: {e.get('upstream')!r}")
-        cve_github = (e.get("cve_id") or {}).get("github")
-        if cve_github and repo and cve_github.lower() != repo:
-            errors.append(f"{name}: cve_id.github {cve_github} != upstream {repo}")
+        errors += check_cve_id(name, e.get("cve_id"), repo)
+        # lastMeasured Pflichtfeld: null = ehrlich ungemessen (WARN in
+        # version_ratchet.py), fehlend = Schema-Verletzung, Datum nur
+        # aus echter Messung (systemd_security.py init).
+        ratchet = eintrag.get("ratchet") or {}
+        if "lastMeasured" not in ratchet:
+            errors.append(f"{name}: ratchet.lastMeasured fehlt "
+                          "(Pflichtfeld; null = offene Messung)")
+        elif ratchet["lastMeasured"] is not None and not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", str(ratchet["lastMeasured"])
+        ):
+            errors.append(f"{name}: ratchet.lastMeasured kein ISO-Datum/null: "
+                          f"{ratchet['lastMeasured']!r}")
 
     # Externe Nix-Header muessen im Register stehen (inkl. deklarierter Aliase).
     registered_repos: dict[str, str] = {}

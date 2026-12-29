@@ -21,9 +21,24 @@ gemessene Baseline). Regeln, fail-closed, keine Ausnahme:
   * Schema v2 strikt: nur declared/ratchet-Zonen, keine unbekannten
     Felder (Zonen-Drift wird rot statt still geduldet), minMajor passt zu
     minVersion (0.x: Minor ist Major-Aequivalent), pinned >= min.
-  * Veraltet nie still gruen: lastMeasured aelter als MAX_MEASURED_AGE_DAYS
-    oder in der Zukunft wird rot; fehlendes lastMeasured wird als offene
-    Messung ausgewiesen (WARN-Zeile mit Zahl), nie erfunden.
+  * Veraltet nie still gruen: lastMeasured ist Pflichtfeld; explizit
+    ``null`` = noch ungemessen und wird als offene Messung ausgewiesen
+    (WARN-Zeile mit Zahl, Einmal-Toleranz bis zur ersten echten Messung),
+    ein fehlendes Feld ist Schema-Verletzung und rot. Datum aelter als
+    MAX_MEASURED_AGE_DAYS oder in der Zukunft wird rot; ein Datum setzt
+    nur systemd_security.py init bei echter Messung, nie erfunden.
+  * securitySystemUnits ist die vollstaendige stack-eval-Flaeche ohne
+    Programm-Zuordnung (mediNix-Helfer plus NixOS-/Upstream-Units inkl.
+    example.com-ACME-Testunits), bewusst ungefiltert: Filtern wuerde die
+    Ratsche fuer Haertungs-Rueckfaelle der Units blind machen, die
+    mediNix aktiviert/konfiguriert, und Eintraege loeschen ist ohnehin
+    rot (Monotonie). Neue Eval-Units kann dieses Gate ohne Nix-Eval
+    nicht sehen; systemd_security.py check vergleicht live (neue Unit
+    bis Score 6.0 WARN, darueber rot), init misst sie ins Register.
+  * cve_id: github owner/repo und/oder OSV-Identitaet (ecosystem+package
+    oder purl ``pkg:...``), nur diese Schluessel, Typen strikt.
+    github-only ist nicht OSV-matchbar und wird als WARN ausgewiesen;
+    ecosystem/purl werden nur recherchiert eingetragen, nie geraten.
   * Verdrahtung wie bisher: jedes Programm-Modul deklariert packageVersion
     oder nutzt assertionFor, jedes `# package:`-Header-Programm steht im
     Register, keine verstreuten versionAtLeast-Literale.
@@ -62,7 +77,10 @@ RATCHET_FIELDS = {
     "minMajor", "minVersion", "pinnedVersion", "securityScores",
     "cve_policy", "lastMeasured",
 }
-RATCHET_REQUIRED = RATCHET_FIELDS - {"lastMeasured"}
+# lastMeasured ist Pflichtfeld: null = ehrlich ungemessen (WARN), ein
+# fehlendes Feld ist Schema-Verletzung (rot) statt stiller Luecke.
+RATCHET_REQUIRED = RATCHET_FIELDS
+CVE_ID_FIELDS = {"github", "ecosystem", "package", "purl", "commit"}
 TOP_FIELDS = {"schema", "stand", "policy", "ratchet", "programs"}
 TOP_RATCHET_FIELDS = {"nixpkgsRev", "cve_politik", "securitySystemUnits"}
 
@@ -149,6 +167,52 @@ def _check_scores(label: str, scores: object, errors: list[str]) -> None:
             errors.append(f"{label}: securityScores.{unit} ausserhalb 0..10")
 
 
+def check_cve_id(name: str, cve_id: object) -> list[str]:
+    """cve_id-Vertrag: github und/oder OSV-Identitaet, keine Fremdschluessel.
+
+    Generisch gehalten (Paket A/Go darf ecosystem/purl liefern): erlaubt
+    sind nur github (owner/repo), ecosystem+package (nur als Paar) und
+    purl (``pkg:...``), alle nicht-leere Strings. Mindestens eine
+    Identitaet ist Pflicht; github-only ist gueltig, aber nicht
+    OSV-matchbar (siehe cve_osv_offen/WARN in main).
+    """
+    if not isinstance(cve_id, dict) or not cve_id:
+        return [f"{name}.declared: cve_id fehlt oder kein Objekt"]
+    errors = [
+        f"{name}.declared: cve_id unbekannter Schluessel '{key}'"
+        for key in sorted(set(cve_id) - CVE_ID_FIELDS)
+    ]
+    for key in sorted(set(cve_id) & CVE_ID_FIELDS):
+        if not isinstance(cve_id[key], str) or not cve_id[key].strip():
+            errors.append(f"{name}.declared: cve_id.{key} muss nicht-leerer String sein")
+    github = cve_id.get("github")
+    if isinstance(github, str) and github and not re.fullmatch(r"[^/\s]+/[^/\s]+", github):
+        errors.append(f"{name}.declared: cve_id.github kein owner/repo: {github!r}")
+    purl = cve_id.get("purl")
+    if isinstance(purl, str) and purl and not purl.startswith("pkg:"):
+        errors.append(f"{name}.declared: cve_id.purl muss mit 'pkg:' beginnen: {purl!r}")
+    commit = cve_id.get("commit")
+    if isinstance(commit, str) and commit and not re.fullmatch(r"[0-9a-f]{40}", commit):
+        errors.append(f"{name}.declared: cve_id.commit kein 40-Hex-Hash: {commit!r}")
+    if bool(cve_id.get("ecosystem")) != bool(cve_id.get("package")):
+        errors.append(f"{name}.declared: cve_id ecosystem/package nur als Paar")
+    if not (github or purl or (cve_id.get("ecosystem") and cve_id.get("package"))):
+        errors.append(f"{name}.declared: cve_id braucht github owner/repo, "
+                      "purl oder {ecosystem, package}")
+    return errors
+
+
+def cve_osv_offen(data: dict) -> list[str]:
+    """Programme ohne OSV-Identitaet (github-only): nicht OSV-matchbar."""
+    offen = []
+    for name, e in sorted(normalize(data)["programs"].items()):
+        cve_id = e["declared"].get("cve_id") or {}
+        if not (cve_id.get("purl")
+                or (cve_id.get("ecosystem") and cve_id.get("package"))):
+            offen.append(name)
+    return offen
+
+
 def check_schema(data: dict, today: datetime.date | None = None) -> list[str]:
     errors: list[str] = []
     today = today or datetime.date.today()
@@ -190,15 +254,7 @@ def check_schema(data: dict, today: datetime.date | None = None) -> list[str]:
             errors.append(f"{name}.declared: kategorie ungueltig")
         if not isinstance(declared.get("wan"), bool):
             errors.append(f"{name}.declared: wan muss bool sein")
-        cve_id = declared.get("cve_id")
-        if not isinstance(cve_id, dict) or not (
-            isinstance(cve_id.get("github"), str)
-            and re.fullmatch(r"[^/\s]+/[^/\s]+", cve_id["github"])
-            or isinstance(cve_id.get("purl"), str) and cve_id["purl"]
-            or (cve_id.get("ecosystem") and cve_id.get("package"))
-        ):
-            errors.append(f"{name}.declared: cve_id braucht github owner/repo, "
-                          "purl oder {ecosystem, package}")
+        errors += check_cve_id(name, declared.get("cve_id"))
         for field in ("minMajor", "minVersion", "pinnedVersion"):
             try:
                 parse_version(ratchet.get(field))
@@ -247,12 +303,23 @@ def check_staleness(
     today: datetime.date | None = None,
     max_age_days: int = MAX_MEASURED_AGE_DAYS,
 ) -> tuple[list[str], list[str]]:
-    """(Fehler, offene Messungen): veraltet wird rot, fehlend wird ausgewiesen."""
+    """(Fehler, offene Messungen): veraltet/fehlend rot, null ausgewiesen.
+
+    Explizit ``null`` = noch ungemessen (offen, WARN in main, Toleranz
+    bis zur ersten echten Messung); ein fehlendes Feld ist dagegen
+    Schema-Verletzung und rot, damit die Luecke nicht still verschwindet.
+    """
     today = today or datetime.date.today()
     errors: list[str] = []
     offen: list[str] = []
     for name, e in sorted(normalize(data)["programs"].items()):
-        measured = e["ratchet"].get("lastMeasured")
+        if "lastMeasured" not in e["ratchet"]:
+            errors.append(
+                f"{name}.ratchet: lastMeasured fehlt (Pflichtfeld; "
+                "null = offene Messung, fehlend = Schema-Verletzung)"
+            )
+            continue
+        measured = e["ratchet"]["lastMeasured"]
         if measured is None:
             offen.append(name)
             continue
@@ -363,9 +430,19 @@ def check_diff(data: dict, old: dict | None) -> list[str]:
                       old_all["securitySystemUnits"], errors)
     old_cvss = old_all["cve_politik"].get("wan_cvss_min_fail_closed")
     new_cvss = new_all["cve_politik"].get("wan_cvss_min_fail_closed")
-    if old_cvss is not None and (new_cvss is None or float(new_cvss) > float(old_cvss)):
+    try:
+        cvss_schwaecher = old_cvss is not None and (
+            new_cvss is None or float(new_cvss) > float(old_cvss)
+        )
+    except (TypeError, ValueError):
+        cvss_schwaecher = True
+    if cvss_schwaecher:
+        # Hoehere Schwelle = weniger CVEs fallen fail-closed = schwaecher;
+        # staerken heisst Schwelle senken. "Gesunken" waere hier falsch.
         errors.append(
-            f"cve_politik: wan_cvss_min_fail_closed gesenkt {old_cvss} -> {new_cvss}"
+            f"cve_politik: wan_cvss_min_fail_closed {old_cvss} -> {new_cvss} "
+            "(Schwelle angehoben/entfernt/ungueltig = schwaecher; "
+            "Ratsche erlaubt nur Senken = staerken)"
         )
     return errors
 
@@ -409,9 +486,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     if offen:
         print(
-            f"WARN Register-Ratsche: lastMeasured offen bei {len(offen)}/"
+            f"WARN Register-Ratsche: lastMeasured offen (null) bei {len(offen)}/"
             f"{len(norm['programs'])} Programmen (nicht erfunden; "
             "systemd_security.py init setzt es bei der naechsten Messung)."
+        )
+    osv_offen = cve_osv_offen(data)
+    if osv_offen:
+        print(
+            f"WARN Register-Ratsche: cve_id nur github (nicht OSV-matchbar) "
+            f"bei {len(osv_offen)}/{len(norm['programs'])} Programmen; "
+            "ecosystem+package bzw. purl nur recherchiert eintragen, "
+            "nicht geraten."
         )
     return 0
 

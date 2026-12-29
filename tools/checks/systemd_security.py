@@ -15,7 +15,22 @@ und fuer Nicht-Programm-Units als `ratchet.securitySystemUnits` im
 Programmregister; eine separate Baseline-Datei gibt es nicht. `check` ist
 strikt read-only; nur `init` schreibt das Register -- und zwar nur
 Verbesserungen: eine schlechtere oder verschwundene Unit verweigert `init`
-(Ratsche), statt die Baseline still zu senken; `lastMeasured` wird gesetzt.
+(Ratsche), statt die Baseline still zu senken; `lastMeasured` wird gesetzt
+(nur fuer Programme mit gemessenen Units, sonst bleibt es ehrlich null).
+
+Scope von `securitySystemUnits`: bewusst die vollstaendige Eval-Flaeche
+ohne Programm-Zuordnung -- mediNix-eigene Helfer-Units plus NixOS-/
+Upstream-Units, die mediNix aktiviert oder konfiguriert (nftables,
+polkit, tmpfiles, ...), inklusive der example.com-ACME-Units aus der
+stack-eval-Testkonfiguration (sie zeigen die Haertungsform der echten
+ACME-Units). Filtern wuerde die Ratsche fuer Rueckfaelle genau dieser
+Units blind machen und Eintraege zu loeschen ist per Monotonie-Gate
+ohnehin rot; ein 9.4-Score friert den ungehaerteten Upstream-Stand als
+Baseline ein, statt ihn zu verstecken. Neue Eval-Units (z. B.
+medinix-audit-cve/-security.service) stehen erst nach einem `init`-Lauf
+auf dem PC (stack-eval + systemd-analyze) im Register -- Scores werden
+nie erfunden oder aus der Unit-Haertung geraten; `check` meldet sie bis
+Score 6.0 als WARN (noch nicht geratscht), darueber rot.
 """
 
 from __future__ import annotations
@@ -522,7 +537,11 @@ def cmd_init(root: Path, live: dict | None = None) -> int:
         return 1
     today = datetime.date.today().isoformat()
     for eintrag in programs.values():
-        (eintrag.get("ratchet") or {}).pop("securityScores", None)
+        ratchet = eintrag.setdefault("ratchet", {})
+        ratchet["securityScores"] = {}
+        # Pflichtfeld erhalten: ohne gemessene Unit bleibt lastMeasured
+        # ehrlich null/offen statt zu verschwinden (Schema v2).
+        ratchet.setdefault("lastMeasured", None)
     system_units: dict[str, float] = {}
     for unit, score in new_scores.items():
         program = program_of_unit(unit, programs)
@@ -538,6 +557,15 @@ def cmd_init(root: Path, live: dict | None = None) -> int:
         f"INIT: securityScores in {root / REGISTER_REL} geschrieben "
         f"({len(live)} Units, {len(system_units)} System-Units)."
     )
+    ungemessen = sorted(
+        name for name, eintrag in programs.items()
+        if (eintrag.get("ratchet") or {}).get("lastMeasured") is None
+    )
+    if ungemessen:
+        print(
+            f"WARN: lastMeasured offen (null, keine Unit im Eval) bei "
+            f"{len(ungemessen)} Programmen: {', '.join(ungemessen)}"
+        )
     print()
     print(render_table(live))
     return 0
@@ -582,16 +610,29 @@ def cmd_check(root: Path, live: dict | None = None, show_table: bool = False) ->
             f"  HINWEIS Verbesserung {name}: {float(base_unit['exposure']):.1f} -> "
             f"{float(live_unit['exposure']):.1f} (-{gain:.2f})"
         )
-    for name, unit in drift["new_units"]:
-        if float(unit["exposure"]) <= NEW_UNIT_LIMIT:
-            print(
-                f"  HINWEIS neue Unit {name}: {float(unit['exposure']):.1f} "
-                f"(<= {NEW_UNIT_LIMIT:.1f})"
-            )
+    neue_offen = [
+        (name, unit) for name, unit in drift["new_units"]
+        if float(unit["exposure"]) <= NEW_UNIT_LIMIT
+    ]
+    for name, unit in neue_offen:
+        print(
+            f"  WARN neue Unit nicht im Register {name}: "
+            f"{float(unit['exposure']):.1f} (<= {NEW_UNIT_LIMIT:.1f}, "
+            "noch nicht geratscht)"
+        )
+    if neue_offen:
+        # Nicht still gruen: ohne init-Lauf gibt es fuer diese Units
+        # keine Baseline, Verschlechterung bis 6.0 bliebe sonst unbemerkt.
+        print(
+            f"WARN: {len(neue_offen)} neue Unit(s) ohne Baseline im "
+            "Register -- systemd_security.py init auf dem PC ausfuehren "
+            "(stack-eval-Messung), Scores nicht erfinden."
+        )
     for name, base_unit in drift["removed"]:
         print(
-            f"  HINWEIS Unit entfernt {name}: "
-            f"{float(base_unit['exposure']):.1f}"
+            f"  WARN Unit entfernt {name}: "
+            f"{float(base_unit['exposure']):.1f} (init wuerde verweigern; "
+            "Entfernung nur mit Programm-Entfernung)"
         )
     if show_table:
         print()
@@ -712,8 +753,15 @@ def selftest() -> int:
             "programs": {
                 "a": {
                     "declared": {},
-                    "ratchet": {"securityScores": {"a.service": 5.0}},
-                }
+                    "ratchet": {"securityScores": {"a.service": 5.0},
+                                "lastMeasured": None},
+                },
+                # Programm ohne Eval-Unit: lastMeasured bleibt null,
+                # securityScores bleibt als leeres Objekt erhalten.
+                "c": {
+                    "declared": {},
+                    "ratchet": {"securityScores": {}, "lastMeasured": None},
+                },
             },
             "ratchet": {"securitySystemUnits": {"b.service": 2.0}},
         }
@@ -737,6 +785,14 @@ def selftest() -> int:
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = cmd_check(root, new_ok)
         assert rc == 0, "neue Unit <= 6.0 muss Exit 0 liefern"
+        assert "WARN neue Unit nicht im Register c.service" in out.getvalue(), \
+            "neue Unit darf nicht still gruen sein (WARN + init-Anweisung)"
+        assert "systemd_security.py init" in out.getvalue()
+        removed_live = {"a.service": {"exposure": 5.0, "predicate": "MEDIOCRE"}}
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            rc = cmd_check(root, removed_live)
+        assert rc == 0 and "WARN Unit entfernt b.service" in out.getvalue(), \
+            "verschwundene Unit muss sichtbar WARN sein"
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = cmd_check(root, same, show_table=True)
         assert rc == 0 and "| Unit | Score (0–10) | Bewertung |" in out.getvalue()
@@ -748,6 +804,9 @@ def selftest() -> int:
         assert init_data["programs"]["a"]["ratchet"]["securityScores"] == {"a.service": 5.0}
         assert init_data["ratchet"]["securitySystemUnits"] == {"b.service": 2.0}
         assert init_data["programs"]["a"]["ratchet"]["lastMeasured"]
+        assert init_data["programs"]["c"]["ratchet"] == {
+            "securityScores": {}, "lastMeasured": None
+        }, "ungemessenes Programm: null erhalten, kein Fake-Datum"
         # init darf die Ratsche nicht senken: schlechterer Score = verweigert.
         before_init = reg_path.read_bytes()
         with contextlib.redirect_stdout(io.StringIO()):

@@ -1,7 +1,7 @@
 {
   "schema": "medinix-programm-register/v2",
   "stand": "2026-12-29",
-  "policy": "Einzige kuratierte Wahrheit fuer Programme, Zwei-Zonen-Schema v2 (#255): declared = vorab kuratierte Architektur-Vorgabe (Identitaet slug/num, rolle, kategorie, WAN, Lizenz, Quellen, cve_id); ratchet = gemessene, streng monotone Baseline (minMajor/minVersion/pinnedVersion/securityScores/cve_policy/lastMeasured), darf sich nur verbessern (Gate tools/checks/version_ratchet.py gegen origin/main; Verbesserung hebt die Ratsche, Hand-Edit nach unten wird rot). Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json. Fehlende Messwerte (z. B. lastMeasured) bleiben ehrlich offen statt erfunden.",
+  "policy": "Einzige kuratierte Wahrheit fuer Programme, Zwei-Zonen-Schema v2 (#255): declared = vorab kuratierte Architektur-Vorgabe (Identitaet slug/num, rolle, kategorie, WAN, Lizenz, Quellen, cve_id); ratchet = gemessene, streng monotone Baseline (minMajor/minVersion/pinnedVersion/securityScores/cve_policy/lastMeasured), darf sich nur verbessern (Gate tools/checks/version_ratchet.py gegen origin/main; Verbesserung hebt die Ratsche, Hand-Edit nach unten wird rot). Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json. lastMeasured steht explizit null, solange ungemessen (offene Messung, WARN; fehlendes Feld ist Schema-Verletzung und rot, Datum setzt nur systemd_security.py init bei echter Messung, nie erfunden). securitySystemUnits = alle stack-eval-.service-Units ohne Programm-Zuordnung (mediNix-Helfer plus NixOS-/Upstream-Units inkl. example.com-ACME-Testunits der Eval-Konfiguration), bewusst die vollstaendige Eval-Flaeche statt gefiltert; neue Units (z. B. medinix-audit-*.service) misst systemd_security.py init auf dem PC (check meldet sie bis Score 6.0 als WARN, darueber rot), Scores werden nicht erfunden. cve_id nur mit github ist nicht OSV-matchbar (WARN); ecosystem+package bzw. purl sind optionaler Vertrag und werden nur recherchiert eingetragen, nie geraten.",
   "ratchet": {
     "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
     "cve_politik": {
@@ -116,7 +116,8 @@
         "securityScores": {
           "audiobookshelf.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "blocky": {
@@ -160,7 +161,8 @@
         "securityScores": {
           "blocky.service": 1.6
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "caddy": {
@@ -204,7 +206,8 @@
         "securityScores": {
           "caddy-media.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "crowdsec": {
@@ -252,7 +255,8 @@
           "crowdsec-update-hub.service": 3.3,
           "crowdsec.service": 1.8
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "droppedneedle": {
@@ -293,7 +297,8 @@
         "securityScores": {
           "droppedneedle.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "exportarr": {
@@ -339,7 +344,8 @@
           "exportarr-readarr.service": 1.7,
           "exportarr-sonarr.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "fladder": {
@@ -381,7 +387,8 @@
         "securityScores": {
           "medinix-player-kiosk.service": 9.0
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "gatus": {
@@ -425,7 +432,8 @@
         "securityScores": {
           "gatus.service": 1.6
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "jellyfin": {
@@ -469,7 +477,8 @@
         "securityScores": {
           "jellyfin.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "lidarr": {
@@ -513,7 +522,8 @@
         "securityScores": {
           "lidarr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "moonlight": {
@@ -558,7 +568,8 @@
           "medinix-player-input.service": 9.4,
           "medinix-player-keymap.service": 9.4
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "navidrome": {
@@ -602,7 +613,8 @@
         "securityScores": {
           "navidrome.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "ntfy": {
@@ -647,7 +659,8 @@
           "ntfy-http.service": 1.3,
           "ntfy.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "oauth2-proxy": {
@@ -691,7 +704,8 @@
         "securityScores": {
           "oauth2-proxy.service": 5.8
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "overlook": {
@@ -732,7 +746,8 @@
         "securityScores": {
           "overlook.service": 1.6
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "pocket-id": {
@@ -776,7 +791,8 @@
         "securityScores": {
           "pocket-id.service": 1.1
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "prowlarr": {
@@ -820,7 +836,8 @@
         "securityScores": {
           "prowlarr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "radarr": {
@@ -864,7 +881,8 @@
         "securityScores": {
           "radarr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "rclone": {
@@ -909,7 +927,8 @@
         "securityScores": {
           "mediNix-backup-offsite-copy.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "readarr": {
@@ -950,7 +969,8 @@
         "securityScores": {
           "readarr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "readmeabook": {
@@ -992,7 +1012,8 @@
           "readmeabook-migrate.service": 1.7,
           "readmeabook.service": 1.7
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "recyclarr": {
@@ -1036,7 +1057,8 @@
         "securityScores": {
           "recyclarr.service": 3.9
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "restic": {
@@ -1081,7 +1103,8 @@
         "securityScores": {
           "restic-backups-mediNix.service": 9.2
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "sabnzbd": {
@@ -1122,7 +1145,8 @@
         "securityScores": {
           "sabnzbd.service": 1.2
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "seerr": {
@@ -1166,7 +1190,8 @@
         "securityScores": {
           "seerr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "sonarr": {
@@ -1210,7 +1235,8 @@
         "securityScores": {
           "sonarr.service": 1.3
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     },
     "victoriametrics": {
@@ -1255,7 +1281,8 @@
           "victorialogs.service": 1.0,
           "victoriametrics.service": 1.0
         },
-        "cve_policy": "mindestversion-ratsche"
+        "cve_policy": "mindestversion-ratsche",
+        "lastMeasured": null
       }
     }
   }

@@ -137,6 +137,66 @@ backwards = copy.deepcopy(fresh)
 R(backwards, "caddy")["lastMeasured"] = "2026-12-01"
 expect("lastmeasured-rueckwaerts-rot", vr.check_diff(backwards, fresh) != [])
 
+# lastMeasured: explizit null = offen/WARN (Toleranz), fehlend = rot.
+expect("lastmeasured-null-alle", all(
+    e["ratchet"].get("lastMeasured", "FEHLT") is None
+    for e in data["programs"].values()))
+errs, offen = vr.check_staleness(data, today)
+expect("lastmeasured-null-offen-warn", errs == [] and len(offen) == len(data["programs"]))
+expect("lastmeasured-null-schema-ok", vr.check_schema(data, today) == [])
+lm_geloescht = copy.deepcopy(data)
+del R(lm_geloescht, "caddy")["lastMeasured"]
+expect("lastmeasured-feld-geloescht-schema-rot",
+       any("lastMeasured" in e for e in vr.check_schema(lm_geloescht, today)))
+errs, offen = vr.check_staleness(lm_geloescht, today)
+expect("lastmeasured-feld-geloescht-stale-rot",
+       errs != [] and "caddy" not in offen)
+lm_falsch = copy.deepcopy(data)
+R(lm_falsch, "caddy")["lastMeasured"] = 20261229
+expect("lastmeasured-kein-datum-rot", vr.check_schema(lm_falsch, today) != [])
+# Altstand mit Datum, neuer Stand null = Rueckwaerts/Loeschung rot.
+lm_null_neu = copy.deepcopy(fresh)
+R(lm_null_neu, "caddy")["lastMeasured"] = None
+expect("lastmeasured-datum-zu-null-rot", vr.check_diff(lm_null_neu, fresh) != [])
+
+# securitySystemUnits: Eintrag loeschen (Scope-Filter) ist Monotonie-rot.
+sys_geloescht = copy.deepcopy(data)
+del sys_geloescht["ratchet"]["securitySystemUnits"]["nftables.service"]
+expect("system-unit-geloescht-rot",
+       any("nftables" in e for e in vr.check_diff(sys_geloescht, data)))
+
+# cve_id: github-only offen (nicht OSV-matchbar), Vertrag generisch.
+expect("cve-github-only-offen", len(vr.cve_osv_offen(data)) == len(data["programs"]))
+cve_eco = copy.deepcopy(data)
+D(cve_eco, "caddy")["cve_id"] = {
+    "github": D(cve_eco, "caddy")["cve_id"]["github"],
+    "ecosystem": "Beispiel", "package": "example.invalid/demo",  # nur Test-Fixture
+}
+expect("cve-ecosystem-ok", vr.check_schema(cve_eco, today) == []
+       and "caddy" not in vr.cve_osv_offen(cve_eco))
+cve_purl = copy.deepcopy(data)
+D(cve_purl, "caddy")["cve_id"]["purl"] = "pkg:beispiel/example.invalid/demo"
+expect("cve-purl-ok", vr.check_schema(cve_purl, today) == []
+       and "caddy" not in vr.cve_osv_offen(cve_purl))
+for name_mut, mut in [
+    ("cve-ecosystem-ohne-package-rot", {"ecosystem": "Go"}),
+    ("cve-purl-ohne-pkg-rot", {"purl": "golang/example"}),
+    ("cve-unbekannter-schluessel-rot", {"osv": "x"}),
+    ("cve-ecosystem-kein-string-rot", {"ecosystem": 7, "package": "x"}),
+    ("cve-leer-rot", {}),
+]:
+    m = copy.deepcopy(data)
+    D(m, "caddy")["cve_id"] = {**D(m, "caddy")["cve_id"], **mut} if mut else {}
+    expect(name_mut, vr.check_schema(m, today) != [])
+
+# CVSS-Meldung: Schwelle rauf = schwaecher (nicht "gesenkt"), entfernt rot.
+expect("cvss-meldung-richtung", any(
+    "angehoben" in e and "schwaecher" in e
+    for e in vr.check_diff(cvss_up, data)))
+cvss_weg = copy.deepcopy(data)
+cvss_weg["ratchet"]["cve_politik"]["wan_cvss_min_fail_closed"] = None
+expect("cvss-entfernt-rot", vr.check_diff(cvss_weg, data) != [])
+
 # Positiv: Baseline anheben ist erlaubt (hebt die Ratsche).
 raised = copy.deepcopy(data)
 R(raised, "pocket-id")["minVersion"] = "3.3"
