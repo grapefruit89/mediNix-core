@@ -42,16 +42,19 @@ ALLOWED_EXT = {"md", "json", "xml", "svg", "txt", "sh", "example"}
 GENERATED_MD = {"AGENTS.md", "_MAP.md"}
 
 # Baseline main@e0f8948 (#238) — nur senken/loeschen, nie still heben.
+# Ausnahme PR4 (#236/#225/#168 Security-Fixes): 515 neu >20KiB (Lizenz/Fallback/Wildcard),
+# 516 +1037B (Audit exakt), 551 +801B (Issuer/https-Assertion) — Decken = neuer Ist-Stand.
 BIG_NIX_CEILING = {
     "5-medinix-core/50-foundation/500-host-baseline.nix": 68988,
     "5-medinix-core/50-foundation/505-network-recovery.nix": 50354,
     "5-medinix-core/50-foundation/509-installer.nix": 29307,
     "5-medinix-core/51-access/511-caddy.nix": 21669,
     "5-medinix-core/51-access/513-cloudflare-dns.nix": 27765,
-    "5-medinix-core/51-access/516-crowdsec.nix": 35865,
+    "5-medinix-core/51-access/515-blocky.nix": 21844,
+    "5-medinix-core/51-access/516-crowdsec.nix": 36902,
     "5-medinix-core/52-security/521-creds.nix": 33402,
     "5-medinix-core/52-security/525-vpn.nix": 23337,
-    "5-medinix-core/55-core/551-jellyfin.nix": 34035,
+    "5-medinix-core/55-core/551-jellyfin.nix": 34836,
     "5-medinix-core/56-player/560-player-kiosk.nix": 22958,
     "5-medinix-core/57-maintenance/570-storage.nix": 20778,
     "5-medinix-core/58-observability/582-gatus.nix": 21172,
