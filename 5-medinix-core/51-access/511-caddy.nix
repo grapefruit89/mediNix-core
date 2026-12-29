@@ -12,15 +12,26 @@
 # requires: ["framework", "ingress-access", "service-factory"]
 # package: "caddy"
 # ---
-# Catch-all *.${domain} renders respond 404 (T-01). Wildcard check: Caddy matches
-# *.${domain} only one label deep — a.b.${domain} does not fall under the
-# catch-all and is rejected by Caddy with its default 404.
-# Verification: curl -H 'Host: a.b.${domain}' → 404.
+# 51-access/511-caddy.nix — manifest-driven Caddy ingress (ADR-51)
+#
+# Role: the single HTTP(S) face. Renders the Caddyfile from `medinix.manifest`
+# and `medinix.ingress`, covering vhosts, forward_auth, header strip and access
+# logs (journald for 516); attaches to host Caddy or runs standalone
+# `caddy-media`.
+#
+# Contract:
+#   512 is the OIDC IdP and never a forward_auth upstream; 517 provides the
+#   forward-auth proxy on its Unix socket; 514 supplies TLS; 513 DNS;
+#   515 split-DNS; 519 checks the ingress invariants.
+#   Catch-all *.${domain} renders respond 404 (T-01). Wildcard check: Caddy
+#   matches *.${domain} only one label deep — a.b.${domain} does not fall
+#   under the catch-all and is rejected by Caddy with its default 404.
+#   Verification: curl -H 'Host: a.b.${domain}' → 404.
 #
 # References:
 #   ADR-51 access:    `docs/adr/ADR-51-access.md`
 #   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
-#   IdP (512):        `5-medinix-core/51-access/512-pocket-id.nix`
+#   IdP (512):        `5-medinix-core/51-access/512-pocket-id.nix#_1-access`
 #   Auth proxy (517): `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`
 #   Ingress contract: `5-medinix-core/51-access/510-ingress-SERVICE.md`
 #   Access resolver:  `5-medinix-core/lib/ingress-access.nix`
@@ -319,9 +330,10 @@ in
 
     # Host Caddy integration (historical review finding 7, 2026-10-17): in global
     # mode we attach to the host Caddy. Whatever the host may override stays on
-    # mkDefault. `RuntimeDirectory` stays hard: our admin endpoint points at
-    # `unix//run/caddy/admin.sock` (see `adminEndpoint` above) — if the host
-    # redirects it, the socket misses. `auto_https off` in globalConfig is also
+    # mkDefault. `RuntimeDirectory` stays hard: the renderer pins the admin
+    # endpoint at `unix//run/caddy/admin.sock` (see
+    # `5-medinix-core/lib/caddy-render.nix`) — if the host redirects it, the
+    # socket misses. `auto_https off` in globalConfig is also
     # functional (TLS comes from 514/ACME), see `ingress.mode`.
     # No time gate for Caddy: it starts with an existing certificate
     # (/var/lib/acme/... or certFile) even in LAN emergency mode (#103).

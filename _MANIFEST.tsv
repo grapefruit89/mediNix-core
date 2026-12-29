@@ -17,7 +17,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 51-access/516-crowdsec.nix	516	1	modul	nixpkgs	0		
 51-access/517-oauth2-proxy.nix	517	1	modul	nixpkgs	5		
 51-access/518-landingpage.nix	518	1	modul		1		
-51-access/519-ingress-guardrails.nix	519	1	modul		1		
+51-access/519-ingress-guardrails.nix	519	1	modul		2		
 52-security/520-core-security.nix	520	2	grundlage		0		
 52-security/521-creds.nix	521	2	modul		0		
 52-security/522-deploy-lockdown.nix	522	2	modul		0		
