@@ -812,55 +812,55 @@ in
 
     (lib.mkIf cfg.enable (
       lib.optionalAttrs (options ? image && options.image ? repart) {
-      image.repart = {
-        enable = lib.mkDefault true;
-        name = "medinix-installer";
-        partitions = {
-          "10-esp" = {
-            repartConfig = {
-              Type = "esp";
-              Format = "vfat";
-              Label = "MEDINIX_ESP";
-              SizeMinBytes = "128M";
+        image.repart = {
+          enable = lib.mkDefault true;
+          name = "medinix-installer";
+          partitions = {
+            "10-esp" = {
+              repartConfig = {
+                Type = "esp";
+                Format = "vfat";
+                Label = "MEDINIX_ESP";
+                SizeMinBytes = "128M";
+              };
+              contents = {
+                "/EFI/BOOT/BOOTX64.EFI".source = "${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootx64.efi";
+                "/EFI/medinix/bzImage".source = "${config.boot.kernelPackages.kernel}/bzImage";
+                "/EFI/medinix/initrd".source = "${config.system.build.initialRamdisk}/initrd";
+                "/loader/loader.conf".source = pkgs.writeText "medinix-installer-loader.conf" ''
+                  default medinix-installer
+                  timeout 3
+                '';
+                "/loader/entries/medinix-installer.conf".source = pkgs.writeText "medinix-installer-entry.conf" ''
+                  title mediNix Installer
+                  linux /EFI/medinix/bzImage
+                  initrd /EFI/medinix/initrd
+                  options init=${config.system.build.toplevel}/init console=tty0
+                '';
+              };
             };
-            contents = {
-              "/EFI/BOOT/BOOTX64.EFI".source = "${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootx64.efi";
-              "/EFI/medinix/bzImage".source = "${config.boot.kernelPackages.kernel}/bzImage";
-              "/EFI/medinix/initrd".source = "${config.system.build.initialRamdisk}/initrd";
-              "/loader/loader.conf".source = pkgs.writeText "medinix-installer-loader.conf" ''
-                default medinix-installer
-                timeout 3
-              '';
-              "/loader/entries/medinix-installer.conf".source = pkgs.writeText "medinix-installer-entry.conf" ''
-                title mediNix Installer
-                linux /EFI/medinix/bzImage
-                initrd /EFI/medinix/initrd
-                options init=${config.system.build.toplevel}/init console=tty0
-              '';
+            "20-store" = {
+              storePaths = [ config.system.build.toplevel ];
+              nixStorePrefix = "/";
+              repartConfig = {
+                Type = "linux-generic";
+                Format = "erofs";
+                Label = "MEDINIX_STORE";
+                ReadOnly = "yes";
+                Minimize = "guess";
+              };
             };
-          };
-          "20-store" = {
-            storePaths = [ config.system.build.toplevel ];
-            nixStorePrefix = "/";
-            repartConfig = {
-              Type = "linux-generic";
-              Format = "erofs";
-              Label = "MEDINIX_STORE";
-              ReadOnly = "yes";
-              Minimize = "guess";
-            };
-          };
-          "30-cfg" = {
-            repartConfig = {
-              Type = "linux-generic";
-              Format = "vfat";
-              Label = "MEDINIX_CFG";
-              SizeMinBytes = "64M";
-              SizeMaxBytes = "64M";
+            "30-cfg" = {
+              repartConfig = {
+                Type = "linux-generic";
+                Format = "vfat";
+                Label = "MEDINIX_CFG";
+                SizeMinBytes = "64M";
+                SizeMaxBytes = "64M";
+              };
             };
           };
         };
-      };
       }
     ))
   ];

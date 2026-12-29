@@ -182,20 +182,20 @@ in
       systemd.services.readmeabook-migrate.serviceConfig.User = "readmeabook";
       systemd.services.readmeabook-migrate.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
       systemd.services.readmeabook-migrate.serviceConfig.LoadCredentialEncrypted = [
-          "readmeabook-database-url:${cfg.databaseUrlCredential}"
-        ]
-        ++ lib.optional (
-          cfg.configEncryptionKeyCredential != null
-        ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
+        "readmeabook-database-url:${cfg.databaseUrlCredential}"
+      ]
+      ++ lib.optional (
+        cfg.configEncryptionKeyCredential != null
+      ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
       systemd.services.readmeabook.serviceConfig.User = "readmeabook";
       systemd.services.readmeabook.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
       systemd.services.readmeabook.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
       systemd.services.readmeabook.serviceConfig.LoadCredentialEncrypted = [
-          "readmeabook-database-url:${cfg.databaseUrlCredential}"
-        ]
-        ++ lib.optional (
-          cfg.configEncryptionKeyCredential != null
-        ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
+        "readmeabook-database-url:${cfg.databaseUrlCredential}"
+      ]
+      ++ lib.optional (
+        cfg.configEncryptionKeyCredential != null
+      ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
     })
 
     # _5 core

@@ -22,8 +22,7 @@
 # Manifest-Eintrag, gerenderte Caddy-Route, Loeschtest, Provisioning-Idempotenz)
 # auf einem parametrisierbaren Harness. Kein Bestandteil dieses Grundsteins;
 # Messung/Verifikation bewusst spaeter.
-_:
-{
+_: {
   # _0 foundation
   module = # 50-foundation/506-smoke-tests.nix
     # Smoke-Test für mediNix-core — läuft in `nix flake check` via flake.nix checks.mediNix-smoke
@@ -58,7 +57,9 @@ _:
           assertions = [
             {
               assertion =
-                config.medinix.manifest.navidrome.port == null && config.medinix.manifest.navidrome.transport == "uds" && config.medinix.manifest.navidrome.udsPath == "/run/navidrome/navidrome.sock";
+                config.medinix.manifest.navidrome.port == null
+                && config.medinix.manifest.navidrome.transport == "uds"
+                && config.medinix.manifest.navidrome.udsPath == "/run/navidrome/navidrome.sock";
               message = "[SMOKE-TEST] Navidrome muss UDS-Dienst ohne TCP-Port sein (port = null)";
             }
             {

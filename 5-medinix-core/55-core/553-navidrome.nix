@@ -44,11 +44,14 @@ let
   adminCred = cfg.adminPasswordCredential;
 
   # Assertion helpers (hoisted from the _9 body: no let in the sectioned body).
-  navidromeReadWritePaths =
-    lib.toList (config.systemd.services.navidrome.serviceConfig.ReadWritePaths or [ ]);
-  navidromeInsideMediaRoot = entry:
-    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/")
-      (lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/");
+  navidromeReadWritePaths = lib.toList (
+    config.systemd.services.navidrome.serviceConfig.ReadWritePaths or [ ]
+  );
+  navidromeInsideMediaRoot =
+    entry:
+    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") (
+      lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/"
+    );
 in
 {
   # _0 foundation
@@ -171,16 +174,16 @@ in
             # Store). ND_DEVAUTOCREATEADMINPASSWORD wirkt ausschließlich, solange
             # der Initial-Setup nicht abgeschlossen ist (maintainer-bestätigt).
             ExecStart = pkgs.writeShellScript "navidrome-start" ''
-                set -euo pipefail
-                if [ -f "''${CREDENTIALS_DIRECTORY:-}/nd-admin-pw" ]; then
-                pw="$(cat "$CREDENTIALS_DIRECTORY/nd-admin-pw")"
-                case "$pw" in
-                  ND_ADMIN_PASSWORD=*) pw="''${pw#ND_ADMIN_PASSWORD=}" ;;
-                  esac
-                  export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
-                fi
-                exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
-              '';
+              set -euo pipefail
+              if [ -f "''${CREDENTIALS_DIRECTORY:-}/nd-admin-pw" ]; then
+              pw="$(cat "$CREDENTIALS_DIRECTORY/nd-admin-pw")"
+              case "$pw" in
+                ND_ADMIN_PASSWORD=*) pw="''${pw#ND_ADMIN_PASSWORD=}" ;;
+                esac
+                export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
+              fi
+              exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
+            '';
             ReadWritePaths = [
               stateDir
               "/var/cache/navidrome"

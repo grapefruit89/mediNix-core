@@ -314,67 +314,67 @@ let
 
   # Pool-Health-Skript je Pool (Geruest, #232): Token-Logik unveraendert.
   poolHealthCheck =
-          pool:
-          let
-            check = pkgs.writeShellApplication {
-              name = "mediNix-pool-${pool.name}";
-              runtimeInputs = [
-                pkgs.coreutils
-                pkgs.util-linux
-                pkgs.curl
-              ];
-              text = ''
-                set -uo pipefail
-                errors=""
-                if ! mountpoint -q ${lib.escapeShellArg pool.mp}; then
-                  errors="pool ${pool.mp} not mounted;"
-                else
-                ${lib.concatMapStringsSep "\n" (
-                  c:
-                  if c.mustBeMount then
-                    ''
-                      mountpoint -q ${lib.escapeShellArg c.path} || errors="$errors ${c.path} not mounted;"
-                    ''
-                  else
-                    ''
-                      [ -d ${lib.escapeShellArg c.path} ] || errors="$errors ${c.path} missing;"
-                    ''
-                ) pool.checks}
-                fi
+    pool:
+    let
+      check = pkgs.writeShellApplication {
+        name = "mediNix-pool-${pool.name}";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.util-linux
+          pkgs.curl
+        ];
+        text = ''
+          set -uo pipefail
+          errors=""
+          if ! mountpoint -q ${lib.escapeShellArg pool.mp}; then
+            errors="pool ${pool.mp} not mounted;"
+          else
+          ${lib.concatMapStringsSep "\n" (
+            c:
+            if c.mustBeMount then
+              ''
+                mountpoint -q ${lib.escapeShellArg c.path} || errors="$errors ${c.path} not mounted;"
+              ''
+            else
+              ''
+                [ -d ${lib.escapeShellArg c.path} ] || errors="$errors ${c.path} missing;"
+              ''
+          ) pool.checks}
+          fi
 
-                if [ -n "$errors" ]; then
-                  echo "FAIL: $errors" >&2
-                  success=false
-                else
-                  echo "OK: ${pool.name} (${toString (builtins.length pool.branches)} branches)"
-                  success=true
-                fi
+          if [ -n "$errors" ]; then
+            echo "FAIL: $errors" >&2
+            success=false
+          else
+            echo "OK: ${pool.name} (${toString (builtins.length pool.branches)} branches)"
+            success=true
+          fi
 
-                ${storageTokenSource}
-                # Token via curl config on stdin (#252): never in the store
-                # script and never in argv (/proc/<pid>/cmdline). The
-                # charset check keeps the quoted config value unambiguous;
-                # an unusable token skips the push and the Gatus heartbeat
-                # turns the endpoint red instead of silently staying green.
-                case "$token" in
-                  ""|*[!A-Za-z0-9._~+/=-]*)
-                    echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
-                    ;;
-                  *)
-                    printf 'header = "Authorization: Bearer %s"\n' "$token" \
-                      | curl --config - -fsS -m 5 -X POST -G \
-                          --data-urlencode "success=$success" \
-                          --data-urlencode "error=$errors" \
-                          ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
-                      || echo "WARN: Gatus push failed (${pool.key})" >&2
-                    ;;
-                esac
+          ${storageTokenSource}
+          # Token via curl config on stdin (#252): never in the store
+          # script and never in argv (/proc/<pid>/cmdline). The
+          # charset check keeps the quoted config value unambiguous;
+          # an unusable token skips the push and the Gatus heartbeat
+          # turns the endpoint red instead of silently staying green.
+          case "$token" in
+            ""|*[!A-Za-z0-9._~+/=-]*)
+              echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
+              ;;
+            *)
+              printf 'header = "Authorization: Bearer %s"\n' "$token" \
+                | curl --config - -fsS -m 5 -X POST -G \
+                    --data-urlencode "success=$success" \
+                    --data-urlencode "error=$errors" \
+                    ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
+                || echo "WARN: Gatus push failed (${pool.key})" >&2
+              ;;
+          esac
 
-                [ "$success" = true ]
-              '';
-            };
-          in
-          "${check}/bin/mediNix-pool-${pool.name} || true";
+          [ "$success" = true ]
+        '';
+      };
+    in
+    "${check}/bin/mediNix-pool-${pool.name} || true";
 
   # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
   conn = import ../lib/service-factory.nix { inherit lib config pkgs; };

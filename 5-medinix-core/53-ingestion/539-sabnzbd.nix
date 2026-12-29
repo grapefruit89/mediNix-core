@@ -121,21 +121,21 @@ in
       systemd.services.sabnzbd.serviceConfig.User = "sabnzbd";
       systemd.services.sabnzbd.serviceConfig.UMask = "0002";
       systemd.services.sabnzbd.serviceConfig.InaccessiblePaths = [
-          "-/run/systemd/resolve"
-          "-/run/dbus/system_bus_socket"
-          "-${creds.storeDir}"
-        ];
+        "-/run/systemd/resolve"
+        "-/run/dbus/system_bus_socket"
+        "-${creds.storeDir}"
+      ];
       # S-06 / S-07: Least-Privilege Socket-Binding (ausschliesslich auf den
       # SABnzbd-Port, nur IPv4; IPv6-Bind ist damit implizit verboten, #118).
       systemd.services.sabnzbd.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
       systemd.services.sabnzbd.serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
-          (lib.mkIf (cfg.serverCredentialFile != null) [
-            "mediNix-sabnzbd-server:${cfg.serverCredentialFile}"
-          ])
-          (lib.mkIf (svc.secrets.sabnzbdApiKeyFile != null) [
-            "sabnzbd-api-key:${svc.secrets.sabnzbdApiKeyFile}"
-          ])
-        ];
+        (lib.mkIf (cfg.serverCredentialFile != null) [
+          "mediNix-sabnzbd-server:${cfg.serverCredentialFile}"
+        ])
+        (lib.mkIf (svc.secrets.sabnzbdApiKeyFile != null) [
+          "sabnzbd-api-key:${svc.secrets.sabnzbdApiKeyFile}"
+        ])
+      ];
     })
 
     # Defense-in-Depth: cgroup-BPF-Socketfilter im Linux-Kernel
@@ -355,7 +355,11 @@ in
         {
           assertion =
             (!svc.usenet-confinement.enable)
-            || (lib.elem "lo" sabnzbdRestrictIfaces && lib.elem vpnIf sabnzbdRestrictIfaces && (lib.length sabnzbdRestrictIfaces == 2));
+            || (
+              lib.elem "lo" sabnzbdRestrictIfaces
+              && lib.elem vpnIf sabnzbdRestrictIfaces
+              && (lib.length sabnzbdRestrictIfaces == 2)
+            );
           message = ''
             [mediNix/539-sabnzbd] FEHLER: RESTRICT_NETWORK_INTERFACES INVARIANTE VERLETZT!
             Die cgroup-Schnittstellenbeschränkung für SABnzbd wurde manipuliert oder ist unvollständig:

@@ -752,10 +752,10 @@ in
     # _9 guardrails
     (lib.mkIf cfg.enable {
       warnings = lib.optional (cfg.security.allowPlainCredentialFiles or false) ''
-      [mediNix/521] allowPlainCredentialFiles is ON (transition, #236) until ${cfg.security.allowPlainCredentialFilesUntil}.
-      Plain LoadCredential inventory: ${lib.concatStringsSep ", " plainCredentialInventory}
-      Seal these with TPM2/systemd-creds (#34, #61) before the deadline; do not let the transition become the end state.
-    '';
+        [mediNix/521] allowPlainCredentialFiles is ON (transition, #236) until ${cfg.security.allowPlainCredentialFilesUntil}.
+        Plain LoadCredential inventory: ${lib.concatStringsSep ", " plainCredentialInventory}
+        Seal these with TPM2/systemd-creds (#34, #61) before the deadline; do not let the transition become the end state.
+      '';
 
       assertions =
         secretChecks
@@ -774,34 +774,34 @@ in
                 builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" (cfg.security.allowPlainCredentialFilesUntil or "")
                 != null;
             message = ''
-            [mediNix/521] allowPlainCredentialFiles = true requires
-            allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the
-            plain-file transition needs a deadline, an inventory
-            (medinix.security.plainCredentialInventory) and the TPM2/
-            systemd-creds end state (#34, #61). Set a deliberate date or
-            seal the credentials and turn the transition off.
-          '';
+              [mediNix/521] allowPlainCredentialFiles = true requires
+              allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the
+              plain-file transition needs a deadline, an inventory
+              (medinix.security.plainCredentialInventory) and the TPM2/
+              systemd-creds end state (#34, #61). Set a deliberate date or
+              seal the credentials and turn the transition off.
+            '';
           }
           {
             assertion = !(cfg.secrets.autoGenerate or false);
             message = ''
-            [mediNix] secrets.autoGenerate writes plaintext keys. Off.
-            Use nix run .#secrets (lib.mkHostTooling) and LoadCredentialEncrypted.
-          '';
+              [mediNix] secrets.autoGenerate writes plaintext keys. Off.
+              Use nix run .#secrets (lib.mkHostTooling) and LoadCredentialEncrypted.
+            '';
           }
           {
             assertion = (cfg.dns.ddns.tokenFile or null) == null;
             message = ''
-            [mediNix] dns.ddns.tokenFile is rejected.
-            Seal the Cloudflare token and set acmeCredential or cloudflareTokenCredential.
-          '';
+              [mediNix] dns.ddns.tokenFile is rejected.
+              Seal the Cloudflare token and set acmeCredential or cloudflareTokenCredential.
+            '';
           }
           {
             assertion = ((cfg.dns.ddns.wanIp or { }).speedportPasswordFile or null) == null;
             message = ''
-            [mediNix] dns.ddns.wanIp.speedportPasswordFile is rejected (plaintext fallback).
-            Seal the Speedport password and set speedportPasswordCredential.
-          '';
+              [mediNix] dns.ddns.wanIp.speedportPasswordFile is rejected (plaintext fallback).
+              Seal the Speedport password and set speedportPasswordCredential.
+            '';
           }
           {
             assertion =
@@ -811,9 +811,9 @@ in
                 && creds.isSealedPath cfg.maintenance.backup.passwordCredentialPath
               );
             message = ''
-            [mediNix] backup.enable needs passwordCredentialPath as a .encrypted/.cred blob.
-            passwordFile is plaintext and is not accepted.
-          '';
+              [mediNix] backup.enable needs passwordCredentialPath as a .encrypted/.cred blob.
+              passwordFile is plaintext and is not accepted.
+            '';
           }
           {
             assertion =
@@ -823,16 +823,16 @@ in
                 && creds.isSealedPath cfg.maintenance.backup.offsite.passwordCredentialPath
               );
             message = ''
-            [mediNix] offsite.enable needs offsite.passwordCredentialPath as a sealed blob.
-          '';
+              [mediNix] offsite.enable needs offsite.passwordCredentialPath as a sealed blob.
+            '';
           }
           {
             assertion =
               (cfg.maintenance.backup.passwordFile or "") == ""
               && (cfg.maintenance.backup.offsite.passwordFile or "") == "";
             message = ''
-            [mediNix] backup passwordFile paths are rejected. Use passwordCredentialPath.
-          '';
+              [mediNix] backup passwordFile paths are rejected. Use passwordCredentialPath.
+            '';
           }
         ];
     })

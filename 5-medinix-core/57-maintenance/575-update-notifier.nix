@@ -57,7 +57,9 @@ in
       # ntfy lauscht nur auf dem Unix-Socket (S-71): Zugriff ueber die Gruppe.
       # Nur setzen, wenn ntfy laeuft — sonst fehlt die Gruppe und die Unit
       # scheitert schon beim Start.
-      systemd.services.mediNix-update-notifier.serviceConfig.SupplementaryGroups = lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy" ];
+      systemd.services.mediNix-update-notifier.serviceConfig.SupplementaryGroups =
+        lib.optionals (config.medinix.observability.ntfy.enable or false)
+          [ "ntfy" ];
     })
 
     # Daily check: is a new mediNix-core version available?

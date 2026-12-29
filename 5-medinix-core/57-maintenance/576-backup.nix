@@ -227,17 +227,19 @@ in
         };
       };
       environment.systemPackages = [ restoreDrillCmd ];
-      systemd.services."restic-backups-mediNix".serviceConfig.LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
-      systemd.services."mediNix-backup-check".serviceConfig.LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
+      systemd.services."restic-backups-mediNix".serviceConfig.LoadCredentialEncrypted =
+        "restic-password:${toString bkp.passwordCredentialPath}";
+      systemd.services."mediNix-backup-check".serviceConfig.LoadCredentialEncrypted =
+        "restic-password:${toString bkp.passwordCredentialPath}";
     })
 
     (lib.mkIf (bkp.enable && bkp.offsite.enable) {
       systemd.services."mediNix-backup-offsite-copy".serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
-          [ "restic-password-offsite:${toString bkp.offsite.passwordCredentialPath}" ]
-          (lib.optional (
-            bkp.offsite.rcloneConfigFile != null
-          ) "rclone.conf:${toString bkp.offsite.rcloneConfigFile}")
-        ];
+        [ "restic-password-offsite:${toString bkp.offsite.passwordCredentialPath}" ]
+        (lib.optional (
+          bkp.offsite.rcloneConfigFile != null
+        ) "rclone.conf:${toString bkp.offsite.rcloneConfigFile}")
+      ];
     })
 
     (lib.mkIf sshCfg.enable {

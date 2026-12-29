@@ -91,13 +91,13 @@ let
       v6DnsSet = lib.concatStringsSep ", " v6Dns;
     in
     ''
-            chain killswitch {
-              type filter hook output priority 0; policy accept;
-              ${lib.concatMapStringsSep "\n" (name: ''
+      chain killswitch {
+        type filter hook output priority 0; policy accept;
+        ${lib.concatMapStringsSep "\n" (name: ''
           meta skuid ${toString activeInstances.${name}.uid} jump kill_${name}
         '') (lib.attrNames activeInstances)}
-            }
-            ${lib.concatMapStringsSep "\n" (name: ''
+      }
+      ${lib.concatMapStringsSep "\n" (name: ''
         chain kill_${name} {
           # S-06: 1) Nur Antwortpakete auf eingehende Verbindungen (Caddy/*arr/Gatus -> meta.ip)
           oifname "lo" ct state established,related ct direction reply counter accept
@@ -116,31 +116,31 @@ let
 
           # 4) Explizite LAN-CIDRs
           ${lib.optionalString (activeInstances.${name}.allowedLanCidrs != [ ]) ''
-                  ip daddr { ${lib.concatStringsSep ", " activeInstances.${name}.allowedLanCidrs} } accept
-                ''}
+            ip daddr { ${lib.concatStringsSep ", " activeInstances.${name}.allowedLanCidrs} } accept
+          ''}
 
           # DNS-Leak-Schutz: Ausschließlich an konfigurierte VPN-DNS-Server durch den Tunnel
           ${lib.optionalString (v4DnsSet != "") ''
-                  ip daddr { ${v4DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                  ip daddr { ${v4DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                ''}
+            ip daddr { ${v4DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+            ip daddr { ${v4DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+          ''}
           ${lib.optionalString (ksCfg.ipv6 && v6DnsSet != "") ''
-                  ip6 daddr { ${v6DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                  ip6 daddr { ${v6DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
-                ''}
+            ip6 daddr { ${v6DnsSet} } udp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+            ip6 daddr { ${v6DnsSet} } tcp dport 53 meta mark ${mark} oifname "${vpnIf}" accept
+          ''}
           udp dport { 53, 853, 5353 } counter drop
           tcp dport { 53, 853 } counter drop
 
           # IPv6 bei IPv4-only VPN verwerfen
           ${lib.optionalString (!ksCfg.ipv6) ''
-                  meta nfproto ipv6 counter drop
-                ''}
+            meta nfproto ipv6 counter drop
+          ''}
 
           meta mark ${mark} oifname "${vpnIf}" accept
           counter drop
         }
       '') (lib.attrNames activeInstances)}
-          '';
+    '';
 in
 {
   # _0 foundation
@@ -451,7 +451,9 @@ in
         {
           assertion = lib.all (
             ifaceName:
-            lib.all (peerPresharedKeyOk ifaceName) ((config.networking.wireguard.interfaces.${ifaceName} or { }).peers or [ ])
+            lib.all (peerPresharedKeyOk ifaceName) (
+              (config.networking.wireguard.interfaces.${ifaceName} or { }).peers or [ ]
+            )
           ) (builtins.attrNames (config.networking.wireguard.interfaces or { }));
           message = ''
             [mediNix/525] Jeder aktive WireGuard-Peer muss ein gesetztes presharedKeyFile != null

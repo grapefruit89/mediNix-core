@@ -56,51 +56,51 @@ let
       gnugrep
     ];
     text = ''
-              set -euo pipefail
-              service_type=${lib.escapeShellArg ju.discovery.serviceType}
-              domain=${lib.escapeShellArg ju.discovery.domain}
-              ca=${lib.escapeShellArg caFile}
-              ptr="$service_type.$domain"
-              dropin_dir="/run/systemd/journal-upload.conf.d"
-              dropin="$dropin_dir/10-medinix-collector.conf"
-              instances="$(resolvectl query --cache=no --type=PTR "$ptr" 2>/dev/null | awk '$2 == "IN" && $3 == "PTR" { print $4 }' | sort -u || true)"
-              chosen=""
-              cert_args=(--cacert "$ca")
-              mapfile -t instance_list <<< "$instances"
-              for instance in "''${instance_list[@]}"; do
-                if [ -z "$instance" ]; then
-                  continue
-                fi
-                srv="$(resolvectl query --cache=no --type=SRV "$instance" 2>/dev/null | awk '$2 == "IN" && $3 == "SRV" { print $6, $7 }' | head -n 1 || true)"
-                if [ -z "$srv" ]; then
-                  continue
-                fi
-                port="''${srv%% *}"
-                target="''${srv#* }"
-                target="''${target%.}"
-                if [ -z "$port" ] || [ -z "$target" ]; then
-                  continue
-                fi
-                url="https://$target:$port/insert/journald"
-                if curl --silent --show-error --fail --max-time 4 "''${cert_args[@]}" "https://$target:$port/health" >/dev/null 2>&1; then
-                  chosen="$url"
-                  break
-                fi
-              done
-              if [ -z "$chosen" ]; then
-                echo "collector-discovery: no verified candidate; keeping last target"
-                exit 0
-              fi
-              desired="$(printf '[Upload]\nURL=%s\n' "$chosen")"
-              if [ -f "$dropin" ] && [ "$(cat "$dropin")" = "$desired" ]; then
-                echo "collector-discovery: unchanged $chosen"
-                exit 0
-              fi
-              printf '%s\n' "$desired" > "$dropin"
-              chmod 0644 "$dropin"
-              systemctl restart systemd-journal-upload.service
-              echo "collector-discovery: using $chosen"
-            '';
+      set -euo pipefail
+      service_type=${lib.escapeShellArg ju.discovery.serviceType}
+      domain=${lib.escapeShellArg ju.discovery.domain}
+      ca=${lib.escapeShellArg caFile}
+      ptr="$service_type.$domain"
+      dropin_dir="/run/systemd/journal-upload.conf.d"
+      dropin="$dropin_dir/10-medinix-collector.conf"
+      instances="$(resolvectl query --cache=no --type=PTR "$ptr" 2>/dev/null | awk '$2 == "IN" && $3 == "PTR" { print $4 }' | sort -u || true)"
+      chosen=""
+      cert_args=(--cacert "$ca")
+      mapfile -t instance_list <<< "$instances"
+      for instance in "''${instance_list[@]}"; do
+        if [ -z "$instance" ]; then
+          continue
+        fi
+        srv="$(resolvectl query --cache=no --type=SRV "$instance" 2>/dev/null | awk '$2 == "IN" && $3 == "SRV" { print $6, $7 }' | head -n 1 || true)"
+        if [ -z "$srv" ]; then
+          continue
+        fi
+        port="''${srv%% *}"
+        target="''${srv#* }"
+        target="''${target%.}"
+        if [ -z "$port" ] || [ -z "$target" ]; then
+          continue
+        fi
+        url="https://$target:$port/insert/journald"
+        if curl --silent --show-error --fail --max-time 4 "''${cert_args[@]}" "https://$target:$port/health" >/dev/null 2>&1; then
+          chosen="$url"
+          break
+        fi
+      done
+      if [ -z "$chosen" ]; then
+        echo "collector-discovery: no verified candidate; keeping last target"
+        exit 0
+      fi
+      desired="$(printf '[Upload]\nURL=%s\n' "$chosen")"
+      if [ -f "$dropin" ] && [ "$(cat "$dropin")" = "$desired" ]; then
+        echo "collector-discovery: unchanged $chosen"
+        exit 0
+      fi
+      printf '%s\n' "$desired" > "$dropin"
+      chmod 0644 "$dropin"
+      systemctl restart systemd-journal-upload.service
+      echo "collector-discovery: using $chosen"
+    '';
   };
   ne = cfg.observability.nodeExporter;
   cidrSet = "{ ${lib.concatStringsSep ", " ne.allowedCidrs} }";
@@ -225,66 +225,64 @@ in
         && cfg.observability.journalUpload.enable
         && cfg.observability.journalUpload.discovery.enable
       )
-      (
-      {
-      systemd.services.medinix-collector-resolve = {
-        description = "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pruefung";
-        wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ];
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "${resolver}/bin/medinix-collector-resolve";
-          CapabilityBoundingSet = "";
-          AmbientCapabilities = "";
-          NoNewPrivileges = true;
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          ProtectKernelTunables = true;
-          ProtectKernelModules = true;
-          ProtectControlGroups = true;
-          ProtectClock = true;
-          ProtectKernelLogs = true;
-          ProtectHostname = true;
-          RestrictNamespaces = true;
-          LockPersonality = true;
-          MemoryDenyWriteExecute = true;
-          RestrictSUIDSGID = true;
-          RestrictRealtime = true;
-          RestrictAddressFamilies = [
-            "AF_INET"
-            "AF_INET6"
-            "AF_UNIX"
-          ];
-          SystemCallFilter = [
-            "@system-service"
-            "~@privileged"
-            "~@resources"
-          ];
-          SystemCallArchitectures = "native";
-          ReadWritePaths = [ "/run/systemd/journal-upload.conf.d" ];
-          UMask = "0022";
+      ({
+        systemd.services.medinix-collector-resolve = {
+          description = "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pruefung";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${resolver}/bin/medinix-collector-resolve";
+            CapabilityBoundingSet = "";
+            AmbientCapabilities = "";
+            NoNewPrivileges = true;
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            ProtectKernelTunables = true;
+            ProtectKernelModules = true;
+            ProtectControlGroups = true;
+            ProtectClock = true;
+            ProtectKernelLogs = true;
+            ProtectHostname = true;
+            RestrictNamespaces = true;
+            LockPersonality = true;
+            MemoryDenyWriteExecute = true;
+            RestrictSUIDSGID = true;
+            RestrictRealtime = true;
+            RestrictAddressFamilies = [
+              "AF_INET"
+              "AF_INET6"
+              "AF_UNIX"
+            ];
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+              "~@resources"
+            ];
+            SystemCallArchitectures = "native";
+            ReadWritePaths = [ "/run/systemd/journal-upload.conf.d" ];
+            UMask = "0022";
+          };
         };
-      };
-      # Kein 20-s-Polling: Discovery laeuft beim Booten und ereignisgesteuert
-      # bei Netzwerkstatus-Wechseln (systemd-networkd).
-      services.networkd-dispatcher = {
-        enable = true;
-        rules."medinix-collector-resolve" = {
-          onState = [
-            "routable"
-            "configured"
-          ];
-          script = ''
-                #!/bin/sh
-                ${pkgs.systemd}/bin/systemctl --no-block restart medinix-collector-resolve.service || true
-              '';
+        # Kein 20-s-Polling: Discovery laeuft beim Booten und ereignisgesteuert
+        # bei Netzwerkstatus-Wechseln (systemd-networkd).
+        services.networkd-dispatcher = {
+          enable = true;
+          rules."medinix-collector-resolve" = {
+            onState = [
+              "routable"
+              "configured"
+            ];
+            script = ''
+              #!/bin/sh
+              ${pkgs.systemd}/bin/systemctl --no-block restart medinix-collector-resolve.service || true
+            '';
+          };
         };
-      };
-      }
-    )
+      })
     )
 
     # ── Prometheus node_exporter (alle Rollen inkl. player, CIDR-gepinnt) ──
@@ -344,8 +342,8 @@ in
 
     (lib.mkIf (baselineActive && cfg.observability.nodeExporter.enable) {
       networking.firewall.extraInputRules = lib.mkIf (ne.allowedCidrs != [ ]) ''
-          ip saddr ${cidrSet} tcp dport ${toString ne.port} accept
-        '';
+        ip saddr ${cidrSet} tcp dport ${toString ne.port} accept
+      '';
 
       medinix.security.zones.extraLanInputRules = lib.mkIf (ne.allowedCidrs != [ ]) [
         "ip saddr ${cidrSet} tcp dport ${toString ne.port} counter accept"
@@ -359,13 +357,11 @@ in
         && cfg.observability.journalUpload.enable
         && cfg.observability.journalUpload.discovery.enable
       )
-      (
-      {
-      systemd.tmpfiles.rules = [
-        "d /run/systemd/journal-upload.conf.d 0755 root root -"
-      ];
-      }
-    )
+      ({
+        systemd.tmpfiles.rules = [
+          "d /run/systemd/journal-upload.conf.d 0755 root root -"
+        ];
+      })
     )
 
     # _9 guardrails

@@ -82,15 +82,15 @@ in
       systemd.services.medinix-doctor.serviceConfig.RestrictSUIDSGID = true;
       systemd.services.medinix-doctor.serviceConfig.RestrictRealtime = true;
       systemd.services.medinix-doctor.serviceConfig.RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
+        "AF_INET"
+        "AF_INET6"
+        "AF_UNIX"
+      ];
       systemd.services.medinix-doctor.serviceConfig.SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-          "~@resources"
-        ];
+        "@system-service"
+        "~@privileged"
+        "~@resources"
+      ];
       systemd.services.medinix-doctor.serviceConfig.SystemCallArchitectures = "native";
       systemd.services.medinix-doctor.serviceConfig.UMask = "0077";
     })

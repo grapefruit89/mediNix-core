@@ -208,10 +208,12 @@ let
   jellyfinManagerRootOf = name: lib.attrByPath [ name "rootFolder" ] "" svc;
   jellyfinTemporaryFileSystem =
     config.systemd.services.jellyfin.serviceConfig.TemporaryFileSystem or [ ];
-  jellyfinSocketBindDeny =
-    lib.toList (config.systemd.services.jellyfin.serviceConfig.SocketBindDeny or [ ]);
-  jellyfinSocketBindAllow =
-    lib.toList (config.systemd.services.jellyfin.serviceConfig.SocketBindAllow or [ ]);
+  jellyfinSocketBindDeny = lib.toList (
+    config.systemd.services.jellyfin.serviceConfig.SocketBindDeny or [ ]
+  );
+  jellyfinSocketBindAllow = lib.toList (
+    config.systemd.services.jellyfin.serviceConfig.SocketBindAllow or [ ]
+  );
   jellyfinMediaRootNorm = lib.removeSuffix "/" (toString svc.storage.mediaRoot);
   jellyfinLibraryDirsNorm = map (p: lib.removeSuffix "/" (toString p)) libraryDirs;
   jellyfinReadWritePathsNorm = map (entry: lib.removeSuffix "/" (toString entry)) (
@@ -374,13 +376,13 @@ in
       # connect/send). Die Bind-Adresse kommt aus ASPNETCORE_URLS; diese
       # Port-Regel erlaubt den Bind auf dem abgeleiteten Loopback-Port.
       systemd.services.jellyfin.serviceConfig.SocketBindAllow = [
-          "ipv4:tcp:${toString port}"
-        ];
+        "ipv4:tcp:${toString port}"
+      ];
       systemd.services.jellyfin.serviceConfig.SupplementaryGroups = [
-          "video"
-          "render"
-          "media"
-        ];
+        "video"
+        "render"
+        "media"
+      ];
       systemd.services.jellyfin.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
       # users.users.jellyfin besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
       # video/render stehen im Manifest (extraGroups).
@@ -716,17 +718,18 @@ in
           message = "[mediNix/551-jellyfin] Bibliothekspfade muessen nicht leer, eindeutig und strikt getrennt sein (auch Hoerbuecher vs. Buecher); keine doppelten oder verschachtelten Pfade.";
         }
         {
-          assertion =
-            lib.all (name: !(managerActive name) || jellyfinManagerRootOf name != "") [
-              "radarr"
-              "sonarr"
-              "readarr"
-              "lidarr"
-            ];
+          assertion = lib.all (name: !(managerActive name) || jellyfinManagerRootOf name != "") [
+            "radarr"
+            "sonarr"
+            "readarr"
+            "lidarr"
+          ];
           message = "[mediNix/551-jellyfin] Aktiver Media-Manager braucht einen nicht-leeren rootFolder fuer die Jellyfin-Bibliothek.";
         }
         {
-          assertion = lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (lib.toList jellyfinTemporaryFileSystem);
+          assertion = lib.any (entry: (lib.head (lib.splitString ":" (toString entry))) == "/transcode") (
+            lib.toList jellyfinTemporaryFileSystem
+          );
           message = "[mediNix/551-jellyfin] ARCHITEKTUR-VERLETZUNG: Transcoding MUSS zwingend im RAM (TemporaryFileSystem = '/transcode:size=...') stattfinden!";
         }
         {
@@ -745,7 +748,8 @@ in
         }
         {
           assertion =
-            lib.elem "any" jellyfinSocketBindDeny && lib.elem "ipv4:tcp:${toString port}" jellyfinSocketBindAllow;
+            lib.elem "any" jellyfinSocketBindDeny
+            && lib.elem "ipv4:tcp:${toString port}" jellyfinSocketBindAllow;
           message = "[mediNix/551-jellyfin] Socket-Bind-Baseline fehlt: SocketBindDeny=any und SocketBindAllow=ipv4:tcp:${toString port} muessen aktiv sein.";
         }
         {

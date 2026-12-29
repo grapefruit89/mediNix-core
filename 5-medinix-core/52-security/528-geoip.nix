@@ -197,33 +197,33 @@ in
       medinix.recommended.nftables.medinix_geoip = {
         family = "inet";
         content = ''
-        set medinix_internal_v4 {
-          type ipv4_addr
-          flags interval
-          elements = { ${lib.concatStringsSep ", " internal.v4} }
-        }
+          set medinix_internal_v4 {
+            type ipv4_addr
+            flags interval
+            elements = { ${lib.concatStringsSep ", " internal.v4} }
+          }
 
-        set medinix_internal_v6 {
-          type ipv6_addr
-          flags interval
-          elements = { ${lib.concatStringsSep ", " internal.v6} }
-        }
+          set medinix_internal_v6 {
+            type ipv6_addr
+            flags interval
+            elements = { ${lib.concatStringsSep ", " internal.v6} }
+          }
 
-        set allow4 {
-          type ipv4_addr
-          flags interval
-          auto-merge
-        }
+          set allow4 {
+            type ipv4_addr
+            flags interval
+            auto-merge
+          }
 
-        chain input {
-          type filter hook input priority -10; policy accept;
+          chain input {
+            type filter hook input priority -10; policy accept;
 
-          ip saddr @medinix_internal_v4 counter accept
-          ip6 saddr @medinix_internal_v6 counter accept
-          tcp dport { ${lib.concatStringsSep ", " (map toString cfg.ports)} } counter drop
-          ${lib.optionalString (builtins.elem 443 cfg.ports) "udp dport 443 counter drop"}
-        }
-      '';
+            ip saddr @medinix_internal_v4 counter accept
+            ip6 saddr @medinix_internal_v6 counter accept
+            tcp dport { ${lib.concatStringsSep ", " (map toString cfg.ports)} } counter drop
+            ${lib.optionalString (builtins.elem 443 cfg.ports) "udp dport 443 counter drop"}
+          }
+        '';
       };
 
       medinix.manifest.geoip = {
@@ -303,20 +303,20 @@ in
         serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
           Type = "oneshot";
           ExecStart = pkgs.writeShellScript "mediNix-geoip-stale-guard" ''
-          set -eu
-          file=/var/lib/geoip-allow/allow.nft
-          max_age=$(( ${toString cfg.maxAgeHours} * 3600 ))
-          if [ ! -s "$file" ]; then
-            echo "FAIL: GeoIP-Allowlist fehlt ($file); Kette bleibt fail-closed zu." >&2
-            exit 1
-          fi
-          now="$(${pkgs.coreutils}/bin/date +%s)"
-          mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
-          if [ $((now - mtime)) -gt "$max_age" ]; then
-            echo "FAIL: GeoIP-Allowlist veraltet ($file aelter als ${toString cfg.maxAgeHours}h)." >&2
-            exit 1
-          fi
-        '';
+            set -eu
+            file=/var/lib/geoip-allow/allow.nft
+            max_age=$(( ${toString cfg.maxAgeHours} * 3600 ))
+            if [ ! -s "$file" ]; then
+              echo "FAIL: GeoIP-Allowlist fehlt ($file); Kette bleibt fail-closed zu." >&2
+              exit 1
+            fi
+            now="$(${pkgs.coreutils}/bin/date +%s)"
+            mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
+            if [ $((now - mtime)) -gt "$max_age" ]; then
+              echo "FAIL: GeoIP-Allowlist veraltet ($file aelter als ${toString cfg.maxAgeHours}h)." >&2
+              exit 1
+            fi
+          '';
         };
       };
       systemd.timers.mediNix-geoip-stale-guard = lib.mkIf managed {
@@ -346,10 +346,10 @@ in
         {
           assertion = !(builtins.elem 22 cfg.ports);
           message = ''
-          [mediNix/528] medinix.security.geoip.ports enthaelt 22. SSH ist
-          nicht Teil dieses Filters; 527 regelt Port 22 ausschliesslich ueber
-          die internen Netze.
-        '';
+            [mediNix/528] medinix.security.geoip.ports enthaelt 22. SSH ist
+            nicht Teil dieses Filters; 527 regelt Port 22 ausschliesslich ueber
+            die internen Netze.
+          '';
         }
         {
           assertion = cfg.maxAgeHours > 0;
@@ -358,20 +358,20 @@ in
         {
           assertion = cfg.ipinfoTokenCredential != null && cfg.ipinfoTokenCredential != "";
           message = ''
-          [mediNix/528] GeoIP ist aktiv, aber ipinfoTokenCredential fehlt.
-          IPinfo Lite braucht ein Token (root-only Secret-Datei); ohne Token
-          bleibt die Kette fail-closed zu.
-        '';
+            [mediNix/528] GeoIP ist aktiv, aber ipinfoTokenCredential fehlt.
+            IPinfo Lite braucht ein Token (root-only Secret-Datei); ohne Token
+            bleibt die Kette fail-closed zu.
+          '';
         }
       ];
 
       warnings = lib.optional (!managed) ''
-      [mediNix/528] medinix.security.geoip ist aktiv, aber
-      hostIntegration.nftables ist "${config.medinix.hostIntegration.nftables}".
-      Die Tabelle liegt deshalb nur unter medinix.recommended.nftables und
-      wird vom Host nicht angewendet. Entweder hostIntegration.nftables =
-      "managed" setzen oder die Tabelle im Host uebernehmen.
-    '';
+        [mediNix/528] medinix.security.geoip ist aktiv, aber
+        hostIntegration.nftables ist "${config.medinix.hostIntegration.nftables}".
+        Die Tabelle liegt deshalb nur unter medinix.recommended.nftables und
+        wird vom Host nicht angewendet. Entweder hostIntegration.nftables =
+        "managed" setzen oder die Tabelle im Host uebernehmen.
+      '';
     })
   ];
 }

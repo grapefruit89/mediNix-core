@@ -49,11 +49,14 @@ let
   ];
 
   # Assertion helpers (hoisted from the _9 body: no let in the sectioned body).
-  audiobookshelfReadWritePaths =
-    lib.toList (config.systemd.services.audiobookshelf.serviceConfig.ReadWritePaths or [ ]);
-  audiobookshelfInsideMediaRoot = entry:
-    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/")
-      (lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/");
+  audiobookshelfReadWritePaths = lib.toList (
+    config.systemd.services.audiobookshelf.serviceConfig.ReadWritePaths or [ ]
+  );
+  audiobookshelfInsideMediaRoot =
+    entry:
+    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") (
+      lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/"
+    );
 in
 {
   # _0 foundation

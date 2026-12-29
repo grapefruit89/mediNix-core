@@ -72,11 +72,11 @@ let
       cmdString = lib.concatStringsSep ", \\\n                                           " restartCmds;
     in
     lib.optionalString (restartCmds != [ ]) ''
-          media-admin ALL=(root) NOPASSWD: ${cmdString}
-        ''
+      media-admin ALL=(root) NOPASSWD: ${cmdString}
+    ''
     + ''
-          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
-        '';
+      media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
+    '';
 
 in
 {
@@ -183,8 +183,7 @@ in
 
       # R14 / C3+C6: only the explicitly allowed units — never "all registry
       # services" (that would auto-grow the privileged surface with the registry).
-      security.sudo.extraConfig =
-        emergencySudoExtraConfig;
+      security.sudo.extraConfig = emergencySudoExtraConfig;
     })
 
     (lib.mkIf (cfg.enable && fde.enable) {

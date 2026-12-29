@@ -98,7 +98,6 @@ in
         }
       ];
 
-
       # Der tmpfs-Mount haengt am State-Verzeichnis -> Unit erst danach starten.
       systemd.services.ntfy.unitConfig.RequiresMountsFor = [ stateDir ];
 
@@ -219,9 +218,9 @@ in
               "idp"
             ];
           message = ''
-          [mediNix] ntfy is an internal backend. accessGroup must stay internal or none.
-          auth-default-access is read-write. WAN exposure would be unauthenticated.
-        '';
+            [mediNix] ntfy is an internal backend. accessGroup must stay internal or none.
+            auth-default-access is read-write. WAN exposure would be unauthenticated.
+          '';
         }
       ];
     })

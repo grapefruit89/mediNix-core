@@ -365,12 +365,12 @@ in
       systemd.services.mediNix-mover.serviceConfig.Group = "root";
       systemd.services.mediNix-mover.serviceConfig.PrivateDevices = false;
       systemd.services.mediNix-mover.serviceConfig.CapabilityBoundingSet = [
-          "CAP_SYS_RAWIO"
-          "CAP_DAC_OVERRIDE"
-          "CAP_DAC_READ_SEARCH"
-          "CAP_CHOWN"
-          "CAP_FOWNER"
-        ];
+        "CAP_SYS_RAWIO"
+        "CAP_DAC_OVERRIDE"
+        "CAP_DAC_READ_SEARCH"
+        "CAP_CHOWN"
+        "CAP_FOWNER"
+      ];
     })
 
     # _7 maintenance

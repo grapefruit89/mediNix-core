@@ -556,10 +556,10 @@ in
           "time.cloudflare.com"
         ];
         extraConfig = lib.mkAfter ''
-            authselectmode require
-            ntsdumpdir ${chronyStateDir}
-            makestep 1.0 3
-          '';
+          authselectmode require
+          ntsdumpdir ${chronyStateDir}
+          makestep 1.0 3
+        '';
       };
       systemd.services.chronyd.serviceConfig = {
         ProtectHome = true;
@@ -650,8 +650,8 @@ in
       system.activationScripts.medinix-hostname-sync = {
         deps = [ "etc" ];
         text = ''
-            ${pkgs.systemd}/bin/hostnamectl set-hostname ${lib.escapeShellArg config.networking.hostName} || true
-          '';
+          ${pkgs.systemd}/bin/hostnamectl set-hostname ${lib.escapeShellArg config.networking.hostName} || true
+        '';
       };
     })
 
@@ -930,13 +930,13 @@ in
       networking.nftables.tables.medinix-dns-egress = {
         family = "inet";
         content = ''
-            chain output {
-              type filter hook output priority 0; policy accept;
-            ${lib.optionalString cfg.network.localDns.enable ''
+          chain output {
+            type filter hook output priority 0; policy accept;
+          ${lib.optionalString cfg.network.localDns.enable ''
             ip daddr ${cfg.network.localDns.server} meta l4proto { tcp, udp } th dport 53 accept
           ''}  oifname != "lo" meta l4proto { tcp, udp } th dport 53 reject
-            }
-          '';
+          }
+        '';
       };
       # Natives nftables statt Legacy-iptables fuer alle Rollen.
       networking.nftables.enable = lib.mkDefault true;

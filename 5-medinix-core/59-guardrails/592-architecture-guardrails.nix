@@ -224,14 +224,13 @@ let
       in
       meta != null && (inst.uid or null) == meta.uid
     ) active;
-  architectureCheck6 =
-    lib.all (
+  architectureCheck6 = lib.all (
     name:
     let
       svc = config.systemd.services.${name} or { };
     in
     !(svc.serviceConfig.PrivateNetwork or false)
-    ) (lib.attrNames (config.medinix.manifest or { }));
+  ) (lib.attrNames (config.medinix.manifest or { }));
   architectureCheck7 =
     let
       cold = (config.medinix.storage.backends or { }).cold or null;
@@ -247,8 +246,7 @@ let
       s = toString (config.medinix.cluster.serverHost or "");
     in
     !(isIpLiteral p) && !(isIpLiteral s);
-  architectureCheck9 =
-    lib.all (
+  architectureCheck9 = lib.all (
     net:
     let
       mc = net.matchConfig or { };
@@ -256,7 +254,7 @@ let
       mac = toString (mc.MACAddress or "");
     in
     mac == "" && builtins.match "(wl|wlan).*" name == null
-    ) (lib.attrValues (config.systemd.network.networks or { }));
+  ) (lib.attrValues (config.systemd.network.networks or { }));
   architectureCheck10 =
     let
       lines = lib.splitString "\n" (toString (config.services.udev.extraRules or ""));

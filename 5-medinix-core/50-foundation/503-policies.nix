@@ -487,8 +487,9 @@ let
       mkIdleStop = _: { };
     };
 in
-hardening // memory //
-{
+hardening
+// memory
+// {
   # _0 foundation
   inherit onDemandHttp;
 }

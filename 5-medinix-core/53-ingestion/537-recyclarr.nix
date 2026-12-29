@@ -247,9 +247,9 @@ in
   config = lib.mkMerge [
     (lib.mkIf cfg.enable {
       systemd.services.recyclarr.serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
-          (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
-          (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
-        ];
+        (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
+        (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
+      ];
     })
 
     # _3 ingestion
