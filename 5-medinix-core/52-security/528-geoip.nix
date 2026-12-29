@@ -167,8 +167,8 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = ''
-        Pfad zu einem sealed Credential (systemd-creds) mit dem IPinfo-Lite-
-        Token. Pflicht bei enable: ohne Token bricht der Oneshot ab und die
+        Pfad zu einer root-only Secret-Datei (0600) mit dem IPinfo-Lite-Token.
+        Pflicht bei enable: ohne Token bricht der Oneshot ab und die
         deklarative Kette bleibt fail-closed zu.
       '';
     };
@@ -204,7 +204,7 @@ in
         assertion = cfg.ipinfoTokenCredential != null && cfg.ipinfoTokenCredential != "";
         message = ''
           [mediNix/528] GeoIP ist aktiv, aber ipinfoTokenCredential fehlt.
-          IPinfo Lite braucht ein Token (sealed systemd-credential); ohne Token
+          IPinfo Lite braucht ein Token (root-only Secret-Datei); ohne Token
           bleibt die Kette fail-closed zu.
         '';
       }
@@ -302,7 +302,7 @@ in
           "MEDINIX_GEOIP_X4B_DATACENTER_URL=${cfg.x4bDatacenterUrl}"
           "MEDINIX_GEOIP_X4B_VPN_URL=${cfg.x4bVpnUrl}"
         ];
-        LoadCredentialEncrypted = lib.optional (
+        LoadCredential = lib.optional (
           cfg.ipinfoTokenCredential != null
         ) "ipinfo-token:${toString cfg.ipinfoTokenCredential}";
         # nft -f allow.nft schreibt in die Host-nftables-Tabelle (initialer Netz-Namespace).

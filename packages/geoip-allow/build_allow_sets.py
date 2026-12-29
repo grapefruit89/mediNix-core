@@ -25,8 +25,8 @@ Konfiguration ueber Umgebungsvariablen (Modul 528 setzt sie):
   MEDINIX_GEOIP_EVIDENCE_FILE        JSON-Evidenz fuer enforce
   MEDINIX_GEOIP_MIN_CIDRS            Plausibilitaets-Untergrenze (Default 5000)
   MEDINIX_GEOIP_IPINFO_FILE          lokale IPinfo-Lite-CSV (Tests/Offline)
-  MEDINIX_GEOIP_IPINFO_TOKEN_FILE    Datei mit IPinfo-Token (systemd-creds)
-  MEDINIX_GEOIP_IPINFO_URL           Default https://ipinfo.io/data/ipinfo_lite.csv?token=
+  MEDINIX_GEOIP_IPINFO_TOKEN_FILE    Datei mit IPinfo-Token (root-only Secret)
+  MEDINIX_GEOIP_IPINFO_URL           Default https://ipinfo.io/data/ipinfo_lite.csv.gz?token=
   MEDINIX_GEOIP_X4B_DATACENTER_FILE  lokale X4B-Datacenter-Liste (Tests/Offline)
   MEDINIX_GEOIP_X4B_VPN_FILE         lokale X4B-VPN-Liste (Tests/Offline)
   MEDINIX_GEOIP_X4B_DATACENTER_URL   Default X4B datacenter/ipv4.txt
@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import bisect
 import csv
+import gzip
 import io
 import ipaddress
 import os
@@ -45,7 +46,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-IPINFO_URL = "https://ipinfo.io/data/ipinfo_lite.csv?token="
+IPINFO_URL = "https://ipinfo.io/data/ipinfo_lite.csv.gz?token="
 X4B_DATACENTER_URL = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/datacenter/ipv4.txt"
 X4B_VPN_URL = "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt"
 
@@ -68,9 +69,18 @@ HOST_RE = re.compile(
 
 
 def fetch(url: str) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": "mediNix-geoip/2"})
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "mediNix-geoip/3",
+            "Accept-Encoding": "identity",
+        },
+    )
     with urllib.request.urlopen(request, timeout=90) as response:
-        return response.read().decode("utf-8", "replace")
+        raw = response.read()
+    if url.endswith(".gz") or raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    return raw.decode("utf-8", "replace")
 
 
 def read_source(file_env: str, url_env: str, default_url: str, suffix: str = "") -> str:

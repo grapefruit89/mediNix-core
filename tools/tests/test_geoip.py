@@ -69,6 +69,8 @@ module_text = MODULE.read_text()
 expect("modul-fail-closed-drop", "counter drop" in module_text and "udp dport 443 counter drop" in module_text)
 expect("modul-log-only-default", 'default = "log-only";' in module_text)
 expect("modul-ipinfo-token-pflicht", "ipinfoTokenCredential" in module_text and "IPinfo Lite" in module_text)
+expect("modul-plain-loadcredential", "LoadCredential = lib.optional (" in module_text and "LoadCredentialEncrypted" not in module_text)
+expect("ipinfo-url-gzip", geo.IPINFO_URL == "https://ipinfo.io/data/ipinfo_lite.csv.gz?token=")
 expect("sharing-aktiv", "centralApi" in (ROOT / "5-medinix-core/51-access/516-crowdsec.nix").read_text() and "signalSharing" not in (ROOT / "5-medinix-core/51-access/516-crowdsec.nix").read_text())
 expect("scharfschalt-kriterium", "enforceAfterDays" in module_text and "enforceEvidenceFile" in module_text)
 good_evidence = {

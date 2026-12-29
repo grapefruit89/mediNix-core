@@ -67,11 +67,12 @@ INVENTORY: dict[str, tuple[int, str, str]] = {
         "Identitaet brauchen (im Modul kommentiert).",
     ),
     "5-medinix-core/51-access/516-crowdsec.nix": (
-        5,
+        6,
         "identity",
         "DynamicUser aus fuer feste UPG-Identitaet der CrowdSec-Units; "
-        "LoadCredential=[] per mkForce, damit nur die sealed Credentials "
-        "geladen werden (D1).",
+        "LoadCredential per mkForce, damit nur die Secrets aus dem "
+        "root-only-Ordner geladen werden (D1); eigenes Setup-Skript ohne "
+        "CAPI-Auto-Registrierung (fail-closed).",
     ),
     "5-medinix-core/52-security/522-deploy-lockdown.nix": (
         5,
