@@ -123,8 +123,9 @@ Reservierte Rolle `processing`; derzeit keine eigenen Module. Die früheren Aufg
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
-| Wayland-Kiosk (Labwc) mit Fladder/Moonfin/Moonlight/YouTube | [Least Privilege](anchors/least-privilege.md) + [Separation of Concerns](anchors/separation-of-concerns.md) | `561-player.nix` |
-| Modus-Umschalter und Gamepad-Tastatur-Mapping (LAN-only) | [Defense in Depth](anchors/defense-in-depth.md) + [Poka-Yoke](anchors/poka-yoke.md) | `562-moonlight.nix` |
+| Wayland-Kiosk (Labwc) mit App-Dispatch fuer Fladder/Moonfin/Moonlight/YouTube | [Least Privilege](anchors/least-privilege.md) + [Separation of Concerns](anchors/separation-of-concerns.md) | `560-player-kiosk.nix` |
+| Modus-Umschalter und Gamepad-Tastatur-Mapping (LAN-only) | [Defense in Depth](anchors/defense-in-depth.md) + [Poka-Yoke](anchors/poka-yoke.md) | `560-player-kiosk.nix` |
+| Moonlight-Streaming, YouTube/VacuumTube, Fladder, Moonfin | [Separation of Concerns](anchors/separation-of-concerns.md) | `561-moonlight.nix`–`564-moonfin.nix` |
 
 ## 57-maintenance (Storage & Lifecycle Hygiene)
 

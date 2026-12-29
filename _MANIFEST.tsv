@@ -36,8 +36,11 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 55-core/554-seerr.nix	554	5	modul	nixpkgs	0		
 55-core/555-readmeabook.nix	555	5	modul	github-release	0		
 55-core/556-droppedneedle.nix	556	5	modul	github-release	0		
-56-player/561-player.nix	561	6	modul		0		
-56-player/562-moonlight.nix	562	6	modul	nixpkgs	0		
+56-player/560-player-kiosk.nix	560	6	modul		5		
+56-player/561-moonlight.nix	561	6	modul	nixpkgs	3		
+56-player/562-youtube.nix	562	6	modul		2		
+56-player/563-fladder.nix	563	6	modul	nixpkgs	3		
+56-player/564-moonfin.nix	564	6	modul		2		
 57-maintenance/570-storage.nix	570	7	grundlage		0		
 57-maintenance/571-sqlite-wal.nix	571	7	modul		0		
 57-maintenance/574-doctor.nix	574	7	grundlage		0		

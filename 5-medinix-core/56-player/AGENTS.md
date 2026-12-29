@@ -12,9 +12,10 @@ Alles **unterhalb der AUTO-GENERATED-Markierung** stammt aus den NIXMETA-Headern
 wird `check-docs` rot. Dieser manuelle Teil bleibt erhalten (den Marker-String
 nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
-**Rolle:** Player-Domäne (56x). `561-player` ist der Wayland-Kiosk (Labwc), der
-genau einen Modus als Single-App-Session auf tty1 startet; `562-moonlight`
-liefert Modus-Umschalter, Moonlight-Ziel und Gamepad-Tastatur-Mapping.
+**Rolle:** Player-Domäne (56x). `560-player-kiosk` ist die gemeinsame Wayland-Kiosk-Basis
+(Labwc, Modusdatei, Dispatch-Interface `medinix.player.modeCommands`, Umschalter und
+Gamepad-Tastatur-Mapping), die genau einen Modus als Single-App-Session auf tty1 startet.
+Die Apps sind eigene Module: `561-moonlight`, `562-youtube`, `563-fladder`, `564-moonfin`.
 
 **WAN-Grenze (verbindlich, #121/#125):** `56-player` ist strikt LAN-only.
 Player-Apps (Fladder, Moonfin, Moonlight, YouTube) dürfen in keiner Dekade einen
@@ -42,8 +43,11 @@ und die Fladder-TV-Prefs liegen im Core. `kioskCommand` bleibt Override.
 
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
-| `moonlight` | [`562-moonlight.nix`](562-moonlight.nix) | active | -/5 | - |
-| `player` | [`561-player.nix`](561-player.nix) | active | -/5 | - |
+| `fladder` | [`563-fladder.nix`](563-fladder.nix) | active | -/5 | - |
+| `moonfin` | [`564-moonfin.nix`](564-moonfin.nix) | active | -/5 | - |
+| `moonlight` | [`561-moonlight.nix`](561-moonlight.nix) | active | -/5 | - |
+| `player-kiosk` | [`560-player-kiosk.nix`](560-player-kiosk.nix) | active | -/5 | - |
+| `youtube` | [`562-youtube.nix`](562-youtube.nix) | active | -/5 | - |
 
 ## Interne Abhaengigkeiten (Requires)
 
@@ -55,8 +59,11 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 
 ```mermaid
 graph TD
+  fladder["fladder"] --> player["player"]
+  moonfin["moonfin"] --> player["player"]
   moonlight["moonlight"] --> player["player"]
-  player["player"]
+  player_kiosk["player-kiosk"]
+  youtube["youtube"] --> player["player"]
 ```
 
 

@@ -149,6 +149,18 @@
       "path": "docs/archive/todo/done/2026-10-25_1bad3cc7_arch-vs-nixos/snippets.md",
       "reason": "Archiv, bewusst nicht in aktiver Navigation (#187)",
       "expires": "2027-12-31"
+    },
+    {
+      "kind": "backlink",
+      "path": "5-medinix-core/56-player/561-player.nix",
+      "reason": "Historische Script-Inventur 2026-12-29 (vor dem 56-player-Split 560/561/562/563/564)",
+      "expires": "2027-12-31"
+    },
+    {
+      "kind": "backlink",
+      "path": "5-medinix-core/56-player/562-moonlight.nix",
+      "reason": "Historische Script-Inventur 2026-12-29 (vor dem 56-player-Split 560/561/562/563/564)",
+      "expires": "2027-12-31"
     }
   ]
 }

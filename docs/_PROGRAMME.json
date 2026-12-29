@@ -17,8 +17,8 @@
     "5-medinix-core/55-core/554-seerr.nix",
     "5-medinix-core/55-core/555-readmeabook.nix",
     "5-medinix-core/55-core/556-droppedneedle.nix",
-    "5-medinix-core/56-player/561-player.nix",
-    "5-medinix-core/56-player/562-moonlight.nix",
+    "5-medinix-core/56-player/561-moonlight.nix",
+    "5-medinix-core/56-player/563-fladder.nix",
     "5-medinix-core/57-maintenance/576-backup.nix",
     "5-medinix-core/58-observability/580-victoria.nix",
     "5-medinix-core/58-observability/581-ntfy.nix",
@@ -29,7 +29,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "ea13eac08fd425f9fd8ade09ae9c26bce191771d562c956a67cd8e3d3f100f84",
+  "input_hash": "d0aa051fb04578d7035235242e33f5f6808808678b20be4f9e1c3386e036b663",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {
@@ -539,8 +539,8 @@
         "min_version": "0.12",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/56-player/561-player.nix",
-      "module_num": 561,
+      "modul": "5-medinix-core/56-player/563-fladder.nix",
+      "module_num": 563,
       "nixos_referenz": null,
       "nixpkgs": {
         "attribut": "fladder",
@@ -840,7 +840,7 @@
         "min_version": "6.2",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/56-player/562-moonlight.nix",
+      "modul": "5-medinix-core/56-player/561-moonlight.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -848,7 +848,7 @@
         "url": "https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/mo/moonlight-qt/package.nix"
       },
       "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API.",
-      "num": 562,
+      "num": 561,
       "programm": "moonlight",
       "rolle": "helfer",
       "security_baseline": {

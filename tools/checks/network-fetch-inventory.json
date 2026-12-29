@@ -8,7 +8,7 @@
       "hash": "sha256-QYzyg8pJvsLvmJbgOujhms7vY7BmLlqgcndxqNGyJcI="
     },
     {
-      "path": "5-medinix-core/56-player/561-player.nix",
+      "path": "5-medinix-core/56-player/564-moonfin.nix",
       "helper": "fetchurl",
       "id": "url:https://github.com/Moonfin-Client/Moonfin-Core/releases/download/3.2.0/Moonfin_Linux_v3.2.0.AppImage",
       "hash": "sha256-1JbG/Xu4RjJTN90dOdg3c2hpZDQXedXtfNghnQj+fMk="

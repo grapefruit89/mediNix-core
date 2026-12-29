@@ -29,8 +29,6 @@
     "55-core/554-seerr.nix",
     "55-core/555-readmeabook.nix",
     "55-core/556-droppedneedle.nix",
-    "56-player/561-player.nix",
-    "56-player/562-moonlight.nix",
     "57-maintenance/570-storage.nix",
     "57-maintenance/571-sqlite-wal.nix",
     "57-maintenance/574-doctor.nix",

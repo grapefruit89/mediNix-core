@@ -23,8 +23,11 @@ erzwingt fail-closed, dass nur `55-core`-Dienste mit explizitem
 
 | Modul | Aufgabe |
 | :--- | :--- |
-| `561-player` | Wayland-TV-Kiosk (Labwc auf tty1), Kiosk-Modi **Fladder**, **Moonfin**, **Moonlight**, **YouTube (VacuumTube)**, GPU-/PipeWire-Umgebung, Fladder-TV-Prefs. |
-| `562-moonlight` | Modusliste/Umschalter (`medinix-player-input`), Moonlight-Konfiguration (`medinix.player.moonlight.*`), Gamepad-zu-Tastatur (`medinix-player-keymap`, evsieve). |
+| `560-player-kiosk` | Wayland-TV-Kiosk (Labwc auf tty1), Modusdatei, Dispatch-Interface (`medinix.player.modeCommands`), Modusliste/Umschalter (`medinix-player-input`), Gamepad-zu-Tastatur (`medinix-player-keymap`, evsieve), GPU-/PipeWire-Umgebung. |
+| `561-moonlight` | Moonlight-Konfiguration (`medinix.player.moonlight.*`), Paket, Startkommando und Assertions. |
+| `562-youtube` | YouTube/VacuumTube-Paket (`medinix.player.youtubePackage`) und Startkommando. |
+| `563-fladder` | Fladder-Paket (`medinix.player.fladderPackage`), Version-Ratchet, TV-/Leanback-Prefs und Startkommando. |
+| `564-moonfin` | Moonfin-AppImage/Wrapper, Paket (`medinix.player.moonfinPackage`) und Startkommando. |
 
 ## Host-Vertrag (dünn)
 
@@ -60,5 +63,5 @@ Override möglich. Die Player-Rolle (`medinix.role = "player"` oder
 
 | Früher | Heute |
 | :--- | :--- |
-| `55-core/557-player.nix` (cage + jellyfin-desktop) und `55-core/558-moonlight.nix` | `56-player/561-player.nix` und `56-player/562-moonlight.nix`; Apps und Kiosk-Logik im Core, Host nur noch dünne Konfiguration. |
+| `55-core/557-player.nix` (cage + jellyfin-desktop) und `55-core/558-moonlight.nix` | `56-player/560-player-kiosk.nix` plus App-Module `561-moonlight.nix`, `562-youtube.nix`, `563-fladder.nix`, `564-moonfin.nix`; Apps und Kiosk-Logik im Core, Host nur noch dünne Konfiguration. |
 | `56-exposition` (leere Reserve nach Umzug der Anfrage-Apps nach `55-core`) | `56-player` (Rolle `player`); die Anfrage-Apps `554`–`556` bleiben in `55-core`. |

@@ -51,7 +51,7 @@ Pocket ID. Jeder WAN-Dienst braucht zusätzlich Homepage-/Landing-Link
 (`pocketIdGroupRestricted = true`, `pocketIdGroups = [ "admins" ]`).
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
 - Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
-- **Player:** Liegt nicht mehr in `55-core`, sondern in `56-player` (`561-player`, `562-moonlight`, LAN-only); siehe `56-player/AGENTS.md`.
+- **Player:** Liegt nicht mehr in `55-core`, sondern in `56-player` (`560-player-kiosk` plus `561-moonlight`, `562-youtube`, `563-fladder`, `564-moonfin`, LAN-only); siehe `56-player/AGENTS.md`.
 
 **Nicht verantwortlich für:**
 - Zugangskontrolle → `51-access`; die App-Logins bleiben bei den Diensten (ADR-51, `ADR-56`).
@@ -73,7 +73,7 @@ Pocket ID. Jeder WAN-Dienst braucht zusätzlich Homepage-/Landing-Link
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur ExtAuth per Header. `553` ist deshalb `public` hinter Caddy-`forward_auth` (Pocket ID); Caddy strippt Client-Identitaetsheader vor `forward_auth` und kopiert `X-Auth-Request-User`; Navidrome vertraut per `ND_EXTAUTH_TRUSTEDSOURCES = "@"` ausschliesslich dem Caddy-Unix-Socket. Subsonic-Clients brauchen weiterhin einen proxyfaehigen Weg oder bleiben LAN-only — kein unauthentifizierter `/rest/*`-Bypass.
 - **`ND_REVERSEPROXYUSERHEADER`/`Remote-User` niemals hinter einem unauthentifizierten Pfad.** Auf Unraid war genau diese Kombination ein CVSS-9.8-Admin-Takeover (API-Pfad ohne SSO, Header global weitergereicht, Befund `S-121`). Der Header-Strip in `511` (`stripAuthHeaders`, F1/R7) ist die Gegenmaßnahme — nicht die Erlaubnis, den Header zu setzen.
 - **`555`/`556` sind nicht in nixpkgs.** ReadMeABook verlangt PostgreSQL (`prisma/schema.prisma`) — das Modul aktiviert es **nicht**, es assertet nur ein sealed `databaseUrlCredential` mit `DATABASE_URL` (plus optionalem `configEncryptionKeyCredential`). DroppedNeedle braucht rustc 1.100 (nixpkgs: 1.99.1), daher `rust-overlay` **nur für dieses Paket**. Bau-Hürden und verworfene Wege stehen im jeweiligen Derivation-Header.
-- **Die Anfrage-Module liegen ebenfalls in `55-core`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt Wiedergabe (551–553) und Anfrage (554–556). `56-player` ist die LAN-only-Player-Dekade (`561-player`, `562-moonlight`); `exposition` ist nur noch historischer ADR-Name, nicht im Optionspfad.
+- **Die Anfrage-Module liegen ebenfalls in `55-core`.** Je Programm eine Datei: `554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`; `55-core` trägt Wiedergabe (551–553) und Anfrage (554–556). `56-player` ist die LAN-only-Player-Dekade (`560-player-kiosk` plus App-Module `561`–`564`); `exposition` ist nur noch historischer ADR-Name, nicht im Optionspfad.
 
 **Kern vs. Zulieferer:**
 Die sechs Dienste in `55-core` bilden den eigentlichen Kern des Systems. Alle anderen Dekaden existieren primär, um diesen Kern mit Inhalten, Sicherheit, Infrastruktur und Wartung zu versorgen. Das erklärt das bewusste architektonische Verhältnis: Der Kern bleibt kompakt und fokussiert, während die Zulieferer- und Wartungsdomänen breiter aufgestellt sind.
