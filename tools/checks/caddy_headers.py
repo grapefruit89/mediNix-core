@@ -70,7 +70,7 @@ EXPECTED_CIPHERS = [
 # Curves bleiben ungepinnt (Caddy-Default); ein Override darf den
 # Post-Quantum-Hybrid/X25519 nicht still abwaehlen und nichts ausserhalb
 # der Allowlist einfuehren.
-ALLOWED_CURVES = {"x25519mlkem768", "x25519", "secp256r1", "secp384r1"}
+ALLOWED_CURVES = {"x25519mlkem768", "x25519", "secp384r1", "secp521r1"}
 REQUIRED_CURVES = {"x25519mlkem768", "x25519"}
 # Subdirektiven, die den deklarierten Zertifikatsweg (514/Custom/Internal)
 # umgehen oder Schluessel leaken wuerden.
@@ -200,7 +200,7 @@ def _mutations(text: str) -> dict[str, str]:
         "Cipher-Pin entfernt": re.sub(
             r"(?m)^[ \t]*ciphers TLS_.*\n", "", text, count=1
         ),
-        "Curves ohne Hybrid/X25519": text + "\ncurves secp256r1 secp384r1",
+        "Curves ohne Hybrid/X25519": text + "\ncurves secp384r1 secp521r1",
         "ACME-Pfad verbogen": text.replace("/var/lib/acme/", "/var/lib/acme-weg/"),
         "On-Demand-TLS erlaubt": text + "\non_demand",
     }
