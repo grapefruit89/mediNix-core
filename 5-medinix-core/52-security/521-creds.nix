@@ -763,10 +763,36 @@ in
         {
           assertion =
             !(cfg.security.allowPlainCredentialFiles or false)
-            ||
-              builtins.match "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" (
-                cfg.security.allowPlainCredentialFilesUntil or ""
-              ) != null;
+            || (
+              let
+                d = cfg.security.allowPlainCredentialFilesUntil or "";
+                m = builtins.match "([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" d;
+              in
+              if m == null then
+                false
+              else
+                let
+                  y = lib.toInt (builtins.elemAt m 0);
+                  mo = lib.toInt (builtins.elemAt m 1);
+                  da = lib.toInt (builtins.elemAt m 2);
+                  leap = (builtins.mod y 4 == 0 && builtins.mod y 100 != 0) || builtins.mod y 400 == 0;
+                  maxDay =
+                    if mo == 2 then
+                      (if leap then 29 else 28)
+                    else if
+                      builtins.elem mo [
+                        4
+                        6
+                        9
+                        11
+                      ]
+                    then
+                      30
+                    else
+                      31;
+                in
+                da <= maxDay
+            );
           message = ''
             [mediNix/521] allowPlainCredentialFiles = true requires
             allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the

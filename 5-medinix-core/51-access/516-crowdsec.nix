@@ -159,6 +159,11 @@ let
       if [ -L "$1" ] || [ ! -f "$1" ]; then
         echo "FAIL secrets-audit: $2 not a regular file: $1" >&2; fail=1; return
       fi
+      owner="$(${pkgs.coreutils}/bin/stat -c %U "$1")"
+      group="$(${pkgs.coreutils}/bin/stat -c %G "$1")"
+      if [ "$owner" != "root" ] || [ "$group" != "root" ]; then
+        echo "FAIL secrets-audit: $2 not root:root ($owner:$group): $1" >&2; fail=1; return
+      fi
       mode="$(${pkgs.coreutils}/bin/stat -c %a "$1")"
       case "|$3|" in
         *"|$mode|"*) ;;
@@ -184,16 +189,18 @@ let
       # because pure eval has no clock. End state stays TPM2/systemd-creds
       # (#34, #61); see 521-creds for the inventory and the option.
       plain_until=${lib.escapeShellArg (cfg.security.allowPlainCredentialFilesUntil or "")}
-      case "$plain_until" in
-        [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
-        *) echo "FAIL secrets-audit: allowPlainCredentialFilesUntil '$plain_until' is not YYYY-MM-DD (#236)" >&2; fail=1 ;;
-      esac
       if [ -z "$plain_until" ]; then
         echo "FAIL secrets-audit: allowPlainCredentialFiles=true without allowPlainCredentialFilesUntil deadline (#236)" >&2
         fail=1
-      elif [ "$(${pkgs.coreutils}/bin/date +%F)" \> "$plain_until" ]; then
-        echo "FAIL secrets-audit: allowPlainCredentialFiles deadline $plain_until passed; seal the credentials (TPM2/systemd-creds, #34/#61) or renew the deadline deliberately" >&2
-        fail=1
+      else
+        plain_parsed="$(${pkgs.coreutils}/bin/date -u -d "$plain_until" +%F 2>/dev/null || true)"
+        if [ "$plain_parsed" != "$plain_until" ]; then
+          echo "FAIL secrets-audit: allowPlainCredentialFilesUntil '$plain_until' is not a valid YYYY-MM-DD date (#236)" >&2
+          fail=1
+        elif [ "$(${pkgs.coreutils}/bin/date -u +%F)" \> "$plain_until" ]; then
+          echo "FAIL secrets-audit: allowPlainCredentialFiles deadline $plain_until passed; seal the credentials (TPM2/systemd-creds, #34/#61) or renew the deadline deliberately" >&2
+          fail=1
+        fi
       fi
     ''}
     exit "$fail"
