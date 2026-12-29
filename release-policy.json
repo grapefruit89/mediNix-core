@@ -19,5 +19,6 @@
       "git revert"
     ],
     "tagOnlyAfterDeploy": true
-  }
+  },
+  "changelog": "CHANGELOG.md"
 }

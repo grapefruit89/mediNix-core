@@ -23,6 +23,8 @@ REQUIRED = (
 )
 FLAKE = ROOT / "flake.nix"
 LAW_DOC = ROOT / "docs/RELEASE-POLICY.md"
+CHANGELOG = ROOT / "CHANGELOG.md"
+NOTES_TEMPLATE = ROOT / ".github/RELEASE_NOTES_TEMPLATE.md"
 ROLLBACK_WEGE = ("boot-menu-generation", "nixos-rebuild switch --rollback", "git revert")
 DOC_ANKER = ("Lock-Update-Takt", "nur im PR", "diff-closures", "nvd",
              "Boot-Menü", "--rollback", "git revert", "erst nach Deploy")
@@ -70,6 +72,27 @@ def check_lock_policy(data: dict, doc_text: str | None = None) -> None:
             raise ValueError(f"RELEASE-POLICY.md ohne Anker {anker!r} (#157)")
 
 
+def check_changelog(data: dict, changelog_text: str | None = None,
+                    template_text: str | None = None) -> None:
+    """#70: Changelog ab jetzt (Luigi 2026-12-27) statt Rekonstruktion.
+
+    Fail-closed gegen die alte Drift: Unreleased muss existieren, jeder
+    datierte Abschnitt folgt dem CalVer-Muster aus der Policy, und die
+    Release-Notes-Vorlage nennt CHANGELOG.md als Quelle.
+    """
+    if data.get("changelog") != "CHANGELOG.md":
+        raise ValueError("changelog muss CHANGELOG.md sein (#70)")
+    text = CHANGELOG.read_text(encoding="utf-8") if changelog_text is None else changelog_text
+    if "## [Unreleased]" not in text:
+        raise ValueError("CHANGELOG.md ohne ## [Unreleased] (#70)")
+    for heading in re.findall(r"^## \[([^\]]+)\]", text, re.M):
+        if heading != "Unreleased" and not re.fullmatch(data["tagPattern"], heading):
+            raise ValueError(f"CHANGELOG-Abschnitt {heading!r} kein CalVer (#70)")
+    tpl = NOTES_TEMPLATE.read_text(encoding="utf-8") if template_text is None else template_text
+    if "CHANGELOG.md" not in tpl or "wird nicht gepflegt" in tpl:
+        raise ValueError("Release-Notes-Vorlage ohne CHANGELOG-Quelle (#70)")
+
+
 def load_policy(path: Path = POLICY) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     return data
@@ -90,6 +113,7 @@ def main() -> int:
         data = load_policy()
         check_channel(data)
         check_lock_policy(data)
+        check_changelog(data)
         for tag in args.tag:
             check_tag(tag, data)
     except Exception as exc:  # fail-closed

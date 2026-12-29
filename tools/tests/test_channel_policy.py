@@ -68,6 +68,30 @@ for name, mutate in [
     expect(name, lock_rejected(variant, doc))
 expect("lock-doku-anker-fehlt-rot", lock_rejected(base, doc.replace("diff-closures", "weg")))
 
+# --- #70 Changelog-Mechanik ---
+changelog = rp.CHANGELOG.read_text(encoding="utf-8")
+template = rp.NOTES_TEMPLATE.read_text(encoding="utf-8")
+
+
+def changelog_rejected(data: dict, text: str, tpl: str) -> bool:
+    try:
+        rp.check_changelog(data, text, tpl)
+        return False
+    except ValueError:
+        return True
+
+
+expect("changelog-bestand-gruen", not changelog_rejected(base, changelog, template))
+no_field = copy.deepcopy(base)
+no_field.pop("changelog", None)
+expect("changelog-feld-fehlt-rot", changelog_rejected(no_field, changelog, template))
+expect("changelog-ohne-unreleased-rot",
+       changelog_rejected(base, changelog.replace("## [Unreleased]", "## Offen"), template))
+expect("changelog-semver-rot",
+       changelog_rejected(base, changelog + "\n## [v1.2.3]\n", template))
+expect("changelog-template-drift-rot",
+       changelog_rejected(base, changelog, "ein lokales CHANGELOG.md wird nicht gepflegt"))
+
 if failures:
     print(f"FAIL channel-policy-tests: {failures} ({checks} Checks)")
     raise SystemExit(1)

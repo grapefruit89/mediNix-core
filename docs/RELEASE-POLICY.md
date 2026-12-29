@@ -133,3 +133,20 @@ deployt und geprüft ist (keine failed Units, Kern-Dienste erreichbar) —
 nicht schon beim Merge. Reihenfolge: Lock-PR (§7) → Merge → Deploy →
 Prüfung → Tag/Release mit Notes nach `.github/RELEASE_NOTES_TEMPLATE.md`.
 Maschinenlesbar: `lockUpdate.tagOnlyAfterDeploy` in `release-policy.json`.
+
+## 11. Changelog und Doku-Site (#70)
+
+- **Changelog ab jetzt** (Luigi-Entscheidung 2026-12-27): `CHANGELOG.md` im
+  Repo-Root, maschinenlesbar als `changelog` in `release-policy.json`.
+  Jeder PR trägt unter `## [Unreleased]` ein; beim Release wird der
+  Abschnitt zum CalVer-Datum und in die GitHub-Notes übernommen (§10).
+  Die ältere Aussage „kein lokales CHANGELOG“ ist damit ersetzt.
+  `tools/checks/release_policy.py` macht es rot, wenn Unreleased fehlt,
+  ein Abschnitt nicht dem CalVer-Muster folgt oder die Notes-Vorlage die
+  Changelog-Quelle nicht mehr nennt.
+- **Doku-Site:** `mkdocs.yml` generiert aus `docs/` — dieselben
+  Markdown-Quellen, keine zweite Doku. Ein Publish-Workflow existiert
+  bewusst noch nicht; er kommt erst, wenn ein Host/Leser die Site braucht
+  (Rest in #70), statt jetzt einen schweren Prozess zu bauen.
+- **CONTRIBUTING:** `CONTRIBUTING.md` ist der menschliche Einstieg und
+  verweist auf den Einstiegspfad in `docs/ONBOARDING.md` (§0, #46).
