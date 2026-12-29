@@ -95,7 +95,10 @@ class TestRest212Pins(unittest.TestCase):
         for key in ("ProtectSystem", "ProtectHome", "PrivateTmp",
                     "NoNewPrivileges", "SocketBindDeny", "RestrictFileSystems"):
             self.assertNotIn(f"serviceConfig.{key}", self.oauth)
-        self.assertNotIn("CAP_NET_BIND_SERVICE", self.oauth)
+        oauth_code = "\n".join(
+            ln for ln in self.oauth.splitlines() if not ln.lstrip().startswith("#")
+        )
+        self.assertNotIn("CAP_NET_BIND_SERVICE", oauth_code)
         # Deliberate tightenings over the profile stay pinned in extraConfig.
         for needle in ('UMask = "0007";', 'CapabilityBoundingSet = [ "" ];',
                        'AmbientCapabilities = [ "" ];', "PrivateUsers = false;"):

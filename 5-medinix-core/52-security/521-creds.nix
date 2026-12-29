@@ -626,7 +626,10 @@ let
     # #252: Gatus storage-health push token. Consumers are gatus.service
     # (environment expansion in the generated config) and
     # mediNix-storage-health.service (curl --config - on stdin); the
-    # catalog service names the primary consumer.
+    # catalog service names the primary consumer. Like every catalogBase
+    # entry this is inventory/rotation only and does not require the file
+    # to exist; enforcement is the conditional `required` entry above,
+    # active only when storageHealth.tokenCredential is set.
     "gatus-storage-token" =
       mkSecret (sealed "gatus-storage-token") "gatus-storage-token"
         "gatus.service";

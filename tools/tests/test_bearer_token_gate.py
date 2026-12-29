@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -51,6 +52,41 @@ class TestBearerTokenGate(unittest.TestCase):
             "bearer-curl-argv-oauth2",
             self.names('curl --oauth2-bearer "$token" https://example.invalid'),
         )
+
+    def test_negative_shell_variable_without_braces(self) -> None:
+        self.assertIn(
+            "bearer-shell-variable",
+            self.names('header = "Authorization: Bearer $token"'),
+        )
+
+    def test_negative_multiline_curl_argv(self) -> None:
+        text = (
+            "curl -fsS \\\n"
+            '  -H "Authorization: Bearer $token" \\\n'
+            "  https://example.invalid"
+        )
+        names = self.names(text)
+        self.assertIn("bearer-curl-argv-header", names)
+        self.assertIn("bearer-shell-variable", names)
+
+    def test_scan_root_covers_tools_scripts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / "tools" / "leak.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text(f'curl -H "Authorization: Bearer {FAKE}"\n')
+            hits = gate.scan_root(root)
+            self.assertEqual([h[2] for h in hits], ["bearer-literal-token", "bearer-curl-argv-header"])
+            # Gate + fixtures are excluded: they hold the negative shapes.
+            fixture = root / "tools" / "tests" / "test_bearer_token_gate.py"
+            fixture.parent.mkdir(parents=True)
+            fixture.write_text(f'x = "Authorization: Bearer {FAKE}"\n')
+            self.assertEqual(len(gate.scan_root(root)), 2)
+
+    def test_verify_sh_gate_failure_not_overwritten(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        verify = (root / "tools/verify.sh").read_text()
+        self.assertIn("bearer_token_gate.py || return 1", verify)
 
     def test_positive_credential_via_curl_config_stdin(self) -> None:
         new = (

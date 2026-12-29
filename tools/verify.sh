@@ -227,7 +227,9 @@ check_caddy_headers() {
 }
 
 check_bearer_token() {
-  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/bearer_token_gate.py
+  # set -u pipefail without -e: a red gate must not be overwritten by the
+  # test run's exit code (review #258).
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/bearer_token_gate.py || return 1
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_bearer_token_gate.py
 }
 
