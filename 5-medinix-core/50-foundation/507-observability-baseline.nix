@@ -225,7 +225,7 @@ in
         && cfg.observability.journalUpload.enable
         && cfg.observability.journalUpload.discovery.enable
       )
-      ({
+      {
         systemd.services.medinix-collector-resolve = {
           description = "DNS-SD-Discovery des Telemetrie-Collectors mit TLS-Pruefung";
           wantedBy = [ "multi-user.target" ];
@@ -282,7 +282,7 @@ in
             '';
           };
         };
-      })
+      }
     )
 
     # ── Prometheus node_exporter (alle Rollen inkl. player, CIDR-gepinnt) ──
@@ -357,11 +357,11 @@ in
         && cfg.observability.journalUpload.enable
         && cfg.observability.journalUpload.discovery.enable
       )
-      ({
+      {
         systemd.tmpfiles.rules = [
           "d /run/systemd/journal-upload.conf.d 0755 root root -"
         ];
-      })
+      }
     )
 
     # _9 guardrails

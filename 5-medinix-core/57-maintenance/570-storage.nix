@@ -360,19 +360,6 @@ in
       };
     })
 
-    (lib.mkIf moverActive {
-      systemd.services.mediNix-mover.serviceConfig.User = "root";
-      systemd.services.mediNix-mover.serviceConfig.Group = "root";
-      systemd.services.mediNix-mover.serviceConfig.PrivateDevices = false;
-      systemd.services.mediNix-mover.serviceConfig.CapabilityBoundingSet = [
-        "CAP_SYS_RAWIO"
-        "CAP_DAC_OVERRIDE"
-        "CAP_DAC_READ_SEARCH"
-        "CAP_CHOWN"
-        "CAP_FOWNER"
-      ];
-    })
-
     # _7 maintenance
 
     # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
@@ -472,6 +459,16 @@ in
         };
         serviceConfig = profiles.script // {
           Type = "oneshot";
+          User = "root";
+          Group = "root";
+          PrivateDevices = false;
+          CapabilityBoundingSet = [
+            "CAP_SYS_RAWIO"
+            "CAP_DAC_OVERRIDE"
+            "CAP_DAC_READ_SEARCH"
+            "CAP_CHOWN"
+            "CAP_FOWNER"
+          ];
           IOSchedulingClass = "idle";
           Nice = 19;
           RuntimeDirectory = "medinix-mover";
