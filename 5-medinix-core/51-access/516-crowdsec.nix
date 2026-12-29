@@ -119,15 +119,42 @@ let
 
     echo "Completed crowdsec setup"
   '';
+  cscliLocalConfig = pkgs.writeText "mediNix-crowdsec-cscli.yaml" ''
+    common:
+      log_media: stdout
+    config_paths:
+      config_dir: /etc/crowdsec
+      data_dir: /var/lib/crowdsec-firewall-bouncer-register
+      hub_dir: /var/lib/crowdsec/data/hub
+      index_path: /var/lib/crowdsec/data/hub/.index.json
+      simulation_path: /etc/crowdsec/simulation.yaml
+      plugin_dir: /etc/crowdsec/plugins
+      notification_dir: /etc/crowdsec/notifications
+      pattern_dir: /etc/crowdsec/patterns
+    api:
+      client:
+        credentials_path: /var/lib/crowdsec/data/local_api_credentials.yaml
+      server:
+        enable: true
+        listen_uri: 127.0.0.1:8080
+        profiles_path: /etc/crowdsec/profiles.yaml
+        console_path: /var/lib/crowdsec/data/console.yaml
+        online_client:
+          credentials_path: /dev/null
+    db_config:
+      type: sqlite
+      db_path: /var/lib/crowdsec/data/crowdsec.db
+  '';
   bouncerRegister = pkgs.writeShellScript "mediNix-crowdsec-bouncer-register" ''
     set -eu
     key_file=/var/lib/crowdsec-firewall-bouncer-register/api-key.cred
     log=/var/lib/crowdsec-firewall-bouncer-register/register.log
     rm -f "$log"
+    cscli_local="${cscli} -c ${cscliLocalConfig}"
 
     lapi_ok=0
     for _ in $(seq 1 30); do
-      if ${cscli} bouncers list --output json >/dev/null 2>&1; then
+      if $cscli_local bouncers list --output json >/dev/null 2>&1; then
         lapi_ok=1
         break
       fi
@@ -136,23 +163,23 @@ let
     if [ "$lapi_ok" -ne 1 ]; then
       {
         echo "CrowdSec LAPI not reachable for bouncer registration:"
-        ${cscli} bouncers list --output json
+        $cscli_local bouncers list --output json
       } >"$log" 2>&1 || true
       chmod 0644 "$log" || true
       exit 1
     fi
 
-    if ${cscli} bouncers list --output json | ${pkgs.jq}/bin/jq -e -- \
+    if $cscli_local bouncers list --output json | ${pkgs.jq}/bin/jq -e -- \
       'any(.[]; .name == "mediNix-firewall-bouncer")' >/dev/null; then
       if [ -f "$key_file" ]; then
         exit 0
       fi
-      ${cscli} bouncers delete mediNix-firewall-bouncer || true
+      $cscli_local bouncers delete mediNix-firewall-bouncer || true
     else
       rm -f "$key_file"
     fi
 
-    if ! ${cscli} bouncers add --output raw -- mediNix-firewall-bouncer >"$key_file" 2>&1; then
+    if ! $cscli_local bouncers add --output raw -- mediNix-firewall-bouncer >"$key_file" 2>&1; then
       {
         echo "Failed to register bouncer:"
         cat "$key_file"
@@ -529,6 +556,9 @@ in
       };
 
       # ── Firewall-Bouncer (nur mit Host-Verwaltung) ────────────────────
+      systemd.services.crowdsec-firewall-bouncer.restartTriggers = lib.mkIf (
+        cfg.crowdsec.bouncer && managed
+      ) [ bouncerRegister ];
       services.crowdsec-firewall-bouncer = lib.mkIf (cfg.crowdsec.bouncer && managed) {
         enable = true;
         # Statischer Account statt Upstream-DynamicUser.
