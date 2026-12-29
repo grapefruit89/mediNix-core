@@ -449,6 +449,9 @@
           # 516 CrowdSec: Engine liest caddy-media aus dem journald; der Bouncer
           # schreibt nur, wenn der Host die Firewall verwaltet (Assertion in 516).
           medinix.crowdsec.enable = true;
+          # #236 transition: the check host mirrors q958's root-only plain
+          # credential files; sealed/TPM2 remains the end state.
+          medinix.security.allowPlainCredentialFiles = true;
           medinix.hostIntegration.nftables = "managed";
           medinix.dns.ddns = {
             enable = true;
@@ -2465,8 +2468,7 @@
         # plus die zentralen Edge-/IdP-Ausnahmen 511/512 erlaubt; ein
         # Vhost-Override darf keinen Zulieferer-Dienst ins WAN heben.
         checks.mediNix-negative-wan-non-core =
-          expectAssertion "wan-non-core"
-            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+          expectAssertion "wan-non-core" "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;
@@ -2476,8 +2478,7 @@
         # #121: Player-Apps sind LAN-only in 56-player; ein WAN-Eintrag in
         # jeder Dekade (hier 561) muss rot sein.
         checks.mediNix-negative-wan-player-app =
-          expectAssertion "wan-player-app"
-            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+          expectAssertion "wan-player-app" "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.manifest.player-wan-test = {
@@ -2490,14 +2491,14 @@
               };
             };
 
-        checks.mediNix-negative-wan-without-tls = expectAssertion "wan-without-tls" "ohne aktives TLS" {
+        checks.mediNix-negative-wan-without-tls = expectAssertion "wan-without-tls" "without active TLS" {
           medinix.domain = "example.com";
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
           medinix.seerr.enable = true;
         };
 
         checks.mediNix-negative-wan-without-domain =
-          expectAssertion "wan-without-domain" "ohne medinix.host.domain"
+          expectAssertion "wan-without-domain" "without medinix.host.domain"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.ingress.tls.mode = "internal";
@@ -2569,7 +2570,7 @@
         # F4: ein zu weiter CIDR-Prefix oeffnet lanAbort halb IPv4. Der
         # Optionstyp laesst "10.0.0.0/1" durch, die Assertion muss greifen.
         checks.mediNix-negative-cidr-prefix-too-wide =
-          expectAssertion "cidr-prefix-too-wide" "zu weiten Prefix"
+          expectAssertion "cidr-prefix-too-wide" "overly broad prefix"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/1" ];
               medinix.seerr.enable = true;
@@ -2578,10 +2579,12 @@
         # Loopback ist kein LAN-Trust-Boundary und wird in trustedCidrs
         # abgelehnt; zusaetzlich blockiert lanAbort Loopback- und Gateway-
         # Adressen explizit (Hairpin-NAT-Schutz).
-        checks.mediNix-negative-cidr-loopback = expectAssertion "cidr-loopback" "Loopback" {
-          medinix.ingress.trustedCidrs = [ "127.0.0.0/8" ];
-          medinix.seerr.enable = true;
-        };
+        checks.mediNix-negative-cidr-loopback =
+          expectAssertion "cidr-loopback" "loopback is not a LAN trust boundary"
+            {
+              medinix.ingress.trustedCidrs = [ "127.0.0.0/8" ];
+              medinix.seerr.enable = true;
+            };
 
         checks.mediNix-caddy-lan-abort-explicit =
           let
