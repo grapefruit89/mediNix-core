@@ -28,6 +28,9 @@ def test_allowlist_mutations() -> None:
 def test_drift_mutation() -> None:
     assert gate.check_drift({"docs/gesetz/05-profil.md": "sauber"}) == []
     assert gate.check_drift({"docs/gesetz/05-profil.md": "medien_dekaden: [3,4,5,7]"})
+    # #45: ADR-Texte sind normativ und muessen in der Drift-Ratsche haengen.
+    assert gate.NORMATIVE_GLOBS == ("docs/adr/ADR-*.md",)
+    assert gate.check_drift({"docs/adr/ADR-0001-x.md": "medien_dekaden"})
 
 
 def test_invarianten_mutation() -> None:
@@ -58,4 +61,4 @@ if __name__ == "__main__":
     test_drift_mutation()
     test_invarianten_mutation()
     test_register_mutation()
-    print("OK bundle1_meta: 5 Tests inkl. 6 Mutationen")
+    print("OK bundle1_meta: 5 Tests inkl. 7 Mutationen")
