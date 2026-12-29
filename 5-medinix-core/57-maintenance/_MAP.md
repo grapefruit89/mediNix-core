@@ -23,7 +23,7 @@
 
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
-| [570-storage.nix](570-storage.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [poka-yoke](../../docs/anchors/poka-yoke.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [ADR-57-maintenance](../../docs/adr/ADR-57-maintenance.md), [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
+| [570-storage.nix](570-storage.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [poka-yoke](../../docs/anchors/poka-yoke.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [ADR-54-processing](../../docs/adr/ADR-54-processing.md), [ADR-57-maintenance](../../docs/adr/ADR-57-maintenance.md), [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 | [571-sqlite-wal.nix](571-sqlite-wal.nix) | active | [defensive-programming](../../docs/anchors/defensive-programming.md), [site-reliability-engineering](../../docs/anchors/site-reliability-engineering.md) | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 | [574-doctor.nix](574-doctor.nix) | active | [ssot-principle](../../docs/anchors/ssot-principle.md), [design-by-contract](../../docs/anchors/design-by-contract.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 | [575-update-notifier.nix](575-update-notifier.nix) | active | [least-privilege](../../docs/anchors/least-privilege.md), [andon](../../docs/anchors/andon.md) | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |

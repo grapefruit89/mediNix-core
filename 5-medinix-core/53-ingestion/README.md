@@ -11,7 +11,7 @@ anchors: [ingestion-pipeline, producer, twelve-factor-app, least-privilege, poka
 
 > **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Dokumentierte Ausnahmen: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix` und das Extended-Arr-Paar (Readarr/Lidarr) in `53-ingestion/534-extended-arrs.nix` (beide nur dünne Factories-Wrapper).
 
-The **Acquisition Domain** (Domain 53) is the "brain" of media procurement in mediNix-core. It is responsible for searching for, monitoring, and delegating the download of new media (series, movies, music, books) to the appropriate download clients (which live in another domain, like `54-processing`).
+The **Acquisition Domain** (Domain 53) is the "brain" of media procurement in mediNix-core. It is responsible for searching for, monitoring, and delegating the download of new media (series, movies, music, books) to the appropriate download clients (SABnzbd lives in `539-sabnzbd.nix` in this decade; `54-processing` is reserved and currently empty).
 
 This folder encapsulates the entire **\*arr suite** (Sonarr, Radarr, etc.) in strictly isolated Systemd services.
 

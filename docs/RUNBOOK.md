@@ -99,7 +99,7 @@ Aufruf je Knopf: `medinix triage <id>` (oder `medinix triage <bereich|service>`)
 | 51-access | Caddy · Pocket-ID · DDNS · ACME · mDNS · CrowdSec | `medinix triage 51` |
 | 52-security | Core-Security · Creds · WireGuard · Killswitch | `medinix triage 52` |
 | 53-ingestion | Sonarr · Radarr · Readarr · Lidarr · Prowlarr | `medinix triage 53` |
-| 54-processing | SABnzbd · Mover | `medinix triage 54` |
+| 54-processing | reserviert (derzeit leer; SABnzbd in 53, Mover in 57) | `medinix triage 54` |
 | 55-core | Jellyfin · Audiobookshelf · Navidrome | `medinix triage 55` |
 | 56-player | LAN-only Kiosk (Fladder, Moonfin, Moonlight, YouTube) | `medinix triage 56` |
 | 57-maintenance | Storage · SQLite-WAL · Recyclarr · Backup · Drift | `medinix triage 57` |

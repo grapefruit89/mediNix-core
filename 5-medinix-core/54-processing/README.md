@@ -1,54 +1,34 @@
 ---
 id: 54-processing
-title: Processing & Storage Maintenance Domain
-description: Manages media downloading and storage tiering (SSD to HDD).
-aliases: [Processing, SABnzbd, Mover]
-tags: [architecture, medinix, download, sabnzbd, tiering]
-anchors: [staging-and-tiering, bulkhead, defense-in-depth, pipes-and-filters]
+title: "Processing (reserviert, derzeit leer)"
+description: "Reservierte Processing-Dekade; derzeit keine eigenen Module. SABnzbd liegt in 53-ingestion, der Mover in 57-maintenance."
+aliases: [Processing]
+tags: [architecture, medinix, reserved]
+anchors: [separation-of-concerns]
 ---
 
-# 54-processing: Processing & Storage Maintenance
+# 54-processing: Processing (reserviert, derzeit leer)
 
-The **Processing & Storage Maintenance Domain** (Domain 54) handles the heavy lifting of moving data. It is responsible for downloading media securely via Usenet and managing the flow of data across different storage tiers (from high-speed SSD staging to high-capacity HDD cold storage).
+**Status:** reserviert — diese Dekade enthält derzeit **keine eigenen Nix-Module,
+Dienste oder Programme**.
 
-## ⚓ Semantic Anchors
+Die Rolle `processing` (Dekade 4, Anker `_4 processing`, Namensraum
+`medinix.processing.*`) bleibt im Profil für künftige Verarbeitungs- und
+Logistikmodule reserviert. Die früher hier geführten Aufgaben leben heute in
+anderen Dekaden:
 
-- **`Staging & Tiering`:** Temporary high-speed buffer on SSD decoupled from spinning cold storage.
-- **`Bulkhead Pattern` / `Defense in Depth`:** Downloader runs strictly in the VPN network namespace with automated leak-prevention.
-- **`Pipes and Filters Pattern`:** Discrete processing stages for ingest, validation, extraction, and relocation.
+| Aufgabe | Aktueller Ort | Entscheidung |
+|---|---|---|
+| Usenet-Download (SABnzbd) | [`53-ingestion/539-sabnzbd.nix`](../53-ingestion/539-sabnzbd.nix) | [ADR-53](../../docs/adr/ADR-53-ingestion.md) |
+| Storage-Tiering / Mover (Tier B → Tier C) | [`57-maintenance/570-storage.nix`](../57-maintenance/570-storage.nix) | [ADR-57](../../docs/adr/ADR-57-maintenance.md) |
 
-## 🎯 Core Responsibilities
+## Abgrenzung
 
-1. **Usenet Downloading:** Running SABnzbd to fetch files requested by the Acquisition domain (Domain 53).
-2. **Storage Tiering (The Mover):** An event-driven script that monitors the SSD staging area (Tier-B). If it gets too full, the Mover automatically transfers large media files to the spinning HDD archive (Tier-C) to free up space, preventing the SSD from filling up completely.
-
-## 🧩 Services in the Dezimalrahmen
-
-Each module is configured according to the mediNix Dezimalrahmen convention:
-
-| ID  | Module / Service | Port/UID | Status | Responsibility |
-| :--- | :--- | :--- | :--- | :--- |
-| **539** | [sabnzbd](../53-ingestion/539-sabnzbd.nix) <br> [ADR-52](../../docs/adr/ADR-52-security.md) | `5390` | active | **SABnzbd** — Der primäre Usenet-Downloader; liegt in Dekade 3 (Ingestion). |
-
-*(Hinweis: Der Tier-B → Tier-C Mover wurde im Rahmen der Storage-Konsolidierung in [`570-storage.nix`](../57-maintenance/570-storage.nix) überführt).*
-
-## 🔗 Dependencies & Architecture Graph
-
-Die Module in diesem Ordner greifen auf folgende zentrale System-Bibliotheken zurück:
-
-- `50-foundation/503-policies` (Python- und Skript-Hardening)
-- `50-foundation/registry` (SSoT für Port 5390, UID 5390, StateDir)
-
-```mermaid
-graph TD
-  541_sabnzbd["539-sabnzbd"] --> policies["50-foundation/503-policies"]
-  541_sabnzbd["539-sabnzbd"] --> registry["50-foundation/registry"]
-```
-
-## 🛡️ Key Architecture Decisions
-
-- **Storage-Zentrum & Mover:** Der Mover läuft kanonisch über [`570-storage.nix`](../57-maintenance/570-storage.nix) ([ADR-57](../../docs/adr/ADR-57-maintenance.md)). Er wacht nur auf, wenn Daten auf der SSD liegen und verschiebt erst bei Bedarf auf die HDDs, um Spindown zu maximieren.
-- **Mover Safety Safeguards:** Active-handle check via `lsof -t` avoids touching files actively written by unpackers; a 5-minute age buffer (`-mmin +5`) ensures write finality; atomic publish via `.staging_mover` and `mktemp` prevents partially transferred files from being visible; destination collision checks prevent silent overwrites; concurrency protection via `flock`; source files are deleted only upon verified transfer success. Operates directly on the physical storage backends (SSD HOT → HDD COLD) while Jellyfin reads seamlessly via MergerFS.
-- **RAM-Disk for Downloads:** SABnzbd (`539-sabnzbd.nix`) uses a `tmpfs` (RAM disk) mounted at `/run/sabnzbd-tmp` for its temporary download chunks. This drastically reduces write wear on the SSD during the unpacking and repairing phase of large media files.
-- **TPM-Bound Provider Credentials:** Usenet provider credentials are not stored in plaintext. They are injected directly from a TPM-encrypted `systemd-credential` file at runtime (`LoadCredentialEncrypted`).
-- **Defense-in-Depth Network Confinement:** SABnzbd is dual-protected when usenet-confinement is active: nftables policy routing routes Usenet traffic over the VPN interface with a hard drop rule, while systemd's cgroup-BPF `RestrictNetworkInterfaces = [ "lo" vpnIf ]` restricts network interfaces directly in the Linux kernel.
+- **Keine Skript- oder Werkzeugablage.** Ausführbare Werkzeuge ohne eigene
+  Dienstidentität (Skripte, CLIs, Runtime-Tools) sind keine Dekadenmodule; sie
+  liegen außerhalb des Dezimalbestands unter `scripting/{runtime,eval,github}/`
+  mit Manifest-Eigentümerbezug.
+- **Keine Dienstidentität.** Eine künftige Nummer in `541`–`549` braucht eine
+  eigene fachliche Verantwortung; vorhandene Dienste werden nicht zurückgeholt.
+- **Zuständig für Änderungen an Download/Tiering:** die oben genannten Module in
+  Dekade 53 bzw. 57.
