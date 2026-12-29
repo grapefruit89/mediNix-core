@@ -112,73 +112,73 @@ let
     && lib.all (cap: builtins.isString cap && builtins.elem cap allowedCapabilities) capabilities;
   capabilityLeakAssertions =
     name: meta:
-  let
-    unit = config.systemd.services.${meta.unitName or name} or null;
-    sc = if unit == null then { } else unit.serviceConfig or { };
-    toWords =
-      v: builtins.filter (s: s != "") (lib.splitString " " (lib.concatStringsSep " " (lib.toList v)));
-    unitCaps = lib.unique (
-      toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ])
-    );
-    allowed =
-      (meta.capabilities or [ ])
-      ++ lib.optional ((meta.hardeningProfile or "base") == "network") "CAP_NET_BIND_SERVICE";
-    leaked = builtins.filter (c: !builtins.elem c allowed) unitCaps;
-  in
-  lib.optional (meta.enable or false) {
-    assertion = leaked == [ ];
-    message = "[D6 Capabilities] Unit '${meta.unitName or name}' setzt Capabilities ausserhalb des Manifests: ${lib.concatStringsSep ", " leaked}. Fix: in medinix.manifest.${name}.capabilities deklarieren (Whitelist) und Factory injizieren lassen.";
-  }
+    let
+      unit = config.systemd.services.${meta.unitName or name} or null;
+      sc = if unit == null then { } else unit.serviceConfig or { };
+      toWords =
+        v: builtins.filter (s: s != "") (lib.splitString " " (lib.concatStringsSep " " (lib.toList v)));
+      unitCaps = lib.unique (
+        toWords (sc.AmbientCapabilities or [ ]) ++ toWords (sc.CapabilityBoundingSet or [ ])
+      );
+      allowed =
+        (meta.capabilities or [ ])
+        ++ lib.optional ((meta.hardeningProfile or "base") == "network") "CAP_NET_BIND_SERVICE";
+      leaked = builtins.filter (c: !builtins.elem c allowed) unitCaps;
+    in
+    lib.optional (meta.enable or false) {
+      assertion = leaked == [ ];
+      message = "[D6 Capabilities] Unit '${meta.unitName or name}' setzt Capabilities ausserhalb des Manifests: ${lib.concatStringsSep ", " leaked}. Fix: in medinix.manifest.${name}.capabilities deklarieren (Whitelist) und Factory injizieren lassen.";
+    };
   d4Assertion =
-  let
-    own =
-      lib.attrNames (config.medinix.factoryUnits or { })
-      ++ lib.attrNames (config.medinix.exporters or { })
-      ++ lib.attrNames manifests;
-    foreign = lib.filterAttrs (
-      n: u:
-      (u.uid or null) != null
-      && u.uid >= d4BandLo
-      && u.uid <= d4BandHi
-      && !(u.isSystemUser or false)
-      && !builtins.elem n own
-    ) config.users.users;
-  in
-  {
-    assertion = foreign == { };
-    message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband ${toString d4BandLo}-${toString d4BandHi} ausserhalb der Manifest-Konten: ${lib.concatStringsSep ", " (lib.attrNames foreign)}. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
-  }
+    let
+      own =
+        lib.attrNames (config.medinix.factoryUnits or { })
+        ++ lib.attrNames (config.medinix.exporters or { })
+        ++ lib.attrNames manifests;
+      foreign = lib.filterAttrs (
+        n: u:
+        (u.uid or null) != null
+        && u.uid >= d4BandLo
+        && u.uid <= d4BandHi
+        && !(u.isSystemUser or false)
+        && !builtins.elem n own
+      ) config.users.users;
+    in
+    {
+      assertion = foreign == { };
+      message = "[D4 UID-Band] Explizit gesetzte users.users.*.uid im Dienstband ${toString d4BandLo}-${toString d4BandHi} ausserhalb der Manifest-Konten: ${lib.concatStringsSep ", " (lib.attrNames foreign)}. Fix: UID ausserhalb des Bandes waehlen; das Band gehoert den Dezimalrahmen-Diensten (Issue #11 D4).";
+    };
   mkDaemonUser =
     name: meta:
-  let
-    spec = mkSpec name;
-  in
-  {
-    inherit (spec) uid;
-    group = name; # UPG (GID = UID = num * 10)
-    extraGroups = lib.optional (requiresMediaGroup meta) "media" ++ (meta.extraGroups or [ ]);
-    isSystemUser = true;
-  }
-  // lib.optionalAttrs (spec.stateDir != null) {
-    home = spec.stateDir;
-  }
-  mkDaemonUnit =
-    name: _meta:
-  let
-    spec = mkSpec name;
-  in
-  lib.nameValuePair spec.unitName {
-    serviceConfig = {
-      User = lib.mkOptionDefault name;
-      Group = lib.mkOptionDefault name;
-      UMask = lib.mkOptionDefault "0002";
+    let
+      spec = mkSpec name;
+    in
+    {
+      inherit (spec) uid;
+      group = name; # UPG (GID = UID = num * 10)
+      extraGroups = lib.optional (requiresMediaGroup meta) "media" ++ (meta.extraGroups or [ ]);
+      isSystemUser = true;
     }
     // lib.optionalAttrs (spec.stateDir != null) {
-      StateDirectory = lib.mkOptionDefault name;
-      StateDirectoryMode = lib.mkOptionDefault "0700";
-      WorkingDirectory = lib.mkOptionDefault spec.stateDir;
+      home = spec.stateDir;
     };
-  }
+  mkDaemonUnit =
+    name: _meta:
+    let
+      spec = mkSpec name;
+    in
+    lib.nameValuePair spec.unitName {
+      serviceConfig = {
+        User = lib.mkOptionDefault name;
+        Group = lib.mkOptionDefault name;
+        UMask = lib.mkOptionDefault "0002";
+      }
+      // lib.optionalAttrs (spec.stateDir != null) {
+        StateDirectory = lib.mkOptionDefault name;
+        StateDirectoryMode = lib.mkOptionDefault "0700";
+        WorkingDirectory = lib.mkOptionDefault spec.stateDir;
+      };
+    };
 in
 {
   # Expose framework library methods for manual calls if needed
@@ -257,9 +257,7 @@ in
         # D6: Keine rohe Capability-Setzung an Manifest-Units vorbei am Manifest.
         # Erlaubt sind nur manifest.capabilities plus CAP_NET_BIND_SERVICE aus
         # dem zentralen network-Profil (503-policies, privilegierte Ports).
-        ++ lib.concatLists (
-          lib.mapAttrsToList capabilityLeakAssertions manifests
-        )
+        ++ lib.concatLists (lib.mapAttrsToList capabilityLeakAssertions manifests)
         # D4 (Issue #11): Kein Offset, UID = num * 10 bleibt. Dafuer darf kein
         # fremdes interaktives Konto explizit eine UID im Dienstband 5110-5980
         # tragen; der Host haelt regulaere User ausserhalb (mediNix-hosts
