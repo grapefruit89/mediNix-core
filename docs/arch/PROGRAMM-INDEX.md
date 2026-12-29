@@ -13,7 +13,8 @@ Gesteuert wird an der Quelle, nicht in der Sicht (#201).
 ## Felder und Eigentuemer
 
 Kanonische Quelle ist `5-medinix-core/50-foundation/programm-register.json`
-(`medinix-programm-register/v1`): Identitaet (`num`, `rolle`, `kategorie`),
+(`medinix-programm-register/v2`, #255a: `declared` = Vorgabe,
+`ratchet` = monotone Baseline): Identitaet (`num`, `rolle`, `kategorie`),
 Version (`minMajor`, `minVersion`, `pinnedVersion`), WAN-Politik und Quellen.
 `kategorie` unterscheidet `main` (55-core: Jellyfin, Audiobookshelf, Navidrome,
 Seerr, Readmeabook, DroppedNeedle) von `support` (alles ausserhalb 55-core).
@@ -25,10 +26,10 @@ Abgelehnte Kandidaten stehen getrennt append-only in
 | Feld | Eigentuemer |
 |---|---|
 | Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/programm-register.json` |
-| Upstream-Repo, Dokumentation, API, NixOS-Referenz | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.upstream/docs/api`) |
+| Upstream-Repo, Dokumentation, API, NixOS-Referenz | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.declared.upstream/docs/api`) |
 | Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `5-medinix-core/50-foundation/programm-register.json` (recherchierte Fakten, `stand`) |
-| Systemd-Sicherheits-Score (Exposure 0–10, kleiner = besser) | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.securityScores` je Unit, `securitySystemUnits` für Nicht-Programm-Units; generiert via `tools/checks/systemd_security.py init`) |
-| CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `5-medinix-core/50-foundation/programm-register.json` (`cve_politik`, `wan`, `cve_policy`) |
+| Systemd-Sicherheits-Score (Exposure 0–10, kleiner = besser) | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.ratchet.securityScores` je Unit, `ratchet.securitySystemUnits` für Nicht-Programm-Units; generiert via `tools/checks/systemd_security.py init`, Monotonie-Gate `tools/checks/version_ratchet.py`) |
+| CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `5-medinix-core/50-foundation/programm-register.json` (`ratchet.cve_politik`, `declared.wan`, `ratchet.cve_policy`) |
 | Ist-Version | Schnappschuss im Programmregister (`ist_version_schnappschuss`), ehrlich als solcher markiert |
 | Security-Baseline | Platzhalter `nicht-gemessen`, bis der NixOS-Security-Check misst und einfriert (#201) |
 

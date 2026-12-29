@@ -2,8 +2,8 @@
 """Upstream-Versionswächter: tagesaktuellste Version je Programm.
 
 Quellen (eine Wahrheit, eine Ableitungsstufe):
-- ``5-medinix-core/50-foundation/programm-register.json``: Programmliste + GitHub-Repo-URL.
-- ``5-medinix-core/50-foundation/programm-register.json``: gepinnte/mindeste Version.
+- ``5-medinix-core/50-foundation/programm-register.json`` (v2, #255a):
+  declared.upstream (GitHub-Repo-URL) + ratchet.pinnedVersion.
 - ``tools/upstream-versions.json``: generierter Tages-Schnappschuss (nie Handpflege).
 
 Befehle:
@@ -74,6 +74,15 @@ def github_repo(url: str) -> str:
     return f"{m.group(1)}/{m.group(2)}"
 
 
+def register_programme(root: Path) -> dict:
+    """Programm-Eintraege als flache Sicht aus declared+ratchet (v2)."""
+    roh = lade_json(root, RATCHET_REL).get("programs", {})
+    return {
+        name: {**(e.get("declared") or {}), **(e.get("ratchet") or {})}
+        for name, e in roh.items()
+    }
+
+
 def lade_json(root: Path, rel: str) -> dict:
     pfad = root / rel
     if not pfad.is_file():
@@ -116,7 +125,7 @@ def check_schema(data: dict, root: Path = ROOT) -> list[str]:
     if not isinstance(projects, dict) or not projects:
         errors.append("projects fehlt oder leer")
         return errors
-    ratchet = lade_json(root, RATCHET_REL).get("programs", {})
+    ratchet = register_programme(root)
     quellen = ratchet
     for name in sorted(set(quellen) | set(ratchet)):
         if name not in projects:
@@ -143,7 +152,7 @@ def check_schema(data: dict, root: Path = ROOT) -> list[str]:
 
 
 def baue_report(root: Path) -> tuple[list[dict], int]:
-    ratchet = lade_json(root, RATCHET_REL).get("programs", {})
+    ratchet = register_programme(root)
     versionen = lade_json(root, OUT_REL).get("projects", {})
     zeilen = []
     drift_count = 0
@@ -201,7 +210,7 @@ def fetch_latest(repo: str, token: str | None = None) -> dict:
 
 
 def update(root: Path = ROOT, token: str | None = None) -> dict:
-    ratchet = lade_json(root, RATCHET_REL).get("programs", {})
+    ratchet = register_programme(root)
     quellen = ratchet
     projects: dict[str, dict] = {}
     for name in sorted(quellen):

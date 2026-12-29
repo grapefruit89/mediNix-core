@@ -3,8 +3,8 @@
 
 Kein externer Scanner als Pflicht-Gate und kein Netzabruf im Standard:
 Die CVE-Politik steht im Programmregister
-(5-medinix-core/50-foundation/programm-register.json, Felder cve_politik,
-cve_policy, wan). Gate rot bei fehlendem Programm, fehlender Quelle,
+(5-medinix-core/50-foundation/programm-register.json v2: ratchet.cve_politik,
+je Programm ratchet.cve_policy + declared.wan, #255a). Gate rot bei fehlendem Programm, fehlender Quelle,
 abgelaufener oder unbegruendeter Ausnahme. Mutation inklusive.
 """
 from __future__ import annotations
@@ -21,13 +21,13 @@ REGISTER = ROOT / "5-medinix-core/50-foundation/programm-register.json"
 
 def policy_from_register(register: dict) -> dict:
     """Policy-Sicht (dienste/cve_politik) aus dem Programmregister ableiten."""
-    politik = register.get("cve_politik") or {}
+    politik = (register.get("ratchet") or {}).get("cve_politik") or {}
     dienste = []
     for name, eintrag in sorted((register.get("programs") or {}).items()):
         dienste.append({
             "name": name,
-            "status": eintrag.get("cve_policy"),
-            "wan": eintrag.get("wan"),
+            "status": (eintrag.get("ratchet") or {}).get("cve_policy"),
+            "wan": (eintrag.get("declared") or {}).get("wan"),
         })
     return {
         "dienste": dienste,

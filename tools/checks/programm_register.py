@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Programmregister-Gate: Schema, Identitaet, Abgleich mit Nix, Bloat-Trennung.
 
-Eine Quelle: 5-medinix-core/50-foundation/programm-register.json.
+Eine Quelle: 5-medinix-core/50-foundation/programm-register.json (Schema v2,
+#255a: declared = Vorgabe, ratchet = monotone Baseline; Zonen-/Monotonie-
+Gate ist tools/checks/version_ratchet.py, hier Identitaet/Nix-Abgleich).
 Geprueft wird fail-closed:
   * Schema/Pflichtfelder, nur https-URLs, einzigartige Slugs/Nummern/Pakete
   * Min-Version/Major konsistent, pinned >= min
@@ -128,12 +130,15 @@ def nix_sources(root: Path) -> dict:
 def check_register(root: Path) -> tuple[list[str], dict]:
     errors: list[str] = []
     reg = lade(root, REGISTER_REL)
-    if reg.get("schema") != "medinix-programm-register/v1":
-        errors.append("Register: schema != medinix-programm-register/v1")
-    for key in ("stand", "policy", "nixpkgsRev", "cve_politik", "programs"):
+    if reg.get("schema") != "medinix-programm-register/v2":
+        errors.append("Register: schema != medinix-programm-register/v2")
+    for key in ("stand", "policy", "ratchet", "programs"):
         if not reg.get(key):
             errors.append(f"Register: Top-Level-Feld '{key}' fehlt")
-    politik = reg.get("cve_politik") or {}
+    top_ratchet = reg.get("ratchet") or {}
+    if not top_ratchet.get("nixpkgsRev"):
+        errors.append("Register: ratchet.nixpkgsRev fehlt")
+    politik = top_ratchet.get("cve_politik") or {}
     for key in ("stand", "quellen", "regel", "wan_cvss_min_fail_closed"):
         if politik.get(key) in (None, "", []):
             errors.append(f"Register: cve_politik.{key} fehlt")
@@ -145,7 +150,13 @@ def check_register(root: Path) -> tuple[list[str], dict]:
     nix = nix_sources(root)
     seen_nums: dict[int, str] = {}
     seen_packages: dict[str, str] = {}
-    for name, e in sorted(programs.items()):
+    for name, eintrag in sorted(programs.items()):
+        if not isinstance(eintrag, dict) or set(eintrag) != {"declared", "ratchet"}:
+            errors.append(f"{name}: Eintrag braucht genau declared+ratchet (v2)")
+            continue
+        # Flache Sicht nur fuer den Identitaets-/Nix-Abgleich; die
+        # Zonen-Trennung selbst erzwingt version_ratchet.py.
+        e = {**(eintrag.get("declared") or {}), **(eintrag.get("ratchet") or {})}
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
             errors.append(f"{name}: ungueltiger Slug")
         rolle = e.get("rolle")
@@ -247,10 +258,14 @@ def check_register(root: Path) -> tuple[list[str], dict]:
         repo = github_repo(e.get("upstream", ""))
         if not repo:
             errors.append(f"{name}: upstream keine GitHub-URL: {e.get('upstream')!r}")
+        cve_github = (e.get("cve_id") or {}).get("github")
+        if cve_github and repo and cve_github.lower() != repo:
+            errors.append(f"{name}: cve_id.github {cve_github} != upstream {repo}")
 
     # Externe Nix-Header muessen im Register stehen (inkl. deklarierter Aliase).
     registered_repos: dict[str, str] = {}
-    for name, e in programs.items():
+    for name, eintrag in programs.items():
+        e = eintrag.get("declared") or {}
         repos = [github_repo(e.get("upstream", ""))]
         repos += [a.lower() for a in (e.get("github_aliases") or [])]
         for r in repos:
@@ -266,10 +281,14 @@ def check_register(root: Path) -> tuple[list[str], dict]:
             errors.append(f"# package: \"{pkg}\" fehlt im Programmregister")
     stats = {
         "programme": len(programs),
-        "dienste": sum(1 for x in programs.values() if x.get("rolle") == "dienst"),
-        "helfer": sum(1 for x in programs.values() if x.get("rolle") == "helfer"),
-        "main": sum(1 for x in programs.values() if x.get("kategorie") == "main"),
-        "komponenten": sum(1 for x in programs.values() if x.get("rolle") == "komponente"),
+        "dienste": sum(1 for x in programs.values()
+                       if (x.get("declared") or {}).get("rolle") == "dienst"),
+        "helfer": sum(1 for x in programs.values()
+                      if (x.get("declared") or {}).get("rolle") == "helfer"),
+        "main": sum(1 for x in programs.values()
+                    if (x.get("declared") or {}).get("kategorie") == "main"),
+        "komponenten": sum(1 for x in programs.values()
+                           if (x.get("declared") or {}).get("rolle") == "komponente"),
         "externe_header": len(nix["external"]),
     }
     return errors, stats

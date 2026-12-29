@@ -50,10 +50,14 @@ Dienst ohne Manifest-Eintrag ist Drift und im `--check` rot.
 ## Programmregister als SSOT
 
 `5-medinix-core/50-foundation/programm-register.json` ist die einzige
-kuratierte Quelle fuer Programmfakten (Identitaet inkl. `num`, `kategorie`
-`main`/`support`, Version, WAN, Quellen, CVE-Politik). Nix-Module lesen
-Nummern und WAN-Politik ueber `5-medinix-core/lib/programm-register.nix`,
-Versionen ueber `5-medinix-core/lib/version-ratchet.nix`. Die generierten
+kuratierte Quelle fuer Programmfakten (Schema v2, #255a: `declared` =
+Identitaet inkl. `num`, `kategorie` `main`/`support`, WAN, Quellen, `cve_id`;
+`ratchet` = monotone Baseline aus Versionen, `securityScores`, CVE-Politik,
+`lastMeasured`). Nix-Module lesen Nummern und WAN-Politik ueber
+`5-medinix-core/lib/programm-register.nix` (declared-Sicht), Versionen ueber
+`5-medinix-core/lib/version-ratchet.nix` (ratchet-Sicht); das Monotonie-Gate
+`tools/checks/version_ratchet.py` vergleicht gegen `origin/main` (auch noch
+gegen einen v1-Altstand) und macht jede Senkung rot. Die generierten
 Sichten `docs/_PROGRAMME.json` und `tools/upstream-versions.json` werden nie
 von Hand editiert. Gate: `tools/checks/programm_register.py` prueft Schema,
 eindeutige Nummern, Nix-Spiegel (Header, Dateiname, Manifest) und die

@@ -6,15 +6,18 @@
 # anchors: ["fail-closed", "single-source-of-truth"]
 # upstream: "intern"
 # ---
-# lib/version-ratchet.nix — EINE Quelle: 50-foundation/programm-register.json.
+# lib/version-ratchet.nix — EINE Quelle: 50-foundation/programm-register.json
+# (Schema v2, #255a: hier zaehlt nur die ratchet-Zone je Programm).
 # Regel (Luigi 2026-12-27): Kein Programm rutscht unter seine aktuelle
-# Major-Version zurueck. Baseline steigt nur (Diff-Gate in
-# tools/checks/version_ratchet.py); bei Bruch vorwaerts fixen oder Programm
-# entfernen. Kein Downgrade, keine Ausnahme, keine Allowlist.
+# Major-Version zurueck. Baseline steigt nur (Monotonie-Gate in
+# tools/checks/version_ratchet.py, inkl. pinnedVersion/securityScores);
+# bei Bruch vorwaerts fixen oder Programm entfernen. Kein Downgrade,
+# keine Ausnahme, keine Allowlist.
 { lib }:
 let
   baseline = builtins.fromJSON (builtins.readFile ../50-foundation/programm-register.json);
-  inherit (baseline) programs;
+  # programs/entryFor = ratchet-Zone (stabile API, z. B. service-contract).
+  programs = builtins.mapAttrs (_: e: e.ratchet) baseline.programs;
 in
 {
   inherit baseline programs;

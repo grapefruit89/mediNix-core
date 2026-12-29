@@ -7,17 +7,23 @@
 # upstream: "intern"
 # ---
 # lib/programm-register.nix — Nix-Sicht auf die einzige kuratierte Quelle
-# 50-foundation/programm-register.json. Nummern, WAN-Politik und Versionen
-# werden hier gelesen, nicht in Modulen dupliziert; Header/Dateiname/Manifest
-# sind gepruefte Spiegel (tools/checks/programm_register.py).
+# 50-foundation/programm-register.json (Schema v2, #255a): declared =
+# kuratierte Vorgabe (Nummer, WAN, Kategorie), ratchet = gemessene
+# Baseline (Versionen/Scores, lib/version-ratchet.nix). Gelesen, nicht in
+# Modulen dupliziert; Header/Dateiname/Manifest sind gepruefte Spiegel
+# (tools/checks/programm_register.py).
 let
   daten = builtins.fromJSON (builtins.readFile ../50-foundation/programm-register.json);
   fehlt = name: throw "[mediNix/programm-register] '${name}' fehlt in programm-register.json";
+  eintrag = name: daten.programs.${name} or (fehlt name);
 in
 {
-  inherit (daten) programs;
-  entryFor = name: daten.programs.${name} or (fehlt name);
-  numOf = name: (daten.programs.${name} or (fehlt name)).num;
-  wanOf = name: (daten.programs.${name} or (fehlt name)).wan;
-  kategorieOf = name: (daten.programs.${name} or (fehlt name)).kategorie;
+  # programs/entryFor = declared-Zone (stabile API fuer Konsumenten).
+  programs = builtins.mapAttrs (_: e: e.declared) daten.programs;
+  entryFor = name: (eintrag name).declared;
+  ratchetOf = name: (eintrag name).ratchet;
+  fullEntryFor = eintrag;
+  numOf = name: (eintrag name).declared.num;
+  wanOf = name: (eintrag name).declared.wan;
+  kategorieOf = name: (eintrag name).declared.kategorie;
 }

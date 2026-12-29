@@ -10,15 +10,19 @@ Player-Kiosk, Backup-Offsite), schreibt alle .service-Units in ein
 temporaeres Verzeichnis und bewertet sie einmalig mit
 `systemd-analyze security --offline=yes --no-pager --no-legend`
 (Overall exposure level). Die Scores leben je Programm als
-`securityScores`-Map (Unit -> Exposure) und fuer Nicht-Programm-Units als
-`securitySystemUnits` im Programmregister; eine separate Baseline-Datei
-gibt es nicht. `check` ist strikt read-only; nur `init` schreibt das Register.
+`ratchet.securityScores`-Map (Unit -> Exposure, Register-Schema v2 #255a)
+und fuer Nicht-Programm-Units als `ratchet.securitySystemUnits` im
+Programmregister; eine separate Baseline-Datei gibt es nicht. `check` ist
+strikt read-only; nur `init` schreibt das Register -- und zwar nur
+Verbesserungen: eine schlechtere oder verschwundene Unit verweigert `init`
+(Ratsche), statt die Baseline still zu senken; `lastMeasured` wird gesetzt.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import io
 import json
 import os
@@ -412,7 +416,7 @@ def flatten_register(data: dict) -> tuple[dict[str, float], list[str]]:
     problems: list[str] = []
     programs = data.get("programs") or {}
     for name, eintrag in sorted(programs.items()):
-        raw = eintrag.get("securityScores") or {}
+        raw = (eintrag.get("ratchet") or {}).get("securityScores") or {}
         if not isinstance(raw, dict):
             problems.append(f"{name}: securityScores ist kein Objekt")
             continue
@@ -427,7 +431,7 @@ def flatten_register(data: dict) -> tuple[dict[str, float], list[str]]:
             if unit in scores:
                 problems.append(f"{unit}: doppelt in securityScores")
             scores[unit] = score
-    system_units = data.get("securitySystemUnits") or {}
+    system_units = (data.get("ratchet") or {}).get("securitySystemUnits") or {}
     if not isinstance(system_units, dict):
         problems.append("securitySystemUnits ist kein Objekt")
         system_units = {}
@@ -491,24 +495,44 @@ def compute_drift(baseline_units: dict, live_units: dict) -> dict:
 
 
 def cmd_init(root: Path, live: dict | None = None) -> int:
+    """Scores schreiben = Ratsche heben; Verschlechterung wird verweigert."""
     if live is None:
         live = evaluate_live(root)
     data = load_register(root)
     programs = data.get("programs") or {}
+    old_scores, problems = flatten_register(data)
+    if problems:
+        print("ROT: Programmregister securityScores ungueltig, init verweigert:")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    new_scores = {unit: float(live[unit]["exposure"]) for unit in sorted(live)}
+    regressions = [
+        f"{unit}: {old_scores[unit]} -> {new_scores[unit]}"
+        for unit in sorted(set(old_scores) & set(new_scores))
+        if new_scores[unit] > old_scores[unit] + 1e-9
+    ]
+    removed = sorted(set(old_scores) - set(new_scores))
+    if regressions or removed:
+        print("ROT: init wuerde die Security-Ratsche senken, nichts geschrieben:")
+        for line in regressions:
+            print(f"  - verschlechtert {line}")
+        for unit in removed:
+            print(f"  - Unit verschwunden {unit} (nur mit Programm-Entfernung)")
+        return 1
+    today = datetime.date.today().isoformat()
     for eintrag in programs.values():
-        eintrag.pop("securityScores", None)
+        (eintrag.get("ratchet") or {}).pop("securityScores", None)
     system_units: dict[str, float] = {}
-    for unit in sorted(live):
-        score = float(live[unit]["exposure"])
+    for unit, score in new_scores.items():
         program = program_of_unit(unit, programs)
         if program is not None:
-            programs[program].setdefault("securityScores", {})[unit] = score
+            ratchet = programs[program].setdefault("ratchet", {})
+            ratchet.setdefault("securityScores", {})[unit] = score
+            ratchet["lastMeasured"] = today
         else:
             system_units[unit] = score
-    if system_units:
-        data["securitySystemUnits"] = system_units
-    else:
-        data.pop("securitySystemUnits", None)
+    data.setdefault("ratchet", {})["securitySystemUnits"] = system_units
     write_register(root, data)
     print(
         f"INIT: securityScores in {root / REGISTER_REL} geschrieben "
@@ -687,12 +711,11 @@ def selftest() -> int:
         reg_data = {
             "programs": {
                 "a": {
-                    "securityScores": {
-                        "a.service": 5.0,
-                    }
+                    "declared": {},
+                    "ratchet": {"securityScores": {"a.service": 5.0}},
                 }
             },
-            "securitySystemUnits": {"b.service": 2.0},
+            "ratchet": {"securitySystemUnits": {"b.service": 2.0}},
         }
         write_register(root, reg_data)
         before = reg_path.read_bytes()
@@ -722,8 +745,14 @@ def selftest() -> int:
             rc = cmd_init(root, same)
         assert rc == 0
         init_data = json.loads(reg_path.read_text(encoding="utf-8"))
-        assert init_data["programs"]["a"]["securityScores"] == {"a.service": 5.0}
-        assert init_data.get("securitySystemUnits") == {"b.service": 2.0}
+        assert init_data["programs"]["a"]["ratchet"]["securityScores"] == {"a.service": 5.0}
+        assert init_data["ratchet"]["securitySystemUnits"] == {"b.service": 2.0}
+        assert init_data["programs"]["a"]["ratchet"]["lastMeasured"]
+        # init darf die Ratsche nicht senken: schlechterer Score = verweigert.
+        before_init = reg_path.read_bytes()
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert cmd_init(root, worse) == 1
+        assert reg_path.read_bytes() == before_init
         assert program_of_unit("a.service", {"a": {}}) == "a"
         assert program_of_unit("a-helper.service", {"a": {}}) == "a"
         assert program_of_unit("fremd.service", {"a": {}}) is None
@@ -881,14 +910,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Vollstaendige Markdown-Tabelle ausgeben (schlechtester Score zuerst)",
     )
     sub = parser.add_subparsers(dest="command")
-    p_check = sub.add_parser("check", help="Strikt read-only Vergleich gegen securityScores im Programmregister")
+    p_check = sub.add_parser("check", help="Strikt read-only Vergleich gegen ratchet.securityScores")
     p_check.add_argument(
         "--table",
         dest="table_check",
         action="store_true",
         help="Vollstaendige Markdown-Tabelle ausgeben",
     )
-    sub.add_parser("init", help="securityScores im Programmregister schreiben")
+    sub.add_parser("init", help="ratchet.securityScores schreiben (nur Verbesserung)")
     p_verify = sub.add_parser(
         "verify", help="systemd-analyze verify (Offline-Syntax/Direktiven)"
     )

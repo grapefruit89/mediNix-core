@@ -8,9 +8,9 @@ GitHub-Schnappschuss ``tools/upstream-versions.json``. Sie ist selbst keine
 Wahrheit und wird nie von Hand editiert (``_``-Praefix).
 
 Eingaben (Eigentuemer je Feld):
-- ``programm-register.json``: Programmliste, Identitaet (num/rolle), Version
-  (minMajor/minVersion/pinnedVersion), WAN-Politik und alle Informationsquellen
-  (Upstream, Changelog, Docs, API, Security, Context7, nixpkgs, Lizenz).
+- ``programm-register.json`` (v2, #255a): Programmliste, declared-Identitaet
+  (num/rolle/WAN/Quellen/Lizenz) und ratchet-Versionen
+  (minMajor/minVersion/pinnedVersion/securityScores).
 - ``tools/upstream-versions.json``: generierter GitHub-Schnappschuss der
   aktuellsten Upstream-Version (Waechter ``version_watch.py``).
 
@@ -163,13 +163,16 @@ def baue(root: Path) -> dict:
     programme_register = register.get("programs", {})
     if not programme_register:
         raise Fehler("Programmregister enthaelt keine Programme")
-    cve_politik = register.get("cve_politik") or {}
+    top_ratchet = register.get("ratchet") or {}
+    cve_politik = top_ratchet.get("cve_politik") or {}
 
     eingaben = [REGISTER, VERSIONS]
     programme: dict[str, dict] = {}
 
     for name in sorted(programme_register):
-        eintrag = programme_register[name]
+        zonen = programme_register[name]
+        # Flache Lesesicht aus beiden Zonen; Ausgabe-Schema bleibt v3.
+        eintrag = {**(zonen.get("declared") or {}), **(zonen.get("ratchet") or {})}
         modul = eintrag.get("module")
         if not modul or not eintrag.get("package"):
             raise Fehler(f"{name}: package/module im Register fehlt")
@@ -228,7 +231,7 @@ def baue(root: Path) -> dict:
             },
             "ist_version_schnappschuss": {
                 "pinned_version": eintrag.get("pinnedVersion"),
-                "nixpkgs_rev": register.get("nixpkgsRev"),
+                "nixpkgs_rev": top_ratchet.get("nixpkgsRev"),
                 "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
             },
             "aktuellste_version": version_info(
@@ -267,7 +270,7 @@ def baue(root: Path) -> dict:
         "eingaben": sorted(set(eingaben)),
         "anzahl_programme": len(programme),
         "konflikte": [],
-        "security_system_units": register.get("securitySystemUnits") or {},
+        "security_system_units": top_ratchet.get("securitySystemUnits") or {},
         "programme": programme,
     }
 
