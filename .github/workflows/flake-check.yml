@@ -13,11 +13,7 @@ on:
       - '5-medinix-core/**'
       - 'examples/**'
       - 'packages/**'
-      - 'tools/checks/banned_ratchet.py'
-      - 'tools/checks/banned-ratchet-eval.nix'
-      - 'tools/tests/banned-ratchet-cases.json'
-      - 'tools/tests/banned-ratchet-nix-results.nix'
-      - 'tools/tests/test_banned_ratchet.py'
+      - 'tools/**'
       - '.github/workflows/**'
   # Standard-CI fuer JEDEN PR (auch tools-/docs-only), damit kein PR am
   # Standard-Gate vorbei merged. Push-Filter fuer Full bleibt eng (D9).

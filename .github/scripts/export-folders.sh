@@ -59,13 +59,13 @@ get_purpose_block() {
     "52-security")
       echo -e "> **Purpose:** Host-Härtung, systemd-creds (Sealed-only), VPN-Killswitch.\n> **Constraint:** Keine Klartext-Secrets; Credentials nie unter mediaRoot.\n> **Dependency:** Basiert auf lib/creds.nix." ;;
     "53-ingestion")
-      echo -e "> **Purpose:** Prowlarr und Indexer-Infrastruktur.\n> **Constraint:** Ausschließlich interne LAN-Erreichbarkeit (accessGroup = internal).\n> **Dependency:** Nutzt Dezimalrahmen." ;;
+      echo -e "> **Purpose:** Beschaffung — Indexer-Anbindung, *arr-Suite, SABnzbd, Recyclarr und Provisionierung.\n> **Constraint:** Ausschließlich interne LAN-Erreichbarkeit (accessGroup = internal).\n> **Dependency:** Nutzt Dezimalrahmen und VPN-Killswitch (526)." ;;
     "54-processing")
-      echo -e "> **Purpose:** SABnzbd Usenet-Downloader, Confinement.\n> **Constraint:** Muss zwingend auf SSD/Cache laufen, Spindelwächter blockiert HDDs.\n> **Dependency:** Gekoppelt an VPN-Killswitch (526)." ;;
+      echo -e "> **Purpose:** Reserviert, derzeit leer (SABnzbd in 53-ingestion, Mover in 57-maintenance).\n> **Constraint:** Keine eigenen Module, bis eine Processing-Aufgabe belegt ist.\n> **Dependency:** Nutzt Dezimalrahmen." ;;
     "55-core")
-      echo -e "> **Purpose:** Jellyfin Medienserver, Audiobookshelf, Transcoding.\n> **Constraint:** Transcoding MUSS im RAM liegen (/transcode); HDD Read-Only.\n> **Dependency:** Bindet Hardware-Beschleunigung (QSV) ein." ;;
-    "56-exposition")
-      echo -e "> **Purpose:** Exposition & Request Management (Seerr / 564).\n> **Constraint:** Port/UID = 5640, public accessGroup via Caddy SSO.\n> **Dependency:** Bindet an *arr Stack und Jellyfin an." ;;
+      echo -e "> **Purpose:** Kern — Wiedergabe und Anfrage (Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle).\n> **Constraint:** Transcoding MUSS im RAM liegen (/transcode); HDD Read-Only.\n> **Dependency:** Bindet Hardware-Beschleunigung (QSV) und Ingress ein." ;;
+    "56-player")
+      echo -e "> **Purpose:** Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube).\n> **Constraint:** Nur internes LAN, keine WAN-Exposition.\n> **Dependency:** Bindet Jellyfin und Manifest-Metadaten ein." ;;
     "57-maintenance")
       echo -e "> **Purpose:** Backup-Skripte, Secret-Sealing Tools, Wartung.\n> **Constraint:** Backup-Preflight bricht bei Volllast/Limit-Überschreitung ab.\n> **Dependency:** Nutzt systemd-creds." ;;
     "58-observability")
@@ -180,10 +180,10 @@ echo "→ 1. Erstelle _index.md (Navigation Hub)..."
   echo "- \`50-foundation\` — Host-Baseline, Decimal-Engine, Assertions"
   echo "- \`51-access\` — Caddy Reverse Proxy, Split-Horizon"
   echo "- \`52-security\` — Credentials, VPN-Killswitch"
-  echo "- \`53-ingestion\` — Prowlarr Indexer"
-  echo "- \`54-processing\` — SABnzbd Downloader, Spindel-Wächter"
-  echo "- \`55-core\` — Jellyfin, Audiobookshelf, RAM-Transcode"
-  echo "- \`56-exposition\` — Exposition & Request Management (Seerr)"
+  echo "- \`53-ingestion\` — Indexer, *arr-Suite, SABnzbd, Recyclarr, Provisionierung"
+  echo "- \`54-processing\` — reserviert, derzeit leer"
+  echo "- \`55-core\` — Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle"
+  echo "- \`56-player\` — LAN-only TV-Kiosk und Player-Apps"
   echo "- \`57-maintenance\` — Backups, Secret Sealing"
   echo "- \`58-observability\` — Gatus Health Checks"
   echo "- \`59-guardrails\` — Compliance & Cross-Domain Checks"
@@ -200,13 +200,21 @@ echo "→ 2. Erstelle _root.md..."
 dump_folder_to_ki_md "$REPO_ROOT" "$EXPORT_DIR/_root.md" "Repository Root" "root" "false" "false"
 
 echo "→ 3. Erstelle KI-Markdown für alle Domänenordner..."
-for dir in "$REPO_ROOT"/5[0-9]-* "$REPO_ROOT/lib" "$REPO_ROOT/docs"; do
+for dir in "$REPO_ROOT"/5-medinix-core/5[0-9]-* "$REPO_ROOT/5-medinix-core/lib" "$REPO_ROOT/docs"; do
   if [[ -d "$dir" ]]; then
     domain_name=$(basename "$dir")
     echo "  -> Erstelle ${domain_name}.md..."
     dump_folder_to_ki_md "$dir" "$EXPORT_DIR/${domain_name}.md" "Domain: $domain_name" "$domain_name" "true" "true"
   fi
 done
+
+# Fail-closed: der Export muss alle Dekaden und lib abdecken (sonst stiller
+# Teil-Export wie nach dem Umzug nach 5-medinix-core/).
+domain_count=$(find "$EXPORT_DIR" -maxdepth 1 -type f -name '5[0-9]-*.md' | wc -l)
+if [[ "$domain_count" -lt 10 || ! -f "$EXPORT_DIR/lib.md" ]]; then
+  echo "FEHLER: Export unvollstaendig (Domaenen=${domain_count}, lib.md fehlt oder leerer Lauf)." >&2
+  exit 1
+fi
 
 echo "→ 4. Erstelle _full.md (Gesamtes Repository)..."
 dump_folder_to_ki_md "$REPO_ROOT" "$EXPORT_DIR/_full.md" "Full Repository" "root" "false" "true"
