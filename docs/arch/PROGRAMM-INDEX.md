@@ -27,6 +27,7 @@ Abgelehnte Kandidaten stehen getrennt append-only in
 | Programm, nixpkgs-Attribut, Mindestversion/Major, Modul | `5-medinix-core/50-foundation/programm-register.json` |
 | Upstream-Repo, Dokumentation, API, NixOS-Referenz | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.upstream/docs/api`) |
 | Changelog, Context7, Security-URL, nixpkgs-URL, Lizenz, maschinenlesbar | `5-medinix-core/50-foundation/programm-register.json` (recherchierte Fakten, `stand`) |
+| Systemd-Sicherheits-Score (Exposure 0–10, kleiner = besser) | `5-medinix-core/50-foundation/programm-register.json` (`programs.<slug>.securityScores` je Unit, `securitySystemUnits` für Nicht-Programm-Units; generiert via `tools/checks/systemd_security.py init`) |
 | CVE-Policy-Status, WAN-Klasse, Audit-Quellen | `5-medinix-core/50-foundation/programm-register.json` (`cve_politik`, `wan`, `cve_policy`) |
 | Ist-Version | Schnappschuss im Programmregister (`ist_version_schnappschuss`), ehrlich als solcher markiert |
 | Security-Baseline | Platzhalter `nicht-gemessen`, bis der NixOS-Security-Check misst und einfriert (#201) |

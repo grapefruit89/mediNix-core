@@ -5,11 +5,14 @@
 """Systemd-Sicherheits-Ratsche fuer die NixOS-Auswertung mediNix-stack-eval.
 
 Evaluiert mediNix-stack-eval inklusive VictoriaLogs/VictoriaMetrics,
-Node-Exporter und Journal-Upload, schreibt alle .service-Units in ein
+Node-Exporter, Journal-Upload und der bisher fehlenden Dienste (517/555/556,
+Player-Kiosk, Backup-Offsite), schreibt alle .service-Units in ein
 temporaeres Verzeichnis und bewertet sie einmalig mit
 `systemd-analyze security --offline=yes --no-pager --no-legend`
-(Overall exposure level).
-`check` ist strikt read-only; nur `init` schreibt die Baseline.
+(Overall exposure level). Die Scores leben je Programm als
+`securityScores`-Map (Unit -> Exposure) und fuer Nicht-Programm-Units als
+`securitySystemUnits` im Programmregister; eine separate Baseline-Datei
+gibt es nicht. `check` ist strikt read-only; nur `init` schreibt das Register.
 """
 
 from __future__ import annotations
@@ -29,7 +32,15 @@ TARGET = "mediNix-stack-eval"
 FORMAT = 1
 TOLERANCE = 0.1001
 NEW_UNIT_LIMIT = 6.0
-BASELINE_NAME = "systemd-security-baseline.json"
+REGISTER_REL = "5-medinix-core/50-foundation/programm-register.json"
+PROGRAM_UNIT_HINTS = {
+    "caddy-media.service": "caddy",
+    "victorialogs.service": "victoriametrics",
+    "mediNix-backup-offsite-copy.service": "rclone",
+    "medinix-player-kiosk.service": "fladder",
+    "medinix-player-input.service": "moonlight",
+    "medinix-player-keymap.service": "moonlight",
+}
 
 
 def extract_binding(source: str, name: str) -> str:
@@ -83,6 +94,7 @@ NIX_EXPR_TEMPLATE = r'''let
   lib = nixpkgs.lib or nixpkgs.outputs.lib;
   self = flake;
   system = builtins.currentSystem;
+  pkgs = nixpkgs.legacyPackages.${system};
   testHostAccess = @@TESTHOST@@;
   baseModules = @@BASE@@;
   stackConfig = @@STACK@@;
@@ -92,6 +104,48 @@ NIX_EXPR_TEMPLATE = r'''let
     medinix.observability.journalUpload = {
       enable = true;
       url = "http://127.0.0.1:9428/insert/journald";
+    };
+    medinix.oauth2Proxy = {
+      enable = true;
+      oidcIssuerUrl = "https://id.example.com";
+      emailDomains = [ "example.com" ];
+      clientSecretCredential = "/var/lib/credstore.encrypted/client.cred";
+      cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
+    };
+    medinix.readmeabook = {
+      enable = true;
+      package = self.packages.${system}.readmeabook;
+      databaseUrlCredential = "/var/lib/credstore.encrypted/readmeabook-db.cred";
+      setupCompleted = true;
+    };
+    medinix.droppedneedle = {
+      enable = true;
+      package = self.packages.${system}.droppedneedle;
+      setupCompleted = true;
+    };
+    medinix.maintenance.backup.offsite = {
+      enable = true;
+      repository = "s3:example.invalid/bucket";
+      passwordCredentialPath = "/var/lib/credstore.encrypted/restic-offsite.cred";
+      provider = "example";
+      objectLock = true;
+      encryption = true;
+      objectLockRetentionDays = 7;
+      costCapEur = 10;
+      maxStorageGb = 100;
+      rcloneConfigFile = "/var/lib/credstore.encrypted/rclone.conf";
+    };
+    medinix.host.gpu.vendor = "amd";
+    medinix.player = {
+      enable = true;
+      modes = [ "fladder" "moonlight" ];
+      initialMode = "fladder";
+      remoteDevice = "example-gamepad";
+      toggleKeyCodes = [ 1 ];
+      moonlight = {
+        server = "example.invalid";
+        app = "Desktop";
+      };
     };
   };
   evaluated = lib.nixosSystem {
@@ -322,24 +376,80 @@ def evaluate_live(repo_root: Path) -> dict:
     return entries
 
 
-def make_baseline(entries: dict) -> dict:
-    return {
-        "format": FORMAT,
-        "target": TARGET,
-        "units": {name: entries[name] for name in sorted(entries)},
-    }
+def program_of_unit(unit: str, programs: dict) -> str | None:
+    """Ordnet eine Unit einem Programm zu (explizite Hinweise, gleicher Name oder
+    Namenspraefix `<programm>-`). Nicht zuordenbare Units bleiben System-Units."""
+    hint = PROGRAM_UNIT_HINTS.get(unit)
+    if hint and hint in programs:
+        return hint
+    stem = unit[:-8] if unit.endswith(".service") else unit
+    if stem in programs:
+        return stem
+    matches = [name for name in programs if stem.startswith(name + "-")]
+    if matches:
+        return max(matches, key=len)
+    return None
 
 
-def load_baseline(path: Path) -> dict:
+def load_register(root: Path) -> dict:
+    path = root / REGISTER_REL
+    if not path.is_file():
+        raise RuntimeError(f"Programmregister fehlt: {path}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def write_baseline(path: Path, baseline: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
+def write_register(root: Path, data: dict) -> None:
+    path = root / REGISTER_REL
     path.write_text(
-        json.dumps(baseline, indent=2, ensure_ascii=False, sort_keys=False) + "\n",
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+
+def flatten_register(data: dict) -> tuple[dict[str, float], list[str]]:
+    """Liest alle Unit-Scores aus den Programm-Eintraegen plus System-Units."""
+    scores: dict[str, float] = {}
+    problems: list[str] = []
+    programs = data.get("programs") or {}
+    for name, eintrag in sorted(programs.items()):
+        raw = eintrag.get("securityScores") or {}
+        if not isinstance(raw, dict):
+            problems.append(f"{name}: securityScores ist kein Objekt")
+            continue
+        for unit, wert in raw.items():
+            try:
+                score = float(wert)
+            except (TypeError, ValueError):
+                problems.append(f"{name}: securityScores.{unit} ist keine Zahl")
+                continue
+            if not unit.endswith(".service"):
+                problems.append(f"{name}: securityScores.{unit} ist keine .service-Unit")
+            if unit in scores:
+                problems.append(f"{unit}: doppelt in securityScores")
+            scores[unit] = score
+    system_units = data.get("securitySystemUnits") or {}
+    if not isinstance(system_units, dict):
+        problems.append("securitySystemUnits ist kein Objekt")
+        system_units = {}
+    for unit, wert in sorted(system_units.items()):
+        try:
+            score = float(wert)
+        except (TypeError, ValueError):
+            problems.append(f"securitySystemUnits.{unit} ist keine Zahl")
+            continue
+        if not unit.endswith(".service"):
+            problems.append(f"securitySystemUnits.{unit} ist keine .service-Unit")
+        if unit in scores:
+            problems.append(f"{unit}: doppelt in securityScores/securitySystemUnits")
+        scores[unit] = score
+    return scores, problems
+
+
+def baseline_units_from_scores(scores: dict[str, float]) -> dict:
+    return {
+        unit: {"exposure": score, "predicate": predicate_for(score)}
+        for unit, score in sorted(scores.items())
+    }
 
 
 def render_table(entries: dict) -> str:
@@ -383,21 +493,41 @@ def compute_drift(baseline_units: dict, live_units: dict) -> dict:
 def cmd_init(root: Path, live: dict | None = None) -> int:
     if live is None:
         live = evaluate_live(root)
-    baseline_path = root / "tools" / "checks" / BASELINE_NAME
-    write_baseline(baseline_path, make_baseline(live))
-    print(f"INIT: Baseline geschrieben: {baseline_path} ({len(live)} Units).")
+    data = load_register(root)
+    programs = data.get("programs") or {}
+    for eintrag in programs.values():
+        eintrag.pop("securityScores", None)
+    system_units: dict[str, float] = {}
+    for unit in sorted(live):
+        score = float(live[unit]["exposure"])
+        program = program_of_unit(unit, programs)
+        if program is not None:
+            programs[program].setdefault("securityScores", {})[unit] = score
+        else:
+            system_units[unit] = score
+    if system_units:
+        data["securitySystemUnits"] = system_units
+    else:
+        data.pop("securitySystemUnits", None)
+    write_register(root, data)
+    print(
+        f"INIT: securityScores in {root / REGISTER_REL} geschrieben "
+        f"({len(live)} Units, {len(system_units)} System-Units)."
+    )
     print()
     print(render_table(live))
     return 0
 
 
 def cmd_check(root: Path, live: dict | None = None, show_table: bool = False) -> int:
-    baseline_path = root / "tools" / "checks" / BASELINE_NAME
-    if not baseline_path.exists():
-        print(f"FEHLER: Baseline fehlt: {baseline_path}")
+    data = load_register(root)
+    scores, problems = flatten_register(data)
+    if problems:
+        print("ROT: Programmregister securityScores ungueltig:")
+        for problem in problems:
+            print(f"  - {problem}")
         return 1
-    baseline = load_baseline(baseline_path)
-    baseline_units = baseline.get("units", {})
+    baseline_units = baseline_units_from_scores(scores)
     if live is None:
         live = evaluate_live(root)
     drift = compute_drift(baseline_units, live)
@@ -552,18 +682,28 @@ def selftest() -> int:
 
     with tempfile.TemporaryDirectory(prefix="systemd-security-selftest-") as td:
         root = Path(td)
-        path = root / "tools" / "checks" / BASELINE_NAME
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_baseline(path, make_baseline(base))
-        before = path.read_bytes()
+        reg_path = root / REGISTER_REL
+        reg_path.parent.mkdir(parents=True, exist_ok=True)
+        reg_data = {
+            "programs": {
+                "a": {
+                    "securityScores": {
+                        "a.service": 5.0,
+                    }
+                }
+            },
+            "securitySystemUnits": {"b.service": 2.0},
+        }
+        write_register(root, reg_data)
+        before = reg_path.read_bytes()
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = cmd_check(root, same)
         assert rc == 0, "identisch muss Exit 0 liefern"
-        assert path.read_bytes() == before, "check darf Baseline nicht schreiben"
+        assert reg_path.read_bytes() == before, "check darf Register nicht schreiben"
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = cmd_check(root, worse)
         assert rc == 1, "Verschlechterung muss Exit 1 liefern"
-        assert path.read_bytes() == before
+        assert reg_path.read_bytes() == before
         with contextlib.redirect_stdout(io.StringIO()):
             rc = cmd_check(root, new_bad)
         assert rc == 1, "neue Unit > 6.0 muss Exit 1 liefern"
@@ -577,7 +717,16 @@ def selftest() -> int:
         with contextlib.redirect_stdout(io.StringIO()) as out:
             rc = cmd_check(root, same, show_table=True)
         assert rc == 0 and "| Unit | Score (0–10) | Bewertung |" in out.getvalue()
-        assert path.read_bytes() == before
+        assert reg_path.read_bytes() == before
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = cmd_init(root, same)
+        assert rc == 0
+        init_data = json.loads(reg_path.read_text(encoding="utf-8"))
+        assert init_data["programs"]["a"]["securityScores"] == {"a.service": 5.0}
+        assert init_data.get("securitySystemUnits") == {"b.service": 2.0}
+        assert program_of_unit("a.service", {"a": {}}) == "a"
+        assert program_of_unit("a-helper.service", {"a": {}}) == "a"
+        assert program_of_unit("fremd.service", {"a": {}}) is None
 
     print("SELFTEST OK: Drift-Logik, JSON-Parser, Tabelle und Read-only-Verhalten geprueft.")
     return 0
@@ -718,7 +867,7 @@ def cmd_verify(root: Path, strict: bool = False) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Systemd-Sicherheits-Ratsche fuer mediNix-stack-eval"
+        description="Systemd-Sicherheits-Ratsche fuer mediNix-stack-eval (Scores im Programmregister)"
     )
     parser.add_argument(
         "--selftest",
@@ -732,14 +881,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Vollstaendige Markdown-Tabelle ausgeben (schlechtester Score zuerst)",
     )
     sub = parser.add_subparsers(dest="command")
-    p_check = sub.add_parser("check", help="Strikt read-only Vergleich gegen Baseline")
+    p_check = sub.add_parser("check", help="Strikt read-only Vergleich gegen securityScores im Programmregister")
     p_check.add_argument(
         "--table",
         dest="table_check",
         action="store_true",
         help="Vollstaendige Markdown-Tabelle ausgeben",
     )
-    sub.add_parser("init", help="Baseline initial schreiben")
+    sub.add_parser("init", help="securityScores im Programmregister schreiben")
     p_verify = sub.add_parser(
         "verify", help="systemd-analyze verify (Offline-Syntax/Direktiven)"
     )

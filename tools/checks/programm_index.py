@@ -114,6 +114,47 @@ def feld(name: str, fehlend: dict[str, str], schluessel: str, wert: object) -> o
     return wert
 
 
+def predicate_for(exposure: float) -> str:
+    if exposure < 1.0:
+        return "SAFE"
+    if exposure < 3.0:
+        return "OK"
+    if exposure < 5.0:
+        return "MEDIOCRE"
+    if exposure < 7.0:
+        return "EXPOSED"
+    return "UNSAFE"
+
+
+def security_info(eintrag: dict) -> dict:
+    scores = eintrag.get("securityScores") or {}
+    if not isinstance(scores, dict):
+        raise Fehler("securityScores: Objekt (Unit -> Score) erwartet")
+    if not scores:
+        return {
+            "status": "nicht-im-eval-stack",
+            "quelle": REGISTER,
+            "units": {},
+            "max_score": None,
+            "predicate": None,
+        }
+    clean = {}
+    for unit, wert in sorted(scores.items()):
+        try:
+            score = float(wert)
+        except (TypeError, ValueError) as exc:
+            raise Fehler(f"securityScores.{unit}: keine Zahl ({wert!r})") from exc
+        clean[unit] = score
+    max_score = max(clean.values())
+    return {
+        "status": "gemessen",
+        "quelle": REGISTER,
+        "units": clean,
+        "max_score": max_score,
+        "predicate": predicate_for(max_score),
+    }
+
+
 def baue(root: Path) -> dict:
     register = lade_json(root, REGISTER)
     versions_doc = lade_json(root, VERSIONS)
@@ -193,11 +234,7 @@ def baue(root: Path) -> dict:
             "aktuellste_version": version_info(
                 eintrag, versionen.get(name), versions_checked_at, fehlend
             ),
-            "security_baseline": {
-                "status": "nicht-gemessen",
-                "checked_at": None,
-                "grund": "NixOS-Security-Check noch nicht gemessen/eingefroren (#201)",
-            },
+            "security_baseline": security_info(eintrag),
             "lizenz": lizenz_wert(
                 fehlend,
                 eintrag.get("license"),
@@ -230,6 +267,7 @@ def baue(root: Path) -> dict:
         "eingaben": sorted(set(eingaben)),
         "anzahl_programme": len(programme),
         "konflikte": [],
+        "security_system_units": register.get("securitySystemUnits") or {},
         "programme": programme,
     }
 

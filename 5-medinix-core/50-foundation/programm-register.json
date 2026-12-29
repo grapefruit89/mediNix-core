@@ -51,7 +51,10 @@
       "github_aliases": [
         "advplyr/audiobookshelf"
       ],
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "audiobookshelf.service": 1.3
+      }
     },
     "blocky": {
       "num": 515,
@@ -85,7 +88,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "blocky.service": 1.6
+      }
     },
     "caddy": {
       "num": 511,
@@ -119,7 +125,10 @@
       },
       "nixos_referenz": null,
       "notiz": "llms.txt auf caddyserver.com geprueft absent; keine OpenAPI-Spec upstream.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "caddy-media.service": 1.7
+      }
     },
     "crowdsec": {
       "num": 516,
@@ -153,7 +162,14 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "crowdsec-firewall-bouncer-register.service": 1.0,
+        "crowdsec-firewall-bouncer.service": 1.5,
+        "crowdsec-setup.service": 3.2,
+        "crowdsec-update-hub.service": 3.3,
+        "crowdsec.service": 1.8
+      }
     },
     "droppedneedle": {
       "num": 556,
@@ -184,7 +200,10 @@
       },
       "nixos_referenz": null,
       "notiz": "Kein nixpkgs-Attribut, kein Context7; OpenAPI nur instanzrelativ /openapi.json.",
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "droppedneedle.service": 1.7
+      }
     },
     "exportarr": {
       "num": null,
@@ -216,7 +235,14 @@
       "nixos_referenz": null,
       "notiz": "Upstream im Maintenance-Mode (README); keine API-Doku, nur Prometheus /metrics.",
       "module_num": 585,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "exportarr-lidarr.service": 1.7,
+        "exportarr-prowlarr.service": 1.7,
+        "exportarr-radarr.service": 1.7,
+        "exportarr-readarr.service": 1.7,
+        "exportarr-sonarr.service": 1.7
+      }
     },
     "fladder": {
       "num": null,
@@ -248,7 +274,10 @@
       "nixos_referenz": null,
       "notiz": "Client ohne eigene API, nutzt Jellyfin-API.",
       "module_num": 561,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "medinix-player-kiosk.service": 9.0
+      }
     },
     "gatus": {
       "num": 582,
@@ -282,7 +311,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "gatus.service": 1.6
+      }
     },
     "jellyfin": {
       "num": 551,
@@ -316,7 +348,10 @@
       },
       "nixos_referenz": null,
       "notiz": "Context7 nur DeepWiki-Eintrag, kein offizielles /jellyfin/jellyfin gefunden.",
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "jellyfin.service": 1.7
+      }
     },
     "lidarr": {
       "num": 535,
@@ -350,7 +385,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "lidarr.service": 1.3
+      }
     },
     "moonlight": {
       "num": 562,
@@ -384,7 +422,11 @@
       },
       "nixos_referenz": null,
       "notiz": "PC-Client moonlight-qt; Desktop-Client ohne oeffentliche API.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "medinix-player-input.service": 9.4,
+        "medinix-player-keymap.service": 9.4
+      }
     },
     "navidrome": {
       "num": 553,
@@ -418,7 +460,10 @@
       },
       "nixos_referenz": null,
       "notiz": "API v1 experimentell/alpha; stabil ist Subsonic-API.",
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "navidrome.service": 1.3
+      }
     },
     "ntfy": {
       "num": 581,
@@ -452,7 +497,11 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "ntfy-http.service": 1.3,
+        "ntfy.service": 1.7
+      }
     },
     "oauth2-proxy": {
       "num": 517,
@@ -486,7 +535,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "oauth2-proxy.service": 5.8
+      }
     },
     "overlook": {
       "num": 589,
@@ -517,7 +569,10 @@
       },
       "nixos_referenz": null,
       "notiz": "Kleines Fremdprojekt ohne nixpkgs/Context7/OSV; MCP nur auf eigener Instanz.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "overlook.service": 1.6
+      }
     },
     "pocket-id": {
       "num": 512,
@@ -551,7 +606,10 @@
       },
       "nixos_referenz": "https://github.com/NixOS/nixpkgs/blob/master/nixos/modules/services/security/pocket-id.nix",
       "notiz": "Doku-Domain pocket-id.org verifiziert; Manifest pocketid.org ist Drift. Context7 /websites/pocket-id statt /pocket-id/pocket-id. GHSA-hc9r-cfgp-8fg8: 3.5.0-Folgeaufgabe (K-01, #225) bis Cache/Channel-Bump.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "pocket-id.service": 1.1
+      }
     },
     "prowlarr": {
       "num": 536,
@@ -585,7 +643,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "prowlarr.service": 1.3
+      }
     },
     "radarr": {
       "num": 533,
@@ -619,7 +680,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "radarr.service": 1.3
+      }
     },
     "rclone": {
       "num": null,
@@ -654,7 +718,10 @@
       "nixos_referenz": null,
       "notiz": null,
       "module_num": 576,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "mediNix-backup-offsite-copy.service": 1.7
+      }
     },
     "readarr": {
       "num": 534,
@@ -685,7 +752,10 @@
       },
       "nixos_referenz": null,
       "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "readarr.service": 1.3
+      }
     },
     "readmeabook": {
       "num": 555,
@@ -716,7 +786,11 @@
       },
       "nixos_referenz": null,
       "notiz": "Junges Projekt (2025-11-11), keine Doku-Site/nixpkgs/Context7; API-Doku nur lokal /api-docs.",
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "readmeabook-migrate.service": 1.7,
+        "readmeabook.service": 1.7
+      }
     },
     "recyclarr": {
       "num": 537,
@@ -750,7 +824,10 @@
       },
       "nixos_referenz": null,
       "notiz": "OpenAPI nur lokal /openapi/v1.json der eigenen Instanz.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "recyclarr.service": 3.9
+      }
     },
     "restic": {
       "num": null,
@@ -785,7 +862,10 @@
       "nixos_referenz": null,
       "notiz": "Keine HTTP-API; CLI-JSON --json. Context7 nur DeepWiki.",
       "module_num": 576,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "restic-backups-mediNix.service": 9.2
+      }
     },
     "sabnzbd": {
       "num": 539,
@@ -816,7 +896,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "sabnzbd.service": 1.2
+      }
     },
     "seerr": {
       "num": 554,
@@ -850,7 +933,10 @@
       },
       "nixos_referenz": null,
       "notiz": null,
-      "kategorie": "main"
+      "kategorie": "main",
+      "securityScores": {
+        "seerr.service": 1.3
+      }
     },
     "sonarr": {
       "num": 532,
@@ -884,7 +970,10 @@
       },
       "nixos_referenz": null,
       "notiz": "Context7 nur DeepWiki; OpenAPI v3, v5-API separat.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "sonarr.service": 1.3
+      }
     },
     "victoriametrics": {
       "num": 588,
@@ -918,7 +1007,65 @@
       },
       "nixos_referenz": null,
       "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
-      "kategorie": "support"
+      "kategorie": "support",
+      "securityScores": {
+        "victorialogs.service": 1.0,
+        "victoriametrics.service": 1.0
+      }
     }
+  },
+  "securitySystemUnits": {
+    "acme-account-52722e587332e85df194.service": 1.5,
+    "acme-example.com.service": 1.5,
+    "acme-order-renew-example.com.service": 1.5,
+    "acme-setup.service": 1.5,
+    "chronyd.service": 3.3,
+    "cloudflare-ddns.service": 1.7,
+    "console-getty.service": 9.4,
+    "cpufreq.service": 9.4,
+    "dhcpcd.service": 2.0,
+    "generate-shutdown-ramfs.service": 7.4,
+    "linger-users.service": 9.4,
+    "mediNix-backup-check.service": 0.8,
+    "mediNix-crowdsec-blocklist-guard.service": 1.3,
+    "mediNix-crowdsec-blocklist-sync.service": 1.3,
+    "mediNix-mover.service": 1.6,
+    "mediNix-provision-jellyfin.service": 1.5,
+    "mediNix-provision-seerr.service": 1.5,
+    "mediNix-provision.service": 1.5,
+    "mediNix-runtime-guard.service": 1.5,
+    "mediNix-sqlite-truncate.service": 0.8,
+    "mediNix-time-bootstrap.service": 2.2,
+    "mediNix-time-gate.service": 1.9,
+    "mediNix-update-notifier.service": 1.4,
+    "medinix-disk-power.service": 1.7,
+    "medinix-disk-spindown.service": 1.7,
+    "medinix-doctor.service": 1.4,
+    "medinix-jellyfin-api-ready.service": 1.5,
+    "medinix-lidarr-api-ready.service": 1.5,
+    "medinix-orphan-cleanup.service": 9.4,
+    "medinix-prowlarr-api-ready.service": 1.5,
+    "medinix-radarr-api-ready.service": 1.5,
+    "medinix-readarr-api-ready.service": 1.5,
+    "medinix-sabnzbd-api-ready.service": 1.5,
+    "medinix-seerr-api-ready.service": 1.5,
+    "medinix-sonarr-api-ready.service": 1.5,
+    "medinix-storage-preflight.service": 0.8,
+    "network-local-commands.service": 9.4,
+    "nftables.service": 9.4,
+    "nix-gc.service": 9.4,
+    "nix-optimise.service": 9.4,
+    "nscd.service": 8.2,
+    "polkit.service": 9.4,
+    "post-boot.service": 9.4,
+    "prepare-kexec.service": 9.4,
+    "prometheus-node-exporter.service": 1.4,
+    "reload-systemd-vconsole-setup.service": 9.4,
+    "resolvconf.service": 9.4,
+    "rtkit-daemon.service": 3.6,
+    "sleep-actions.service": 9.4,
+    "smartd.service": 9.4,
+    "suid-sgid-wrappers.service": 9.4,
+    "systemd-tmpfiles-resetup.service": 9.4
   }
 }

@@ -8,7 +8,7 @@ status: active
 Generiert aus `docs/agents/entscheidungsregeln.json`,
 `docs/agents/invarianten.json` und
 `tools/gate/registry.json`, nie von Hand editieren.
-Input-Hash: `a12b253577235841`. Gate:
+Input-Hash: `d74e17056855e595`. Gate:
 `tools/checks/landkarte.py --check` (#201 P1).
 
 Jede Zahl hier ist aus ihrer SSO-Quelle gezaehlt,

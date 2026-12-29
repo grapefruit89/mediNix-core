@@ -75,7 +75,7 @@ class ProgrammIndexTest(unittest.TestCase):
         self.assertEqual(daten["anzahl_programme"], 1)
         self.assertIsNone(demo["changelog"])
         self.assertIn("changelog", demo["fehlende_felder"])
-        self.assertEqual(demo["security_baseline"]["status"], "nicht-gemessen")
+        self.assertEqual(demo["security_baseline"]["status"], "nicht-im-eval-stack")
         self.assertEqual(demo["mindestversion"]["min_version"], "1.2")
         latest = demo["aktuellste_version"]
         self.assertEqual(latest["latest_version"], "1.3.0")
@@ -83,6 +83,23 @@ class ProgrammIndexTest(unittest.TestCase):
         self.assertTrue(latest["version_hinterher"])
         self.assertFalse(latest["major_hinterher"])
         self.assertEqual(latest["checked_at"], "2026-12-28")
+
+    def test_security_scores_werden_gemessen_angezeigt(self) -> None:
+        pfad = self.root / "5-medinix-core/50-foundation/programm-register.json"
+        daten = json.loads(pfad.read_text())
+        daten["programs"]["demo"]["securityScores"] = {
+            "demo.service": 1.2,
+            "demo-helper.service": 3.4,
+        }
+        daten["securitySystemUnits"] = {"nftables.service": 9.4}
+        pfad.write_text(json.dumps(daten))
+        out = programm_index.baue(self.root)
+        sec = out["programme"]["demo"]["security_baseline"]
+        self.assertEqual(sec["status"], "gemessen")
+        self.assertEqual(sec["max_score"], 3.4)
+        self.assertEqual(sec["predicate"], "MEDIOCRE")
+        self.assertEqual(sec["units"]["demo.service"], 1.2)
+        self.assertEqual(out["security_system_units"], {"nftables.service": 9.4})
 
     def test_deterministisch_bytegleich(self) -> None:
         eins = programm_index.serialisiere(programm_index.baue(self.root))

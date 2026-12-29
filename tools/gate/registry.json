@@ -189,7 +189,7 @@
       "sources": [
         "tools/verify.sh",
         "tools/checks/systemd_security.py",
-        "tools/checks/systemd-security-baseline.json"
+        "5-medinix-core/50-foundation/programm-register.json"
       ]
     },
     {
