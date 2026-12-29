@@ -111,9 +111,13 @@ in
       # enable-Schalter/Gate mehr; es gehen nur Angreifer-IP, Szenario und
       # Zeitstempel an die Central API, keine Inhalte/Passwoerter/Medien.
       enrollKeyCredential = lib.mkOption {
-        type = lib.types.str;
-        default = "/var/lib/credstore.encrypted/crowdsec-enroll.cred";
-        description = "Sealed Credential (systemd-creds) mit dem CrowdSec-Enroll-Key.";
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = ''
+          Optionaler sealed Credential (systemd-creds) mit dem CrowdSec-
+          Console-Enroll-Key. null = keine Console-Anmeldung; Central API,
+          Signal-Sharing und Community-Blockliste bleiben aktiv.
+        '';
       };
 
       credentialsFile = lib.mkOption {
@@ -213,11 +217,13 @@ in
         }
         {
           assertion =
-            cfg.crowdsec.centralApi.enrollKeyCredential != "" && cfg.crowdsec.centralApi.credentialsFile != "";
+            cfg.crowdsec.centralApi.credentialsFile != ""
+            && (cfg.crowdsec.centralApi.enrollKeyCredential == null
+              || cfg.crowdsec.centralApi.enrollKeyCredential != "");
           message = ''
-            [mediNix/516] CrowdSec Central API ist aktiv, aber Enroll-Key
-            oder CAPI-Credentials fehlen (fail-closed): ohne Zugang darf die
-            Erkennung nicht still weiterlaufen. Beide sealed Credentials setzen.
+            [mediNix/516] CrowdSec Central API ist aktiv, aber CAPI-Credentials
+            fehlen (fail-closed): ohne Zugang darf die Erkennung nicht still
+            weiterlaufen. CAPI-Credential setzen; Enroll-Key ist optional (Console).
           '';
         }
         {
@@ -253,7 +259,7 @@ in
               pull.blocklists = false;
             };
           };
-          console = {
+          console = lib.optionalAttrs (cfg.crowdsec.centralApi.enrollKeyCredential != null) {
             enrollKeyFile = cfg.crowdsec.centralApi.enrollKeyCredential;
             configuration = {
               share_context = false;
@@ -337,6 +343,13 @@ in
         MemoryDenyWriteExecute = true;
         RemoveIPC = true;
         ProcSubset = "pid";
+      } // lib.optionalAttrs (cfg.crowdsec.centralApi.enrollKeyCredential != null) {
+        # Nixpkgs laedt den Enroll-Key als Klartext-Credential; fuer sealed
+        # Credentials muss auch die Setup-Unit entschluesseln.
+        LoadCredential = lib.mkForce [ ];
+        LoadCredentialEncrypted = [
+          "enrollKeyFile:${cfg.crowdsec.centralApi.enrollKeyCredential}"
+        ];
       };
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
         DynamicUser = lib.mkForce false;
@@ -426,14 +439,16 @@ in
           ProtectKernelLogs = false;
           # S-07: CrowdSec LAPI lauscht auf Port 8080
           SocketBindAllow = [ "ipv4:tcp:8080" ];
-          # Sealed Credentials: Enroll-Key + CAPI-Credentials werden beim Start
+          # Sealed Credentials: CAPI-Credentials werden beim Start
           # entschluesselt; kein Klartext im Store. Ohne sie startet die Engine
-          # nicht (fail-closed).
+          # nicht (fail-closed). Enroll-Key nur fuer optionale Console-Anmeldung.
           LoadCredential = lib.mkForce [ ];
-          LoadCredentialEncrypted = [
-            "enrollKeyFile:${cfg.crowdsec.centralApi.enrollKeyCredential}"
-            "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
-          ];
+          LoadCredentialEncrypted =
+            [
+              "capiCredentials:${cfg.crowdsec.centralApi.credentialsFile}"
+            ]
+            ++ lib.optional (cfg.crowdsec.centralApi.enrollKeyCredential != null)
+              "enrollKeyFile:${cfg.crowdsec.centralApi.enrollKeyCredential}";
         };
       };
 
