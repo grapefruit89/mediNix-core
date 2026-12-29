@@ -64,24 +64,31 @@ let
   };
 in
 {
-  config = lib.mkIf cfg.enable {
-    # Kein wantedBy: ausschließlich manuell startbar. Ein rebuild, der beim Boot
-    # von selbst läuft, ist ein Reboot-Loop mit Ansage.
-    systemd.services."mediNix-admin-rebuild" =
-      mkAdminUnit "mediNix admin rebuild (nixos-rebuild switch, manual start)" rebuildExec;
+  # _7 maintenance
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      # Kein wantedBy: ausschließlich manuell startbar. Ein rebuild, der beim Boot
+      # von selbst läuft, ist ein Reboot-Loop mit Ansage.
+      systemd.services."mediNix-admin-rebuild" =
+        mkAdminUnit "mediNix admin rebuild (nixos-rebuild switch, manual start)" rebuildExec;
 
-    systemd.services."mediNix-admin-gc" =
-      mkAdminUnit "mediNix admin garbage collection (delete generations older than ${cfg.gcOlderThan})" gcExec;
+      systemd.services."mediNix-admin-gc" =
+        mkAdminUnit "mediNix admin garbage collection (delete generations older than ${cfg.gcOlderThan})" gcExec;
 
-    assertions = [
-      {
-        assertion = lib.hasPrefix "/" cfg.flakeDir;
-        message = "[mediNix/578-admin-triggers] maintenance.adminTriggers.flakeDir muss ein absoluter Pfad sein (gegeben: '${cfg.flakeDir}').";
-      }
-      {
-        assertion = builtins.match "^[0-9]+[dhm]$" cfg.gcOlderThan != null;
-        message = "[mediNix/578-admin-triggers] maintenance.adminTriggers.gcOlderThan muss eine systemd/nix-Zeitspanne sein (z. B. '14d', '2w'), gegeben: '${cfg.gcOlderThan}'.";
-      }
-    ];
-  };
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = lib.hasPrefix "/" cfg.flakeDir;
+          message = "[mediNix/578-admin-triggers] maintenance.adminTriggers.flakeDir muss ein absoluter Pfad sein (gegeben: '${cfg.flakeDir}').";
+        }
+        {
+          assertion = builtins.match "^[0-9]+[dhm]$" cfg.gcOlderThan != null;
+          message = "[mediNix/578-admin-triggers] maintenance.adminTriggers.gcOlderThan muss eine systemd/nix-Zeitspanne sein (z. B. '14d', '2w'), gegeben: '${cfg.gcOlderThan}'.";
+        }
+      ];
+    })
+  ];
 }

@@ -29,7 +29,7 @@ Goldstandards: `5-medinix-core/51-access/517-oauth2-proxy.nix` und
 6. Kommentare, Option-Beschreibungen, `notes` und Assertion-Meldungen auf Englisch; nur Why-/Contract-Kommentare. Semantische Anker stehen nur im Header (`anchors:`), nicht zusätzlich im Körper.
 7. Querverweise nur auf auflösbare Ziele: Linkformat `pfad.nix#_D-role`; Dateipfade ohne Anker sind erlaubt, solange das Ziel keine Sektion hat. Link-Gate: `tools/gesetz/sektionen.py --links`.
 8. Testanforderungen mitziehen: Meldungs-Needles in Negativtests, Pins in `tools/tests/`/`flake.nix`, ggf. ADR-/Policy-Text.
-9. Nach erfolgreicher Prüfung Datei aus `tools/gate-policy.json` → `sections_baseline` entfernen. Danach generierte Artefakte aktualisieren: `programm_index.py --write` (Hash über Eingabedateien), bei Doku-Änderungen `docs_spiderweb.py --write`.
+9. `sections_baseline` in `tools/gate-policy.json` ist leer eingefroren (#233): kein Eintrag darf zurückkommen, fehlender/ungültiger/leerer Anker und fehlender Trägeranker (`modul`/`factory`, Profil §7) machen `sektionen.py --check` rot. Danach generierte Artefakte aktualisieren: `programm_index.py --write` (Hash über Eingabedateien), bei Doku-Änderungen `docs_spiderweb.py --write`.
 10. Commit/Push auf `main` nur bei grünen Gates; kein `--no-verify`, keine Branches/Worktrees.
 
 ## 3. Prüf-Leiter
@@ -58,3 +58,20 @@ Credentials, `ExecStart`); Negativtests müssen für den richtigen Grund rot sei
 - Schlüssel in falscher Dekade (z. B. `LoadCredential` / `DynamicUser` / `RestrictAddressFamilies` unter `_1`, `RuntimeDirectory` unter `_2`) → A9 rot. Dynamische/gequotete Attributschlüssel (`"acme-${host}"`, `${user}`) werden seit #239 ebenfalls von A9 geprüft; nicht ableitbare Schlüssel werden `GELB` gemeldet.
 - Baseline-Eintrag vergessen zu entfernen oder `docs/_PROGRAMME.json`/`NAVIGATION-INDEX.md` nicht regeneriert → Gate rot.
 - Tote `#_D-role`-Links, veraltete deutsche Test-Needles, Dokumentation mit doppelter Normkopie.
+
+## 5. Vertrag `medinix-sections/1` (#233)
+
+`python3 -B tools/gesetz/sektionen.py --json` ist der eingefrorene
+Extraktor-Vertrag (Go-Motor-Parität: ein Go-Extraktor muss exakt diese
+Felder/Typen liefern, sonst neue Schema-Version):
+
+| Ebene | Felder |
+|---|---|
+| Top-Level | exakt `schema` (`"medinix-sections/1"`), `ok` (bool, `false` bei jedem Fehler), `errors`, `coverage`, `sections` |
+| `errors[]` | exakt `path`, `line` (1-basiert), `error` |
+| `coverage` | exakt `eligible`, `anchored_files`, `missing` (repo-relative Pfade ohne Anker; muss leer sein) |
+| `sections[]` | exakt `path`, `file`, `decade` (int 0–9), `role`, `anchor` (`# _<D> <rolle>`), `anchor_line`, `start_line`, `end_line`, `body_start_line`, `title` |
+
+Exit-Codes: `0` ok, `1` Gate rot (fehlender/falscher/leerer Anker, fehlender
+Trägeranker, Baseline-Drift/-Wachstum, toter Link), `2` Aufruffehler.
+Negativtests: `tools/gesetz/test_sektionen.py` S13–S18.

@@ -572,6 +572,7 @@ let
   '';
 in
 {
+  # _0 foundation
   options.medinix.installer = {
     enable = lib.mkEnableOption "Headless WLAN-SSH-USB-Installer (iwd, MEDINIX_CFG, repart)";
     authorizedKeys = lib.mkOption {
@@ -621,18 +622,11 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable (
-    {
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
       # ── Any-Dongle-WLAN (iwd + systemd-networkd) ──────────────────────
-      networking.wireless.iwd = {
-        enable = true;
-        settings.General.EnableNetworkConfiguration = false;
-      };
-      boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
+
       hardware.enableRedistributableFirmware = lib.mkDefault true;
-      networking.useNetworkd = true;
-      networking.useDHCP = false;
-      networking.nftables.enable = lib.mkDefault true;
       systemd.network.wait-online.enable = false;
       systemd.network.networks = {
         "10-installer-ether" = {
@@ -721,7 +715,6 @@ in
       };
 
       # ── Sofort-SSH & mDNS ─────────────────────────────────────────────
-      networking.hostName = lib.mkDefault "medinix-installer";
       services.openssh = {
         enable = true;
         openFirewall = true;
@@ -731,6 +724,46 @@ in
           KbdInteractiveAuthentication = false;
         };
       };
+      services.resolved = {
+        enable = true;
+        settings.Resolve.MulticastDNS = "yes";
+      };
+
+      # ── Rollen-Menue & CLI ────────────────────────────────────────────
+      services.getty.autologinUser = lib.mkDefault "medinix";
+      programs.bash.loginShellInit = ''
+        medinix-motd || true
+        if [ "$(tty 2>/dev/null)" = "/dev/tty1" ]; then
+          medinix-install || true
+        fi
+      '';
+
+      # ── Live-Filesystem & Boot ────────────────────────────────────────
+      fileSystems."/" = lib.mkDefault {
+        device = "none";
+        fsType = "tmpfs";
+        options = [ "mode=0755" ];
+      };
+      fileSystems."/nix/store" = lib.mkDefault {
+        device = "/dev/disk/by-label/MEDINIX_STORE";
+        fsType = "erofs";
+        options = [ "ro" ];
+        neededForBoot = true;
+      };
+    })
+
+    # _2 security
+    (lib.mkIf cfg.enable {
+      networking.wireless.iwd = {
+        enable = true;
+        settings.General.EnableNetworkConfiguration = false;
+      };
+      boot.kernelPackages = lib.mkDefault pkgs.linuxPackages_latest;
+      networking.useNetworkd = true;
+      networking.useDHCP = false;
+      networking.nftables.enable = lib.mkDefault true;
+
+      networking.hostName = lib.mkDefault "medinix-installer";
       users.users.medinix = {
         isNormalUser = true;
         extraGroups = [ "wheel" ];
@@ -739,13 +772,8 @@ in
       users.users.root.hashedPassword = "!";
       users.allowNoPasswordLogin = lib.mkDefault (authorizedKeys == "");
       security.sudo.wheelNeedsPassword = false;
-      services.resolved = {
-        enable = true;
-        settings.Resolve.MulticastDNS = "yes";
-      };
       networking.firewall.allowedUDPPorts = [ 5353 ];
 
-      # ── Rollen-Menue & CLI ────────────────────────────────────────────
       environment.systemPackages = [
         medinix-install
         medinix-detect-gpu
@@ -763,15 +791,7 @@ in
         pkgs.jq
         pkgs.pciutils
       ];
-      services.getty.autologinUser = lib.mkDefault "medinix";
-      programs.bash.loginShellInit = ''
-        medinix-motd || true
-        if [ "$(tty 2>/dev/null)" = "/dev/tty1" ]; then
-          medinix-install || true
-        fi
-      '';
 
-      # ── Live-Filesystem & Boot ────────────────────────────────────────
       boot.initrd.availableKernelModules = [
         "xhci_pci"
         "ehci_pci"
@@ -787,69 +807,61 @@ in
         "erofs"
         "vfat"
       ];
-      fileSystems."/" = lib.mkDefault {
-        device = "none";
-        fsType = "tmpfs";
-        options = [ "mode=0755" ];
-      };
-      fileSystems."/nix/store" = lib.mkDefault {
-        device = "/dev/disk/by-label/MEDINIX_STORE";
-        fsType = "erofs";
-        options = [ "ro" ];
-        neededForBoot = true;
-      };
       boot.loader.grub.enable = lib.mkDefault false;
-    }
-    // lib.optionalAttrs (options ? image && options.image ? repart) {
-      image.repart = {
-        enable = lib.mkDefault true;
-        name = "medinix-installer";
-        partitions = {
-          "10-esp" = {
-            repartConfig = {
-              Type = "esp";
-              Format = "vfat";
-              Label = "MEDINIX_ESP";
-              SizeMinBytes = "128M";
+    })
+
+    (lib.mkIf cfg.enable (
+      lib.optionalAttrs (options ? image && options.image ? repart) {
+        image.repart = {
+          enable = lib.mkDefault true;
+          name = "medinix-installer";
+          partitions = {
+            "10-esp" = {
+              repartConfig = {
+                Type = "esp";
+                Format = "vfat";
+                Label = "MEDINIX_ESP";
+                SizeMinBytes = "128M";
+              };
+              contents = {
+                "/EFI/BOOT/BOOTX64.EFI".source = "${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootx64.efi";
+                "/EFI/medinix/bzImage".source = "${config.boot.kernelPackages.kernel}/bzImage";
+                "/EFI/medinix/initrd".source = "${config.system.build.initialRamdisk}/initrd";
+                "/loader/loader.conf".source = pkgs.writeText "medinix-installer-loader.conf" ''
+                  default medinix-installer
+                  timeout 3
+                '';
+                "/loader/entries/medinix-installer.conf".source = pkgs.writeText "medinix-installer-entry.conf" ''
+                  title mediNix Installer
+                  linux /EFI/medinix/bzImage
+                  initrd /EFI/medinix/initrd
+                  options init=${config.system.build.toplevel}/init console=tty0
+                '';
+              };
             };
-            contents = {
-              "/EFI/BOOT/BOOTX64.EFI".source = "${pkgs.systemd}/lib/systemd/boot/efi/systemd-bootx64.efi";
-              "/EFI/medinix/bzImage".source = "${config.boot.kernelPackages.kernel}/bzImage";
-              "/EFI/medinix/initrd".source = "${config.system.build.initialRamdisk}/initrd";
-              "/loader/loader.conf".source = pkgs.writeText "medinix-installer-loader.conf" ''
-                default medinix-installer
-                timeout 3
-              '';
-              "/loader/entries/medinix-installer.conf".source = pkgs.writeText "medinix-installer-entry.conf" ''
-                title mediNix Installer
-                linux /EFI/medinix/bzImage
-                initrd /EFI/medinix/initrd
-                options init=${config.system.build.toplevel}/init console=tty0
-              '';
+            "20-store" = {
+              storePaths = [ config.system.build.toplevel ];
+              nixStorePrefix = "/";
+              repartConfig = {
+                Type = "linux-generic";
+                Format = "erofs";
+                Label = "MEDINIX_STORE";
+                ReadOnly = "yes";
+                Minimize = "guess";
+              };
             };
-          };
-          "20-store" = {
-            storePaths = [ config.system.build.toplevel ];
-            nixStorePrefix = "/";
-            repartConfig = {
-              Type = "linux-generic";
-              Format = "erofs";
-              Label = "MEDINIX_STORE";
-              ReadOnly = "yes";
-              Minimize = "guess";
-            };
-          };
-          "30-cfg" = {
-            repartConfig = {
-              Type = "linux-generic";
-              Format = "vfat";
-              Label = "MEDINIX_CFG";
-              SizeMinBytes = "64M";
-              SizeMaxBytes = "64M";
+            "30-cfg" = {
+              repartConfig = {
+                Type = "linux-generic";
+                Format = "vfat";
+                Label = "MEDINIX_CFG";
+                SizeMinBytes = "64M";
+                SizeMaxBytes = "64M";
+              };
             };
           };
         };
-      };
-    }
-  );
+      }
+    ))
+  ];
 }

@@ -86,8 +86,12 @@ let
       fi
       exec ${exec} "$@"
     '';
+
+  readmeabookAudiobooksDir =
+    if cfg.libraryDir != null then cfg.libraryDir else "${config.medinix.storage.mediaRoot}/audiobooks";
 in
 {
+  # _0 foundation
   options.medinix.readmeabook = {
     enable = lib.mkEnableOption "ReadMeABook audiobook request manager";
 
@@ -172,7 +176,29 @@ in
     description = "Port für readmeabook (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.readmeabook-migrate.serviceConfig.User = "readmeabook";
+      systemd.services.readmeabook-migrate.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+      systemd.services.readmeabook-migrate.serviceConfig.LoadCredentialEncrypted = [
+        "readmeabook-database-url:${cfg.databaseUrlCredential}"
+      ]
+      ++ lib.optional (
+        cfg.configEncryptionKeyCredential != null
+      ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
+      systemd.services.readmeabook.serviceConfig.User = "readmeabook";
+      systemd.services.readmeabook.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+      systemd.services.readmeabook.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+      systemd.services.readmeabook.serviceConfig.LoadCredentialEncrypted = [
+        "readmeabook-database-url:${cfg.databaseUrlCredential}"
+      ]
+      ++ lib.optional (
+        cfg.configEncryptionKeyCredential != null
+      ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.readmeabook = {
@@ -225,6 +251,87 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
+      # Migration VOR dem Start: eigener Oneshot, nicht `ExecStartPre`, damit ein
+      # Migrationsfehler den Dienst gar nicht erst startet (Type=oneshot +
+      # Requires) und im journal sichtbar bleibt.
+      systemd.services.readmeabook-migrate = {
+        description = "ReadMeABook — Prisma migrate deploy";
+        after = [
+          "network-online.target"
+          "postgresql.service"
+        ];
+        wants = [ "network-online.target" ];
+        before = [ "readmeabook.service" ];
+        serviceConfig = lib.mkMerge [
+          profiles.network
+          {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = "${mkStart "migrate" "${package}/bin/readmeabook-migrate"}";
+            ReadWritePaths = [ stateDir ];
+          }
+        ];
+      };
+
+      systemd.services.readmeabook = {
+        description = "ReadMeABook audiobook request manager";
+        after = [
+          "network-online.target"
+          "postgresql.service"
+          "readmeabook-migrate.service"
+        ]
+        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
+        wants = [
+          "network-online.target"
+        ]
+        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
+        requires = [ "readmeabook-migrate.service" ];
+        wantedBy = [ "multi-user.target" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
+        serviceConfig = lib.mkMerge [
+          profiles.network
+          (memoryPolicy.readmeabook or { })
+          {
+            ExecStart = "${mkStart "app" "${package}/bin/readmeabook"}";
+            # Next standalone schreibt/liest relativ zum Arbeitsverzeichnis.
+            WorkingDirectory = stateDir;
+            # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
+            ReadWritePaths = [
+              stateDir
+              "/var/cache/readmeabook"
+            ];
+            BindPaths = bindPaths;
+            BindReadOnlyPaths = [ readmeabookAudiobooksDir ];
+          }
+        ];
+        environment = {
+          PORT = toString port;
+          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
+          HOSTNAME = ip;
+          NODE_ENV = "production";
+          NEXT_TELEMETRY_DISABLED = "1";
+          NODE_OPTIONS = "--max-old-space-size=1536";
+          # OIDC-Callback = ${PUBLIC_URL}/api/auth/oidc/callback (Upstream-Doku).
+          PUBLIC_URL = publicUrl;
+        };
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook/thumbnails' 0750 readmeabook readmeabook -"
+        "d '/var/cache/readmeabook/library' 0750 readmeabook readmeabook -"
+        "d '${stateDir}/config' 0700 readmeabook readmeabook -"
+      ];
+      systemd.services.readmeabook.serviceConfig.CacheDirectory = "readmeabook";
+      systemd.services.readmeabook.serviceConfig.CacheDirectoryMode = "0750";
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
       assertions = [
         {
           assertion =
@@ -269,103 +376,6 @@ in
           '';
         }
       ];
-
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 readmeabook readmeabook -"
-        "d '/var/cache/readmeabook' 0750 readmeabook readmeabook -"
-        "d '/var/cache/readmeabook/thumbnails' 0750 readmeabook readmeabook -"
-        "d '/var/cache/readmeabook/library' 0750 readmeabook readmeabook -"
-        "d '${stateDir}/config' 0700 readmeabook readmeabook -"
-      ];
-
-      # Migration VOR dem Start: eigener Oneshot, nicht `ExecStartPre`, damit ein
-      # Migrationsfehler den Dienst gar nicht erst startet (Type=oneshot +
-      # Requires) und im journal sichtbar bleibt.
-      systemd.services.readmeabook-migrate = {
-        description = "ReadMeABook — Prisma migrate deploy";
-        after = [
-          "network-online.target"
-          "postgresql.service"
-        ];
-        wants = [ "network-online.target" ];
-        before = [ "readmeabook.service" ];
-        serviceConfig = lib.mkMerge [
-          profiles.network
-          {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            User = "readmeabook";
-            ExecStart = "${mkStart "migrate" "${package}/bin/readmeabook-migrate"}";
-            ReadWritePaths = [ stateDir ];
-            InaccessiblePaths = [ "-${creds.storeDir}" ];
-            LoadCredentialEncrypted = [
-              "readmeabook-database-url:${cfg.databaseUrlCredential}"
-            ]
-            ++ lib.optional (
-              cfg.configEncryptionKeyCredential != null
-            ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
-          }
-        ];
-      };
-
-      systemd.services.readmeabook = {
-        description = "ReadMeABook audiobook request manager";
-        after = [
-          "network-online.target"
-          "postgresql.service"
-          "readmeabook-migrate.service"
-        ]
-        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
-        wants = [
-          "network-online.target"
-        ]
-        ++ lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy-http.socket" ];
-        requires = [ "readmeabook-migrate.service" ];
-        wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%p.service" ];
-        serviceConfig = lib.mkMerge [
-          profiles.network
-          (memoryPolicy.readmeabook or { })
-          {
-            ExecStart = "${mkStart "app" "${package}/bin/readmeabook"}";
-            User = "readmeabook";
-            # Next standalone schreibt/liest relativ zum Arbeitsverzeichnis.
-            WorkingDirectory = stateDir;
-            # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
-            CacheDirectory = "readmeabook";
-            CacheDirectoryMode = "0750";
-            ReadWritePaths = [
-              stateDir
-              "/var/cache/readmeabook"
-            ];
-            BindPaths = bindPaths;
-            BindReadOnlyPaths =
-              let
-                audiobooks =
-                  if cfg.libraryDir != null then cfg.libraryDir else "${config.medinix.storage.mediaRoot}/audiobooks";
-              in
-              [ audiobooks ];
-            InaccessiblePaths = [ "-${creds.storeDir}" ];
-            LoadCredentialEncrypted = [
-              "readmeabook-database-url:${cfg.databaseUrlCredential}"
-            ]
-            ++ lib.optional (
-              cfg.configEncryptionKeyCredential != null
-            ) "readmeabook-config-encryption-key:${cfg.configEncryptionKeyCredential}";
-          }
-        ];
-        environment = {
-          PORT = toString port;
-          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
-          HOSTNAME = ip;
-          NODE_ENV = "production";
-          NEXT_TELEMETRY_DISABLED = "1";
-          NODE_OPTIONS = "--max-old-space-size=1536";
-          # OIDC-Callback = ${PUBLIC_URL}/api/auth/oidc/callback (Upstream-Doku).
-          PUBLIC_URL = publicUrl;
-        };
-      };
     })
   ];
 }

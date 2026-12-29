@@ -29,6 +29,7 @@
 # host-examples/*/local.nix; hier stehen nur Schema und generische Defaults.
 { config, lib, ... }:
 {
+  # _0 foundation
   options.medinix.cluster = {
     serverLanIp = lib.mkOption {
       type = lib.types.str;
@@ -97,6 +98,8 @@
       medinix.victoria.metrics.extraScrapeTargets = lib.mkDefault [
         "${config.medinix.cluster.playerHost}:${toString config.medinix.observability.nodeExporter.port}"
       ];
+
+      # _8 observability
       medinix.observability.journalUpload.url = lib.mkDefault (
         if (config.medinix.victoria.logs.tls.enable or false) then
           "https://127.0.0.1:${toString config.medinix.victoria.logs.ingestPort}/insert/journald"

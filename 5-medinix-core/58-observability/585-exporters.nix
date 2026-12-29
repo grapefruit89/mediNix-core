@@ -84,32 +84,39 @@ let
     };
 in
 {
-  config = {
-    assertions = [
-      ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "exportarr"
-        pkgs.exportarr.version
-      )
-    ];
-    systemd.services = lib.listToAttrs (lib.mapAttrsToList mkExportarrService exportarrServices);
+  # _8 observability
+  config = lib.mkMerge [
+    {
+      systemd.services = lib.listToAttrs (lib.mapAttrsToList mkExportarrService exportarrServices);
 
-    # ABSICHT (ADR-040): die Engine leitet daraus die Konten ab.
-    medinix.exporters = lib.listToAttrs (
-      lib.mapAttrsToList (name: m: {
-        name = unitOf name;
-        value.num = m.num;
-      }) exportarrServices
-    );
+      # ABSICHT (ADR-040): die Engine leitet daraus die Konten ab.
+      medinix.exporters = lib.listToAttrs (
+        lib.mapAttrsToList (name: m: {
+          name = unitOf name;
+          value.num = m.num;
+        }) exportarrServices
+      );
 
-    # Fabrik-Registrierung: der ADR-50-Guardrail (591) prueft damit User/
-    # Group/StateDirectory dieser Units (stateDir = null: stateless).
-    medinix.factoryUnits = lib.listToAttrs (
-      lib.mapAttrsToList (name: m: {
-        name = unitOf name;
-        value = {
-          uid = uidOf m;
-          stateDir = null;
-        };
-      }) exportarrServices
-    );
-  };
+      # Fabrik-Registrierung: der ADR-50-Guardrail (591) prueft damit User/
+      # Group/StateDirectory dieser Units (stateDir = null: stateless).
+      medinix.factoryUnits = lib.listToAttrs (
+        lib.mapAttrsToList (name: m: {
+          name = unitOf name;
+          value = {
+            uid = uidOf m;
+            stateDir = null;
+          };
+        }) exportarrServices
+      );
+    }
+
+    # _9 guardrails
+    {
+      assertions = [
+        ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "exportarr"
+          pkgs.exportarr.version
+        )
+      ];
+    }
+  ];
 }

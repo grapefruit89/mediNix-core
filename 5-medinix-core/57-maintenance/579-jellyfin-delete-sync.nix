@@ -59,6 +59,7 @@ let
     };
 in
 {
+  # _0 foundation
   options.medinix.jellyfinDeleteSync = {
     enable = lib.mkEnableOption "Jellyfin ItemDeleted -> Radarr/Sonarr/Seerr cleanup (579)";
 
@@ -79,6 +80,7 @@ in
     description = "Port für jellyfin-delete-sync (Num × 10, ADR-50).";
   };
 
+  # _7 maintenance
   config = lib.mkMerge [
     {
       medinix.manifest.jellyfin-delete-sync = {
@@ -121,32 +123,6 @@ in
     }
 
     (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = cfg.webhookSecretCredential != null;
-          message = "[579] jellyfinDeleteSync braucht webhookSecretCredential (fail-closed, kein offener Webhook).";
-        }
-        {
-          assertion =
-            (manifest.radarr.enable or false)
-            || (manifest.sonarr.enable or false)
-            || (manifest.seerr.enable or false);
-          message = "[579] Mindestens ein Ziel (Radarr/Sonarr/Seerr) muss aktiv sein.";
-        }
-        {
-          assertion = !(manifest.radarr.enable or false) || cfg.radarrApiKeyCredential != null;
-          message = "[579] Radarr ist aktiv, aber radarrApiKeyCredential fehlt.";
-        }
-        {
-          assertion = !(manifest.sonarr.enable or false) || cfg.sonarrApiKeyCredential != null;
-          message = "[579] Sonarr ist aktiv, aber sonarrApiKeyCredential fehlt.";
-        }
-        {
-          assertion = !(manifest.seerr.enable or false) || cfg.seerrApiKeyCredential != null;
-          message = "[579] Seerr ist aktiv, aber seerrApiKeyCredential fehlt.";
-        }
-      ];
-
       systemd.services.jellyfin-delete-sync = {
         description = "Jellyfin ItemDeleted cleanup mediator (579)";
         after = [ "network.target" ];
@@ -178,6 +154,35 @@ in
           }).serviceConfig
         ];
       };
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.webhookSecretCredential != null;
+          message = "[579] jellyfinDeleteSync braucht webhookSecretCredential (fail-closed, kein offener Webhook).";
+        }
+        {
+          assertion =
+            (manifest.radarr.enable or false)
+            || (manifest.sonarr.enable or false)
+            || (manifest.seerr.enable or false);
+          message = "[579] Mindestens ein Ziel (Radarr/Sonarr/Seerr) muss aktiv sein.";
+        }
+        {
+          assertion = !(manifest.radarr.enable or false) || cfg.radarrApiKeyCredential != null;
+          message = "[579] Radarr ist aktiv, aber radarrApiKeyCredential fehlt.";
+        }
+        {
+          assertion = !(manifest.sonarr.enable or false) || cfg.sonarrApiKeyCredential != null;
+          message = "[579] Sonarr ist aktiv, aber sonarrApiKeyCredential fehlt.";
+        }
+        {
+          assertion = !(manifest.seerr.enable or false) || cfg.seerrApiKeyCredential != null;
+          message = "[579] Seerr ist aktiv, aber seerrApiKeyCredential fehlt.";
+        }
+      ];
     })
   ];
 }

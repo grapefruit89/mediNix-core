@@ -74,12 +74,15 @@ let
       "nvidia"
     else
       "none";
+  dom = cfg.host.domain;
+  tld = if dom != null then lib.last (lib.splitString "." dom) else "";
 in
 {
   imports = [
     (lib.mkAliasOptionModule [ "medinix" "domain" ] [ "medinix" "host" "domain" ])
   ];
 
+  # _0 foundation
   options.medinix.host = {
     stateRoot = lib.mkOption {
       type = lib.types.strMatching "^/[A-Za-z0-9._/-]+$";
@@ -238,98 +241,6 @@ in
     (lib.mkIf cfg.enable {
       # ── Chamäleon Host-Integration ───────────────────────────────────────────
       services.caddy.enable = lib.mkIf (cfg.hostIntegration.reverseProxy == "managed") true;
-      networking.firewall.enable = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
-        lib.mkDefault true
-      );
-      networking.nftables.enable = lib.mkIf (cfg.hostIntegration.nftables == "managed") true;
-      networking.nftables.tables = lib.mkIf (
-        cfg.hostIntegration.nftables == "managed"
-      ) cfg.recommended.nftables;
-
-      # Bewusst KEIN boot.kernel.sysctl hier: Kernel-/Netz-Sysctls sind
-      # Host-Wissen (Routing, Interfaces, VPN) und gehoeren in die Host-Config.
-      # Das portable Flake beschreibt Dienste und Rechte, nicht den Kernel.
-      # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
-      # (strict) ist dort per Assertion verboten, weil es asymmetrisches
-      # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
-      # selbst (Host-Doku).
-
-      # ── Host & Domain Assertions ─────────────────────────────────────────────
-      assertions =
-        let
-          dom = cfg.host.domain;
-          tld = if dom != null then lib.last (lib.splitString "." dom) else "";
-        in
-        [
-          {
-            assertion =
-              dom == null
-              || (
-                dom != ""
-                && builtins.match "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$" dom != null
-              );
-            message = "[mediNix/host] 'medinix.host.domain' darf nicht leer sein und muss einem validen Domain-Format entsprechen! Gegeben: '${toString dom}'";
-          }
-          {
-            assertion =
-              cfg.host.adminEmail == null
-              || (
-                cfg.host.adminEmail != ""
-                && builtins.match "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$" cfg.host.adminEmail != null
-              );
-            message = "[mediNix/host] 'medinix.host.adminEmail' muss eine valide E-Mail-Adresse sein! Gegeben: '${toString cfg.host.adminEmail}'";
-          }
-        ]
-        ++ lib.optionals (dom != null) [
-          {
-            assertion = tld != "local";
-            message = ''
-              [mediNix/RFC-6762] TLD '.local' ist verboten!
-              Grund: '.local' ist per RFC 6762 strikt für mDNS (Multicast DNS / Avahi / Apple Bonjour) reserviert.
-              Die Nutzung in Unicast-DNS führt zu Timeouts, Hängern und DNS-Auflösungsfehlern auf macOS und iOS.
-              Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
-            '';
-          }
-          {
-            assertion = tld != "home";
-            message = ''
-              [mediNix/RFC-8375] TLD '.home' ist verboten!
-              Grund: '.home' wurde von ICANN/IETF wegen massiver Kollisionen eingefroren.
-              RFC 8375 definiert stattdessen '.home.${"arpa"}', was jedoch unhandlich ist.
-              Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
-            '';
-          }
-          {
-            assertion = tld != "internal";
-            message = ''
-              [mediNix/architecture] TLD '.internal' wird für externe Domains nicht unterstützt!
-              Grund: mediNix reserviert das interne Routing fest für die 3-Buchstaben-TLD '.lan' (KISS-Prinzip).
-              Trage unter 'medinix.host.domain' deine echte öffentliche WAN-Domain (z. B. 'deinedomain.de') für Cloudflare/ACME ein.
-            '';
-          }
-          {
-            assertion = !lib.hasSuffix ".lan" dom;
-            message = ''
-              [mediNix/architecture] 'medinix.host.domain' darf nicht auf '.lan' enden!
-              Grund: '.lan' ist im mediNix-Chassis bereits als unveränderliche Invariante für alle internen Dienste
-              (z. B. seerr.lan, jellyfin.lan) fest verdrahtet.
-              Unter 'medinix.host.domain' gehört ausschließlich deine öffentliche Domain für WAN/HTTPS.
-            '';
-          }
-          {
-            assertion =
-              ((cfg.ingress.tls.acmeCredential or null) != null)
-              || (
-                cfg.ingress.tls.mode == "internal"
-                || cfg.ingress.tls.mode == "custom"
-                || cfg.ingress.tls.mode == "off"
-              );
-            message = ''
-              [mediNix/secrets] Wenn 'medinix.host.domain' gesetzt ist, muss 'ingress.tls.acmeCredential'
-              konfiguriert sein, es sei denn ingress.tls.mode steht auf internal/custom/off!
-            '';
-          }
-        ];
     })
 
     # ── GPU-Schalter (wertgetrieben, nicht profilgetrieben) ───────────────
@@ -355,13 +266,8 @@ in
     ))
 
     # ── Generische USB-Power-Regeln (VVVV:PPPP) ──────────────────────────
+
     (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {
-      assertions = [
-        {
-          assertion = lib.all isPair (usb.wakeupDevices ++ usb.noWakeupDevices ++ usb.noAutosuspend);
-          message = "[mediNix/host.usb] Alle USB-Geraete muessen im Format VVVV:PPPP (4 Hex-Zeichen, Doppelpunkt, 4 Hex-Zeichen) angegeben werden.";
-        }
-      ];
       services.udev.extraRules = lib.mkAfter (
         lib.concatStringsSep "\n" (
           map (usbRule "power/wakeup" "enabled") usb.wakeupDevices
@@ -370,6 +276,108 @@ in
         )
         + "\n"
       );
+    })
+
+    # _2 security
+    (lib.mkIf cfg.enable {
+      networking.firewall.enable = lib.mkIf (cfg.hostIntegration.firewall == "managed") (
+        lib.mkDefault true
+      );
+      networking.nftables.enable = lib.mkIf (cfg.hostIntegration.nftables == "managed") true;
+      networking.nftables.tables = lib.mkIf (
+        cfg.hostIntegration.nftables == "managed"
+      ) cfg.recommended.nftables;
+
+      # Bewusst KEIN boot.kernel.sysctl hier: Kernel-/Netz-Sysctls sind
+      # Host-Wissen (Routing, Interfaces, VPN) und gehoeren in die Host-Config.
+      # Das portable Flake beschreibt Dienste und Rechte, nicht den Kernel.
+      # Der Guardrail bleibt in 52-security/525-vpn.nix: `checkReversePath = true`
+      # (strict) ist dort per Assertion verboten, weil es asymmetrisches
+      # WireGuard-Routing verwirft. Der Host setzt rp_filter/rp_filter-Defaults
+      # selbst (Host-Doku).
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion =
+            dom == null
+            || (
+              dom != ""
+              && builtins.match "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$" dom != null
+            );
+          message = "[mediNix/host] 'medinix.host.domain' darf nicht leer sein und muss einem validen Domain-Format entsprechen! Gegeben: '${toString dom}'";
+        }
+        {
+          assertion =
+            cfg.host.adminEmail == null
+            || (
+              cfg.host.adminEmail != ""
+              && builtins.match "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$" cfg.host.adminEmail != null
+            );
+          message = "[mediNix/host] 'medinix.host.adminEmail' muss eine valide E-Mail-Adresse sein! Gegeben: '${toString cfg.host.adminEmail}'";
+        }
+      ]
+      ++ lib.optionals (dom != null) [
+        {
+          assertion = tld != "local";
+          message = ''
+            [mediNix/RFC-6762] TLD '.local' ist verboten!
+            Grund: '.local' ist per RFC 6762 strikt für mDNS (Multicast DNS / Avahi / Apple Bonjour) reserviert.
+            Die Nutzung in Unicast-DNS führt zu Timeouts, Hängern und DNS-Auflösungsfehlern auf macOS und iOS.
+            Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
+          '';
+        }
+        {
+          assertion = tld != "home";
+          message = ''
+            [mediNix/RFC-8375] TLD '.home' ist verboten!
+            Grund: '.home' wurde von ICANN/IETF wegen massiver Kollisionen eingefroren.
+            RFC 8375 definiert stattdessen '.home.${"arpa"}', was jedoch unhandlich ist.
+            Für das Heimnetz nutzt mediNix fest und unverschlüsselt '*.lan'.
+          '';
+        }
+        {
+          assertion = tld != "internal";
+          message = ''
+            [mediNix/architecture] TLD '.internal' wird für externe Domains nicht unterstützt!
+            Grund: mediNix reserviert das interne Routing fest für die 3-Buchstaben-TLD '.lan' (KISS-Prinzip).
+            Trage unter 'medinix.host.domain' deine echte öffentliche WAN-Domain (z. B. 'deinedomain.de') für Cloudflare/ACME ein.
+          '';
+        }
+        {
+          assertion = !lib.hasSuffix ".lan" dom;
+          message = ''
+            [mediNix/architecture] 'medinix.host.domain' darf nicht auf '.lan' enden!
+            Grund: '.lan' ist im mediNix-Chassis bereits als unveränderliche Invariante für alle internen Dienste
+            (z. B. seerr.lan, jellyfin.lan) fest verdrahtet.
+            Unter 'medinix.host.domain' gehört ausschließlich deine öffentliche Domain für WAN/HTTPS.
+          '';
+        }
+        {
+          assertion =
+            ((cfg.ingress.tls.acmeCredential or null) != null)
+            || (
+              cfg.ingress.tls.mode == "internal"
+              || cfg.ingress.tls.mode == "custom"
+              || cfg.ingress.tls.mode == "off"
+            );
+          message = ''
+            [mediNix/secrets] Wenn 'medinix.host.domain' gesetzt ist, muss 'ingress.tls.acmeCredential'
+            konfiguriert sein, es sei denn ingress.tls.mode steht auf internal/custom/off!
+          '';
+        }
+      ];
+    })
+
+    (lib.mkIf (usb.wakeupDevices != [ ] || usb.noWakeupDevices != [ ] || usb.noAutosuspend != [ ]) {
+      assertions = [
+        {
+          assertion = lib.all isPair (usb.wakeupDevices ++ usb.noWakeupDevices ++ usb.noAutosuspend);
+          message = "[mediNix/host.usb] Alle USB-Geraete muessen im Format VVVV:PPPP (4 Hex-Zeichen, Doppelpunkt, 4 Hex-Zeichen) angegeben werden.";
+        }
+      ];
     })
   ];
 }

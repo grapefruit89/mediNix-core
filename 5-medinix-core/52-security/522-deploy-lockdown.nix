@@ -158,6 +158,7 @@ let
   '';
 in
 {
+  # _0 foundation
   options.medinix.deployLockdown = {
     enable = lib.mkEnableOption "signierte Einbahnstrassen-Deploy- und Lockdown-Schicht";
     publicKey = lib.mkOption {
@@ -177,15 +178,9 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkMerge [
     (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = cfg.publicKey != "";
-          message = "[mediNix/deploy-lockdown] medinix.deployLockdown.publicKey muss gesetzt sein.";
-        }
-      ];
-
       environment.systemPackages = [
         medinixActivate
         medinixConfirm
@@ -220,12 +215,6 @@ in
     })
 
     (lib.mkIf (cfg.enable && cfg.rootHashedPasswordFile == null) {
-      assertions = [
-        {
-          assertion = (config.users.users.root.hashedPasswordFile or null) == null;
-          message = "[mediNix/deploy-lockdown] rootHashedPasswordFile=null erfordert, dass kein Root-Passwort-Hash gesetzt ist.";
-        }
-      ];
       users.allowNoPasswordLogin = lib.mkDefault true;
       system.activationScripts.cleanupOrphanedRootHash.text = ''
         rm -f /var/lib/medinix/secrets/root.passwd.hash
@@ -233,23 +222,10 @@ in
     })
 
     (lib.mkIf (cfg.enable && !cfg.strictSudo) {
-      assertions = [
-        {
-          assertion = builtins.elem "medinix" (config.nix.settings.trusted-users or [ ]);
-          message = "[mediNix/deploy-lockdown] In Stufe A muss nix.settings.trusted-users 'medinix' enthalten.";
-        }
-      ];
       users.users.medinix.extraGroups = [ "wheel" ];
     })
 
     (lib.mkIf (cfg.enable && cfg.strictSudo) {
-      assertions = [
-        {
-          assertion = !(builtins.elem "wheel" (config.users.users.medinix.extraGroups or [ ]));
-          message = "[mediNix/deploy-lockdown] Stufe B: medinix darf nicht in wheel sein.";
-        }
-      ];
-
       nix.settings = {
         trusted-users = lib.mkForce [ "root" ];
         allowed-users = lib.mkForce [
@@ -284,6 +260,43 @@ in
           }
         ];
       };
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.publicKey != "";
+          message = "[mediNix/deploy-lockdown] medinix.deployLockdown.publicKey muss gesetzt sein.";
+        }
+      ];
+    })
+
+    (lib.mkIf (cfg.enable && cfg.rootHashedPasswordFile == null) {
+      assertions = [
+        {
+          assertion = (config.users.users.root.hashedPasswordFile or null) == null;
+          message = "[mediNix/deploy-lockdown] rootHashedPasswordFile=null erfordert, dass kein Root-Passwort-Hash gesetzt ist.";
+        }
+      ];
+    })
+
+    (lib.mkIf (cfg.enable && !cfg.strictSudo) {
+      assertions = [
+        {
+          assertion = builtins.elem "medinix" (config.nix.settings.trusted-users or [ ]);
+          message = "[mediNix/deploy-lockdown] In Stufe A muss nix.settings.trusted-users 'medinix' enthalten.";
+        }
+      ];
+    })
+
+    (lib.mkIf (cfg.enable && cfg.strictSudo) {
+      assertions = [
+        {
+          assertion = !(builtins.elem "wheel" (config.users.users.medinix.extraGroups or [ ]));
+          message = "[mediNix/deploy-lockdown] Stufe B: medinix darf nicht in wheel sein.";
+        }
+      ];
     })
   ];
 }

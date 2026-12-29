@@ -125,6 +125,7 @@ let
   };
 in
 {
+  # _0 foundation
   options.medinix.victoria = {
     enable = lib.mkEnableOption "VictoriaLogs & VictoriaMetrics Observability-Backend (Opt-in)";
 
@@ -171,6 +172,7 @@ in
     };
   };
 
+  # _8 observability
   config = lib.mkIf (cfg.observability.central.active && vcfg.enable) (
     lib.mkMerge [
       {

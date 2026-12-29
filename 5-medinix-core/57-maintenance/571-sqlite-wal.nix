@@ -92,31 +92,41 @@ let
     '';
   };
 in
-lib.mkIf (svc.enable && cfg.enable) {
-  # PASSIVE-Checkpoints erledigt SQLite im WAL-Modus automatisch; der fruehere
-  # 45-min-Timer war reines Polling und ist entfernt. Der schwere TRUNCATE/
-  # optimize-Lauf bleibt als geplantes Batch-Wartungsfenster.
-  systemd.timers.mediNix-sqlite-truncate = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      # Use the configured schedule for the heavy truncate (default weekly, user might change to daily 04:00)
-      OnCalendar = cfg.schedule;
-      Persistent = true;
-    };
-  };
+{
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf (svc.enable && cfg.enable) {
+      systemd.services.mediNix-sqlite-truncate.serviceConfig.User = "root";
+      systemd.services.mediNix-sqlite-truncate.serviceConfig.UMask = "002";
+    })
 
-  systemd.services.mediNix-sqlite-truncate = {
-    description = "Periodic SQLite TRUNCATE + optimize (Heavy)";
-    serviceConfig = lib.mkMerge [
-      (import ../50-foundation/503-policies.nix { inherit lib; }).script
-      {
-        Type = "oneshot";
-        User = "root";
-        UMask = "002";
-        ExecStart = lib.getExe truncateScript;
-        LogRateLimitBurst = 5;
-        LogRateLimitIntervalSec = "30s";
-      }
-    ];
-  };
+    # PASSIVE-Checkpoints erledigt SQLite im WAL-Modus automatisch; der fruehere
+    # 45-min-Timer war reines Polling und ist entfernt. Der schwere TRUNCATE/
+    # optimize-Lauf bleibt als geplantes Batch-Wartungsfenster.
+
+    # _7 maintenance
+    (lib.mkIf (svc.enable && cfg.enable) {
+      systemd.timers.mediNix-sqlite-truncate = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          # Use the configured schedule for the heavy truncate (default weekly, user might change to daily 04:00)
+          OnCalendar = cfg.schedule;
+          Persistent = true;
+        };
+      };
+
+      systemd.services.mediNix-sqlite-truncate = {
+        description = "Periodic SQLite TRUNCATE + optimize (Heavy)";
+        serviceConfig = lib.mkMerge [
+          (import ../50-foundation/503-policies.nix { inherit lib; }).script
+          {
+            Type = "oneshot";
+            ExecStart = lib.getExe truncateScript;
+            LogRateLimitBurst = 5;
+            LogRateLimitIntervalSec = "30s";
+          }
+        ];
+      };
+    })
+  ];
 }

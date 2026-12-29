@@ -169,83 +169,90 @@ def main() -> int:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    # S12: Ratsche sections_baseline — Liste darf nur schrumpfen; neue Eintraege
-    # sind verboten, und Baseline muss exakt den unverankerten Dateien entsprechen.
-    erlaubt = {
-    "50-foundation/500-host-baseline.nix",
-    "50-foundation/501-decimal-engine.nix",
-    "50-foundation/502-host.nix",
-    "50-foundation/503-policies.nix",
-    "50-foundation/504-roles.nix",
-    "50-foundation/505-network-recovery.nix",
-    "50-foundation/506-smoke-tests.nix",
-    "50-foundation/507-observability-baseline.nix",
-    "50-foundation/508-cluster-contract.nix",
-    "50-foundation/509-installer.nix",
-    "51-access/511-caddy.nix",
-    "51-access/513-cloudflare-dns.nix",
-    "51-access/514-acme.nix",
-    "51-access/515-blocky.nix",
-    "51-access/516-crowdsec.nix",
-    "51-access/519-ingress-guardrails.nix",
-    "52-security/520-core-security.nix",
-    "52-security/521-creds.nix",
-    "52-security/522-deploy-lockdown.nix",
-    "52-security/525-vpn.nix",
-    "52-security/526-zonen.nix",
-    "52-security/527-ssh-guard.nix",
-    "52-security/528-geoip.nix",
-    "53-ingestion/531-core-arrs.nix",
-    "53-ingestion/537-recyclarr.nix",
-    "53-ingestion/538-provisioning.nix",
-    "53-ingestion/539-sabnzbd.nix",
-    "55-core/551-jellyfin.nix",
-    "55-core/552-audiobookshelf.nix",
-    "55-core/553-navidrome.nix",
-    "55-core/554-seerr.nix",
-    "55-core/555-readmeabook.nix",
-    "55-core/556-droppedneedle.nix",
-    "56-player/561-player.nix",
-    "56-player/562-moonlight.nix",
-    "57-maintenance/570-storage.nix",
-    "57-maintenance/571-sqlite-wal.nix",
-    "57-maintenance/574-doctor.nix",
-    "57-maintenance/575-update-notifier.nix",
-    "57-maintenance/576-backup.nix",
-    "57-maintenance/577-hygiene.nix",
-    "57-maintenance/578-admin-triggers.nix",
-    "57-maintenance/579-jellyfin-delete-sync.nix",
-    "58-observability/580-victoria.nix",
-    "58-observability/581-ntfy.nix",
-    "58-observability/582-gatus.nix",
-    "58-observability/583-runtime-guard.nix",
-    "58-observability/584-post-boot-watchdog.nix",
-    "58-observability/585-exporters.nix",
-    "58-observability/586-vpn-selftest.nix",
-    "58-observability/587-disk-health.nix",
-    "58-observability/588-audit-policy.nix",
-    "58-observability/589-overlook.nix",
-    "59-guardrails/591-cross-domain.nix",
-    "59-guardrails/592-architecture-guardrails.nix",
-    "59-guardrails/593-bind-guard.nix",
-    "59-guardrails/594-agent-guard.nix"
-    }
+    # S12: Ratsche sections_baseline (Phase 4, #233) — Baseline leer
+    # eingefroren, exakt gleich missing, kein Wachstum gegen origin/main.
+    # Die alte eingefrorene Erlaubt-Liste ist entfallen: sie haette ein
+    # Zurueckwachsen innerhalb der Liste durchgewunken.
     policy = json.loads((ROOT / "tools/gate-policy.json").read_text(encoding="utf-8"))
     baseline = sorted(policy.get("sections_baseline") or [])
     aktuell = sektionen.sammle(str(PROFIL))
     missing_norm = sorted(m.replace("5-medinix-core/", "") for m in aktuell["missing"])
-    neu = sorted(set(baseline) - erlaubt)
-    drift = (baseline != missing_norm)
-    ok = not neu and not drift
+    ratchet = sektionen.baseline_fehler(
+        baseline, missing_norm, sektionen.alt_baseline_aus_git(ROOT))
+    ok = baseline == [] and missing_norm == [] and not ratchet \
+        and not aktuell["pflicht_errors"]
     if not ok:
-        if neu:
-            print(f"       neue Baseline-Eintraege verboten: {neu}")
-        if drift:
-            nur_base = sorted(set(baseline) - set(missing_norm))
-            nur_miss = sorted(set(missing_norm) - set(baseline))
-            print(f"       baseline/missing drift: nur_baseline={nur_base[:5]} nur_missing={nur_miss[:5]}")
-    print(f"{'PASS' if ok else 'FAIL'}  S12 sections_baseline-Ratsche: nur schrumpfen")
+        print(f"       baseline={baseline[:5]} missing={missing_norm[:5]} "
+              f"ratchet={ratchet[:3]} pflicht={aktuell['pflicht_errors'][:3]}")
+    print(f"{'PASS' if ok else 'FAIL'}  S12 sections_baseline leer, missing leer, Ratsche zu")
     fehler += 0 if ok else 1
+
+    # S13-S17: Negativ-Mutationen Phase 4 (#233). Jede Mutation muss ROT
+    # werden, der unveraenderte gueltige Stand GRUEN (S1/S12).
+    tmp3 = Path(tempfile.mkdtemp(prefix="sektionen-mut-"))
+    try:
+        world3 = tmp3 / "5-medinix-core"
+        gueltig = (_kopf(511) + "  # _1 access\n"
+                   + "  services.test.enable = true;\n}\n")
+        _modul(tmp3, "51-access/511-test.nix", gueltig)
+        d = sektionen.sammle(str(PROFIL), world3)
+        ok = not d["errors"] and not d["pflicht_errors"] and not d["missing"] \
+            and sektionen.baseline_fehler([], []) == []
+        print(f"{'PASS' if ok else 'FAIL'}  S13 gueltig (Traegeranker da) ist gruen")
+        fehler += 0 if ok else 1
+
+        # Mutation A: Anker entfernen -> missing + Traeger-Pflicht ROT.
+        _modul(tmp3, "51-access/511-test.nix",
+               _kopf(511) + "  services.test.enable = true;\n}\n")
+        d = sektionen.sammle(str(PROFIL), world3)
+        ok = (d["missing"] == ["5-medinix-core/51-access/511-test.nix"]
+              and any("Traegeranker _1 fehlt" in e["error"]
+                      for e in d["pflicht_errors"])
+              and sektionen.baseline_fehler(
+                  [], ["51-access/511-test.nix"]) != [])
+        print(f"{'PASS' if ok else 'FAIL'}  S14 Anker entfernt ist rot (missing+Pflicht)")
+        fehler += 0 if ok else 1
+
+        # Mutation B: nur Fremdanker, Traegeranker fehlt -> ROT.
+        _modul(tmp3, "51-access/511-test.nix",
+               _kopf(511) + "  # _9 guardrails\n  assertions = [ true ];\n}\n")
+        d = sektionen.sammle(str(PROFIL), world3)
+        ok = any("Traegeranker _1 fehlt" in e["error"]
+                 for e in d["pflicht_errors"]) and not d["missing"]
+        print(f"{'PASS' if ok else 'FAIL'}  S15 fehlender Traegeranker ist rot")
+        fehler += 0 if ok else 1
+
+        # Mutation C: leere Sektion / falsche Rolle -> ROT (Vertrag #233).
+        _modul(tmp3, "51-access/511-test.nix",
+               _kopf(511) + "  # _1 access\n  # _9 guardrails\n"
+               + "  assertions = [ true ];\n}\n")
+        d = sektionen.sammle(str(PROFIL), world3)
+        ok = any("leere Sektion" in e["error"] for e in d["errors"])
+        print(f"{'PASS' if ok else 'FAIL'}  S16 leere Sektion ist rot")
+        fehler += 0 if ok else 1
+
+        # Mutation D: Baseline-Wachstum (Eintrag zurueck) -> ROT, auch wenn
+        # missing dazu passt; Schrumpfen auf [] ist der einzige Weg.
+        ok = (sektionen.baseline_fehler(
+                  ["51-access/511-test.nix"], ["51-access/511-test.nix"],
+                  alt_baseline=[]) != []
+              and sektionen.baseline_fehler([], [], alt_baseline=[
+                  "51-access/511-test.nix"]) == [])
+        print(f"{'PASS' if ok else 'FAIL'}  S17 Baseline-Wachstum ist rot, Schrumpfen gruen")
+        fehler += 0 if ok else 1
+
+        # S18: Vertrag medinix-sections/1 — Feldmengen eingefroren.
+        _modul(tmp3, "51-access/511-test.nix", gueltig)
+        d = sektionen.sammle(str(PROFIL), world3)
+        ok = (d["schema"] == "medinix-sections/1"
+              and set(d["sections"][0]) == {
+                  "path", "file", "decade", "role", "anchor", "anchor_line",
+                  "start_line", "end_line", "body_start_line", "title"}
+              and isinstance(d["sections"][0]["decade"], int))
+        print(f"{'PASS' if ok else 'FAIL'}  S18 medinix-sections/1 Feldvertrag")
+        fehler += 0 if ok else 1
+    finally:
+        shutil.rmtree(tmp3, ignore_errors=True)
 
     print(f"\n{'OK' if fehler == 0 else 'FEHLER'} ({fehler} Fehler)")
     return 0 if fehler == 0 else 1

@@ -242,60 +242,77 @@ let
   ];
 
 in
-lib.mkIf cfg.enable {
-  assertions = [
-    ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "recyclarr"
-      config.services.recyclarr.package.version
-    )
-  ];
-  services.recyclarr = {
-    enable = true;
-    configuration = lib.mkMerge [
-      (lib.mkIf svc.sonarr.enable {
-        sonarr.sonarr = {
-          base_url = "http://${ipSonarr}:${toString portSonarr}";
-          api_key = keyPlaceholder "sonarr";
-          delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
-          quality_definition = seriesQualityDefinition;
-          quality_profiles = [
-            germanProfile
-            englishProfile
-          ];
-          custom_formats = customFormats;
-        };
-      })
-      (lib.mkIf svc.radarr.enable {
-        radarr.radarr = {
-          base_url = "http://${ipRadarr}:${toString portRadarr}";
-          api_key = keyPlaceholder "radarr";
-          delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
-          quality_definition = movieQualityDefinition;
-          quality_profiles = [
-            germanProfile
-            englishProfile
-          ];
-          custom_formats = customFormats;
-        };
-      })
-    ];
-  };
-
-  systemd.services.recyclarr = {
-    preStart = lib.mkAfter "${injectSecrets}/bin/recyclarr-secret-inject";
-    serviceConfig = {
-      LoadCredentialEncrypted = lib.mkMerge [
+{
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.recyclarr.serviceConfig.LoadCredentialEncrypted = lib.mkMerge [
         (lib.mkIf svc.radarr.enable [ "radarr-api-key:${svc.secrets.radarrApiKeyFile}" ])
         (lib.mkIf svc.sonarr.enable [ "sonarr-api-key:${svc.secrets.sonarrApiKeyFile}" ])
       ];
-      RuntimeDirectory = "recyclarr";
-      RuntimeDirectoryMode = "0700";
-      ReadWritePaths = lib.mkAfter [ "/run/recyclarr" ];
-      ExecStart = lib.mkForce "${config.services.recyclarr.package}/bin/recyclarr sync --config /run/recyclarr/config.yml";
-      # Recyclarr ist ein kurzlebiger Sync-Job (YAML -> API), kein Dauerlaeufer.
-      # Er soll bei Speicherdruck zuerst sterben und nie mehr als 512 MB halten:
-      # laeuft er aus dem Ruder, ist der Schaden auf einen Timer-Lauf begrenzt.
-      MemoryMax = "512M";
-      OOMScoreAdjust = 1000;
-    };
-  };
+    })
+
+    # _3 ingestion
+    (lib.mkIf cfg.enable {
+      services.recyclarr = {
+        enable = true;
+        configuration = lib.mkMerge [
+          (lib.mkIf svc.sonarr.enable {
+            sonarr.sonarr = {
+              base_url = "http://${ipSonarr}:${toString portSonarr}";
+              api_key = keyPlaceholder "sonarr";
+              delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
+              quality_definition = seriesQualityDefinition;
+              quality_profiles = [
+                germanProfile
+                englishProfile
+              ];
+              custom_formats = customFormats;
+            };
+          })
+          (lib.mkIf svc.radarr.enable {
+            radarr.radarr = {
+              base_url = "http://${ipRadarr}:${toString portRadarr}";
+              api_key = keyPlaceholder "radarr";
+              delete_old_custom_formats = false; # #117: nur Saat, kein Prune fremder Formate
+              quality_definition = movieQualityDefinition;
+              quality_profiles = [
+                germanProfile
+                englishProfile
+              ];
+              custom_formats = customFormats;
+            };
+          })
+        ];
+      };
+
+      systemd.services.recyclarr = {
+        preStart = lib.mkAfter "${injectSecrets}/bin/recyclarr-secret-inject";
+        serviceConfig = {
+          ReadWritePaths = lib.mkAfter [ "/run/recyclarr" ];
+          ExecStart = lib.mkForce "${config.services.recyclarr.package}/bin/recyclarr sync --config /run/recyclarr/config.yml";
+          # Recyclarr ist ein kurzlebiger Sync-Job (YAML -> API), kein Dauerlaeufer.
+          # Er soll bei Speicherdruck zuerst sterben und nie mehr als 512 MB halten:
+          # laeuft er aus dem Ruder, ist der Schaden auf einen Timer-Lauf begrenzt.
+          MemoryMax = "512M";
+          OOMScoreAdjust = 1000;
+        };
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.services.recyclarr.serviceConfig.RuntimeDirectory = "recyclarr";
+      systemd.services.recyclarr.serviceConfig.RuntimeDirectoryMode = "0700";
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        ((import ../lib/version-ratchet.nix { inherit lib; }).assertionFor "recyclarr"
+          config.services.recyclarr.package.version
+        )
+      ];
+    })
+  ];
 }

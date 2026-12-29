@@ -352,7 +352,149 @@ let
   };
 in
 {
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf (cfg.enable && st.enable) {
+      users.groups.media = lib.mkDefault {
+        gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
+      };
+    })
+
+    # _7 maintenance
+
+    # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
+    (lib.mkIf (cfg.enable && st.enable) {
+      # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist
+      # Disk-Wissen (Dentry/Inode-Cache auf HDD-Tiering) und gehoert in die
+      # Host-Config (Host-Doku). Seit 2026-12-11
+      # enthaelt das portable Flake keine einzige boot.kernel.sysctl-Zuweisung.
+
+      medinix.recommended.mountOptions = {
+        hdd = [
+          "noatime"
+          "nofail"
+          "x-systemd.device-timeout=10s"
+        ];
+        mergerfs = [
+          "defaults"
+          "allow_other"
+          "use_ino"
+          "category.create=ff"
+          "moveonenospc=mfs"
+          "minfreespace=50G"
+          "cache.readdir=true"
+          "cache.entry=30"
+          "cache.negative_entry=30"
+          "cache.statfs=30"
+          "cache.symlinks=true"
+          "dropcacheonclose=true"
+        ];
+      };
+
+      systemd.tmpfiles.rules = map (d: "d '${d}' 2775 root media -") (
+        [
+          (toString st.metadataDir)
+          (toString st.downloadDir)
+        ]
+        ++ lib.concatMap (t: map (m: "${t}/${m}") mediaTypes) tiers
+        ++ map (m: "${st.mediaRoot}/${m}") mediaTypes
+      );
+
+      systemd.services.medinix-storage-preflight = {
+        description = "Storage tier preflight check (validates non-rotational metadataDir & downloadDir)";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" ];
+        serviceConfig = profiles.script // {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          SyslogIdentifier = "medinix-storage-preflight";
+        };
+        script = "${lib.getExe storagePreflightScript}";
+      };
+    })
+
+    # ── Spindown Timeout & Power Transition Logging ───────────────────────────
+    (lib.mkIf (cfg.enable && dh.enable && dh.spindownDelayMinutes > 0) {
+      systemd.services.medinix-disk-spindown = {
+        description = "Configure ATA HDD spindown delay (${toString dh.spindownDelayMinutes}m -> hdparm -S ${toString spindownArg})";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "local-fs.target" ];
+        serviceConfig = diskUnitConfig // {
+          RemainAfterExit = true;
+        };
+        script = "${lib.getExe spindownScript}";
+      };
+    })
+
+    (lib.mkIf (cfg.enable && dh.enable && dh.powerLogging) {
+      systemd.services.medinix-disk-power = {
+        description = "Silent HDD standby/spin-up power transition logger (hdparm -C)";
+        serviceConfig = diskUnitConfig // {
+          SyslogIdentifier = "medinix-disk-power";
+          RuntimeDirectory = "medinix-disk-power";
+          RuntimeDirectoryPreserve = "yes";
+        };
+        script = "${lib.getExe powerLogScript}";
+      };
+
+      systemd.timers.medinix-disk-power = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = dh.powerCheckInterval;
+          OnUnitActiveSec = dh.powerCheckInterval;
+          Unit = "medinix-disk-power.service";
+        };
+      };
+    })
+
+    # ── Piggyback-Mover Service & Timer ────────────────────────────────────────
+    (lib.mkIf moverActive {
+      systemd.services.mediNix-mover = {
+        description = "Piggyback Tier-B→Tier-C Mover (write-batching release folders)";
+        unitConfig = {
+          RequiresMountsFor = lib.optionals (mv.stagingDir != null && mv.archiveDir != null) [
+            stagingStr
+            archiveStr
+          ];
+        };
+        serviceConfig = profiles.script // {
+          Type = "oneshot";
+          User = "root";
+          Group = "root";
+          PrivateDevices = false;
+          CapabilityBoundingSet = [
+            "CAP_SYS_RAWIO"
+            "CAP_DAC_OVERRIDE"
+            "CAP_DAC_READ_SEARCH"
+            "CAP_CHOWN"
+            "CAP_FOWNER"
+          ];
+          IOSchedulingClass = "idle";
+          Nice = 19;
+          RuntimeDirectory = "medinix-mover";
+          ReadWritePaths = lib.unique (
+            lib.optionals (mv.stagingDir != null) [ stagingStr ]
+            ++ lib.optionals (mv.archiveDir != null) [
+              archiveStr
+              (dirOf archiveStr)
+            ]
+            ++ lib.optional (st.backends ? cold) st.backends.cold
+          );
+        };
+        script = "${lib.getExe moverScript}";
+      };
+
+      systemd.timers.mediNix-mover = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnUnitInactiveSec = mv.piggybackInterval;
+          OnBootSec = mv.piggybackInterval;
+          Unit = "mediNix-mover.service";
+        };
+      };
+    })
+
+    # _9 guardrails
     {
       assertions = [
         {
@@ -426,139 +568,5 @@ in
         }
       ];
     }
-
-    # ── Tiering & Verzeichnisse ─────────────────────────────────────────────────
-    (lib.mkIf (cfg.enable && st.enable) {
-      users.groups.media = lib.mkDefault {
-        gid = (import ../lib/framework.nix { inherit lib; }).sharedGid;
-      };
-
-      # Bewusst KEIN boot.kernel.sysctl hier: `vm.vfs_cache_pressure` ist
-      # Disk-Wissen (Dentry/Inode-Cache auf HDD-Tiering) und gehoert in die
-      # Host-Config (Host-Doku). Seit 2026-12-11
-      # enthaelt das portable Flake keine einzige boot.kernel.sysctl-Zuweisung.
-
-      medinix.recommended.mountOptions = {
-        hdd = [
-          "noatime"
-          "nofail"
-          "x-systemd.device-timeout=10s"
-        ];
-        mergerfs = [
-          "defaults"
-          "allow_other"
-          "use_ino"
-          "category.create=ff"
-          "moveonenospc=mfs"
-          "minfreespace=50G"
-          "cache.readdir=true"
-          "cache.entry=30"
-          "cache.negative_entry=30"
-          "cache.statfs=30"
-          "cache.symlinks=true"
-          "dropcacheonclose=true"
-        ];
-      };
-
-      systemd.tmpfiles.rules = map (d: "d '${d}' 2775 root media -") (
-        [
-          (toString st.metadataDir)
-          (toString st.downloadDir)
-        ]
-        ++ lib.concatMap (t: map (m: "${t}/${m}") mediaTypes) tiers
-        ++ map (m: "${st.mediaRoot}/${m}") mediaTypes
-      );
-
-      systemd.services.medinix-storage-preflight = {
-        description = "Storage tier preflight check (validates non-rotational metadataDir & downloadDir)";
-        wantedBy = [ "multi-user.target" ];
-        after = [ "local-fs.target" ];
-        serviceConfig = profiles.script // {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          SyslogIdentifier = "medinix-storage-preflight";
-        };
-        script = "${lib.getExe storagePreflightScript}";
-      };
-    })
-
-    # ── Spindown Timeout & Power Transition Logging ───────────────────────────
-    (lib.mkIf (cfg.enable && dh.enable) {
-      systemd.services.medinix-disk-spindown = lib.mkIf (dh.spindownDelayMinutes > 0) {
-        description = "Configure ATA HDD spindown delay (${toString dh.spindownDelayMinutes}m -> hdparm -S ${toString spindownArg})";
-        wantedBy = [ "multi-user.target" ];
-        after = [ "local-fs.target" ];
-        serviceConfig = diskUnitConfig // {
-          RemainAfterExit = true;
-        };
-        script = "${lib.getExe spindownScript}";
-      };
-
-      systemd.services.medinix-disk-power = lib.mkIf dh.powerLogging {
-        description = "Silent HDD standby/spin-up power transition logger (hdparm -C)";
-        serviceConfig = diskUnitConfig // {
-          SyslogIdentifier = "medinix-disk-power";
-          RuntimeDirectory = "medinix-disk-power";
-          RuntimeDirectoryPreserve = "yes";
-        };
-        script = "${lib.getExe powerLogScript}";
-      };
-
-      systemd.timers.medinix-disk-power = lib.mkIf dh.powerLogging {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnBootSec = dh.powerCheckInterval;
-          OnUnitActiveSec = dh.powerCheckInterval;
-          Unit = "medinix-disk-power.service";
-        };
-      };
-    })
-
-    # ── Piggyback-Mover Service & Timer ────────────────────────────────────────
-    (lib.mkIf moverActive {
-      systemd.services.mediNix-mover = {
-        description = "Piggyback Tier-B→Tier-C Mover (write-batching release folders)";
-        unitConfig = {
-          RequiresMountsFor = lib.optionals (mv.stagingDir != null && mv.archiveDir != null) [
-            stagingStr
-            archiveStr
-          ];
-        };
-        serviceConfig = profiles.script // {
-          Type = "oneshot";
-          User = "root";
-          Group = "root";
-          PrivateDevices = false;
-          CapabilityBoundingSet = [
-            "CAP_SYS_RAWIO"
-            "CAP_DAC_OVERRIDE"
-            "CAP_DAC_READ_SEARCH"
-            "CAP_CHOWN"
-            "CAP_FOWNER"
-          ];
-          IOSchedulingClass = "idle";
-          Nice = 19;
-          RuntimeDirectory = "medinix-mover";
-          ReadWritePaths = lib.unique (
-            lib.optionals (mv.stagingDir != null) [ stagingStr ]
-            ++ lib.optionals (mv.archiveDir != null) [
-              archiveStr
-              (dirOf archiveStr)
-            ]
-            ++ lib.optional (st.backends ? cold) st.backends.cold
-          );
-        };
-        script = "${lib.getExe moverScript}";
-      };
-
-      systemd.timers.mediNix-mover = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnUnitInactiveSec = mv.piggybackInterval;
-          OnBootSec = mv.piggybackInterval;
-          Unit = "mediNix-mover.service";
-        };
-      };
-    })
   ];
 }

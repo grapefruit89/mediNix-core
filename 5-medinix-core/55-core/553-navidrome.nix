@@ -42,8 +42,19 @@ let
     "idp"
   ];
   adminCred = cfg.adminPasswordCredential;
+
+  # Assertion helpers (hoisted from the _9 body: no let in the sectioned body).
+  navidromeReadWritePaths = lib.toList (
+    config.systemd.services.navidrome.serviceConfig.ReadWritePaths or [ ]
+  );
+  navidromeInsideMediaRoot =
+    entry:
+    lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") (
+      lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/"
+    );
 in
 {
+  # _0 foundation
   options.medinix.navidrome = {
     enable = lib.mkEnableOption "Navidrome Music Server";
 
@@ -86,7 +97,21 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.navidrome.serviceConfig.User = "navidrome";
+      systemd.services.navidrome.serviceConfig.UMask = "0007";
+      systemd.services.navidrome.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+      # users.users.navidrome besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
+      users.groups.media.gid = sharedGid;
+    })
+
+    (lib.mkIf (cfg.enable && adminCred != null) {
+      systemd.services.navidrome.serviceConfig.LoadCredentialEncrypted = [ "nd-admin-pw:${adminCred}" ];
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.navidrome = {
@@ -134,6 +159,67 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
+      systemd.services.navidrome = {
+        after = [ "network-online.target" ];
+        requires = [ "network-online.target" ];
+        wantedBy = [ "multi-user.target" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
+        serviceConfig = lib.mkMerge [
+          profiles.nodejs
+          memoryPolicy.navidrome
+          {
+            # RT-2: wrapper statt direktem ExecStart — das initiale Admin-Passwort
+            # wird aus dem entschlüsselten Credential gelesen und NUR in der
+            # Prozess-Umgebung gesetzt (nicht in der Unit-Definition, nicht im
+            # Store). ND_DEVAUTOCREATEADMINPASSWORD wirkt ausschließlich, solange
+            # der Initial-Setup nicht abgeschlossen ist (maintainer-bestätigt).
+            ExecStart = pkgs.writeShellScript "navidrome-start" ''
+              set -euo pipefail
+              if [ -f "''${CREDENTIALS_DIRECTORY:-}/nd-admin-pw" ]; then
+              pw="$(cat "$CREDENTIALS_DIRECTORY/nd-admin-pw")"
+              case "$pw" in
+                ND_ADMIN_PASSWORD=*) pw="''${pw#ND_ADMIN_PASSWORD=}" ;;
+                esac
+                export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
+              fi
+              exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
+            '';
+            ReadWritePaths = [
+              stateDir
+              "/var/cache/navidrome"
+            ];
+            BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/music:${svc.storage.mediaRoot}/music" ];
+          }
+        ];
+        environment = {
+          ND_ADDRESS = "unix:${sockPath}";
+          ND_MUSICFOLDER = "${svc.storage.mediaRoot}/music";
+          ND_DATAFOLDER = stateDir;
+          ND_CACHEFOLDER = "/var/cache/navidrome";
+          ND_ENABLEUSERSONSIGNUP = "false";
+          ND_ENABLEINSIGHTSCOLLECTOR = "false"; # #120: keine Telemetrie
+          # ExtAuth nur ueber den Caddy-Unix-Socket (@, siehe Navidrome-Doku);
+          # Caddy ist Mitglied der Gruppe navidrome und strippt Client-Header
+          # vor forward_auth. oauth2-proxy liefert X-Auth-Request-User.
+          ND_EXTAUTH_TRUSTEDSOURCES = "@";
+          ND_EXTAUTH_USERHEADER = "X-Auth-Request-User";
+        };
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 navidrome navidrome -"
+      ];
+      systemd.services.navidrome.serviceConfig.RuntimeDirectory = "navidrome";
+      systemd.services.navidrome.serviceConfig.RuntimeDirectoryMode = "0770";
+      systemd.services.navidrome.serviceConfig.CacheDirectory = "navidrome";
+      systemd.services.navidrome.serviceConfig.CacheDirectoryMode = "0750";
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
       assertions = [
         {
           assertion = !(meta.allowUnauthenticated or false);
@@ -162,17 +248,7 @@ in
         # Cache, Transcode). Ein ReadWritePaths-Eintrag unter storage.mediaRoot
         # wuerde die Tier-C-Grenze (G2) unterlaufen.
         {
-          assertion =
-            let
-              rw = lib.toList (config.systemd.services.navidrome.serviceConfig.ReadWritePaths or [ ]);
-              insideMediaRoot =
-                entry:
-                let
-                  p = lib.removeSuffix "/" (lib.removePrefix "-" (toString entry)) + "/";
-                in
-                lib.hasPrefix (lib.removeSuffix "/" (toString svc.storage.mediaRoot) + "/") p;
-            in
-            !(lib.any insideMediaRoot rw);
+          assertion = !(lib.any navidromeInsideMediaRoot navidromeReadWritePaths);
           message = ''
             [mediNix/553-navidrome] ARCHITEKTUR-VERLETZUNG: Die Medienbibliothek
             (${toString svc.storage.mediaRoot}) steht in ReadWritePaths der Unit.
@@ -182,72 +258,6 @@ in
           '';
         }
       ];
-
-      # users.users.navidrome besitzt die Engine (50-foundation/501-decimal-engine.nix, UPG).
-      users.groups.media.gid = sharedGid;
-
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 navidrome navidrome -"
-      ];
-
-      systemd.services.navidrome = {
-        after = [ "network-online.target" ];
-        requires = [ "network-online.target" ];
-        wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%p.service" ];
-        serviceConfig = lib.mkMerge [
-          profiles.nodejs
-          memoryPolicy.navidrome
-          (
-            {
-              # RT-2: wrapper statt direktem ExecStart — das initiale Admin-Passwort
-              # wird aus dem entschlüsselten Credential gelesen und NUR in der
-              # Prozess-Umgebung gesetzt (nicht in der Unit-Definition, nicht im
-              # Store). ND_DEVAUTOCREATEADMINPASSWORD wirkt ausschließlich, solange
-              # der Initial-Setup nicht abgeschlossen ist (maintainer-bestätigt).
-              ExecStart = pkgs.writeShellScript "navidrome-start" ''
-                set -euo pipefail
-                if [ -f "''${CREDENTIALS_DIRECTORY:-}/nd-admin-pw" ]; then
-                  pw="$(cat "$CREDENTIALS_DIRECTORY/nd-admin-pw")"
-                  case "$pw" in
-                    ND_ADMIN_PASSWORD=*) pw="''${pw#ND_ADMIN_PASSWORD=}" ;;
-                  esac
-                  export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
-                fi
-                exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
-              '';
-              User = "navidrome";
-              RuntimeDirectory = "navidrome";
-              RuntimeDirectoryMode = "0770";
-              CacheDirectory = "navidrome";
-              CacheDirectoryMode = "0750";
-              UMask = "0007";
-              ReadWritePaths = [
-                stateDir
-                "/var/cache/navidrome"
-              ];
-              BindReadOnlyPaths = [ "${svc.storage.mediaRoot}/music:${svc.storage.mediaRoot}/music" ];
-              InaccessiblePaths = [ "-${creds.storeDir}" ];
-            }
-            // lib.optionalAttrs (adminCred != null) {
-              LoadCredentialEncrypted = [ "nd-admin-pw:${adminCred}" ];
-            }
-          )
-        ];
-        environment = {
-          ND_ADDRESS = "unix:${sockPath}";
-          ND_MUSICFOLDER = "${svc.storage.mediaRoot}/music";
-          ND_DATAFOLDER = stateDir;
-          ND_CACHEFOLDER = "/var/cache/navidrome";
-          ND_ENABLEUSERSONSIGNUP = "false";
-          ND_ENABLEINSIGHTSCOLLECTOR = "false"; # #120: keine Telemetrie
-          # ExtAuth nur ueber den Caddy-Unix-Socket (@, siehe Navidrome-Doku);
-          # Caddy ist Mitglied der Gruppe navidrome und strippt Client-Header
-          # vor forward_auth. oauth2-proxy liefert X-Auth-Request-User.
-          ND_EXTAUTH_TRUSTEDSOURCES = "@";
-          ND_EXTAUTH_USERHEADER = "X-Auth-Request-User";
-        };
-      };
     })
   ];
 }

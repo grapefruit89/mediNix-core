@@ -312,10 +312,75 @@ let
     else
       "${pkgs.gatus}/bin/gatus";
 
+  # Pool-Health-Skript je Pool (Geruest, #232): Token-Logik unveraendert.
+  poolHealthCheck =
+    pool:
+    let
+      check = pkgs.writeShellApplication {
+        name = "mediNix-pool-${pool.name}";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.util-linux
+          pkgs.curl
+        ];
+        text = ''
+          set -uo pipefail
+          errors=""
+          if ! mountpoint -q ${lib.escapeShellArg pool.mp}; then
+            errors="pool ${pool.mp} not mounted;"
+          else
+          ${lib.concatMapStringsSep "\n" (
+            c:
+            if c.mustBeMount then
+              ''
+                mountpoint -q ${lib.escapeShellArg c.path} || errors="$errors ${c.path} not mounted;"
+              ''
+            else
+              ''
+                [ -d ${lib.escapeShellArg c.path} ] || errors="$errors ${c.path} missing;"
+              ''
+          ) pool.checks}
+          fi
+
+          if [ -n "$errors" ]; then
+            echo "FAIL: $errors" >&2
+            success=false
+          else
+            echo "OK: ${pool.name} (${toString (builtins.length pool.branches)} branches)"
+            success=true
+          fi
+
+          ${storageTokenSource}
+          # Token via curl config on stdin (#252): never in the store
+          # script and never in argv (/proc/<pid>/cmdline). The
+          # charset check keeps the quoted config value unambiguous;
+          # an unusable token skips the push and the Gatus heartbeat
+          # turns the endpoint red instead of silently staying green.
+          case "$token" in
+            ""|*[!A-Za-z0-9._~+/=-]*)
+              echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
+              ;;
+            *)
+              printf 'header = "Authorization: Bearer %s"\n' "$token" \
+                | curl --config - -fsS -m 5 -X POST -G \
+                    --data-urlencode "success=$success" \
+                    --data-urlencode "error=$errors" \
+                    ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
+                || echo "WARN: Gatus push failed (${pool.key})" >&2
+              ;;
+          esac
+
+          [ "$success" = true ]
+        '';
+      };
+    in
+    "${check}/bin/mediNix-pool-${pool.name} || true";
+
   # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
   conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
 in
 {
+  # _0 foundation
   options.medinix.gatus = {
     enable = lib.mkEnableOption "Gatus Health-Monitoring Dashboard";
     storageHealth = {
@@ -375,7 +440,18 @@ in
     description = "Port für gatus (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf active {
+      users.groups.media.gid = sharedGid;
+
+      # Konfiguration deklarativ ablegen; Gatus liest sie ueber GATUS_CONFIG_PATH.
+      environment.etc."gatus/config.yaml".source =
+        (pkgs.formats.yaml { }).generate "gatus-config.yaml"
+          gatusConfig;
+    })
+
+    # _8 observability
     # ── 1. Eigener Manifest-Eintrag (Gatus überwacht sich selbst nicht rekursiv)
     {
       medinix.manifest.gatus = {
@@ -411,8 +487,6 @@ in
 
     # ── 2. Laufzeit-Konfiguration ──────────────────────────────────────────
     (lib.mkIf active {
-      users.groups.media.gid = sharedGid;
-
       # ── Pool-Health: ein Oneshot je Lauf, ein Push je Pool ─────────────
       # Jedes Skript meldet sein eigenes Ergebnis und endet mit seinem
       # Status; der Timer-Aufruf ignoriert den Rueckgabewert (`|| true`),
@@ -431,69 +505,7 @@ in
         // lib.optionalAttrs useTokenCredential {
           LoadCredentialEncrypted = [ "gatus-storage-token:${tokenCredential}" ];
         };
-        script = lib.concatMapStringsSep "\n" (
-          pool:
-          let
-            check = pkgs.writeShellApplication {
-              name = "mediNix-pool-${pool.name}";
-              runtimeInputs = [
-                pkgs.coreutils
-                pkgs.util-linux
-                pkgs.curl
-              ];
-              text = ''
-                set -uo pipefail
-                errors=""
-                if ! mountpoint -q ${lib.escapeShellArg pool.mp}; then
-                  errors="pool ${pool.mp} not mounted;"
-                else
-                ${lib.concatMapStringsSep "\n" (
-                  c:
-                  if c.mustBeMount then
-                    ''
-                      mountpoint -q ${lib.escapeShellArg c.path} || errors="$errors ${c.path} not mounted;"
-                    ''
-                  else
-                    ''
-                      [ -d ${lib.escapeShellArg c.path} ] || errors="$errors ${c.path} missing;"
-                    ''
-                ) pool.checks}
-                fi
-
-                if [ -n "$errors" ]; then
-                  echo "FAIL: $errors" >&2
-                  success=false
-                else
-                  echo "OK: ${pool.name} (${toString (builtins.length pool.branches)} branches)"
-                  success=true
-                fi
-
-                ${storageTokenSource}
-                # Token via curl config on stdin (#252): never in the store
-                # script and never in argv (/proc/<pid>/cmdline). The
-                # charset check keeps the quoted config value unambiguous;
-                # an unusable token skips the push and the Gatus heartbeat
-                # turns the endpoint red instead of silently staying green.
-                case "$token" in
-                  ""|*[!A-Za-z0-9._~+/=-]*)
-                    echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
-                    ;;
-                  *)
-                    printf 'header = "Authorization: Bearer %s"\n' "$token" \
-                      | curl --config - -fsS -m 5 -X POST -G \
-                          --data-urlencode "success=$success" \
-                          --data-urlencode "error=$errors" \
-                          ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
-                      || echo "WARN: Gatus push failed (${pool.key})" >&2
-                    ;;
-                esac
-
-                [ "$success" = true ]
-              '';
-            };
-          in
-          "${check}/bin/mediNix-pool-${pool.name} || true"
-        ) pools;
+        script = lib.concatMapStringsSep "\n" poolHealthCheck pools;
       };
 
       systemd.timers.mediNix-storage-health = lib.mkIf (shOpt.enable && pools != [ ]) {
@@ -503,34 +515,6 @@ in
           OnUnitActiveSec = shOpt.interval;
         };
       };
-
-      # Konfiguration deklarativ ablegen; Gatus liest sie ueber GATUS_CONFIG_PATH.
-      environment.etc."gatus/config.yaml".source =
-        (pkgs.formats.yaml { }).generate "gatus-config.yaml"
-          gatusConfig;
-
-    })
-
-    # #252 guardrail: a custom plaintext token would be baked into the
-    # generated store script/config and curl argv. Fail closed with the
-    # migration path instead of silently leaking or silently ignoring it.
-    (lib.mkIf active {
-      assertions = [
-        {
-          assertion = shOpt.token == localToken;
-          message = ''
-            [mediNix/582] medinix.gatus.storageHealth.token must stay at the
-            public local default "${localToken}" (#252).
-            What: a custom plaintext token would land in the world-readable
-            Nix store (pool-health script, generated Gatus config) and in
-            curl argv.
-            How: seal the token with
-              systemd-creds encrypt --name=gatus-storage-token - /var/lib/medinix/secrets/gatus-storage-token.encrypted
-            and set medinix.gatus.storageHealth.tokenCredential to that
-            path (quoted string), then remove the token override.
-          '';
-        }
-      ];
     })
 
     # Nativ statt services.gatus (siehe gatusConfig oben). ownsAccount = false:
@@ -557,6 +541,29 @@ in
     (lib.mkIf (active && ntfyEnabled) {
       systemd.services.gatus.wants = [ "ntfy-http.socket" ];
       systemd.services.gatus.after = [ "ntfy-http.socket" ];
+    })
+
+    # _9 guardrails
+    # #252 guardrail: a custom plaintext token would be baked into the
+    # generated store script/config and curl argv. Fail closed with the
+    # migration path instead of silently leaking or silently ignoring it.
+    (lib.mkIf active {
+      assertions = [
+        {
+          assertion = shOpt.token == localToken;
+          message = ''
+            [mediNix/582] medinix.gatus.storageHealth.token must stay at the
+            public local default "${localToken}" (#252).
+            What: a custom plaintext token would land in the world-readable
+            Nix store (pool-health script, generated Gatus config) and in
+            curl argv.
+            How: seal the token with
+              systemd-creds encrypt --name=gatus-storage-token - /var/lib/medinix/secrets/gatus-storage-token.encrypted
+            and set medinix.gatus.storageHealth.tokenCredential to that
+            path (quoted string), then remove the token override.
+          '';
+        }
+      ];
     })
   ];
 }

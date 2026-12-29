@@ -47,8 +47,12 @@ let
   # Effektive Exposure: Vhost-Override gewinnt, LAN-only-Bootstrap loest den
   # WAN-Guard nicht aus.
   exposedWan = ia.isWan (ia.accessGroupOf svc "droppedneedle" meta);
+
+  droppedneedleMusicDir =
+    if cfg.musicDir != null then cfg.musicDir else "${svc.storage.mediaRoot}/music";
 in
 {
+  # _0 foundation
   options.medinix.droppedneedle = {
     enable = lib.mkEnableOption "DroppedNeedle music request portal";
 
@@ -113,7 +117,15 @@ in
     description = "Port für droppedneedle (Num × 10, ADR-50).";
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.droppedneedle.serviceConfig.User = "droppedneedle";
+      systemd.services.droppedneedle.serviceConfig.SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+      systemd.services.droppedneedle.serviceConfig.InaccessiblePaths = [ "-${creds.storeDir}" ];
+    })
+
+    # _5 core
     # ── 1. SERVICE-MANIFEST (Top-Level: Immer im Katalog, SSoT) ─────────────
     {
       medinix.manifest.droppedneedle = {
@@ -166,6 +178,51 @@ in
 
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
+      systemd.services.droppedneedle = {
+        description = "DroppedNeedle music request portal";
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        wantedBy = [ "multi-user.target" ];
+        onFailure = [ "alert-ntfy@%p.service" ];
+        serviceConfig = lib.mkMerge [
+          profiles.network
+          (memoryPolicy.droppedneedle or { })
+          {
+            # Paket installiert nach $out/bin/droppedneedle; FFmpeg haengt im
+            # Wrapper-PATH (packages/droppedneedle, postInstall).
+            ExecStart = lib.getExe package;
+            # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
+            ReadWritePaths = [ stateDir ];
+            BindReadOnlyPaths = [ droppedneedleMusicDir ];
+          }
+        ];
+        environment = {
+          PORT = toString port;
+          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
+          BIND_HOST = ip;
+          ROOT_APP_DIR = stateDir;
+          CONFIG_DIR = "${stateDir}/config";
+          DROPPEDNEEDLE_STATIC_DIR = "${package}/share/droppedneedle/static";
+          LOG_FORMAT = "json";
+          # Caddy laeuft auf Loopback; nur dessen X-Forwarded-* sind vertrauens-
+          # wuerdig (Upstream: docs/reverse-proxy-and-security.md).
+          TRUSTED_PROXY_IPS = "127.0.0.1,::1";
+          # Pocket ID ist der einzige regulaere Login (OIDC); lokales Passwort
+          # nur als Break-glass ueber allowPasswordLogin = true.
+          ALLOW_PASSWORD_LOGIN = if cfg.allowPasswordLogin then "true" else "false";
+        };
+      };
+    })
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.tmpfiles.rules = [
+        "d '${stateDir}' 0750 droppedneedle droppedneedle -"
+      ];
+    })
+
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
       assertions = [
         {
           assertion =
@@ -205,52 +262,6 @@ in
           '';
         }
       ];
-
-      systemd.tmpfiles.rules = [
-        "d '${stateDir}' 0750 droppedneedle droppedneedle -"
-      ];
-
-      systemd.services.droppedneedle = {
-        description = "DroppedNeedle music request portal";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-        wantedBy = [ "multi-user.target" ];
-        onFailure = [ "alert-ntfy@%p.service" ];
-        serviceConfig = lib.mkMerge [
-          profiles.network
-          (memoryPolicy.droppedneedle or { })
-          {
-            # Paket installiert nach $out/bin/droppedneedle; FFmpeg haengt im
-            # Wrapper-PATH (packages/droppedneedle, postInstall).
-            ExecStart = lib.getExe package;
-            User = "droppedneedle";
-            # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
-            SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
-            ReadWritePaths = [ stateDir ];
-            BindReadOnlyPaths =
-              let
-                music = if cfg.musicDir != null then cfg.musicDir else "${svc.storage.mediaRoot}/music";
-              in
-              [ music ];
-            InaccessiblePaths = [ "-${creds.storeDir}" ];
-          }
-        ];
-        environment = {
-          PORT = toString port;
-          # Backend bindet strikt an seine abgeleitete Loopback-Adresse (AGENTS.md §4).
-          BIND_HOST = ip;
-          ROOT_APP_DIR = stateDir;
-          CONFIG_DIR = "${stateDir}/config";
-          DROPPEDNEEDLE_STATIC_DIR = "${package}/share/droppedneedle/static";
-          LOG_FORMAT = "json";
-          # Caddy laeuft auf Loopback; nur dessen X-Forwarded-* sind vertrauens-
-          # wuerdig (Upstream: docs/reverse-proxy-and-security.md).
-          TRUSTED_PROXY_IPS = "127.0.0.1,::1";
-          # Pocket ID ist der einzige regulaere Login (OIDC); lokales Passwort
-          # nur als Break-glass ueber allowPasswordLogin = true.
-          ALLOW_PASSWORD_LOGIN = if cfg.allowPasswordLogin then "true" else "false";
-        };
-      };
     })
   ];
 }

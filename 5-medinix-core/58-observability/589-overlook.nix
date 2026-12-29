@@ -270,6 +270,7 @@ let
   '';
 in
 {
+  # _0 foundation
   options.medinix.overlook = {
     enable = lib.mkEnableOption "Overlook-Dashboard (read-only Aggregator, kein Alarmpfad)";
 
@@ -311,6 +312,7 @@ in
     description = "Port für overlook (Num × 10, ADR-50).";
   };
 
+  # _8 observability
   config = lib.mkIf (svc.observability.central.active && cfg.enable) (
     lib.mkMerge [
       {

@@ -81,6 +81,7 @@ let
   vpnDesc = if cfg.vpnInterfaces == [ ] then "keine" else lib.concatStringsSep ", " cfg.vpnInterfaces;
 in
 {
+  # _0 foundation
   options.medinix.security.internalCidrs = {
     v4 = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -234,134 +235,140 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.lanInterface != null;
-        message = ''
-          [mediNix/zones] security.zones.enable = true ohne lanInterface.
-          Ohne bekannte Schnittstelle gibt es keine Zone -- fail-closed
-          statt raten.
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      networking.nftables.tables.medinix_zonen = {
+        family = "inet";
+        content = ''
+          chain input {
+            type filter hook input priority filter; policy drop;
+
+            # 1) Unmoegliche Zustaende (kaputte Handshakes, out-of-window)
+            ct state invalid counter drop
+
+            # 1b) DHCP-Client-Antworten vor jedem IP-Subnetz-Filter: ein
+            #     Broadcast-DHCPOFFER nach Carrier-Loss hat keine quellnahe
+            #     Unicast-Adresse fuer den spaeteren LAN-CIDR-Abgleich.
+            iifname "${lanIf}" udp sport 67 udp dport 68 counter accept
+            iifname "${lanIf}" udp sport 547 udp dport 546 counter accept
+
+            # 2) Loopback zuerst: lokale Prozesse loesen localhost ggf. auf ::1
+            #    auf und duerfen nicht vom IPv6-Drop darunter getroffen werden.
+            iifname "lo" counter accept
+
+            # 3) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
+            #    nach Loopback VOLLSTAENDIG gesperrt -- vor Rueckverkehr.
+            #    Nach `established` waeren etablierte IPv6-Verbindungen und ::1
+            #    weiterhin erlaubt; die dokumentierte Policy waere dann nur
+            #    teilweise durchgesetzt.
+            meta nfproto ipv6 counter drop
+
+            # 4) Tunnel-Quellen, die es nicht geben kann (LAN, Loopback,
+            #    Link-Local, Multicast, eigene Tunnel-Adresse).
+            #    MUSS vor der Established-Regel stehen: sonst passiert eine
+            #    behauptete LAN-Quelle den Tunnel, sobald ein passender
+            #    Conntrack-Eintrag existiert (allowedIPs = 0.0.0.0/0).
+          ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnBogonDrops}
+
+            # 5) Rueckverkehr. Deckt AUCH den VPN-Ausgang ab: die Antworten
+            #    auf Sabnzbd-Verbindungen sind established und passieren hier,
+            #    bevor Regel 6 den Tunnel dichtmacht.
+            ct state established,related counter accept
+
+            # 6) Tunnel sind Ausgaenge, keine Client-Zonen: ${vpnDesc}
+            #    Nur Rueckverkehr (Regel 5) kommt durch.
+          ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnDrops}
+
+            # 7) ICMP-Fehler fuer Path-MTU-Discovery. Kein Ping -- nur die
+            #    Meldungen, ohne die grosse Pakete (VPN, TLS) haengen bleiben.
+            ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } counter accept
+
+            # 8) WireGuard-Transport zum lokalen Listener.
+            #    Die Endpoint-IP ist ABSICHTLICH nicht gepinnt: ob eine
+            #    Endpoint-IP dauerhaft stabil ist, ist nicht belegbar (kein
+            #    DNS-Name, keine Historie). Ein IP-Pin wuerde den Tunnel nach
+            #    einem Endpoint-Wechsel stillschweigend toeten. Die
+            #    Peer-Authentifizierung macht WireGuard kryptografisch, nicht
+            #    die Firewall.
+            ${lib.optionalString (cfg.wireguardUdpPorts != [ ]) ''
+              iifname "${lanIf}" udp dport ${wgPortSet} counter accept
+            ''}
+
+            # 9) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
+            #    Quelle auftreten.
+            iifname "${lanIf}" ip saddr != ${lanCidrSet} counter drop
+
+            # 10) LAN-Dienste
+            ${lib.optionalString (cfg.tcpPorts != [ ]) ''
+              iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
+            ''}
+          ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
+          ${lib.concatMapStringsSep "\n" (r: ''iifname "${lanIf}" ${r}'') cfg.extraLanInputRules}
+
+            # 11) Diagnose: Ping aus dem LAN, gebremst. Steht NACH Regel 9,
+            #     damit nur echte LAN-Quellen pingen koennen.
+            iifname "${lanIf}" icmp type echo-request limit rate ${cfg.icmpEchoRate} burst 10 packets counter accept
+
+            # 12) Alles Uebrige: verwerfen und zaehlen.
+            counter drop
+          }
         '';
-      }
-      {
-        assertion = config.networking.nftables.enable;
-        message = ''
-          [mediNix/zones] Braucht networking.nftables.enable = true,
-          sonst wird die Tabelle deklariert, aber nie geladen.
-        '';
-      }
-      {
-        assertion = !config.networking.firewall.enable;
-        message = ''
-          [mediNix/zones] networking.firewall.enable ist gesetzt. Dann
-          existieren ZWEI input-Ketten mit eigener Policy; die ACCEPTs
-          dieser Tabelle wuerden von der zweiten Kette wieder verworfen.
-          Entweder das NixOS-Firewall-Modul ODER diese Zonen-Tabelle.
-        '';
-      }
-      {
-        assertion = cfg.lanCidrs != [ ];
-        message = ''
-          [mediNix/zones] security.zones.enable = true ohne lanCidrs.
-          Ohne LAN-Quellnetze wuerde Regel 9 ein leeres Set rendern und
-          nft -c brechen -- fail-closed statt ungueltiger Syntax.
-        '';
-      }
-      {
-        # Fail-closed: ohne festen ListenPort waere die Transport-Regel nach
-        # dem naechsten Reboot wirkungslos, weil der Kernel einen zufaelligen
-        # Port vergibt. Nur der Host selbst kann das Interface vorgeben
-        # (useExistingInterface = true) -- dann ist der Port nicht unsere
-        # Zustaendigkeit.
-        assertion =
-          !(vpn.enable or false) || (vpn.useExistingInterface or false) || ((vpn.listenPort or null) != null);
-        message = ''
-          [mediNix/zones] medinix.vpn.enable = true, aber
-          medinix.vpn.listenPort ist null. Der Kernel vergibt dann bei jedem
-          Start einen zufaelligen UDP-Port; die Transport-Regel dieser
-          Firewall waere nach dem naechsten Reboot wirkungslos.
-          Fix: medinix.vpn.listenPort = <gemessener Port>; (Beispielwert: 38417).
-        '';
-      }
-    ];
+      };
+    })
 
-    networking.nftables.tables.medinix_zonen = {
-      family = "inet";
-      content = ''
-        chain input {
-          type filter hook input priority filter; policy drop;
-
-          # 1) Unmoegliche Zustaende (kaputte Handshakes, out-of-window)
-          ct state invalid counter drop
-
-          # 1b) DHCP-Client-Antworten vor jedem IP-Subnetz-Filter: ein
-          #     Broadcast-DHCPOFFER nach Carrier-Loss hat keine quellnahe
-          #     Unicast-Adresse fuer den spaeteren LAN-CIDR-Abgleich.
-          iifname "${lanIf}" udp sport 67 udp dport 68 counter accept
-          iifname "${lanIf}" udp sport 547 udp dport 546 counter accept
-
-          # 2) Loopback zuerst: lokale Prozesse loesen localhost ggf. auf ::1
-          #    auf und duerfen nicht vom IPv6-Drop darunter getroffen werden.
-          iifname "lo" counter accept
-
-          # 3) IPv6 ist deaktiviert (networking.enableIPv6 = false) und wird
-          #    nach Loopback VOLLSTAENDIG gesperrt -- vor Rueckverkehr.
-          #    Nach `established` waeren etablierte IPv6-Verbindungen und ::1
-          #    weiterhin erlaubt; die dokumentierte Policy waere dann nur
-          #    teilweise durchgesetzt.
-          meta nfproto ipv6 counter drop
-
-          # 4) Tunnel-Quellen, die es nicht geben kann (LAN, Loopback,
-          #    Link-Local, Multicast, eigene Tunnel-Adresse).
-          #    MUSS vor der Established-Regel stehen: sonst passiert eine
-          #    behauptete LAN-Quelle den Tunnel, sobald ein passender
-          #    Conntrack-Eintrag existiert (allowedIPs = 0.0.0.0/0).
-        ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnBogonDrops}
-
-          # 5) Rueckverkehr. Deckt AUCH den VPN-Ausgang ab: die Antworten
-          #    auf Sabnzbd-Verbindungen sind established und passieren hier,
-          #    bevor Regel 6 den Tunnel dichtmacht.
-          ct state established,related counter accept
-
-          # 6) Tunnel sind Ausgaenge, keine Client-Zonen: ${vpnDesc}
-          #    Nur Rueckverkehr (Regel 5) kommt durch.
-        ${lib.optionalString (cfg.vpnInterfaces != [ ]) vpnDrops}
-
-          # 7) ICMP-Fehler fuer Path-MTU-Discovery. Kein Ping -- nur die
-          #    Meldungen, ohne die grosse Pakete (VPN, TLS) haengen bleiben.
-          ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } counter accept
-
-          # 8) WireGuard-Transport zum lokalen Listener.
-          #    Die Endpoint-IP ist ABSICHTLICH nicht gepinnt: ob eine
-          #    Endpoint-IP dauerhaft stabil ist, ist nicht belegbar (kein
-          #    DNS-Name, keine Historie). Ein IP-Pin wuerde den Tunnel nach
-          #    einem Endpoint-Wechsel stillschweigend toeten. Die
-          #    Peer-Authentifizierung macht WireGuard kryptografisch, nicht
-          #    die Firewall.
-          ${lib.optionalString (cfg.wireguardUdpPorts != [ ]) ''
-            iifname "${lanIf}" udp dport ${wgPortSet} counter accept
-          ''}
-
-          # 9) Spoofing-Schutz: auf dem LAN-Interface darf nur das LAN als
-          #    Quelle auftreten.
-          iifname "${lanIf}" ip saddr != ${lanCidrSet} counter drop
-
-          # 10) LAN-Dienste
-          ${lib.optionalString (cfg.tcpPorts != [ ]) ''
-            iifname "${lanIf}" tcp dport ${tcpPortSet} counter accept
-          ''}
-        ${lib.optionalString cfg.allowMdns ''iifname "${lanIf}" udp dport 5353 counter accept''}
-        ${lib.concatMapStringsSep "\n" (r: ''iifname "${lanIf}" ${r}'') cfg.extraLanInputRules}
-
-          # 11) Diagnose: Ping aus dem LAN, gebremst. Steht NACH Regel 9,
-          #     damit nur echte LAN-Quellen pingen koennen.
-          iifname "${lanIf}" icmp type echo-request limit rate ${cfg.icmpEchoRate} burst 10 packets counter accept
-
-          # 12) Alles Uebrige: verwerfen und zaehlen.
-          counter drop
+    # _9 guardrails
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = cfg.lanInterface != null;
+          message = ''
+            [mediNix/zones] security.zones.enable = true ohne lanInterface.
+            Ohne bekannte Schnittstelle gibt es keine Zone -- fail-closed
+            statt raten.
+          '';
         }
-      '';
-    };
-  };
+        {
+          assertion = config.networking.nftables.enable;
+          message = ''
+            [mediNix/zones] Braucht networking.nftables.enable = true,
+            sonst wird die Tabelle deklariert, aber nie geladen.
+          '';
+        }
+        {
+          assertion = !config.networking.firewall.enable;
+          message = ''
+            [mediNix/zones] networking.firewall.enable ist gesetzt. Dann
+            existieren ZWEI input-Ketten mit eigener Policy; die ACCEPTs
+            dieser Tabelle wuerden von der zweiten Kette wieder verworfen.
+            Entweder das NixOS-Firewall-Modul ODER diese Zonen-Tabelle.
+          '';
+        }
+        {
+          assertion = cfg.lanCidrs != [ ];
+          message = ''
+            [mediNix/zones] security.zones.enable = true ohne lanCidrs.
+            Ohne LAN-Quellnetze wuerde Regel 9 ein leeres Set rendern und
+            nft -c brechen -- fail-closed statt ungueltiger Syntax.
+          '';
+        }
+        {
+          # Fail-closed: ohne festen ListenPort waere die Transport-Regel nach
+          # dem naechsten Reboot wirkungslos, weil der Kernel einen zufaelligen
+          # Port vergibt. Nur der Host selbst kann das Interface vorgeben
+          # (useExistingInterface = true) -- dann ist der Port nicht unsere
+          # Zustaendigkeit.
+          assertion =
+            !(vpn.enable or false) || (vpn.useExistingInterface or false) || ((vpn.listenPort or null) != null);
+          message = ''
+            [mediNix/zones] medinix.vpn.enable = true, aber
+            medinix.vpn.listenPort ist null. Der Kernel vergibt dann bei jedem
+            Start einen zufaelligen UDP-Port; die Transport-Regel dieser
+            Firewall waere nach dem naechsten Reboot wirkungslos.
+            Fix: medinix.vpn.listenPort = <gemessener Port>; (Beispielwert: 38417).
+          '';
+        }
+      ];
+    })
+  ];
 }

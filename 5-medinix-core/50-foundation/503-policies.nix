@@ -490,5 +490,6 @@ in
 hardening
 // memory
 // {
+  # _0 foundation
   inherit onDemandHttp;
 }

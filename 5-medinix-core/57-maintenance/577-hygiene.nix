@@ -165,6 +165,7 @@ let
   };
 in
 {
+  # _0 foundation
   options.medinix.orphanCleanup = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -173,7 +174,13 @@ in
     };
   };
 
+  # _2 security
   config = lib.mkMerge [
+    (lib.mkIf (cfg.enable && cfg.orphanCleanup.enable) {
+      systemd.services.medinix-orphan-cleanup.serviceConfig.User = "root";
+    })
+
+    # _7 maintenance
     # ── Drift Detection (Boot/Systemwechsel/Pfadereignisse) ──────────────────
     (lib.mkIf (cfg.enable && cfg.observability.driftDetection) {
       systemd.services.mediNix-drift-detection = {
@@ -215,7 +222,6 @@ in
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe orphanScript;
-          User = "root";
         };
       };
 

@@ -597,7 +597,7 @@ check_shellcheck() {
     return 0
   fi
   shopt -s nullglob
-  files=(tools/*.sh tools/gesetz/*.sh)
+  files=(tools/*.sh tools/gesetz/*.sh tools/tests/*.sh)
   shopt -u nullglob
   if [ "${#files[@]}" -eq 0 ]; then
     echo "OK: shellcheck 0 Treffer (0 Dateien)."
@@ -607,7 +607,7 @@ check_shellcheck() {
   diag="$(printf '%s\n' "$out" | grep -E '^In .* line [0-9]+:' || true)"
   hits="$(printf '%s\n' "$diag" | grep -c . || true)"
   if [ "$rc" -ne 0 ] || [ "$hits" -gt 0 ]; then
-    echo "FAIL: shellcheck meldet ${hits} Treffer in tools/*.sh tools/gesetz/*.sh (rc=$rc)."
+    echo "FAIL: shellcheck meldet ${hits} Treffer in tools/*.sh tools/gesetz/*.sh tools/tests/*.sh (rc=$rc)."
     if [ -n "$diag" ]; then
       printf '%s\n' "$diag" | head -20 | sed 's/^/  /'
     else
@@ -615,7 +615,7 @@ check_shellcheck() {
     fi
     return 1
   fi
-  echo "OK: shellcheck 0 Treffer in tools/*.sh tools/gesetz/*.sh."
+  echo "OK: shellcheck 0 Treffer in tools/*.sh tools/gesetz/*.sh tools/tests/*.sh."
   return 0
 }
 
@@ -695,6 +695,7 @@ run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
   run "backup_policy" python3 -B tools/tests/test_backup_policy.py
   run "crowdsec_sharing" python3 -B tools/tests/test_crowdsec_sharing.py
+  run "access_verification_246" python3 -B tools/tests/test_access_verification_246.py
   run "geoip_policy" python3 -B tools/tests/test_geoip.py
   run "channel_policy" python3 -B tools/tests/test_channel_policy.py
   run "systemd_hygiene" check_systemd_hygiene
@@ -755,6 +756,7 @@ run "impermanence_policy" python3 -B tools/tests/test_impermanence.py
 run "time_bootstrap" python3 -B tools/tests/test_time_bootstrap.py
 run "backup_policy" python3 -B tools/tests/test_backup_policy.py
 run "crowdsec_sharing" python3 -B tools/tests/test_crowdsec_sharing.py
+  run "access_verification_246" python3 -B tools/tests/test_access_verification_246.py
 run "geoip_policy" python3 -B tools/tests/test_geoip.py
 run "channel_policy" python3 -B tools/tests/test_channel_policy.py
 run "systemd_hygiene" check_systemd_hygiene
@@ -788,6 +790,7 @@ run "structure_ratchet" check_structure_ratchet
 run "systemd_security" check_systemd_security
 run "systemd_verify" check_systemd_verify
 run "karte_check" check_karte
+run "shellcheck" check_shellcheck
 collect_jobs
 echo "== Stufe 2: Flake-Checks (parallel) =========================="
 run "flake-checks" check_flake_all

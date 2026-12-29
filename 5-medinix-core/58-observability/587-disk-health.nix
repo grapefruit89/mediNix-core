@@ -54,17 +54,20 @@ let
     ]
   );
 in
-lib.mkIf (svc.enable && cfg.enable) {
-  services.smartd = {
-    enable = true;
-    autodetect = cfg.devices == [ "DEVICESCAN" ];
-    devices = map (dev: {
-      device = dev;
-      options = smartdOpts;
-    }) cfg.devices;
-    notifications = {
-      mail.enable = false;
-      wall.enable = false;
+{
+  # _8 observability
+  config = lib.mkIf (svc.enable && cfg.enable) {
+    services.smartd = {
+      enable = true;
+      autodetect = cfg.devices == [ "DEVICESCAN" ];
+      devices = map (dev: {
+        device = dev;
+        options = smartdOpts;
+      }) cfg.devices;
+      notifications = {
+        mail.enable = false;
+        wall.enable = false;
+      };
     };
   };
 }

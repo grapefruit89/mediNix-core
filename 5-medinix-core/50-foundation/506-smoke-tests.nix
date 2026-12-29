@@ -23,7 +23,7 @@
 # auf einem parametrisierbaren Harness. Kein Bestandteil dieses Grundsteins;
 # Messung/Verifikation bewusst spaeter.
 _: {
-  # NixOS-Modul: prueft die Registry-Werte im evaluierten System.
+  # _0 foundation
   module = # 50-foundation/506-smoke-tests.nix
     # Smoke-Test für mediNix-core — läuft in `nix flake check` via flake.nix checks.mediNix-smoke
     # Minimaler Test: Navidrome-Port/-UID in der Registry == Dezimalrahmen (5530).
@@ -33,11 +33,6 @@ _: {
       ...
     }:
 
-    let
-      cfg = config.medinix;
-      # Navidrome: Port 5530 (553 × 10), UID 5530
-      navidromePort = 5530;
-    in
     {
       config = lib.mkMerge [
         {
@@ -57,23 +52,21 @@ _: {
           medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";
           medinix.authProxyPresent = true;
         }
-        (lib.mkIf (cfg.enable && cfg.navidrome.enable) {
+        (lib.mkIf (config.medinix.enable && config.medinix.navidrome.enable) {
           # Port-Konsistenz: Registry-Port == erwarteter Navidrome-Port
-          assertions =
-            let
-              nav = config.medinix.manifest.navidrome;
-            in
-            [
-              {
-                assertion =
-                  nav.port == null && nav.transport == "uds" && nav.udsPath == "/run/navidrome/navidrome.sock";
-                message = "[SMOKE-TEST] Navidrome muss UDS-Dienst ohne TCP-Port sein (port = null)";
-              }
-              {
-                assertion = nav.uid == navidromePort;
-                message = "[SMOKE-TEST] Navidrome-UID im Manifest != 5530 (Dezimalrahmen verletzt)";
-              }
-            ];
+          assertions = [
+            {
+              assertion =
+                config.medinix.manifest.navidrome.port == null
+                && config.medinix.manifest.navidrome.transport == "uds"
+                && config.medinix.manifest.navidrome.udsPath == "/run/navidrome/navidrome.sock";
+              message = "[SMOKE-TEST] Navidrome muss UDS-Dienst ohne TCP-Port sein (port = null)";
+            }
+            {
+              assertion = config.medinix.manifest.navidrome.uid == 5530; # 553 x 10
+              message = "[SMOKE-TEST] Navidrome-UID im Manifest != 5530 (Dezimalrahmen verletzt)";
+            }
+          ];
         })
       ];
 

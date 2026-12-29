@@ -48,31 +48,43 @@ let
     '';
   };
 in
-lib.mkIf cfg.enable {
-  # Daily check: is a new mediNix-core version available?
-  systemd.timers.mediNix-update-notifier = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnCalendar = "daily";
-      Persistent = true;
-    };
-  };
+{
+  # _2 security
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      systemd.services.mediNix-update-notifier.serviceConfig.User = "media";
+      systemd.services.mediNix-update-notifier.serviceConfig.Group = "media";
+      # ntfy lauscht nur auf dem Unix-Socket (S-71): Zugriff ueber die Gruppe.
+      # Nur setzen, wenn ntfy laeuft — sonst fehlt die Gruppe und die Unit
+      # scheitert schon beim Start.
+      systemd.services.mediNix-update-notifier.serviceConfig.SupplementaryGroups =
+        lib.optionals (config.medinix.observability.ntfy.enable or false)
+          [ "ntfy" ];
+    })
 
-  systemd.services.mediNix-update-notifier = {
-    description = "Check mediNix-core flake for updates (notify only, no auto-update)";
-    serviceConfig = lib.mkMerge [
-      (import ../50-foundation/503-policies.nix { inherit lib; }).client
-      {
-        Type = "oneshot";
-        User = "media";
-        Group = "media";
-        # ntfy lauscht nur auf dem Unix-Socket (S-71): Zugriff ueber die Gruppe.
-        # Nur setzen, wenn ntfy laeuft — sonst fehlt die Gruppe und die Unit
-        # scheitert schon beim Start.
-        SupplementaryGroups = lib.optionals (config.medinix.observability.ntfy.enable or false) [ "ntfy" ];
-        BindReadOnlyPaths = [ "/nix/var/nix/daemon-socket" ];
-      }
-    ];
-    script = lib.getExe notifier;
-  };
+    # Daily check: is a new mediNix-core version available?
+
+    # _7 maintenance
+    (lib.mkIf cfg.enable {
+      systemd.timers.mediNix-update-notifier = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "daily";
+          Persistent = true;
+        };
+      };
+
+      systemd.services.mediNix-update-notifier = {
+        description = "Check mediNix-core flake for updates (notify only, no auto-update)";
+        serviceConfig = lib.mkMerge [
+          (import ../50-foundation/503-policies.nix { inherit lib; }).client
+          {
+            Type = "oneshot";
+            BindReadOnlyPaths = [ "/nix/var/nix/daemon-socket" ];
+          }
+        ];
+        script = lib.getExe notifier;
+      };
+    })
+  ];
 }
