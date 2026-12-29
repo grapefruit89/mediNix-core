@@ -9,7 +9,7 @@ import (
 
 func securityInput() auditInput {
 	return auditInput{SchemaVersion: 1, WanCvssMinFailClosed: 7.0,
-		Programs: []auditProgram{{Name: "audiobookshelf", Num: 552,
+		Programs: []auditProgram{{Name: "audiobookshelf", Num: intPtr(552),
 			SecurityScores: map[string]float64{"audiobookshelf.service": 1.3}}},
 		SecurityScores: map[string]float64{"nftables.service": 9.4}}
 }
@@ -42,21 +42,28 @@ func TestAuditSecurityOrangeDriftAndImprovement(t *testing.T) {
 	}
 }
 
-func TestAuditSecurityRedWorseningMissingAndRunnerError(t *testing.T) {
+func TestAuditSecurityRedWorseningAndRunnerError(t *testing.T) {
 	worse := "Overall exposure level for audiobookshelf.service: 2.1 OK\n" +
 		"Overall exposure level for nftables.service: 9.4 UNSAFE\n"
 	if report := runAuditSecurity(context.Background(), securityInput(), fakeRunner(worse, nil)); report.ExitCode != exitError {
 		t.Fatalf("worsening: report = %+v, want red 2", report)
-	}
-	missing := "Overall exposure level for audiobookshelf.service: 1.3 OK\n"
-	if report := runAuditSecurity(context.Background(), securityInput(), fakeRunner(missing, nil)); report.ExitCode != exitOrange {
-		t.Fatalf("missing unit: report = %+v, want orange 11", report)
 	}
 	if report := runAuditSecurity(context.Background(), securityInput(), fakeRunner("", errors.New("boom"))); report.ExitCode != exitError {
 		t.Fatalf("runner error: report = %+v, want red 2", report)
 	}
 	if report := runAuditSecurity(context.Background(), auditInput{SchemaVersion: 1}, fakeRunner(secText, nil)); report.ExitCode != exitError {
 		t.Fatalf("empty ratchet: report = %+v, want red 2", report)
+	}
+}
+
+// Missing unit is orange by contract: the ratchet view spans hosts, so
+// a unit may not be enabled here; orange keeps it visible, not red.
+func TestAuditSecurityMissingUnitOrange(t *testing.T) {
+	missing := "Overall exposure level for audiobookshelf.service: 1.3 OK\n"
+	report := runAuditSecurity(context.Background(), securityInput(), fakeRunner(missing, nil))
+	if report.ExitCode != exitOrange || len(report.Findings) != 1 ||
+		report.Findings[0].Unit != "nftables.service" {
+		t.Fatalf("missing unit: report = %+v, want orange 11 for nftables.service", report)
 	}
 }
 

@@ -21,12 +21,21 @@ package main
 //	  ]
 //	}
 //
-// cveId is exactly one of {"purl": "pkg:..."} (versioned or not),
-// {"ecosystem": "...", "package": "..."} or {"github": "owner/repo"}
-// (queried as OSV ecosystem GIT against the repository URL), or null when
-// the register has no deterministic identifier yet. A null cveId is an
-// orange finding, never silently green: an unqueryable program is a blind
-// spot, and blind spots must be visible (signal principle).
+// cveId contract (register field cve_id, mirrored 1:1 by Nix; field
+// names are exact): a program is CVE-matchable (may turn green) only
+// with {"purl": "pkg:..."} (versioned, or unversioned plus the program
+// version) or {"ecosystem": "<OSV ecosystem>", "package": "<canonical
+// package name>"} plus the program version. {"github": "owner/repo"}
+// and {"commit": "<40 hex>"} are provenance only: OSV GIT/commit
+// queries cover only records with GIT ranges, while GitHub advisories
+// hang on the real package ecosystem, so an empty GIT answer is not
+// evidence of cleanliness. github/commit therefore only feed a
+// supplementary GIT/commit query and always leave an orange blind-spot
+// finding until the register carries purl or ecosystem+package; they
+// may be combined with those fields. cveId null, a missing version, or
+// github/commit alone is orange, never silently green: an unmatchable
+// program is a blind spot, and blind spots must be visible (signal
+// principle). "num" may be null (unnumbered program); null sorts last.
 //
 // Exit contract shared by audit-cve and audit-security:
 // 0 green, 11 orange (visible warning, service keeps running),
@@ -50,11 +59,15 @@ type cveID struct {
 	Ecosystem string `json:"ecosystem,omitempty"`
 	Package   string `json:"package,omitempty"`
 	GitHub    string `json:"github,omitempty"`
+	Commit    string `json:"commit,omitempty"`
 }
 
 type auditProgram struct {
-	Name           string             `json:"name"`
-	Num            int                `json:"num"`
+	Name string `json:"name"`
+	// Num is a pointer because the ratchet view may carry "num": null
+	// (or omit it) for unnumbered programs; int would silently turn
+	// null into 0 and sort those programs first.
+	Num            *int               `json:"num"`
 	Wan            bool               `json:"wan"`
 	Version        string             `json:"version"`
 	CveID          *cveID             `json:"cveId"`
@@ -160,9 +173,14 @@ func loadAuditInput(path string) (auditInput, error) {
 		// cve_policy.py: the WAN threshold must stay <= 7.0 fail-closed.
 		return auditInput{}, fmt.Errorf("wanCvssMinFailClosed %.1f invalid (must be 0 < x <= 7.0)", in.WanCvssMinFailClosed)
 	}
+	// Numbered programs first (ascending), num null/missing last.
 	sort.Slice(in.Programs, func(i, j int) bool {
-		if in.Programs[i].Num != in.Programs[j].Num {
-			return in.Programs[i].Num < in.Programs[j].Num
+		a, b := in.Programs[i].Num, in.Programs[j].Num
+		if (a == nil) != (b == nil) {
+			return b == nil
+		}
+		if a != nil && *a != *b {
+			return *a < *b
 		}
 		return in.Programs[i].Name < in.Programs[j].Name
 	})

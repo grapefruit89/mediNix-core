@@ -14,9 +14,13 @@ package main
 //
 // Exit contract, consistent with audit-cve: green 0 = every unit at or
 // below its ratchet score; orange 11 = drift within the +0.1 tolerance
-// (visible, ratchet not yet broken); red 2 = worsening beyond +0.1,
-// unit missing from the output, runner/parse error, or empty ratchet
-// (fail-closed). Improvements are reported as green findings so the
+// (visible, ratchet not yet broken) or a unit missing from the output;
+// red 2 = worsening beyond +0.1, runner/parse error, or empty ratchet
+// (fail-closed). A missing unit is orange, not red: the ratchet view
+// is generated host-spanning from the register, so a unit may simply
+// not be enabled on this host; orange keeps a renamed/disabled unit
+// visible without failing every host that legitimately lacks it.
+// Improvements are reported as green findings so the
 // ratchet can be raised in the register; this tool never writes it.
 
 import (

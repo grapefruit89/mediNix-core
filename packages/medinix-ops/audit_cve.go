@@ -11,9 +11,19 @@ package main
 // 1000-query limit, next_page_token followed); details are fetched only
 // for advisories that actually matched.
 //
-// Traffic light: green 0 = no advisory, no expired exception.
+// Traffic light: green 0 = every program CVE-matchable via purl or
+// ecosystem+package, no advisory, no expired exception.
 // Orange 11 = advisory but LAN-only, CVSS below threshold or unknown,
-// valid exception, or program not queryable (missing cveId/version).
+// valid exception, or program not matchable (missing cveId/version, or
+// github/commit only). The OSV docs do define a GIT tag query
+// (ecosystem "GIT", repository URL incl. ".git" as name, tag as
+// version) and a commit-hash query, but both only match records with
+// GIT ranges; GitHub advisories are filed under the real package
+// ecosystem (Go, npm, ...), so an empty GIT/commit answer for a
+// github-only register entry proves nothing (live check 2026-12-29:
+// HTTP 200, no vulns, for a repo with known advisories). github/commit
+// queries therefore run only as a supplement and never clear the
+// orange blind spot.
 // Red 2 = WAN program with CVSS >= wanCvssMinFailClosed without a valid
 // exception, expired/invalid exception, or any transport/parse error
 // (fail-closed: an unreachable OSV is never green).
@@ -31,19 +41,23 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 const defaultOSVBase = "https://api.osv.dev"
 
+type osvPackage struct {
+	Name      string `json:"name,omitempty"`
+	Ecosystem string `json:"ecosystem,omitempty"`
+	Purl      string `json:"purl,omitempty"`
+}
+
 type osvQuery struct {
-	Version   string `json:"version,omitempty"`
-	PageToken string `json:"page_token,omitempty"`
-	Package   struct {
-		Name      string `json:"name,omitempty"`
-		Ecosystem string `json:"ecosystem,omitempty"`
-		Purl      string `json:"purl,omitempty"`
-	} `json:"package"`
+	Commit    string      `json:"commit,omitempty"`
+	Version   string      `json:"version,omitempty"`
+	PageToken string      `json:"page_token,omitempty"`
+	Package   *osvPackage `json:"package,omitempty"`
 }
 
 type osvBatchRequest struct {
@@ -69,54 +83,149 @@ type osvVuln struct {
 	} `json:"severity"`
 }
 
-// osvQueryFor builds the query for one program; ok=false means the
-// program cannot be queried deterministically (orange blind spot).
-// The github form yields two queries (version and v-prefixed tag):
-// upstream tag spelling is not in the register, and a single guessed
-// spelling could false-green. Batch queries are cheap; IDs dedupe.
-func osvQueriesFor(p auditProgram) ([]osvQuery, bool) {
-	q, ok := osvQueryFor(p)
-	if !ok {
-		return nil, false
-	}
-	if p.CveID.GitHub != "" && !strings.HasPrefix(p.Version, "v") {
-		alt := q
-		alt.Version = "v" + p.Version
-		return []osvQuery{q, alt}, true
-	}
-	return []osvQuery{q}, true
+// osvPlan is the query plan for one program. matchable means a primary
+// purl or ecosystem+package query exists and only then may the program
+// contribute to green. blindSpot (orange) is set whenever matchable is
+// false, even if supplementary GIT/commit queries ran and matched
+// nothing: their empty result is not evidence of cleanliness.
+// warnings are orange register-data defects (e.g. malformed commit)
+// that stay visible even next to a matchable primary query.
+type osvPlan struct {
+	queries   []osvQuery
+	matchable bool
+	blindSpot string
+	warnings  []string
 }
 
-func osvQueryFor(p auditProgram) (osvQuery, bool) {
-	var q osvQuery
-	if p.CveID == nil || p.Version == "" {
-		return q, false
+func purlHasVersion(purl string) bool {
+	return strings.Contains(purl[strings.LastIndex(purl, "/")+1:], "@")
+}
+
+// gitRepoName normalizes a repository URL to the form the OSV GIT
+// query expects (documented example: https://github.com/curl/curl.git).
+func gitRepoName(repo string) string {
+	repo = strings.TrimSuffix(strings.TrimSpace(repo), "/")
+	if strings.HasPrefix(repo, "https://github.com/") && !strings.HasSuffix(repo, ".git") {
+		repo += ".git"
 	}
-	switch {
-	case p.CveID.Purl != "":
-		purl := p.CveID.Purl
-		// Versioned purl and top-level version together are a 400.
-		if strings.Contains(purl[strings.LastIndex(purl, "/")+1:], "@") {
-			q.Package.Purl = purl
-		} else {
-			q.Package.Purl = purl + "@" + p.Version
+	return repo
+}
+
+// tagSpellings returns the version and its v-toggled twin: upstream tag
+// spelling is not in the register, and guessing one spelling could
+// miss a supplementary GIT match. IDs dedupe downstream.
+func tagSpellings(version string) []string {
+	if strings.HasPrefix(version, "v") {
+		return []string{version, strings.TrimPrefix(version, "v")}
+	}
+	return []string{version, "v" + version}
+}
+
+func validCommitHash(s string) bool {
+	if len(s) != 40 {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+			return false
 		}
-	case p.CveID.Ecosystem != "" && p.CveID.Package != "":
-		q.Package.Ecosystem = p.CveID.Ecosystem
-		q.Package.Name = p.CveID.Package
-		q.Version = p.Version
-	case p.CveID.GitHub != "":
-		// OSV GIT ecosystem: repository URL as name, tag as version.
-		// The register version must match the upstream tag spelling;
-		// a mismatch surfaces as no-match, so prefer ecosystem/package
-		// or purl in the register where one exists.
-		q.Package.Ecosystem = "GIT"
-		q.Package.Name = "https://github.com/" + p.CveID.GitHub
-		q.Version = p.Version
-	default:
-		return q, false
 	}
-	return q, true
+	return true
+}
+
+func osvPlanFor(p auditProgram) osvPlan {
+	var plan osvPlan
+	label := strings.TrimSpace(p.Name + " " + p.Version)
+	if p.CveID == nil {
+		plan.blindSpot = fmt.Sprintf("%s not CVE-matchable: register has no cveId; add cveId.purl or cveId.ecosystem+cveId.package (github/commit alone never turns green)", label)
+		return plan
+	}
+	id := p.CveID
+	var primary *osvQuery
+	primaryBlocked := ""
+	switch {
+	case id.Purl != "" && purlHasVersion(id.Purl):
+		// Versioned purl carries its version; a top-level version
+		// alongside it is an OSV 400, so none is set.
+		primary = &osvQuery{Package: &osvPackage{Purl: id.Purl}}
+	case id.Purl != "" && p.Version != "":
+		primary = &osvQuery{Package: &osvPackage{Purl: id.Purl + "@" + p.Version}}
+	case id.Purl != "":
+		primaryBlocked = "cveId.purl without version and program version missing"
+	case id.Ecosystem != "" && id.Package != "" && id.Ecosystem != "GIT" && p.Version != "":
+		primary = &osvQuery{Version: p.Version,
+			Package: &osvPackage{Ecosystem: id.Ecosystem, Name: id.Package}}
+	case id.Ecosystem != "" && id.Package != "" && id.Ecosystem != "GIT":
+		primaryBlocked = "cveId.ecosystem+cveId.package present but program version missing"
+	case (id.Ecosystem == "") != (id.Package == ""):
+		plan.warnings = append(plan.warnings, fmt.Sprintf(
+			"%s: cveId.ecosystem and cveId.package must be set together (got ecosystem=%q package=%q)",
+			label, id.Ecosystem, id.Package))
+	}
+	if primary != nil {
+		plan.matchable = true
+		plan.queries = append(plan.queries, *primary)
+	}
+
+	// Supplementary GIT/commit queries: they can surface advisories
+	// (orange/red) but can never clear the blind spot.
+	var gitRepos []string
+	if id.Ecosystem == "GIT" && id.Package != "" {
+		gitRepos = append(gitRepos, gitRepoName(id.Package))
+	}
+	if id.GitHub != "" {
+		ownerRepo := strings.TrimSuffix(strings.Trim(id.GitHub, "/"), ".git")
+		if strings.Count(ownerRepo, "/") != 1 {
+			plan.warnings = append(plan.warnings, fmt.Sprintf(
+				"%s: cveId.github %q is not owner/repo, GIT query skipped", label, id.GitHub))
+		} else {
+			gitRepos = append(gitRepos, gitRepoName("https://github.com/"+ownerRepo))
+		}
+	}
+	if p.Version != "" {
+		for _, repo := range gitRepos {
+			for _, tag := range tagSpellings(p.Version) {
+				plan.queries = append(plan.queries, osvQuery{Version: tag,
+					Package: &osvPackage{Ecosystem: "GIT", Name: repo}})
+			}
+		}
+	}
+	if id.Commit != "" {
+		if validCommitHash(id.Commit) {
+			plan.queries = append(plan.queries,
+				osvQuery{Commit: strings.ToLower(id.Commit)})
+		} else {
+			plan.warnings = append(plan.warnings, fmt.Sprintf(
+				"%s: cveId.commit %q is not a full 40-hex commit hash, commit query skipped",
+				label, id.Commit))
+		}
+	}
+	plan.queries = dedupeQueries(plan.queries)
+
+	if !plan.matchable {
+		reason := primaryBlocked
+		if reason == "" {
+			reason = "cveId carries only github/commit (OSV GIT coverage is incomplete: GitHub advisories hang on the real package ecosystem, an empty GIT/commit answer is not green)"
+		}
+		plan.blindSpot = fmt.Sprintf(
+			"%s not CVE-matchable: %s; register needs cveId.purl or cveId.ecosystem+cveId.package",
+			label, reason)
+	}
+	return plan
+}
+
+func dedupeQueries(queries []osvQuery) []osvQuery {
+	seen := map[string]bool{}
+	out := queries[:0]
+	for _, q := range queries {
+		key, _ := json.Marshal(q)
+		if seen[string(key)] {
+			continue
+		}
+		seen[string(key)] = true
+		out = append(out, q)
+	}
+	return out
 }
 
 type osvClient struct {
@@ -238,13 +347,14 @@ func runAuditCVE(ctx context.Context, in auditInput, osv osvClient, today time.T
 	var queries []osvQuery
 	var queryPrograms []auditProgram
 	for _, p := range in.Programs {
-		qs, ok := osvQueriesFor(p)
-		if !ok {
-			report.add(auditFinding{Level: "orange", Program: p.Name,
-				Detail: fmt.Sprintf("%s %s not CVE-queryable: register has no cveId (purl/ecosystem+package/github) or no version", p.Name, p.Version)})
-			continue
+		plan := osvPlanFor(p)
+		if plan.blindSpot != "" {
+			report.add(auditFinding{Level: "orange", Program: p.Name, Detail: plan.blindSpot})
 		}
-		for _, q := range qs {
+		for _, w := range plan.warnings {
+			report.add(auditFinding{Level: "orange", Program: p.Name, Detail: w})
+		}
+		for _, q := range plan.queries {
 			queries = append(queries, q)
 			queryPrograms = append(queryPrograms, p)
 		}
@@ -271,14 +381,31 @@ func runAuditCVE(ctx context.Context, in auditInput, osv osvClient, today time.T
 			}
 		}
 		sort.Strings(distinct)
+		// Bounded concurrency: sequential detail GETs could exhaust
+		// the shared 120s context when many advisories match; 8 in
+		// flight stays polite to OSV and keeps results deterministic
+		// (maps are only read after wg.Wait, findings sort in finish).
+		const detailConcurrency = 8
+		sem := make(chan struct{}, detailConcurrency)
+		var wg sync.WaitGroup
+		var mu sync.Mutex
 		for _, id := range distinct {
-			v, err := osv.getVuln(ctx, id)
-			if err != nil {
-				detailErr[id] = err
-			} else {
-				details[id] = v
-			}
+			wg.Add(1)
+			go func(id string) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+				v, err := osv.getVuln(ctx, id)
+				mu.Lock()
+				defer mu.Unlock()
+				if err != nil {
+					detailErr[id] = err
+				} else {
+					details[id] = v
+				}
+			}(id)
 		}
+		wg.Wait()
 		reported := map[string]bool{}
 		for i, p := range queryPrograms {
 			for _, id := range ids[i] {
@@ -388,7 +515,11 @@ func parseVector(vector string) map[string]string {
 	return m
 }
 
-// cvss3BaseScore implements the CVSS 3.1 base-score formula (FIRST spec).
+// cvss3BaseScore implements the CVSS 3.1 base-score formula (FIRST
+// spec). OSV reports both CVSS:3.0 and CVSS:3.1 vectors as CVSS_V3;
+// the base-score equations are identical in 3.0 and 3.1 (3.1 only
+// clarified the round-up), so one scorer covers both, using the 3.1
+// round-up.
 func cvss3BaseScore(vector string) (float64, error) {
 	m := parseVector(vector)
 	get := func(k string, table map[string]float64) (float64, error) {
