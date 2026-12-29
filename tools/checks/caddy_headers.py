@@ -12,9 +12,10 @@ Lokaler Check gegen die deklarierte Konfiguration in
   ohne Geolocation/Mikrofon/Kamera, Server/X-Powered-By entfernt.
 * Der Block wird in jeder Vhost-Variante eingebunden (mindestens drei
   Einbindungen: Dienst-Vhosts und Landingpage).
-* TLS: WAN-Dienste ohne aktives TLS brechen per Assertion ab
-  (fail-closed); ``tls internal`` ist nur der explizit deklarierte
-  Modus, nie stiller Default.
+* TLS: WAN-Dienste ohne WAN-taugliches TLS (ACME/custom) brechen per
+  Assertion ab (fail-closed); ``tls internal`` ist LAN-only und
+  legitimiert keine WAN-Exposition (#257, Alarm aus #258), nie
+  stiller Default.
 
 TLS-Zielwerte (#165, kanonisch in docs/adr/ADR-51-access.md, ADR-511
 Punkt 7; Quelle Caddy-Default/Mozilla-Intermediate): Protokolle exakt
@@ -153,6 +154,17 @@ def validate(text: str) -> list[str]:
         )
     if "WAN services (public/stream/idp) without active TLS" not in text:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
+    # #257/#258: WAN-Assertion muss an wanTlsEnabledOf (ACME/custom)
+    # haengen, nicht an tlsEnabledOf (zaehlt "internal" als aktiv).
+    if "wanTlsEnabled = ia.wanTlsEnabledOf ing;" not in text:
+        errors.append("511: wanTlsEnabled (ACME/custom) fehlt (#257).")
+    if "assertion = (wanEnabled == { }) || wanTlsEnabled;" not in text:
+        errors.append(
+            "511: WAN-TLS-Assertion haengt nicht an wanTlsEnabled; "
+            "tls.mode=internal wuerde WAN legitimieren (#257/#258)."
+        )
+    if "wanWithoutTls = if tlsEnabled" in text:
+        errors.append("511: wanWithoutTls nutzt tlsEnabled statt wanTlsEnabled (#257).")
     if 'ing.tls.mode == "internal"' not in text:
         errors.append("tls internal ist nicht an den deklarierten Modus gebunden.")
     for needle, message in EXPECTED_TLS_BRANCHES.items():
@@ -212,6 +224,13 @@ def _mutations(text: str) -> dict[str, str]:
         "Curves ohne Hybrid/X25519": text + "\ncurves secp384r1 secp521r1",
         "ACME-Pfad verbogen": text.replace("/var/lib/acme/", "/var/lib/acme-weg/"),
         "On-Demand-TLS erlaubt": text + "\non_demand",
+        "WAN-TLS-Assertion auf tlsEnabled zurueck": text.replace(
+            "assertion = (wanEnabled == { }) || wanTlsEnabled;",
+            "assertion = (wanEnabled == { }) || tlsEnabled;",
+        ),
+        "wanTlsEnabled-Definition entfernt": text.replace(
+            "wanTlsEnabled = ia.wanTlsEnabledOf ing;", ""
+        ),
     }
 
 

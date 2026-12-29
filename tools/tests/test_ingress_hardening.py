@@ -137,5 +137,42 @@ class TestRest212Pins(unittest.TestCase):
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
+class TestWanScope257(unittest.TestCase):
+    """#257: WAN-Zielscope exakt 55-core (551-556) + Edge/IdP 511/512.
+
+    Die Eval-Beweise stehen in den flake-Negativchecks; hier die
+    strukturellen Pins, die ein Refactor nicht still aufweichen darf.
+    """
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[2]
+        cls.ia = (root / "5-medinix-core/lib/ingress-access.nix").read_text()
+        cls.caddy = (root / "5-medinix-core/51-access/511-caddy.nix").read_text()
+        cls.guard = (root / "5-medinix-core/51-access/519-ingress-guardrails.nix").read_text()
+        cls.oauth = (root / "5-medinix-core/51-access/517-oauth2-proxy.nix").read_text()
+        cls.flake = (root / "flake.nix").read_text()
+    def test_core_range_exactly_551_556(self):
+        self.assertIn("num >= 551 && num <= 556", self.ia)
+        self.assertNotIn("num >= 550", self.ia)
+    def test_core_completeness_gate(self):
+        self.assertIn("coreNotWan", self.ia)
+        self.assertIn("wanGate.coreNotWan == [ ]", self.guard)
+        self.assertIn("not WAN-capable", self.guard)
+    def test_wan_tls_excludes_internal(self):
+        block = self.ia.split("wanTlsEnabledOf =", 1)[1].split(";", 1)[0]
+        self.assertIn('ing.tls.mode == "custom"', block)
+        self.assertNotIn('"internal"', block)
+        self.assertIn("assertion = (wanEnabled == { }) || wanTlsEnabled;", self.caddy)
+    def test_oauth2_proxy_never_direct_wan(self):
+        self.assertIn('accessGroup = "none";', self.oauth)
+        self.assertNotIn("wanAllowed = true", self.oauth)
+    def test_flake_negative_checks_present(self):
+        for name in ("mediNix-negative-core-not-wan-capable",
+                     "mediNix-negative-wan-oauth2-proxy-direct",
+                     "mediNix-negative-wan-core-slot-outside",
+                     "mediNix-negative-wan-internal-tls",
+                     "mediNix-negative-wan-non-core",
+                     "mediNix-negative-core-wan-manifest"):
+            self.assertIn(name, self.flake)
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -2096,9 +2096,10 @@
               medinix.ingress.vhosts."jellyfin".accessGroup = lib.mkForce "public";
             };
 
-        # Ein 55-Dienst ohne WAN-Freigabe darf LAN-only bleiben (nicht mehr
-        # pauschal "jeder 55-Dienst muss WAN sein", Luigi-Klarstellung
-        # 2026-12-27). Positivtest: Override auf internal erzeugt eval-faehige
+        # Ein 55-Dienst darf per Vhost-Override effektiv LAN-only laufen
+        # (Bootstrap/LAN-only-Host, Luigi-Klarstellung 2026-12-27), bleibt
+        # aber im Manifest WAN-faehig (#257: wanAllowed + WAN-Klasse).
+        # Positivtest: Override auf internal erzeugt eval-faehige
         # Konfiguration; die Assertion-Liste enthaelt keinen WAN-Gate-Fehler.
         checks.mediNix-negative-core-wan-lan-only-allowed =
           let
@@ -2120,6 +2121,20 @@
             throw "Positive test core-wan-lan-only-allowed: unexpected WAN-Gate failure(s): ${
               lib.concatStringsSep "; " (map (a: a.message) wanFailures)
             }";
+
+        # #257 Vollstaendigkeit: ein aktiver 55-core-Dienst, dessen Manifest
+        # auf internal zurueckgestuft wird, ist nicht mehr WAN-faehig und
+        # muss rot sein (wanAllowed=false ist durch
+        # mediNix-negative-core-wan-manifest abgedeckt).
+        checks.mediNix-negative-core-not-wan-capable =
+          expectAssertion "core-not-wan-capable"
+            "[mediNix/519] WAN gate: active 55-core service(s) not WAN-capable"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.accessGroup = lib.mkForce "internal";
+            };
 
         # #249 Pocket ID "My apps" guest-visibility invariant for 55-core:
         # every WAN-exposed 55-core service must have pocketIdGroupRestricted = false
@@ -2487,6 +2502,45 @@
               medinix.ingress.tls.mode = "internal";
               medinix.seerr.enable = true;
             };
+
+        # #257: 517 oauth2-proxy ist Auth-Backend hinter Caddy (UDS,
+        # accessGroup = "none"), nie ein direkter WAN-vHost. Ein Override
+        # auf public muss am WAN-Gate rot sein.
+        checks.mediNix-negative-wan-oauth2-proxy-direct =
+          expectAssertion "wan-oauth2-proxy-direct"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+              medinix.ingress.vhosts."oauth2-proxy".accessGroup = "public";
+            };
+
+        # #257: WAN-Zielscope ist exakt 551-556; ein synthetischer
+        # 557-Dienst mit wanAllowed + WAN-Klasse bleibt draussen.
+        checks.mediNix-negative-wan-core-slot-outside =
+          expectAssertion "wan-core-slot-outside"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.manifest.core-slot-test = {
+                enable = true;
+                num = 557;
+                hasDaemon = false;
+                accessGroup = "public";
+                wanAllowed = true;
+                monitoring.enable = false;
+              };
+            };
+
+        # #257 (Alarm aus #258): tls.mode = "internal" ist LAN-only und
+        # darf einen WAN-Dienst nicht legitimieren; WAN braucht ACME/custom.
+        checks.mediNix-negative-wan-internal-tls =
+          expectAssertion "wan-internal-tls" "without active TLS" {
+            medinix.domain = "example.com";
+            medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+            medinix.ingress.tls.mode = "internal";
+            medinix.seerr.enable = true;
+          };
 
         # ADR-51: 517 einschalten ohne https-Issuer, ohne versiegelte Secrets
         # oder mit leeren emailDomains waere ein Auth-Proxy, der still nicht

@@ -127,7 +127,7 @@ let
   ) enabledServices;
 
   wanEnabled = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
-  wanWithoutTls = if tlsEnabled then [ ] else lib.attrNames wanEnabled;
+  wanWithoutTls = if wanTlsEnabled then [ ] else lib.attrNames wanEnabled;
   wanWithoutDomain = if domain != null then [ ] else lib.attrNames wanEnabled;
 
   inherit (ing) trustedCidrs;
@@ -142,6 +142,9 @@ let
 
   # Defined in lib/ingress-access.nix (duplicate with 518 removed).
   tlsEnabled = ia.tlsEnabledOf ing;
+  # WAN vhosts need ACME/custom TLS; tls.mode = "internal" is LAN-only
+  # and must not legitimise WAN exposure (#257, alarm from #258).
+  wanTlsEnabled = ia.wanTlsEnabledOf ing;
 
   caddyRender = import ../lib/caddy-render.nix { inherit lib; };
   rendered = caddyRender.render {
@@ -471,8 +474,8 @@ in
           message = "[mediNix/511] WAN gate: WAN exposure is allowed only for 55-core services with explicit manifest approval (wanAllowed = true + WAN class) and the centrally declared edge/IdP exceptions 511 Caddy / 512 Pocket ID; affected: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
         }
         {
-          assertion = (wanEnabled == { }) || tlsEnabled;
-          message = "[mediNix/511] WAN services (public/stream/idp) without active TLS: ${lib.concatStringsSep ", " wanWithoutTls}. Set ingress.tls.acmeHost/mode or downgrade the service to internal.";
+          assertion = (wanEnabled == { }) || wanTlsEnabled;
+          message = "[mediNix/511] WAN services (public/stream/idp) without active TLS: ${lib.concatStringsSep ", " wanWithoutTls}. WAN needs ACME (ingress.tls.acmeHost) or tls.mode = \"custom\"; tls.mode = \"internal\" is LAN-only and does not count for WAN. Downgrade the service to internal or configure WAN TLS.";
         }
         {
           assertion = (wanEnabled == { }) || cfg.host.domain != null;

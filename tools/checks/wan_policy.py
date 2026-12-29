@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/checks/wan_policy.py — WAN-Ausnahmen-Policy (Issue #121/#125).
+"""tools/checks/wan_policy.py — WAN-Ausnahmen-Policy (Issue #121/#125/#257).
 
 Liest ``5-medinix-core/51-access/wan-policy.json`` und erzwingt:
 
@@ -8,6 +8,13 @@ Liest ``5-medinix-core/51-access/wan-policy.json`` und erzwingt:
 * ``gateExceptions`` (zeitlich befristete Ausnahmen der Homepage-/Pocket-ID-
   Gruppen-Invariante) enthalten je Dienst eine nicht-leere Begruendung und ein
   gueltiges Ablaufdatum ``YYYY-MM-DD``; abgelaufene Eintraege machen das Gate rot.
+
+Zusaetzlich Querschnitt gegen ``50-foundation/programm-register.json``
+(#257): ``wan = true`` darf exakt bei den Edge-/IdP-Ausnahmen 511/512 und
+den 55-core-Diensten 551-556 stehen (das Register speist den
+``wanAllowed``-Manifest-Default in ``lib/service-contract.nix``); 517
+oauth2-proxy und alles andere muessen ``wan = false`` sein
+(LAN/WireGuard-only, fail-closed).
 
 Die Nix-Seite (``lib/ingress-access.nix`` / 519) prueft dieselbe Datei auf
 Struktur und Manifest-Regeln; die Datumspruefung gegen "heute" kann nur hier
@@ -27,6 +34,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_POLICY = ROOT / "5-medinix-core" / "51-access" / "wan-policy.json"
 EXPECTED_EDGE = {("caddy", 511), ("pocket-id", 512)}
+DEFAULT_REGISTER = (
+    ROOT / "5-medinix-core" / "50-foundation" / "programm-register.json"
+)
+# #257: einziger WAN-Zielscope 55-core (551-556) plus Edge/IdP 511/512.
+WAN_NUMS = {511, 512} | set(range(551, 557))
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -104,6 +116,43 @@ def validate_policy(data: object, today: dt.date) -> list[str]:
     return errors
 
 
+def validate_register(data: object) -> list[str]:
+    """Register-Querschnitt (#257): wan=true exakt bei 511/512 + 551-556."""
+    if not isinstance(data, dict) or not isinstance(data.get("programs"), dict):
+        return ["Programm-Register muss ein Objekt mit 'programs' sein."]
+    errors: list[str] = []
+    wan_nums: set[int] = set()
+    for name, entry in sorted(data["programs"].items()):
+        if not isinstance(entry, dict):
+            errors.append(f"Register '{name}' muss ein Objekt sein.")
+            continue
+        num, wan = entry.get("num"), entry.get("wan")
+        if not isinstance(wan, bool):
+            errors.append(f"Register '{name}': wan muss bool sein.")
+            continue
+        if wan:
+            if isinstance(num, int):
+                wan_nums.add(num)
+            if num not in WAN_NUMS:
+                errors.append(
+                    f"Register '{name}' (num={num}) hat wan=true ausserhalb "
+                    "des WAN-Zielscopes 55-core (551-556) + Edge/IdP "
+                    "(511/512); alles andere bleibt LAN/WireGuard-only (#257)."
+                )
+        elif num in WAN_NUMS:
+            errors.append(
+                f"Register '{name}' (num={num}) hat wan=false, gehoert aber "
+                "zum WAN-Zielscope 55-core (551-556) + Edge/IdP (511/512) "
+                "und muss WAN-faehig bleiben (#257)."
+            )
+    if wan_nums != WAN_NUMS:
+        errors.append(
+            "Register-WAN-Nummern muessen exakt "
+            f"{sorted(WAN_NUMS)} sein; gefunden: {sorted(wan_nums)}."
+        )
+    return errors
+
+
 def validate_file(path: Path, today: dt.date | None = None) -> list[str]:
     today = today or dt.date.today()
     try:
@@ -148,6 +197,33 @@ def self_test() -> list[str]:
     }))
     expect_fail("Edge-Ausnahme ohne Begruendung", lambda d: d["edgeExceptions"][0].__setitem__("reason", ""))
 
+    register = load_policy(DEFAULT_REGISTER)
+    if validate_register(register):
+        failures.append("Baseline-Register ist nicht gruen (WAN-Scope #257).")
+
+    def expect_register_fail(name: str, mutate) -> None:
+        data = copy.deepcopy(register)
+        mutate(data)
+        if not validate_register(data):
+            failures.append(f"Register-Mutation '{name}' wurde nicht rot.")
+
+    expect_register_fail(
+        "Nicht-55-Dienst wan=true",
+        lambda d: d["programs"]["sonarr"].__setitem__("wan", True),
+    )
+    expect_register_fail(
+        "517 direkt WAN",
+        lambda d: d["programs"]["oauth2-proxy"].__setitem__("wan", True),
+    )
+    expect_register_fail(
+        "55-core-Dienst wan=false",
+        lambda d: d["programs"]["jellyfin"].__setitem__("wan", False),
+    )
+    expect_register_fail(
+        "Edge-Ausnahme wan=false",
+        lambda d: d["programs"]["pocket-id"].__setitem__("wan", False),
+    )
+
     # Positiv: gueltige, nicht abgelaufene Ausnahme darf gruen sein.
     valid = copy.deepcopy(base)
     valid["gateExceptions"].append({
@@ -167,7 +243,7 @@ def main(argv: list[str]) -> int:
             for failure in failures:
                 print(f"FAIL: {failure}")
             return 1
-        print("OK: WAN-Policy-Selbsttest (5 Mutationen rot, gueltige Ausnahme gruen)")
+        print("OK: WAN-Policy-Selbsttest (5 Policy- + 4 Register-Mutationen rot, gueltige Ausnahme gruen)")
     today = None
     override = os.environ.get("WAN_POLICY_TODAY")
     if override:
@@ -177,11 +253,15 @@ def main(argv: list[str]) -> int:
             print(f"FAIL: WAN_POLICY_TODAY ungueltig: {override}")
             return 1
     errors = validate_file(DEFAULT_POLICY, today)
+    try:
+        errors += validate_register(load_policy(DEFAULT_REGISTER))
+    except (OSError, ValueError) as exc:
+        errors.append(f"Programm-Register nicht lesbar: {exc}")
     if errors:
         for error in errors:
             print(f"FAIL: {error}")
         return 1
-    print("OK: WAN-Policy gueltig (Edge-Ausnahmen 511/512, keine abgelaufenen Ausnahmen).")
+    print("OK: WAN-Policy gueltig (Edge-Ausnahmen 511/512, Register-WAN exakt 511/512+551-556, keine abgelaufenen Ausnahmen).")
     return 0
 
 

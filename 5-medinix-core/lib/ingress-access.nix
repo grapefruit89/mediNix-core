@@ -48,15 +48,16 @@ rec {
   enabledServicesOf =
     cfg: manifest: lib.filterAttrs (n: m: m.enable && accessGroupOf cfg n m != "none") manifest;
 
-  # Dekade 55 ist der WAN-faehige Kern (551-556); 56-player ist eine
-  # LAN-only-Player-Dekade. Nur 55-Dienste mit expliziter Manifest-Freigabe
+  # WAN-Zielscope ist ausschliesslich 55-core mit den aktiven Diensten
+  # 551-556 (#257); Slot 550 und 557-559 sind kein WAN-Scope, 56-player ist
+  # eine LAN-only-Player-Dekade. Nur 551-556 mit expliziter Manifest-Freigabe
   # (wanAllowed = true UND WAN-accessGroup) duerfen ins WAN.
   isCoreService =
     m:
     let
       num = m.num or 0;
     in
-    num >= 550 && num <= 559;
+    num >= 551 && num <= 556;
 
   isPlayerService =
     m:
@@ -104,9 +105,15 @@ rec {
     && (m.wanAllowed or false)
     && (isCoreService m || isWanEdgeException n m);
 
-  # Categorised violations of the WAN invariant (#121/#125/#249):
+  # Categorised violations of the WAN invariant (#121/#125/#249/#257):
   #   outside             = WAN entry outside 55-core / edge exceptions
   #   unapproved          = WAN entry without manifest approval (wanAllowed + WAN class for 55)
+  #   coreNotWan          = enabled 551-556 service that is not WAN-capable in
+  #                         the manifest (wanAllowed = false or non-WAN class);
+  #                         completeness direction of #257. A vhost override
+  #                         to "internal" (bootstrap / LAN-only host) does NOT
+  #                         trigger this: capability is a manifest property,
+  #                         effective exposure stays an operator decision.
   #   guestRestrictedCore = 55-core WAN service restricted away from Pocket ID guests ("My apps", #249)
   wanGateOf =
     cfg: manifest:
@@ -127,6 +134,7 @@ rec {
         n: claimsWan n && ((core n && !(allowed n && manifestWan n)) || (edge n && !(allowed n)))
       ) names;
       gateOk = n: !(hasValidWanGateException n);
+      coreNotWan = lib.filter (n: enabled n && core n && !(allowed n && manifestWan n)) names;
       guestRestrictedCore = lib.filter (
         n:
         effectiveWan n
@@ -139,6 +147,7 @@ rec {
       inherit
         outside
         unapproved
+        coreNotWan
         guestRestrictedCore
         ;
     };
@@ -226,6 +235,13 @@ rec {
   # Ref: Review 2026-10-17, Finding 26.
   tlsEnabledOf =
     ing: ing.tls.acmeHost != null || ing.tls.mode == "custom" || ing.tls.mode == "internal";
+
+  # WAN-taugliches TLS (#257, Alarm aus #258): `internal` ist die
+  # LAN-only-CA von Caddy (510: tls.mode "internal" = LAN-only) und darf
+  # eine WAN-Exposition nicht legitimieren. Nur ACME (514) oder ein
+  # eigenes Zertifikat (`custom`) zaehlen fuer WAN-Vhosts; `internal`
+  # bleibt fuer LAN-Vhosts/Secure-Context ueber tlsEnabledOf aktiv.
+  wanTlsEnabledOf = ing: ing.tls.acmeHost != null || ing.tls.mode == "custom";
 
   # Semantische CIDR-Validierung (D-14-02):
   # Prueft, ob ein gegebener CIDR-String syntaktisch und semantisch in private
