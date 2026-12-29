@@ -1728,7 +1728,6 @@
             expected = [
               "sonarr.lan"
               "sonarr.example.com"
-              "dashboard.lan"
             ];
             forbidden = [
               "lan"
@@ -2122,51 +2121,31 @@
               lib.concatStringsSep "; " (map (a: a.message) wanFailures)
             }";
 
-        # #125 Homepage-/Pocket-ID-Gruppen-Invarianten: jede Mutation einzeln rot.
-        checks.mediNix-negative-wan-gate-homepage-missing =
-          expectAssertion "wan-gate-homepage-missing" "[mediNix/519] WAN gate: homepage link missing"
+        # #249 Pocket ID "My apps" guest-visibility invariant for 55-core:
+        # every WAN-exposed 55-core service must have pocketIdGroupRestricted = false
+        # and pocketIdGroups = [ ]. Each mutation must turn red individually.
+        checks.mediNix-negative-wan-gate-core-guest-restricted =
+          expectAssertion "wan-gate-core-guest-restricted"
+            "[mediNix/519] WAN gate: 55-core service(s) restricted in Pocket ID"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
               medinix.jellyfin.sso.enable = true;
-              medinix.ingress.vhosts."jellyfin".landing = false;
+              medinix.manifest.jellyfin.pocketIdGroupRestricted = lib.mkForce true;
             };
 
-        checks.mediNix-negative-wan-gate-homepage-without-allowlist =
-          expectAssertion "wan-gate-homepage-without-allowlist"
-            "[mediNix/519] WAN gate: homepage link without WAN allowlist entry"
-            {
-              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              medinix.sonarr.enable = true;
-              medinix.ingress.vhosts."sonarr".accessGroup = "public";
-            };
-
-        checks.mediNix-negative-wan-gate-group-restricted =
-          expectAssertion "wan-gate-group-restricted"
-            "[mediNix/519] WAN gate: is_group_restricted/admins group missing"
+        checks.mediNix-negative-wan-gate-core-groups-nonempty =
+          expectAssertion "wan-gate-core-groups-nonempty"
+            "[mediNix/519] WAN gate: 55-core service(s) restricted in Pocket ID"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
               medinix.jellyfin.sso.enable = true;
-              medinix.manifest.jellyfin.pocketIdGroupRestricted = lib.mkForce false;
+              medinix.manifest.jellyfin.pocketIdGroups = lib.mkForce [ "admins" ];
             };
 
-        checks.mediNix-negative-wan-gate-admins-group =
-          expectAssertion "wan-gate-admins-group"
-            "[mediNix/519] WAN gate: is_group_restricted/admins group missing"
-            {
-              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              medinix.jellyfin.enable = true;
-              medinix.jellyfin.sso.enable = true;
-              medinix.manifest.jellyfin.pocketIdGroups = lib.mkForce [ "familie" ];
-            };
-
-        # SSOT/F2: 511 (Rendering), 513 (DNS) und 518 (Tiles) muessen DIESELBE
-        # effektive accessGroup sehen — der Vhost-Override gewinnt. Vorher lasen
-        # 513/518 das Manifest direkt: `none` publizierte trotzdem einen
-        # Cloudflare-Record, ein `public`-Override lieferte kein Tile.
-        # Jellyfin steht im Manifest auf `stream` (wanAllowed); der Override
-        # auf none/public muss in 511, 513 und 518 dieselbe Wirkung haben.
+        # SSOT/F2: 511 (rendering), 513 (DDNS), and 515 (Blocky split-DNS) must
+        # resolve the SAME effective accessGroup (vhost override wins).
         checks.mediNix-ingress-accessgroup-consistency =
           let
             cfgOf =
@@ -2175,6 +2154,7 @@
                 inherit system;
                 modules = baseModules {
                   medinix.domain = "home.example.com";
+                  medinix.host.lanIp = "192.0.2.10";
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.ingress.tls.mode = "internal";
                   medinix.ingress.auth.mode = "forward-auth";
@@ -2195,6 +2175,7 @@
             scriptOf = c: pkgs.writeText "accessgroup-ddns-script" c.systemd.services.cloudflare-ddns.script;
             caddyfileOf =
               c: pkgs.writeText "accessgroup.Caddyfile" c.environment.etc."caddy-media/Caddyfile".text;
+            blockyHas = c: host: (c.services.blocky.settings.customDNS.mapping or { }) ? ${host};
           in
           pkgs.runCommand "ingress-accessgroup-consistency-ok"
             {
@@ -2204,27 +2185,27 @@
               ];
             }
             ''
-              # accessGroup = "none" -> nirgends sichtbar
+              # accessGroup = "none" -> invisible everywhere
               if grep -q 'jellyfin.home.example.com' ${caddyfileOf none}; then
                 echo "FAIL: 511 rendered a vhost for accessGroup = none"; exit 1
               fi
               if grep -q 'jellyfin.home.example.com' ${scriptOf none}; then
                 echo "FAIL: 513 published a DNS name for accessGroup = none"; exit 1
               fi
-              if grep -q 'aria-label="jellyfin"' ${none.medinix.ingress.landing.root}/index.html; then
-                echo "FAIL: 518 showed a tile for accessGroup = none"; exit 1
-              fi
-              # accessGroup = "public" (Override gewinnt) -> ueberall sichtbar
+              ${lib.optionalString (blockyHas none "jellyfin.home.example.com") ''
+                echo "FAIL: 515 published a Blocky record for accessGroup = none"; exit 1
+              ''}
+              # accessGroup = "public" (override wins) -> visible everywhere
               grep -q 'forward_auth' ${caddyfileOf pub} || {
                 echo "FAIL: 511 did not render forward_auth for a public override"; exit 1;
               }
               grep -q 'jellyfin.home.example.com' ${scriptOf pub} || {
                 echo "FAIL: 513 did not publish DNS for a public override"; exit 1;
               }
-              grep -q 'aria-label="jellyfin"' ${pub.medinix.ingress.landing.root}/index.html || {
-                echo "FAIL: 518 did not show a tile for a public override"; exit 1;
-              }
-              echo "ok: 511/513/518 resolve the same effective accessGroup (vhost override wins)" > $out
+              ${lib.optionalString (!(blockyHas pub "jellyfin.home.example.com")) ''
+                echo "FAIL: 515 did not publish a Blocky record for a public override"; exit 1
+              ''}
+              echo "ok: 511/513/515 resolve the same effective accessGroup (vhost override wins)" > $out
             '';
         # R7: forward_auth must strip client-supplied identity headers BEFORE
         # copying the trusted ones (header-spoofing regression, checked on the
@@ -2387,10 +2368,11 @@
               medinix.sabnzbd.allowUnconfinedEgress = false;
               medinix.usenet-confinement.enable = false;
             };
-        # F4: landing enabled + empty trustedCidrs must fail (landing must not
-        # bypass the CIDR trust boundary).
-        checks.mediNix-negative-landing-cidrs = expectAssertion "landing-cidrs" "trustedCidrs is empty" {
-          medinix.ingress.landing.enable = true;
+        # F4: enabled vhosts + empty trustedCidrs must fail (must not bypass
+        # the CIDR trust boundary).
+        checks.mediNix-negative-vhost-cidrs = expectAssertion "vhost-cidrs" "trustedCidrs is empty" {
+          medinix.sonarr.enable = true;
+          medinix.ingress.trustedCidrs = [ ];
         };
         # F5: forward-auth without an explicit upstream must fail (Pocket-ID is
         # an OIDC OP, not a forward-auth proxy).
@@ -2971,9 +2953,9 @@
           else
             throw "H30: StateDirectory diverges from the registry: ${toString bad}";
 
-        # H14 + H19: the landing tile set follows the SERVABLE set (enabled),
-        # and the link scheme follows the actual TLS state (not `domain != null`).
-        checks.mediNix-landing-tiles =
+        # #249: bare domain apex redirects to Pocket ID ("My apps") and no
+        # static unauthenticated landing page (dashboard.lan / file_server) is rendered.
+        checks.mediNix-apex-redirect-pocket-id =
           let
             cfgOf =
               tlsMode:
@@ -2982,41 +2964,33 @@
                 modules = baseModules {
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.domain = "home.example.com";
-                  medinix.jellyfin.enable = true;
-                  medinix.jellyfin.sso.enable = true;
-                  medinix.ingress.vhosts."jellyfin".landing = true;
-                  medinix.ingress.vhosts."sonarr" = {
-                    accessGroup = "stream";
-                    landing = true;
-                  };
+                  medinix.pocketId.enable = true;
+                  medinix.pocketId.setupCompleted = true;
+                  medinix.pocketId.encryptionKeyCredential = "/var/lib/credstore.encrypted/pid.cred";
                   medinix.ingress.tls.mode = tlsMode;
                 };
               }).config;
             plain = cfgOf "off";
             tls = cfgOf "internal";
-            plainCaddyfile = pkgs.writeText "landing-plain.Caddyfile" (
+            plainCaddyfile = pkgs.writeText "apex-plain.Caddyfile" (
               plain.environment.etc."caddy-media/Caddyfile".text
             );
+            tlsCaddyfile = pkgs.writeText "apex-tls.Caddyfile" (
+              tls.environment.etc."caddy-media/Caddyfile".text
+            );
           in
-          pkgs.runCommand "landing-tiles-ok" { } ''
-            grep -q 'aria-label="jellyfin"' ${plain.medinix.ingress.landing.root}/index.html \
-              || { echo "FAIL H14: enabled jellyfin tile missing"; exit 1; }
-            if grep -q 'aria-label="sonarr"' ${plain.medinix.ingress.landing.root}/index.html; then
-              echo "FAIL H14: disabled sonarr rendered as a tile"; exit 1
+          pkgs.runCommand "apex-redirect-pocket-id-ok" { } ''
+            grep -q 'redir http://pocket-id.home.example.com 302' ${plainCaddyfile} \
+              || { echo "FAIL #249: plain apex redirect to Pocket ID missing"; exit 1; }
+            grep -q 'redir https://pocket-id.home.example.com 302' ${tlsCaddyfile} \
+              || { echo "FAIL #249: TLS apex redirect to Pocket ID missing"; exit 1; }
+            if grep -q 'dashboard\.lan' ${plainCaddyfile} ${tlsCaddyfile}; then
+              echo "FAIL #249: obsolete dashboard.lan still rendered"; exit 1
             fi
-            grep -q 'href="http://jellyfin.home.example.com"' ${plain.medinix.ingress.landing.root}/index.html \
-              || { echo "FAIL H19: no-TLS link is not http"; exit 1; }
-            grep -q 'href="https://jellyfin.home.example.com"' ${tls.medinix.ingress.landing.root}/index.html \
-              || { echo "FAIL H19: TLS link is not https"; exit 1; }
-            grep -Eq '^"[0-9a-f]{64}"$' ${plain.medinix.ingress.landing.root}/index.html.etag \
-              || { echo "FAIL: index.html.etag fehlt oder ist kein gequoteter SHA-256"; exit 1; }
-            grep -Eq '^"[0-9a-f]{64}"$' ${plain.medinix.ingress.landing.root}/icons.svg.etag \
-              || { echo "FAIL: icons.svg.etag fehlt oder ist kein gequoteter SHA-256"; exit 1; }
-            grep -q 'etag_file_extensions .etag' ${plainCaddyfile} \
-              || { echo "FAIL: Caddyfile nutzt etag_file_extensions nicht"; exit 1; }
-            grep -q 'hide \*\.etag' ${plainCaddyfile} \
-              || { echo "FAIL: Caddyfile versteckt .etag-Sidecars nicht"; exit 1; }
-            echo ok > $out
+            if grep -q 'file_server' ${plainCaddyfile} ${tlsCaddyfile}; then
+              echo "FAIL #249: static landing file_server still rendered"; exit 1
+            fi
+            echo "ok: apex redirects to Pocket ID; no static landing page" > $out
           '';
 
         checks.mediNix-firewall-managed =
@@ -3420,14 +3394,12 @@
               else
                 [ ];
 
-            # 3. Keine Kachel-Kollisionen auf der Landingpage (m.ui.title eindeutig)
-            landingServices = lib.filterAttrs (
-              _: m: (m.ui.showOnLanding or true) && m.accessGroup != "none"
-            ) activeServices;
-            titles = lib.mapAttrsToList (_: m: m.ui.title) landingServices;
+            # 3. No UI title collisions across exposed services
+            exposedServices = lib.filterAttrs (_: m: m.accessGroup != "none") activeServices;
+            titles = lib.mapAttrsToList (_: m: m.ui.title) exposedServices;
             titleDuplicates =
               if (lib.length titles != lib.length (lib.unique titles)) then
-                [ "Kollision in ui.title auf der Landingpage: doppelte Titel gefunden" ]
+                [ "Kollision in ui.title bei exponierten Diensten: doppelte Titel gefunden" ]
               else
                 [ ];
 

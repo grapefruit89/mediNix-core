@@ -390,22 +390,37 @@ Empfehlung: Was in der rechten Spalte steht, darf nicht im Anker stehen.
 | `_4` | processing | `medinix.processing` | Dienst-Aktivierung, Backup-Timer |
 | `_5` | core | `medinix.core` | Ingress, Firewall, Assertions |
 | `_6` | player | `medinix.player` | interne Datenbankpfade, UPG-Definitionen |
-| `_7` | maintenance | `medinix.maintenance`, `systemd.tmpfiles` | Ingress, Monitoring-Endpunkte |
+| `_7` | maintenance | `medinix.maintenance`, `medinix.knownStateDirs`, `systemd.tmpfiles` | Ingress, Monitoring-Endpunkte |
 | `_8` | observability | `medinix.observability` | Fachlogik, Secret-Bereitstellung |
 | `_9` | guardrails | `assertions`, `warnings` | jede Ressourcen-Erzeugung |
 
-**Träger- und Service-Schlüssel.** `medinix.manifest`, `services` und `systemd.services`
-folgen dem Trägeranker `_<D>` der Datei (Dekade der Nummer, §4.7); sie sind keine
-Mitglieder einer festen Rolle. Spezifischere Tabellenpräfixe gewinnen (z. B.
-`security.acme` → `_1` vor `security` → `_2`). Ein ungeteilter Mehrrollenblock bleibt
-ein Verstoß; seine Teile werden als punktierte Bindungen oder `lib.mkMerge` mit einer
+**Träger- und Service-Schlüssel.** `medinix.manifest`, `medinix.factoryUnits`, `services`,
+`systemd.services`, `systemd.timers`, `systemd.sockets`, `systemd.paths` und
+`system.activationScripts` folgen dem
+Trägeranker `_<D>` der Datei (Dekade der Nummer, §4.7); sie sind keine Mitglieder einer
+festen Rolle. Spezifischere Tabellenpräfixe gewinnen (z. B. `security.acme` → `_1` vor
+`security` → `_2`). `systemd.services.<name>.onFailure` bzw.
+`systemd.services.<name>.unitConfig.OnFailure` darf im Träger `_<D>` als Teil des Unit-Blocks
+oder als punktierte Bindung unter `_8 observability` stehen. Ein ungeteilter Mehrrollenblock
+bleibt ein Verstoß; seine Teile werden als punktierte Bindungen oder `lib.mkMerge` mit einer
 Sektion je Rolle geschrieben.
 
 **Unit-Unterfelder.** Innerhalb `systemd.services.<name>.serviceConfig` gilt:
-`User`, `Group`, `LoadCredentialEncrypted`, `UMask`, `ProtectSystem`, `ProtectHome`,
-`PrivateTmp`, `NoNewPrivileges`, `CapabilityBoundingSet`, `SocketBindDeny` und
-`RestrictFileSystems` → `_2 security`; `RuntimeDirectory`, `RuntimeDirectoryMode`,
-`StateDirectory` und `StateDirectoryMode` → `_7 maintenance`; alle übrigen Felder
+`User`, `Group`, `DynamicUser`, `SupplementaryGroups`, `LoadCredential`,
+`LoadCredentialEncrypted`, `SetCredential`, `SetCredentialEncrypted`, `UMask`,
+`ProtectSystem`, `ProtectHome`, `ProtectClock`, `ProtectControlGroups`,
+`ProtectHostname`, `ProtectKernelLogs`, `ProtectKernelModules`,
+`ProtectKernelTunables`, `ProtectProc`, `ProcSubset`, `PrivateTmp`,
+`PrivateDevices`, `PrivateNetwork`, `PrivateUsers`, `PrivateMounts`,
+`NoNewPrivileges`, `CapabilityBoundingSet`, `AmbientCapabilities`,
+`SocketBindDeny`, `SocketBindAllow`, `RestrictFileSystems`,
+`RestrictAddressFamilies`, `RestrictNetworkInterfaces`, `RestrictNamespaces`,
+`RestrictRealtime`, `RestrictSUIDSGID`, `MemoryDenyWriteExecute`,
+`LockPersonality`, `RemoveIPC`, `SystemCallFilter`, `SystemCallArchitectures`,
+`SystemCallErrorNumber`, `InaccessiblePaths`, `ReadOnlyPaths`, `NoExecPaths`
+und `ExecPaths` → `_2 security`; `RuntimeDirectory`, `RuntimeDirectoryMode`,
+`StateDirectory`, `StateDirectoryMode`, `CacheDirectory`, `CacheDirectoryMode`,
+`LogsDirectory` und `LogsDirectoryMode` → `_7 maintenance`; alle übrigen Felder
 folgen dem Trägeranker `_<D>` der Datei.
 
 **Grenzfall Port:** Der **Wert** des Ports folgt aus Art. 2 (`num × 10`). Seine

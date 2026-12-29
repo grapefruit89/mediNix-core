@@ -229,10 +229,11 @@ in
               type = lib.types.bool;
               default = false;
               description = ''
-                Deklariert fuer den Pocket-ID-OIDC-Client dieses WAN-Dienstes
-                `is_group_restricted = 1` (Issue #125). Jeder WAN-Dienst muss
-                dies zusammen mit `pocketIdGroups = [ "admins" ]` setzen;
-                fehlende Beschraenkung bricht das WAN-Gate (519).
+                Declares `is_group_restricted` for the Pocket ID OIDC client of a
+                WAN service (#249). For 55-core services this must be `false`
+                (with empty `pocketIdGroups`) so non-admin Pocket ID guests see
+                and can launch the app in "My apps". Time-limited exceptions live
+                in `51-access/wan-policy.json`.
               '';
             };
 
@@ -240,10 +241,10 @@ in
               type = lib.types.listOf lib.types.str;
               default = [ ];
               description = ''
-                Pocket-ID-Gruppen, auf die der OIDC-Client dieses WAN-Dienstes
-                beschraenkt ist. Fuer WAN-Dienste muss "admins" enthalten sein
-                (Issue #125); das WAN-Gate (519) prueft dies zusammen mit
-                `pocketIdGroupRestricted = true`.
+                Optional Pocket ID groups restricting the OIDC client of a WAN
+                service (#249). For 55-core services this must be `[ ]` (guest-
+                visible in "My apps") unless a time-limited exception is
+                declared in `51-access/wan-policy.json`.
               '';
             };
 
@@ -417,8 +418,8 @@ in
 
               showOnLanding = lib.mkOption {
                 type = lib.types.bool;
-                default = true;
-                description = "Dienst auf der Landingpage darstellen (nur bei stream/public wirksam).";
+                default = false;
+                description = "Deprecated/unused since #249; app discovery moved to Pocket ID 'My apps'.";
               };
             };
 

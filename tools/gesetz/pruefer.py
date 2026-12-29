@@ -1174,6 +1174,114 @@ def a7(repo, dateien, reg, p):
 
 # ── A8 — Sektionen haben Form ──────────────────────────────────────────────
 
+def vor_erstem_anker_code(lines, start, erster_anker_zeile):
+    """True, wenn zwischen Koerperklammer und erstem Anker unzulaessiger Inhalt steht.
+
+    Art. 8 Abs. 9: eine einzelne fuehrende `imports = [ ... ];`-Bindung am Anfang
+    des Modul-Attributsets ist Geruest, nicht Sektionsinhalt (#240).
+    """
+    in_string, in_block = False, 0
+    chunks = []
+    for z in lines[start:erster_anker_zeile - 1]:
+        code, in_string, in_block = _nix_code(z, in_string, in_block)
+        stripped = code.strip()
+        if stripped:
+            chunks.append(stripped)
+    if not chunks:
+        return False
+    combined = " ".join(chunks)
+    m = re.match(r"^imports\s*=\s*\[", combined)
+    if not m:
+        return True
+    depth = 0
+    i = m.end() - 1
+    while i < len(combined):
+        ch = combined[i]
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+            if depth == 0:
+                rest = combined[i + 1:].strip()
+                return rest != ";"
+        i += 1
+    return True
+
+
+def _nix_code_lhs(zeile, in_string=False, in_block=0):
+    """Code einer Zeile ohne Kommentare/Multiline-Strings, aber mit Platzhaltern
+    fuer gequotete Attributsegmente (`"..."`) und `${...}`-Interpolationen (#239).
+    """
+    aus, i, n = [], 0, len(zeile)
+    while i < n:
+        if in_string:
+            if zeile.startswith("''", i):
+                if zeile.startswith("'''", i) or zeile.startswith("''$", i):
+                    i += 3
+                    continue
+                in_string = False
+                i += 2
+                continue
+            i += 1
+            continue
+        if in_block:
+            if zeile.startswith("/*", i):
+                in_block += 1
+                i += 2
+                continue
+            if zeile.startswith("*/", i):
+                in_block -= 1
+                i += 2
+                continue
+            i += 1
+            continue
+        if zeile.startswith("/*", i):
+            in_block = 1
+            i += 2
+            continue
+        if zeile.startswith("''", i):
+            in_string = True
+            i += 2
+            continue
+        if zeile[i] == "#":
+            break
+        if zeile[i] == '"':
+            i += 1
+            depth = 0
+            while i < n:
+                if zeile[i] == "\\":
+                    i += 2
+                    continue
+                if depth == 0 and zeile[i] == '"':
+                    i += 1
+                    break
+                if zeile.startswith("${", i):
+                    depth += 1
+                    i += 2
+                    continue
+                if depth > 0 and zeile[i] == "{":
+                    depth += 1
+                elif depth > 0 and zeile[i] == "}":
+                    depth -= 1
+                i += 1
+            aus.append('"_dyn_"')
+            continue
+        if zeile.startswith("${", i):
+            i += 2
+            depth = 1
+            while i < n and depth > 0:
+                if zeile[i] == "{":
+                    depth += 1
+                elif zeile[i] == "}":
+                    depth -= 1
+                i += 1
+            aus.append("_dyn_")
+            continue
+        aus.append(zeile[i])
+        i += 1
+    return "".join(aus), in_string, in_block
+
+
 def a8(repo, dateien, reg, p):
     muster = re.compile(p["grammatik"])
     fund, geruestfund, kategorie, geprueft = [], [], [], 0
@@ -1218,9 +1326,7 @@ def a8(repo, dateien, reg, p):
             continue
         if anker[0][0] < start:
             fund.append({"file": d["datei"], "line": anker[0][0], "msg": "Anker im Geruest"})
-        vor = [z for z in d["text"].splitlines()[start:anker[0][0] - 1]
-               if z.strip() and not z.strip().startswith("#")]
-        if vor:
+        if vor_erstem_anker_code(d["text"].splitlines(), start, anker[0][0]):
             fund.append({"file": d["datei"], "line": start + 1,
                          "msg": "Inhalt vor dem ersten Anker"})
         sektionen, _ = sektionen_von(d["text"], grammatik)
@@ -1273,26 +1379,47 @@ def a8(repo, dateien, reg, p):
 
 # ── A9 — Sektionen haben Inhalt ────────────────────────────────────────────
 
-TRAEGER_SCHLUESSEL = ("medinix.manifest", "services", "systemd.services")
+TRAEGER_SCHLUESSEL = (
+    "medinix.manifest", "medinix.factoryUnits", "services",
+    "systemd.services", "systemd.timers", "systemd.sockets", "systemd.paths",
+    "system.activationScripts",
+)
 UNIT_SECURITY = frozenset({
-    "User", "Group", "LoadCredentialEncrypted", "UMask", "ProtectSystem",
-    "ProtectHome", "PrivateTmp", "NoNewPrivileges", "CapabilityBoundingSet",
-    "SocketBindDeny", "RestrictFileSystems",
+    "User", "Group", "DynamicUser", "SupplementaryGroups",
+    "LoadCredential", "LoadCredentialEncrypted",
+    "SetCredential", "SetCredentialEncrypted",
+    "UMask", "ProtectSystem", "ProtectHome", "ProtectClock",
+    "ProtectControlGroups", "ProtectHostname", "ProtectKernelLogs",
+    "ProtectKernelModules", "ProtectKernelTunables", "ProtectProc",
+    "ProcSubset", "PrivateTmp", "PrivateDevices", "PrivateNetwork",
+    "PrivateUsers", "PrivateMounts", "NoNewPrivileges",
+    "CapabilityBoundingSet", "AmbientCapabilities",
+    "SocketBindDeny", "SocketBindAllow", "RestrictFileSystems",
+    "RestrictAddressFamilies", "RestrictNetworkInterfaces",
+    "RestrictNamespaces", "RestrictRealtime", "RestrictSUIDSGID",
+    "MemoryDenyWriteExecute", "LockPersonality", "RemoveIPC",
+    "SystemCallFilter", "SystemCallArchitectures", "SystemCallErrorNumber",
+    "InaccessiblePaths", "ReadOnlyPaths", "NoExecPaths", "ExecPaths",
 })
 UNIT_MAINTENANCE = frozenset({
-    "RuntimeDirectory", "RuntimeDirectoryMode", "StateDirectory",
-    "StateDirectoryMode",
+    "RuntimeDirectory", "RuntimeDirectoryMode",
+    "StateDirectory", "StateDirectoryMode",
+    "CacheDirectory", "CacheDirectoryMode",
+    "LogsDirectory", "LogsDirectoryMode",
 })
 
 
 def _dekade_der_zeile(code, p, traeger=None):
     """Dekade(n) eines Schluessels; laengstes passendes Praefix gewinnt."""
-    if code.startswith("systemd.services.") and ".serviceConfig." in code:
-        feld = code.rsplit(".serviceConfig.", 1)[1].split(".", 1)[0]
-        if feld in UNIT_SECURITY:
-            return {2}
-        if feld in UNIT_MAINTENANCE:
-            return {7}
+    if code.startswith("systemd.services."):
+        if ".serviceConfig." in code:
+            feld = code.rsplit(".serviceConfig.", 1)[1].split(".", 1)[0]
+            if feld in UNIT_SECURITY:
+                return {2}
+            if feld in UNIT_MAINTENANCE:
+                return {7}
+        if code.endswith(".onFailure") or code.endswith(".unitConfig.OnFailure"):
+            return {traeger, 8} if traeger is not None else {8}
     if traeger is not None and any(
             code == k or code.startswith(k + ".") for k in TRAEGER_SCHLUESSEL):
         return {traeger}
@@ -1327,22 +1454,28 @@ def _a9_bindungen(inhalt):
     in_string, in_block = False, 0
     for z in inhalt:
         flach = z.startswith("  ") and not z.startswith("    ")
-        code, in_string, in_block = _nix_code(z, in_string, in_block)
+        code, in_string, in_block = _nix_code_lhs(z, in_string, in_block)
         code = code.strip()
         if not code or "=" not in code:
             continue
-        m = re.match(r'^([A-Za-z_][A-Za-z0-9_."-]*(?:\.[A-Za-z0-9_."-]+)*)\s*=', code)
+        m = re.match(r'^([A-Za-z_][A-Za-z0-9_"-]*(?:\.[A-Za-z0-9_"-]+)*)\s*=(?!=)', code)
         if not m:
             continue
-        schluessel = m.group(1)
+        schluessel = m.group(1).replace('"_dyn_"', "<dyn>").replace("_dyn_", "<dyn>")
         if schluessel == "config":
             continue
         if schluessel.startswith("config."):
             schluessel = schluessel[len("config."):]
         if schluessel == "imports":
             continue
-        if not flach and schluessel.split(".", 1)[0] not in A9_WURZELN:
-            continue
+        if not flach:
+            indent = len(z) - len(z.lstrip(" "))
+            if indent > 6:
+                continue
+            if schluessel.split(".", 1)[0] not in A9_WURZELN:
+                continue
+            if "." not in schluessel and schluessel not in ("assertions", "warnings", "options"):
+                continue
         aus.append((code, schluessel))
     return aus
 
@@ -1371,6 +1504,8 @@ def a9(repo, dateien, reg, p):
                 if not treffer:
                     offen += 1
                 elif len(treffer) > 1:
+                    if s["ziffer"] in treffer:
+                        continue
                     fund.append({"file": d["datei"], "line": s["zeile"],
                                  "msg": f"{schluessel}: mehrdeutige Dekade {sorted(treffer)}"})
                 elif s["ziffer"] not in treffer:

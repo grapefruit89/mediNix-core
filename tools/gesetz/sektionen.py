@@ -78,9 +78,7 @@ def sammle(profil_pfad=None, wurzel=None):
             continue
         if anker[0][0] < start:
             errors.append({"path": rel, "line": anker[0][0], "error": "Anker im Geruest"})
-        vor = [z for z in lines[start:anker[0][0] - 1]
-               if z.strip() and not z.strip().startswith("#")]
-        if vor:
+        if pruefer.vor_erstem_anker_code(lines, start, anker[0][0]):
             errors.append({"path": rel, "line": start + 1,
                            "error": "Inhalt vor dem ersten Anker"})
         gesehen, vorige = set(), 0

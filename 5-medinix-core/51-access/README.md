@@ -60,10 +60,10 @@ In particular:
 * `511-caddy.nix` must not contain application-specific route knowledge.
 * `513-cloudflare-dns.nix` must not contain a second service inventory.
 * `515-blocky.nix` must not contain application-specific policy.
-* `518-landingpage.nix` must not maintain a preferred-service list or icon registry.
+* App discovery lives in Pocket ID "My apps" (#249); `518-landingpage.nix` was removed.
 * application-specific knowledge remains in the corresponding service module.
 
-For example, Seerr knowledge belongs in `55-core/554-seerr.nix`, not in 511 or 518.
+For example, Seerr knowledge belongs in `55-core/554-seerr.nix`, not in 511.
 
 A new service therefore follows this pattern:
 
@@ -75,8 +75,7 @@ new service module
                 │
                 ├── 511 Caddy
                 ├── 513 DNS
-                ├── 515 Blocky (Split-DNS)
-                └── 518 landing page
+                └── 515 Blocky (Split-DNS)
 ```
 
 The ingress engine consumes the declaration; it does not become the owner of the service.
@@ -91,8 +90,6 @@ A service declares its own ingress metadata:
 lib.mkIf cfg.enable {
   medinix.ingress.vhosts."seerr" = {
     accessGroup = reg.caddyClass;   # stream | internal | public | idp | none
-    landing     = true;
-    iconSvg     = ''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">…</svg>'';
   };
 }
 ```
@@ -106,11 +103,9 @@ The important rule is:
 | Field                   | Declared by            | Consumed by                          |
 | ----------------------- | ---------------------- | ------------------------------------ |
 | `cfg.enable`            | service module         | that service's systemd configuration |
-| `ingress.vhosts.<name>` | service module         | 511, 513, 515, 518                   |
-| `accessGroup`           | service module         | 511                                  |
-| `landing`               | service module         | 518                                  |
-| `iconSvg`               | service module         | 518                                  |
-| `dns.hostnames.<name>`  | host/DNS configuration | 511, 513, 518                        |
+| `ingress.vhosts.<name>` | service module         | 511, 513, 515                        |
+| `accessGroup`           | service module         | 511, 513, 515                        |
+| `dns.hostnames.<name>`  | host/DNS configuration | 511, 513, 515                        |
 
 Application modules therefore do not edit Caddy configuration directly.
 
@@ -203,11 +198,11 @@ graph TD
   VH --> C511
   VH --> C513
   VH --> C515
-  VH --> C518["518-landingpage"]
+  VH --> C511["511-caddy"]
 
 
   C514["514-acme<br/>ACME/TLS"] --> C511
-  C518 -->|"landing.root"| C511
+  C511 -->|"apex redirect"| C512["512-pocket-id"]
   C512 -->|"OIDC / auth integration"| C511
 
 

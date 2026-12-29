@@ -29,7 +29,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "d0aa051fb04578d7035235242e33f5f6808808678b20be4f9e1c3386e036b663",
+  "input_hash": "c53f8300370f975806e8c18a8a0019cd7fc751c5c09a222ff3311b969c75a78d",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {

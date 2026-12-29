@@ -164,7 +164,6 @@ let
     caddyConfigStr
     duplicateSiteNames
     globalOptions
-    landingOn
     ;
 
   # UDS ratchet helper (assertion below): a service with uds_socket = true may
@@ -236,13 +235,10 @@ let
     (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
       name = "caddy-media";
       inherit (caddyIdent) uid;
+      sectioned = true;
       # NO mediaGroup: ADR-0000 §4 is explicit — "Edge ingress (511) and
       # identity (512) never receive GID 5000". 511 does not serve media
-      # storage: the landing root comes from 518 (pkgs.runCommand -> Nix store
-      # path, world-readable); everything else goes through reverse_proxy to
-      # the service. This previously set mediaGroup = true with a comment citing
-      # §4 as justification even though §4 forbids exactly that (historical
-      # review finding 6, 2026-10-17).
+      # storage; everything goes through reverse_proxy or apex redirect.
       execStart = "${pkgs.caddy}/bin/caddy run --config /etc/caddy-media/Caddyfile";
       stateDir = caddyIdent.baseStateDir;
       profile = "network";
@@ -298,7 +294,6 @@ in
           description = "Central ingress/reverse proxy";
           icon = "caddy";
           group = "Security";
-          showOnLanding = false;
         };
         monitoring = {
           enable = false;
@@ -343,10 +338,10 @@ in
       systemd.services.caddy.serviceConfig.OOMScoreAdjust = lib.mkDefault (-900);
     })
 
-    # caddyStandalone is an opaque factory payload from lib/service-factory.nix
-    # (mixed carrier/security/maintenance roles); it stays a documented mixed
-    # block under the carrier anchor _1.
-    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone)
+    # Sectioned factory payload from lib/service-factory.nix (sectioned = true):
+    # carrier in _1 access, security/users in _2 security, maintenance/tmpfiles
+    # in _7 maintenance, assertions in _9 guardrails (#237).
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone.carrier)
     (lib.mkIf (ingressActive && !useGlobal) {
       systemd.services.caddy-media.reloadTriggers = [
         config.environment.etc."caddy-media/Caddyfile".source
@@ -361,6 +356,7 @@ in
     })
 
     # _2 security
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone.security)
     # Caddyfile config for the standalone caddy-media unit.
     (lib.mkIf (ingressActive && !useGlobal) {
       environment.etc."caddy-media/Caddyfile" = {
@@ -397,12 +393,14 @@ in
     })
 
     # _7 maintenance
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone.maintenance)
     (lib.mkIf (ingressActive && useGlobal) {
       systemd.services.caddy.serviceConfig.RuntimeDirectory = "caddy";
       systemd.services.caddy.serviceConfig.RuntimeDirectoryMode = lib.mkDefault "0700";
     })
 
     # _9 guardrails
+    (lib.mkIf (ingressActive && !useGlobal) caddyStandalone.guardrails)
     (lib.mkIf ingressActive {
       assertions = [
         {
@@ -481,8 +479,8 @@ in
           message = "[mediNix/511] WAN services (public/stream/idp) without medinix.host.domain: ${lib.concatStringsSep ", " wanWithoutDomain}. Without a domain there are no WAN vhosts; set domain or accessGroup = internal.";
         }
         {
-          assertion = (enabledServices == { } && !landingOn) || trustedCidrs != [ ];
-          message = "[mediNix] ingress.trustedCidrs is empty but vhosts/landing are enabled. Set your real LAN CIDR(s) — no implicit trust of RFC1918/CGNAT.";
+          assertion = (enabledServices == { }) || trustedCidrs != [ ];
+          message = "[mediNix] ingress.trustedCidrs is empty but vhosts are enabled. Set your real LAN CIDR(s) — no implicit trust of RFC1918/CGNAT.";
         }
         {
           # UDS ratchet: a service with uds_socket = true may be routed in the

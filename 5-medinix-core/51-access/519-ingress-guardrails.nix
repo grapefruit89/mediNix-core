@@ -176,14 +176,14 @@ let
     }
   ) oidcPinned;
 
-  # WAN gate (#121/#125): only 55-core services with explicit manifest
+  # WAN gate (#121/#125/#249): only 55-core services with explicit manifest
   # approval (wanAllowed = true AND WAN class in the manifest) may be
   # WAN-exposed; all other decades are strictly LAN-only. The only exceptions
   # are the edge/IdP services 511 Caddy and 512 Pocket ID named centrally in
-  # `51-access/wan-policy.json`. WAN services also need a homepage/landing
-  # link, a WAN allowlist entry, and a Pocket ID client restricted to admins
-  # (`pocketIdGroupRestricted`/`pocketIdGroups`); time-limited exceptions
-  # carry justification + expiry (`tools/checks/wan_policy.py`).
+  # `51-access/wan-policy.json`. WAN-exposed 55-core services must be visible
+  # to non-admin Pocket ID guests in "My apps" (`pocketIdGroupRestricted = false`,
+  # `pocketIdGroups = [ ]`); time-limited exceptions carry justification + expiry
+  # (`tools/checks/wan_policy.py`).
   wanGate = ia.wanGateOf cfg (cfg.manifest or { });
   wanAssertions = [
     {
@@ -208,31 +208,13 @@ let
       '';
     }
     {
-      assertion = wanGate.missingHomepage == [ ];
+      assertion = wanGate.guestRestrictedCore == [ ];
       message = ''
-        [mediNix/519] WAN gate: homepage link missing for WAN service(s):
-        ${lib.concatStringsSep ", " wanGate.missingHomepage}.
-        Every WAN service needs a homepage/landing link
-        (ui.showOnLanding = true, no vhosts.<name>.landing = false), unless a
-        time-limited, justified exception exists in 51-access/wan-policy.json.
-      '';
-    }
-    {
-      assertion = wanGate.homepageWithoutAllowlist == [ ];
-      message = ''
-        [mediNix/519] WAN gate: homepage link without WAN allowlist entry:
-        ${lib.concatStringsSep ", " wanGate.homepageWithoutAllowlist}.
-        A WAN homepage link (stream/public) may only appear if the service is
-        in the WAN allowlist (wanAllowed = true + permitted WAN class).
-      '';
-    }
-    {
-      assertion = wanGate.missingPocketGroup == [ ];
-      message = ''
-        [mediNix/519] WAN gate: is_group_restricted/admins group missing for
-        WAN service(s): ${lib.concatStringsSep ", " wanGate.missingPocketGroup}.
-        Every WAN service declares pocketIdGroupRestricted = true
-        (is_group_restricted = 1) and pocketIdGroups = [ "admins" ]; otherwise red.
+        [mediNix/519] WAN gate: 55-core service(s) restricted in Pocket ID ("My apps" guest policy #249):
+        ${lib.concatStringsSep ", " wanGate.guestRestrictedCore}.
+        Every WAN-exposed 55-core service must be visible to non-admin Pocket ID guests
+        (pocketIdGroupRestricted = false and pocketIdGroups = [ ]), unless a time-limited
+        exception exists in 51-access/wan-policy.json.
       '';
     }
   ];

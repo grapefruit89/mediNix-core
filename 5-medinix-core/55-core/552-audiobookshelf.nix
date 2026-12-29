@@ -108,8 +108,8 @@ in
         realization = "module";
         hardeningProfile = "nodejs";
         accessGroup = "stream";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         authMode = "oidc-native";
 
         ui = {

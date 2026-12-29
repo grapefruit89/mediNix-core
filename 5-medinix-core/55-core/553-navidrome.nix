@@ -103,8 +103,8 @@ in
         # 511 strippt Client-Header vor forward_auth und kopiert
         # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
         accessGroup = "public";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         transportClass = "stream";
         upstreamType = "uds";
         socketPath = sockPath;

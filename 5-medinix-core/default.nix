@@ -657,29 +657,6 @@ in
                   `unauthenticatedPaths`.
                 '';
               };
-              landing = lib.mkOption {
-                type = lib.types.nullOr lib.types.bool;
-                default = null;
-                description = ''
-                  Override the manifest's `ui.showOnLanding` for this vhost.
-                  `null` (default) = the manifest decides. 518 reads this.
-                '';
-              };
-              iconId = lib.mkOption {
-                type = lib.types.str;
-                default = "";
-                description = ''
-                  Sprite id in `5-medinix-core/50-foundation/icons.svg` for the 518 tile. Empty
-                  (default) = the manifest's `ui.icon`, else the service name.
-                '';
-              };
-              iconSvg = lib.mkOption {
-                type = lib.types.lines;
-                default = "";
-                description = ''
-                  Inline SVG for the 518 tile; wins over the sprite when set.
-                '';
-              };
             };
           }
         );
@@ -822,44 +799,28 @@ in
           '';
         };
       };
-      landing = {
+      apexRedirect = {
         enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
           description = ''
-            Family icon page built by 518 from stream/public vhosts.
-            511 serves it in two places:
-              - http://dashboard.lan   (LAN, CIDR abort via trustedCidrs)
-              - https://{domain}       (WAN apex, TLS, no CIDR abort) - only with
-                `wanPublic = true` (default false, review 2026-10-17 Finding 10)
-            `.local` is NOT served by Caddy: 515 only publishes an mDNS A record
-            ({name}.local). This text claimed "https://{domain} (LAN-only abort)
-            and http://home.local" until the review of 2026-10-17.
+            Redirect the bare host domain apex (`http(s)://{domain}`) to Pocket ID
+            login ("My apps", #249) when a host domain is configured and an IdP
+            target is available (either `target` or an active exposed `pocket-id`
+            route). Replaces the former static 518 landing page so no unauthenticated
+            service catalog is exposed on WAN.
           '';
         };
-        wanPublic = lib.mkOption {
-          type = lib.types.bool;
-          default = false;
+        target = lib.mkOption {
+          type = lib.types.nullOr (lib.types.strMatching "^https?://[^ \t\"{}]+$");
+          default = null;
+          example = "https://id.example.invalid";
           description = ''
-            Also render the landing page at the WAN apex https://{domain}.
-            Default false: the apex is nobody's service and would be an
-            unauthenticated, unaborted index of every stream/public vhost
-            (Review 2026-10-17, Finding 10). With false the apex is simply not
-            served - no redirect, nothing to discover. The LAN landing
-            (http://dashboard.lan, CIDR abort via trustedCidrs) is unaffected.
+            Optional explicit redirect target URL for the domain apex (e.g. an
+            external Pocket ID instance). When `null` (default) and local `512`
+            `pocket-id` is active and exposed (`accessGroup != "none"`), 511
+            derives `http(s)://<pocket-id-host>.<domain>` from `routeOf "pocket-id"`.
           '';
-        };
-        root = lib.mkOption {
-          type = lib.types.nullOr lib.types.path;
-          default = null;
-          internal = true;
-          description = "Nix store path with index.html; set by 518-landingpage.nix.";
-        };
-        lanRoot = lib.mkOption {
-          type = lib.types.nullOr lib.types.path;
-          default = null;
-          internal = true;
-          description = "Nix store path with internal index.html for dashboard.lan; set by 518-landingpage.nix.";
         };
       };
       streamAck = lib.mkOption {

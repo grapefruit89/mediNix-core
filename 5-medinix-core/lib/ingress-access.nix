@@ -104,22 +104,10 @@ rec {
     && (m.wanAllowed or false)
     && (isCoreService m || isWanEdgeException n m);
 
-  # Einheitliche Landing-Link-Aufloesung (Vhost-Override gewinnt) fuer 518 und
-  # das WAN-Gate (#125).
-  showOnLandingOf =
-    cfg: n: m:
-    let
-      override = cfg.ingress.vhosts.${n}.landing or null;
-    in
-    if override != null then override else (m.ui.showOnLanding or true);
-
-  # Kategorisierte Verletzungen der geschaerften WAN-Invariante (#121/#125):
-  #   outside                    = WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen
-  #   unapproved                 = WAN-Eintrag ohne Manifest-Freigabe (wanAllowed
-  #                                + WAN-Klasse bei 55)
-  #   missingHomepage            = WAN-Dienst ohne Homepage-/Landing-Link
-  #   homepageWithoutAllowlist   = Homepage-WAN-Link ohne WAN-Allowlist-Eintrag
-  #   missingPocketGroup         = WAN-Dienst ohne is_group_restricted + admins
+  # Categorised violations of the WAN invariant (#121/#125/#249):
+  #   outside             = WAN entry outside 55-core / edge exceptions
+  #   unapproved          = WAN entry without manifest approval (wanAllowed + WAN class for 55)
+  #   guestRestrictedCore = 55-core WAN service restricted away from Pocket ID guests ("My apps", #249)
   wanGateOf =
     cfg: manifest:
     let
@@ -139,37 +127,19 @@ rec {
         n: claimsWan n && ((core n && !(allowed n && manifestWan n)) || (edge n && !(allowed n)))
       ) names;
       gateOk = n: !(hasValidWanGateException n);
-      missingHomepage = lib.filter (
-        n: effectiveWan n && !(edge n) && gateOk n && !(showOnLandingOf cfg n (mOf n))
-      ) names;
-      homepageWithoutAllowlist = lib.filter (
-        n:
-        enabled n
-        && showOnLandingOf cfg n (mOf n)
-        && lib.elem (effectiveGroup n) [
-          "stream"
-          "public"
-        ]
-        && !(wanAllowedOf cfg n (mOf n))
-        && gateOk n
-      ) names;
-      missingPocketGroup = lib.filter (
+      guestRestrictedCore = lib.filter (
         n:
         effectiveWan n
-        && !(edge n)
+        && core n
         && gateOk n
-        && (
-          !((mOf n).pocketIdGroupRestricted or false) || !(lib.elem "admins" ((mOf n).pocketIdGroups or [ ]))
-        )
+        && (((mOf n).pocketIdGroupRestricted or false) || ((mOf n).pocketIdGroups or [ ]) != [ ])
       ) names;
     in
     {
       inherit
         outside
         unapproved
-        missingHomepage
-        homepageWithoutAllowlist
-        missingPocketGroup
+        guestRestrictedCore
         ;
     };
 

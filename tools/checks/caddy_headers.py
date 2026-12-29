@@ -30,6 +30,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CADDY = ROOT / "5-medinix-core" / "51-access" / "511-caddy.nix"
+CADDY_RENDER = ROOT / "5-medinix-core" / "lib" / "caddy-render.nix"
+
+
+def caddy_source() -> str:
+    """Combined 511 module + pure renderer (securityHeaders moved to lib/caddy-render.nix)."""
+    return CADDY.read_text(encoding="utf-8") + "\n" + CADDY_RENDER.read_text(encoding="utf-8")
 
 EXPECTED_HEADERS = {
     "X-Content-Type-Options": '"nosniff"',
@@ -60,7 +66,7 @@ def validate(text: str) -> list[str]:
     errors: list[str] = []
     block = re.search(r"securityHeaders = ''(.*?)'';", text, re.S)
     if not block:
-        return ["securityHeaders-Block in 511-caddy.nix nicht gefunden."]
+        return ["securityHeaders-Block in 511-caddy.nix / lib/caddy-render.nix nicht gefunden."]
     body = block.group(1)
     hsts = re.search(
         r'Strict-Transport-Security "max-age=(\d+); includeSubDomains"', body
@@ -81,7 +87,7 @@ def validate(text: str) -> list[str]:
     if uses < 3:
         errors.append(
             f"securityHeaders nur {uses}x eingebunden, erwartet >= 3 "
-            "(Dienst-Vhosts und Landingpage)."
+            "(Dienst-Vhosts und Apex-Redirect)."
         )
     if "WAN services (public/stream/idp) without active TLS" not in text:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
@@ -117,7 +123,7 @@ def self_test(text: str) -> list[str]:
 
 
 def main() -> int:
-    text = CADDY.read_text(encoding="utf-8")
+    text = caddy_source()
     errors = validate(text)
     failures = self_test(text)
     if errors or failures:

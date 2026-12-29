@@ -2,7 +2,7 @@
 # id: "blocky"
 # kind: module
 # num: 515
-# title: "Blocky — Split-DNS für LAN (ersetzt mDNS/Avahi)"
+# title: "Blocky — split-DNS for LAN (replaces mDNS/Avahi)"
 # status: "active"
 # anchors: ["separation-of-concerns", "least-privilege", "defense-in-depth", "poka-yoke"]
 # upstream: "github:0xERR0R/blocky"
@@ -60,16 +60,14 @@ let
   targetIp = cfg.host.lanIp or meta.ip;
 
   # Every active, exposed service gets explicit records from the same route
-  # source as Caddy/DDNS/landing page:
+  # source as Caddy/DDNS:
   #   <service>.lan and (when a host domain is set) <service>.<domain> + alias
   # No base mappings "lan"/"<domain>" anymore: Blocky's customDNS would answer
   # them as a wildcard for ALL subdomains (including typos and disabled
   # services). splitHorizon = false yields no generated service records.
   manifest = config.medinix.manifest or { };
   routes = ia.routesOf cfg manifest;
-  routeHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues routes));
-  landingLanHost = lib.optional (cfg.ingress.enable && cfg.ingress.landing.enable) "dashboard.lan";
-  serviceHosts = lib.unique (routeHosts ++ landingLanHost);
+  serviceHosts = lib.unique (lib.concatMap (r: r.hosts) (lib.attrValues routes));
 
   generatedMapping =
     if cfg.ingress.splitHorizon then
@@ -245,10 +243,10 @@ in
 
   # _1 access
   config = lib.mkMerge [
-    (lib.mkIf active {
+    {
       medinix.manifest.blocky = {
-        packageVersion = config.services.blocky.package.version;
-        enable = true;
+        packageVersion = (config.services.blocky.package or pkgs.blocky).version;
+        enable = active;
         num = (import ../lib/programm-register.nix).numOf "blocky";
         unitName = "blocky";
         transport = "none";
@@ -264,7 +262,6 @@ in
           description = "Split-DNS for LAN";
           icon = "blocky";
           group = "Security";
-          showOnLanding = false;
         };
         monitoring = {
           enable = false;
@@ -280,7 +277,7 @@ in
           nixos = "https://search.nixos.org/options?query=services.blocky";
         };
       };
-    })
+    }
 
     # Managed mode: mediNix owns the listener and configures enable/settings.
     (lib.mkIf (active && managed) {
@@ -390,14 +387,14 @@ in
       };
     })
 
-    (lib.mkIf (active && external) {
-      systemd.services.blocky.serviceConfig.SystemCallErrorNumber = lib.mkDefault "EPERM";
-    })
-
     # _2 security
     (lib.mkIf (active && managed) {
       systemd.services.blocky.serviceConfig.User = "blocky";
       systemd.services.blocky.serviceConfig.Group = "blocky";
+    })
+
+    (lib.mkIf (active && external) {
+      systemd.services.blocky.serviceConfig.SystemCallErrorNumber = lib.mkDefault "EPERM";
     })
 
     # Host-owned name resolution (oauth2-proxy, OIDC issuer, health checks)
@@ -415,7 +412,9 @@ in
 
     # _7 maintenance
     (lib.mkIf (active && managed) {
-      systemd.services.blocky.serviceConfig.StateDirectory = [ "blocky" ];
+      # Upstream services.blocky already sets StateDirectory = "blocky"; setting
+      # it again would list-merge to ["blocky" "blocky"] (#241). Pin strict mode.
+      systemd.services.blocky.serviceConfig.StateDirectoryMode = "0700";
     })
 
     # _9 guardrails

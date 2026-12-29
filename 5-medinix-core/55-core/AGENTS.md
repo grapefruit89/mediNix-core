@@ -45,12 +45,12 @@ WAN-`accessGroup`. Fehlt eines, ist der Dienst effektiv LAN-only oder der Build
 bricht. Alle anderen Dekaden (`56-player`, Zulieferer, Observability usw.) sind
 strikt LAN-only; einzige WAN-Ausnahmen sind die zentral in
 `51-access/wan-policy.json` benannten Edge-/IdP-Dienste `511` Caddy und `512`
-Pocket ID. Jeder WAN-Dienst braucht zusätzlich Homepage-/Landing-Link
-(`ui.showOnLanding`), einen WAN-Allowlist-Eintrag und einen auf
-`is_group_restricted = 1` + `admins` beschränkten Pocket-ID-Client
-(`pocketIdGroupRestricted = true`, `pocketIdGroups = [ "admins" ]`).
+Pocket ID. Jeder WAN-exponierte `55-core`-Dienst (`551`–`556`) muss für
+Nicht-Admins in Pocket ID „My apps“ sichtbar und nutzbar sein (#249):
+`pocketIdGroupRestricted = false`, `pocketIdGroups = [ ]` (Ausnahmen nur zeitlich
+befristet in `51-access/wan-policy.json`).
 - **Paket-Doktrin:** `555`/`556` sind nicht in nixpkgs; ihre Module verlangen das Flake-Paket explizit und brechen ohne es den Build (kein stiller Fallback).
-- Landing-Kacheln: die Module setzen `landing` + `iconSvg`/`iconId` selbst.
+- **App-Katalog (#249):** Die statische Landingpage (`518-landingpage.nix`) wurde entfernt; App-Übersicht läuft über Pocket ID „My apps“ plus Apex-Redirect (`medinix.ingress.apexRedirect`).
 - **Player:** Liegt nicht mehr in `55-core`, sondern in `56-player` (`560-player-kiosk` plus `561-moonlight`, `562-youtube`, `563-fladder`, `564-moonfin`, LAN-only); siehe `56-player/AGENTS.md`.
 
 **Nicht verantwortlich für:**
@@ -61,7 +61,7 @@ Pocket ID. Jeder WAN-Dienst braucht zusätzlich Homepage-/Landing-Link
 
 **Source of truth:**
 - Port/UID/Rolle → `lib/framework.nix` (`551`–`556`)
-- Kachel-Darstellung → `51-access/518-landingpage.nix` plus `ingress.vhosts.<name>.landing`/`iconId`/`iconSvg`
+- App-Übersicht / Login-Einstieg → Pocket ID „My apps“ (`51-access/512-pocket-id.nix`) + Apex-Redirect (`medinix.ingress.apexRedirect`)
 - Optionspfade: `medinix.jellyfin.*`, `medinix.audiobookshelf.*`, `medinix.navidrome.*`,
   `medinix.seerr.*` (**bewusst unverändert**, Vertrag mit der Host-Config),
   `medinix.readmeabook.*`, `medinix.droppedneedle.*`.

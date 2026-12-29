@@ -352,7 +352,6 @@ in
           description = "Edge IPS (Caddy access logs)";
           icon = "crowdsec";
           group = "Security";
-          showOnLanding = false;
         };
         monitoring = {
           enable = false; # no HTTP interface to the outside
@@ -517,28 +516,8 @@ in
       # state dirs point at /var/lib/private/crowdsec (0700 root) and
       # sibling units without their own state-dir mount (setup, bouncer
       # register) fail in cscli ("mkdir /var/lib/crowdsec: file exists").
-      # All three units therefore run with the static account.
-      # These serviceConfig fields follow the carrier decade (A9); the
-      # named security fields (NoNewPrivileges/PrivateTmp/ProtectSystem/
-      # CapabilityBoundingSet) live in the security section below.
-      systemd.services.crowdsec-setup.serviceConfig.DynamicUser = lib.mkForce false;
-      systemd.services.crowdsec-setup.serviceConfig.RestrictSUIDSGID = true;
-      # Setup needs no capabilities (cscli as the crowdsec account; the
-      # upstream ExecStartPre=+chown runs with full rights via the "+"
-      # prefix anyway). Without these lines the unit sat above the
-      # systemd_security baseline (issue #43).
-      systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
-      systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
-      systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser = lib.mkForce false;
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
-      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
-        lib.mkForce
-          [
-            "AF_UNIX"
-            "AF_INET"
-            "AF_INET6"
-          ];
+      # All three units therefore run with the static account; their
+      # unit-security fields live in the security section below (A9).
 
       # Hardening injection (no account: the engine owns it, see manifest).
       # No RestrictNetworkInterfaces: the engine loads hub scenarios and
@@ -615,12 +594,6 @@ in
     (lib.mkIf bouncerActive {
       # Firewall bouncer (only with host-managed firewall).
       systemd.services.crowdsec-firewall-bouncer.restartTriggers = [ bouncerRegister ];
-      # Carrier-decade fields (A9); account and named security fields
-      # live in the security section below.
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.DynamicUser = lib.mkForce false;
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RestrictSUIDSGID = true;
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.MemoryDenyWriteExecute = true;
-      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RemoveIPC = true;
       services.crowdsec-firewall-bouncer = {
         enable = true;
         # Static account instead of the upstream DynamicUser.
@@ -644,13 +617,31 @@ in
 
     # _2 security
     (lib.mkIf active {
-      # Named unit-security fields (A9); carrier-decade fields and the
+      # Named unit-security fields (A9 #242); carrier-decade fields and the
       # secrets-audit unit live in the access section above.
+      systemd.services.crowdsec-setup.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-setup.serviceConfig.RestrictSUIDSGID = true;
+      # Setup needs no capabilities (cscli as the crowdsec account; the
+      # upstream ExecStartPre=+chown runs with full rights via the "+"
+      # prefix anyway). Without these lines the unit sat above the
+      # systemd_security baseline (issue #43).
+      systemd.services.crowdsec-setup.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-setup.serviceConfig.RemoveIPC = true;
+      systemd.services.crowdsec-setup.serviceConfig.ProcSubset = "pid";
       systemd.services.crowdsec-setup.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-setup.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-setup.serviceConfig.ProtectSystem = "strict";
       systemd.services.crowdsec-setup.serviceConfig.CapabilityBoundingSet = [ ];
 
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.RestrictAddressFamilies =
+        lib.mkForce
+          [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig.ProtectSystem = "strict";
@@ -683,6 +674,10 @@ in
       # bouncer must write nftables sets. ProtectSystem=strict keeps the
       # RuntimeDirectory writable. Carrier-decade fields live in the
       # access section above (A9).
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.DynamicUser = lib.mkForce false;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RestrictSUIDSGID = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.MemoryDenyWriteExecute = true;
+      systemd.services.crowdsec-firewall-bouncer.serviceConfig.RemoveIPC = true;
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.NoNewPrivileges = true;
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.PrivateTmp = true;
       systemd.services.crowdsec-firewall-bouncer.serviceConfig.ProtectSystem = "strict";
@@ -723,6 +718,11 @@ in
           set crowdsec6-blacklists {
             type ipv6_addr
             flags timeout
+          }
+
+          set medinix_internal_v6 {
+            type ipv6_addr
+            flags interval
             elements = { ${lib.concatStringsSep ", " internal.v6} }
           }
 

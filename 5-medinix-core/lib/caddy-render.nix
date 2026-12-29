@@ -406,59 +406,40 @@ in
         )
       );
 
-      # 3. Landing page and dashboard (split-horizon)
-      landingOn = ing.landing.enable && ing.landing.root != null;
-      landingLanRoot = if ing.landing.lanRoot != null then ing.landing.lanRoot else ing.landing.root;
+      # 3. Domain apex redirect to Pocket ID ("My apps", #249)
+      # Replaces the former unauthenticated static 518 landing page so no
+      # service catalog is exposed on WAN. Uses an explicit target URL or
+      # derives the exposed local 512 Pocket ID host from routeOf.
+      pocketIdRoute =
+        if (enabledServices ? "pocket-id") then routeOf "pocket-id" enabledServices."pocket-id" else null;
+      derivedPocketIdUrl =
+        if pocketIdRoute != null && pocketIdRoute.domainHosts != [ ] then
+          "${if tlsEnabled then "https" else "http"}://${builtins.head pocketIdRoute.domainHosts}"
+        else
+          null;
+      apexTargetUrl =
+        if (ing.apexRedirect.target or null) != null then ing.apexRedirect.target else derivedPocketIdUrl;
+      apexOn = (ing.apexRedirect.enable or true) && domain != null && apexTargetUrl != null;
 
-      landingCacheHeaders = ''
-        @landingIndex path / /index.html
-        header @landingIndex Cache-Control "no-cache"
-        @landingIcons path /icons.svg
-        header @landingIcons Cache-Control "public, max-age=86400"
-      '';
-
-      landingLanHeaders = ''
-        ${baselineHeaders}
-        ${landingCacheHeaders}
-      '';
-
-      landingFiles = lib.optionalString landingOn ''
-        root * ${toString ing.landing.root}
-        file_server {
-          etag_file_extensions .etag
-          hide *.etag
-        }
-      '';
-
-      landingLanFiles = lib.optionalString landingOn ''
-        root * ${toString landingLanRoot}
-        file_server {
-          etag_file_extensions .etag
-          hide *.etag
-        }
-      '';
-
-      landingSites = lib.optionals landingOn (
-        [ (mkSite "http://dashboard.lan" "${lanAbort}\n${landingLanHeaders}\n${landingLanFiles}") ]
-        # WAN apex landing only on explicit request (historical review finding 10):
-        # it is unauthenticated and has no CIDR abort and lists every stream/public
-        # service with hostnames. `dashboard.lan` above (LAN, lanAbort) stays
-        # independent of this.
-        ++ lib.optionals (ing.landing.wanPublic && domain != null && tlsEnabled) [
-          (mkSite "http://${domain}" "redir https://{host}{uri} permanent")
-          (mkSite domain ''
-            ${tlsDirective}
-            ${securityHeaders}
-            ${landingCacheHeaders}
-            ${landingFiles}
-          '')
-        ]
-        ++ lib.optionals (ing.landing.wanPublic && domain != null && !tlsEnabled) [
-          (mkSite "http://${domain}" ''
-            ${landingLanHeaders}
-            ${landingFiles}
-          '')
-        ]
+      apexSites = lib.optionals apexOn (
+        if tlsEnabled then
+          [
+            (mkSite "http://${domain}" "redir https://{host}{uri} permanent")
+            (mkSite domain ''
+              ${tlsDirective}
+              ${securityHeaders}
+              ${errorHandler}
+              redir ${apexTargetUrl} 302
+            '')
+          ]
+        else
+          [
+            (mkSite "http://${domain}" ''
+              ${baselineHeaders}
+              ${errorHandler}
+              redir ${apexTargetUrl} 302
+            '')
+          ]
       );
 
       # 4. Catch-all abort for unknown WAN subdomains
@@ -473,7 +454,7 @@ in
         ]
       );
 
-      allSites = lanSites ++ wanSites ++ lanOnlySites ++ landingSites ++ catchAllSites;
+      allSites = lanSites ++ wanSites ++ lanOnlySites ++ apexSites ++ catchAllSites;
 
       siteNameCounts = lib.foldl' (acc: e: acc // { ${e.name} = (acc.${e.name} or 0) + 1; }) { } allSites;
       duplicateSiteNames = lib.sort builtins.lessThan (
@@ -495,10 +476,10 @@ in
     {
       inherit
         allSites
+        apexOn
         caddyConfigStr
         duplicateSiteNames
         globalOptions
-        landingOn
         ;
     };
 }

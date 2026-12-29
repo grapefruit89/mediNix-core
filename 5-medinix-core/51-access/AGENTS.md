@@ -162,7 +162,6 @@ Einzeln baubare Ingress-Checks (Rest siehe `nix flake check`):
 | `cloudflare-dns` | [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix) | active | -/5 | - |
 | `crowdsec` | [`516-crowdsec.nix`](516-crowdsec.nix) | active | -/5 | - |
 | `ingress-guardrails` | [`519-ingress-guardrails.nix`](519-ingress-guardrails.nix) | active | -/5 | - |
-| `landingpage` | [`518-landingpage.nix`](518-landingpage.nix) | active | -/5 | - |
 | `oauth2-proxy` | [`517-oauth2-proxy.nix`](517-oauth2-proxy.nix) | active | -/5 | - |
 | `pocket-id` | [`512-pocket-id.nix`](512-pocket-id.nix) | active | -/5 | - |
 
@@ -193,8 +192,6 @@ graph TD
   crowdsec["crowdsec"] --> service_factory["service-factory"]
   crowdsec["crowdsec"] --> caddy["caddy"]
   ingress_guardrails["ingress-guardrails"] --> caddy["caddy"]
-  landingpage["landingpage"] --> caddy["caddy"]
-  landingpage["landingpage"] --> ingress_access["ingress-access"]
   oauth2_proxy["oauth2-proxy"] --> framework["framework"]
   pocket_id["pocket-id"] --> ingress_access["ingress-access"]
   pocket_id["pocket-id"] --> framework["framework"]

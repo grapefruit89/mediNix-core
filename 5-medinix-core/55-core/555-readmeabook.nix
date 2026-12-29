@@ -190,8 +190,8 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         authMode = "oidc-native";
         needsSharedGroup = true; # liest Bibliothek (BindReadOnlyPaths), D5
 

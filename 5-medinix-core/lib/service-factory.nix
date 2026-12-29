@@ -66,9 +66,10 @@ in
   allowedPeers ? [ ], # service names whose stateDir is reachable (e.g. ["sabnzbd" "prowlarr"])
   extraConfig ? { }, # additional serviceConfig fields (service-specific deviations)
   hardeningOnly ? false, # return only serviceConfig for NixOS upstream modules
-  ownsAccount ? true, # false = die Engine besitzt users.users.<name> (Manifest-Dienst)
-  mediaGroup ? false, # true = zusaetzlich extraGroups = [ "media" ] (geteilte Medienablage)
+  ownsAccount ? true, # false = engine owns users.users.<name> (manifest service)
+  mediaGroup ? false, # true = supplementary extraGroups = [ "media" ] (shared media storage)
   offloadMediaCover ? false, # offload MediaCover to metadataDir via systemd BindPaths
+  sectioned ? false, # true = return { carrier, security, maintenance, guardrails } for §8/A9 (#237)
   ...
 }:
 let
@@ -122,8 +123,208 @@ let
       }
     else
       { };
+  # §8 / A9 field classification (matches docs/gesetz/05-profil.md §8 and tools/gesetz/pruefer.py).
+  unitSecurityKeys = [
+    "User"
+    "Group"
+    "DynamicUser"
+    "SupplementaryGroups"
+    "LoadCredential"
+    "LoadCredentialEncrypted"
+    "SetCredential"
+    "SetCredentialEncrypted"
+    "UMask"
+    "ProtectSystem"
+    "ProtectHome"
+    "ProtectClock"
+    "ProtectControlGroups"
+    "ProtectHostname"
+    "ProtectKernelLogs"
+    "ProtectKernelModules"
+    "ProtectKernelTunables"
+    "ProtectProc"
+    "ProcSubset"
+    "PrivateTmp"
+    "PrivateDevices"
+    "PrivateNetwork"
+    "PrivateUsers"
+    "PrivateMounts"
+    "NoNewPrivileges"
+    "CapabilityBoundingSet"
+    "AmbientCapabilities"
+    "SocketBindDeny"
+    "SocketBindAllow"
+    "RestrictFileSystems"
+    "RestrictAddressFamilies"
+    "RestrictNetworkInterfaces"
+    "RestrictNamespaces"
+    "RestrictRealtime"
+    "RestrictSUIDSGID"
+    "MemoryDenyWriteExecute"
+    "LockPersonality"
+    "RemoveIPC"
+    "SystemCallFilter"
+    "SystemCallArchitectures"
+    "SystemCallErrorNumber"
+    "InaccessiblePaths"
+    "ReadOnlyPaths"
+    "NoExecPaths"
+    "ExecPaths"
+  ];
+  unitMaintenanceKeys = [
+    "RuntimeDirectory"
+    "RuntimeDirectoryMode"
+    "StateDirectory"
+    "StateDirectoryMode"
+    "CacheDirectory"
+    "CacheDirectoryMode"
+    "LogsDirectory"
+    "LogsDirectoryMode"
+  ];
+  splitBySection =
+    attrs:
+    let
+      sec = lib.filterAttrs (k: _: lib.elem k unitSecurityKeys) attrs;
+      maint = lib.filterAttrs (k: _: lib.elem k unitMaintenanceKeys) attrs;
+      carrier = removeAttrs attrs (unitSecurityKeys ++ unitMaintenanceKeys);
+    in
+    {
+      inherit carrier sec maint;
+    };
+  profileDefaults = lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base);
+  profileSplit = splitBySection profileDefaults;
+  extraSplit = splitBySection extraConfig;
+  peerPaths = mkPeerIsolation name stateDir allowedPeers;
+  stateDirIsVarLib = stateDir != null && lib.hasPrefix "/var/lib/" stateDir;
+  stateDirName = if stateDirIsVarLib then lib.removePrefix "/var/lib/" stateDir else null;
+  factoryAssertions = [
+    {
+      assertion = reg == null || uid == null || uid == reg.uid;
+      message = "service-factory [${name}]: uid != manifest.uid (${toString (reg.uid or null)}).";
+    }
+    {
+      assertion =
+        reg == null
+        || stateDir == null
+        || (reg.stateDir or null) == null
+        || stateDir == (reg.stateDir or null);
+      message = "service-factory [${name}]: stateDir != manifest.stateDir (${
+        toString (reg.stateDir or null)
+      }).";
+    }
+  ];
+  carrierHardeningSc = lib.mkMerge [
+    {
+      SyslogIdentifier = name;
+      StandardOutput = "journal";
+      StandardError = "journal";
+    }
+    profileSplit.carrier
+    (memoryPolicy.${name} or memoryPolicy.default)
+    (lib.optionalAttrs (stateDir != null && !stateDirIsVarLib) {
+      ReadWritePaths = [ stateDir ];
+    })
+    (lib.optionalAttrs useMediaCover {
+      ReadWritePaths = [ mediaCoverSource ];
+      BindPaths = [ "${mediaCoverSource}:${stateDir}/MediaCover" ];
+    })
+    extraSplit.carrier
+  ];
+  securityHardeningSc = lib.mkMerge [
+    {
+      SystemCallErrorNumber = "EPERM";
+    }
+    socketBindConfig
+    profileSplit.sec
+    capsConfig
+    (lib.optionalAttrs (peerPaths != [ ]) {
+      InaccessiblePaths = peerPaths;
+    })
+    (lib.optionalAttrs ownsAccount {
+      User = name;
+      Group = name;
+    })
+    extraSplit.sec
+  ];
+  maintenanceHardeningSc = lib.mkMerge [
+    profileSplit.maint
+    (lib.optionalAttrs stateDirIsVarLib {
+      StateDirectory = stateDirName;
+      StateDirectoryMode = if hardeningOnly then lib.mkDefault "0700" else "0700";
+    })
+    (lib.optionalAttrs ownsAccount {
+      RuntimeDirectory = name;
+    })
+    extraSplit.maint
+  ];
 in
-if hardeningOnly then
+if sectioned && hardeningOnly then
+  {
+    carrier = {
+      serviceConfig = carrierHardeningSc;
+    };
+    security = {
+      serviceConfig = securityHardeningSc;
+    };
+    maintenance = {
+      serviceConfig = maintenanceHardeningSc;
+    };
+    guardrails = { };
+  }
+else if sectioned then
+  {
+    carrier = {
+      systemd.services."${name}" = {
+        wantedBy = [ "multi-user.target" ];
+        after = [ "network.target" ];
+        requires = [ "network.target" ];
+        unitConfig = {
+          StartLimitBurst = lib.mkDefault 5;
+          StartLimitIntervalSec = lib.mkDefault 60;
+        }
+        // lib.optionalAttrs (alertUnit != null) {
+          OnFailure = [ alertUnit ];
+        };
+        serviceConfig = lib.mkMerge [
+          carrierHardeningSc
+          { ExecStart = execStart; }
+        ];
+      };
+      medinix.factoryUnits."${name}" = { inherit uid stateDir; };
+    };
+    security = {
+      systemd.services."${name}".serviceConfig = securityHardeningSc;
+    }
+    // lib.optionalAttrs ownsAccount {
+      users.groups."${name}" = {
+        gid = uid;
+      };
+      users.users."${name}" = {
+        inherit uid;
+        group = name;
+        extraGroups = lib.optional mediaGroup "media";
+        isSystemUser = true;
+        home = stateDir;
+        createHome = true;
+      };
+    };
+    maintenance = {
+      systemd.services."${name}".serviceConfig = maintenanceHardeningSc;
+      systemd.tmpfiles.rules =
+        lib.optionals (stateDir != null) [
+          "d '${stateDir}' 0700 ${name} ${stateDirGroup} -"
+        ]
+        ++ lib.optionals useMediaCover [
+          "d '${stateDir}/MediaCover' 0775 ${name} media -"
+          "d '${mediaCoverSource}' 0775 ${name} media -"
+        ];
+      medinix.knownStateDirs = lib.optional (stateDir != null) stateDir;
+    };
+    guardrails = {
+      assertions = factoryAssertions;
+    };
+  }
+else if hardeningOnly then
   {
     serviceConfig = lib.mkMerge [
       {

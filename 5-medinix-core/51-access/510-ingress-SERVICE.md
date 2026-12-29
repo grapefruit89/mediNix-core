@@ -1,11 +1,13 @@
 ---
 sections: [the-access-path-who-gets-in, checklist, vhost-that-is-the-whole-contract, sprite, accessgroup-detail, pocket-id-once-per-host, host-setup-once, what-makes-the-build-fail-fail-closed, anti-pattern, edge-bouncer-516, verify]
 ---
-# 510 — Attach a service to Caddy, Pocket ID and the landing page
+# 510 — Attach a service to Caddy and Pocket ID
 
 How-to for domain **51-access**. File id `510` is the service-attachment layer for the ingress modules in this domain.
 
-[`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix), [`515-blocky.nix`](515-blocky.nix) and [`518-landingpage.nix`](518-landingpage.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`lib/framework.nix`](../lib/framework.nix) entry.
+[`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix) and [`515-blocky.nix`](515-blocky.nix) do not know program names. Everything a service needs lives in **its own** module plus one [`lib/framework.nix`](../lib/framework.nix) entry.
+
+> **Landing page removed (#249):** `518-landingpage.nix` and `http://dashboard.lan` were removed in favor of Pocket ID "My apps" plus a host-agnostic domain-apex redirect (`medinix.ingress.apexRedirect`). All WAN-exposed `55-core` services (`551`–`556`) are guest-visible (`pocketIdGroupRestricted = false`, `pocketIdGroups = [ ]`).
 
 Template: [`simple.nix`](../../5-medinix-core/host-examples/simple.nix)
 
@@ -25,18 +27,18 @@ forward_auth — only `public`  →  oauth2-proxy ([517](517-oauth2-proxy.nix)) 
 service
 ```
 
-DNS, TLS/ACME, Split-DNS (Blocky) and the landing page are **separate ingress concerns**, not
+DNS, TLS/ACME, Split-DNS (Blocky) and the apex redirect are **separate ingress concerns**, not
 steps in the request chain:
 
 ```
-DNS (513) · TLS/ACME (514) · Split-DNS (515) · landing (518)
+DNS (513) · TLS/ACME (514) · Split-DNS (515) · apex redirect → Pocket ID "My apps" (#249)
 ```
 
 **Numbering rule:** the number is the service's **identity** (port/UID = num × 10),
 **not** its position in a chain. The numbers stay stable. Current slots:
 [`511` caddy](511-caddy.nix) · [`512` pocket-id](512-pocket-id.nix) · [`513` cloudflare-dns](513-cloudflare-dns.nix) · [`514` acme](514-acme.nix) · [`515` blocky](515-blocky.nix) ·
-[`516` crowdsec](516-crowdsec.nix) · [`517` oauth2-proxy](517-oauth2-proxy.nix) · [`518` landingpage](518-landingpage.nix) ·
-[`519` guardrails](519-ingress-guardrails.nix). UID of 517 = **5170** (num × 10; Unix-Socket `/run/oauth2-proxy/oauth2-proxy.sock`, kein TCP-Listener).
+[`516` crowdsec](516-crowdsec.nix) · [`517` oauth2-proxy](517-oauth2-proxy.nix) ·
+[`519` guardrails](519-ingress-guardrails.nix). (Slot `518` retired by #249.) UID of 517 = **5170** (num × 10; Unix socket `/run/oauth2-proxy/oauth2-proxy.sock`, no TCP listener).
 
 Domain guardrails: **[`519-ingress-guardrails.nix`](519-ingress-guardrails.nix)** — advisory assertions (no nginx/httpd/iptables; Caddy +
 firewall stay on; fail2ban is now Legacy — RT-3 aufgelöst, CrowdSec 516 ist der
@@ -49,7 +51,7 @@ Edge-Bouncer). Escape hatch: `medinix.ingress.guardrails`.
    - bind the process to `127.0.0.1:<port>`
    - set `medinix.ingress.vhosts."<name>".accessGroup`
 4. On the host: `medinix.<name>.enable = true;`
-5. **Do not** edit [`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix), [`515-blocky.nix`](515-blocky.nix) or [`518-landingpage.nix`](518-landingpage.nix).
+5. **Do not** edit [`511-caddy.nix`](511-caddy.nix), [`513-cloudflare-dns.nix`](513-cloudflare-dns.nix) or [`515-blocky.nix`](515-blocky.nix).
 
 ## vHost — that is the whole contract
 
@@ -59,17 +61,14 @@ medinix.ingress.vhosts."seerr" = {
 };
 ```
 
-| `accessGroup` | Internet | Family tile |
+| `accessGroup` | Internet | Pocket ID "My apps" (55-core) |
 | --- | --- | --- |
-| `stream` | WAN, no Caddy SSO, fat media | yes |
-| `public` | WAN, forward_auth when on | yes |
-| `idp` | WAN login (Pocket-ID only) | no |
+| `stream` | WAN, no Caddy SSO, fat media | guest-visible (#249) |
+| `public` | WAN, forward_auth when on | guest-visible (#249) |
+| `idp` | WAN login (Pocket-ID only) | IdP itself |
 | `internal` / `none` | not WAN | no |
 
-518 is only the renderer. `stream` or `public` on the service module is enough.
-Per-vhost overrides that 518 actually reads: `ingress.vhosts."<name>".landing = false`
-hides the tile, `.iconId = "<id>"` picks a sprite id, `.iconSvg = "<svg…>"` inlines
-one. Without an override the manifest decides (`ui.showOnLanding`, default `true`).
+App discovery lives in Pocket ID "My apps" (#249). The per-vhost landing/icon overrides were removed with `518-landingpage.nix`.
 
 ### Per-vhost overrides — the rest of the contract
 
@@ -78,25 +77,24 @@ field is optional; an unset field lets the service manifest decide.
 
 | Field | Type | Effect | Read by |
 | --- | --- | --- | --- |
-| `accessGroup` | enum (`stream`/`public`/`idp`/`internal`/`none`) | the class above; `idp` is reserved for the IdP, `stream` needs the manifest's own declaration or `ingress.streamAck` | 511, 513, 515, 518 via `lib/ingress-access.nix` |
-| `landing` | bool or `null` | `false` hides the tile for this host | 518 |
-| `iconId` | str | sprite id, beats `manifest.<name>.ui.icon` and the service name | 518 |
-| `iconSvg` | lines | inline SVG instead of the sprite (trusted operator input, not escaped) | 518 |
+| `accessGroup` | enum (`stream`/`public`/`idp`/`internal`/`none`) | the class above; `idp` is reserved for the IdP, `stream` needs the manifest's own declaration or `ingress.streamAck` | 511, 513, 515 via `lib/ingress-access.nix` |
 | `allowUnauthenticated` | bool or `null` | acknowledges a `public` vhost that gets no `forward_auth` | 511 (assertion) |
 | `unauthenticatedPaths` | list of paths | auth bypass paths; on a `public` vhost requires `acknowledgePathBypass = true` (or `allowUnauthenticated = true`) | 511 |
 | `acknowledgePathBypass` | bool | explicit acknowledgement for `unauthenticatedPaths` on a `public` vhost; keeps `forward_auth` active for all other paths | 511 |
 | `customConfig` | lines | raw Caddy directives appended to the site; manifest and vhost values are merged — the owner escape hatch | 511 |
 
-## Sprite
+## LAN & WireGuard reachability (#250)
 
-Repo file: `50-foundation/icons.svg` (copy of logorepo `dist/icons.svg`).
-Caddy URL: `/icons.svg`
+`ingress.trustedCidrs` accepts RFC1918 and RFC6598 (`100.64.0.0/10` with prefix ≥ `/10`, e.g. a narrow WireGuard peer subnet like `100.64.15.0/24`). Within `51-access`, `accessGroup = "none"` is intentional for non-HTTP / internal-only components:
 
-```html
-<use href="/icons.svg#{service}"></use>
-```
-
-The sprite id resolves as **`ingress.vhosts."<name>".iconId` → `manifest.<name>.ui.icon` → the vhost key** (in that order). `logos/sonarr.svg` is the source drawing, not the sprite. Do not `<use>` a jsDelivr URL (CORS). Do not open the GitHub blob page as an image.
+| Module | `accessGroup` | Reason |
+| --- | --- | --- |
+| `511-caddy` | `none` | Reverse proxy itself (edge exception in `wan-policy.json`) |
+| `512-pocket-id` | `idp` / `internal` | Exposed for browser OIDC login and "My apps" |
+| `513-cloudflare-dns` | `none` | Oneshot DDNS timer (no web UI) |
+| `515-blocky` | `none` | DNS resolver on port 53 (no web UI) |
+| `516-crowdsec` | `none` | LAPI/IPS daemon + nftables bouncer (no web UI) |
+| `517-oauth2-proxy` | `none` | UDS forward-auth bridge mounted via `/oauth2/*` on 511 |
 
 ## WAN-Allowlist und Split-Horizon
 

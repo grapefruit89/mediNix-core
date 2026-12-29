@@ -7,7 +7,7 @@
 ## Inhalt
 
 - [Externe Upstreams (19)](#externe-upstreams)
-- [Interne Module (45)](#interne-module)
+- [Interne Module (44)](#interne-module)
 
 ## Externe Upstreams
 
@@ -49,7 +49,6 @@
 | installer | [509-installer.nix](50-foundation/509-installer.nix) | Headless WLAN-SSH-USB-Installer |
 | cloudflare-dns | [513-cloudflare-dns.nix](51-access/513-cloudflare-dns.nix) | Anchor DDNS — wan A + explicit WAN-only CNAMEs (organ of 511) |
 | acme | [514-acme.nix](51-access/514-acme.nix) | Flake-managed ACME (Lego) with Cloudflare DNS-01 |
-| landingpage | [518-landingpage.nix](51-access/518-landingpage.nix) | Family icon page — HTML organ of 511 |
 | ingress-guardrails | [519-ingress-guardrails.nix](51-access/519-ingress-guardrails.nix) | Ingress guardrails — keep the edge on the mediNix path (advisory, with an escape hatch) |
 | core-security | [520-core-security.nix](52-security/520-core-security.nix) | Host baseline: media GID, break-glass user, recommended sysctl, optional LUKS+TPM2 |
 | creds | [521-creds.nix](52-security/521-creds.nix) | Sealed-only systemd-creds contract |

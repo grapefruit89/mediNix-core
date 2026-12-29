@@ -19,7 +19,7 @@
 #   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
 #   Caddy (511):      `5-medinix-core/51-access/511-caddy.nix#_1-access`
 #   IdP (512):        `5-medinix-core/51-access/512-pocket-id.nix#_1-access`
-#   DDNS (513):       `5-medinix-core/51-access/513-cloudflare-dns.nix`
+#   DDNS (513):       `5-medinix-core/51-access/513-cloudflare-dns.nix#_1-access`
 #   Blocky (515):     `5-medinix-core/51-access/515-blocky.nix#_1-access`
 #   Auth proxy (517): `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`
 #   Ingress contract: `5-medinix-core/51-access/510-ingress-SERVICE.md`

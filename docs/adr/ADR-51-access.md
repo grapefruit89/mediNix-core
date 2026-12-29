@@ -25,7 +25,7 @@ supersedes: [ADR-511, ADR-512, ADR-513, ADR-515, ADR-516, ADR-517, ADR-518]
 - [ADR-515 — Blocky als Split-DNS im Ingress](#adr-515)
 - [ADR-516 — CrowdSec als einziger Edge-Bouncer](#adr-516)
 - [ADR-517 — Auth-Flow: OIDC, Forward-Auth und die Ausnahmen](#adr-517)
-- [ADR-518 — Landingpage als Honeypot](#adr-518)
+- [ADR-518 — Landingpage als Honeypot (entfernt, ersetzt durch #249)](#adr-518)
 
 ---
 
@@ -48,7 +48,7 @@ One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come 
    - `stream` (Jellyfin, Audiobookshelf): no `encode` (preserves HTTP 206 Byte-Range streaming and avoids buffering), `flush_interval -1`, `stream_close_delay 5m` (prevents stream/WebSocket cuts across reloads or pause/chunk gaps), and `transport http` with `dial_timeout 5s`, `response_header_timeout 30s`, `read_timeout 300s`, `write_timeout 300s`.
    - `internal` (abort outside `trustedCidrs`), `public` (`encode zstd gzip` + optional `forward_auth`), `idp` (`encode zstd gzip`, no auth, no abort): non-stream routes enforce `transport http` circuit-breaker timeouts (`dial_timeout 5s`, `response_header_timeout 60s`) against hanging backends.
 4. **Names.** `https://{name}.{domain}` and optional `dns.hostnames` alias on the wildcard cert. `http://{name}.{domain}` redirects when TLS is on. `http://{name}.lan` is HTTP only — no TLS, no `forward_auth`, CIDR-gated via `lanAbort`.
-5. **Landing.** 518 writes HTML into `ingress.landing.root`. 511 serves `http://dashboard.lan` (LAN abort) and optionally `https://{domain}` when `ingress.landing.wanPublic = true`.
+5. **Apex Redirect (#249).** `518-landingpage.nix` and `http://dashboard.lan` were removed; when a domain and IdP target are available, 511 redirects the bare domain apex (`http(s)://{domain}`) to Pocket ID "My apps" (`medinix.ingress.apexRedirect`).
 6. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). Navidrome ist `public` hinter `forward_auth` + ExtAuth-Header (kein natives OIDC, siehe #553). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf, ReadMeABook, DroppedNeedle) are **never** wrapped with `forward_auth` because native OIDC/app auth would break or double-login. IdP vhost stays `idp` so login cannot deadlock.
 7. **TLS files.** `fullchain.pem` + `key.pem` under `/var/lib/acme/{acmeHost}/`. `auto_https off`. Reload target is `caddy.service` or `caddy-media.service`.
 8. **One owner per hostname.** Duplicate site labels fail eval.
@@ -358,40 +358,11 @@ Ausnahme (kein OIDC); `555`/`556` sind dagegen `stream` mit nativem OIDC.
 ---
 
 <a id="adr-518"></a>
-## ADR-518 — Landingpage als Honeypot
+## ADR-518 — Landingpage als Honeypot (superseded / removed by #249)
 
-### Context
-A central entry point (apex domain / `home.local`) is needed for the family to
-reach exposed services (Jellyfin, Seerr, Audiobookshelf).
-
-### Decision
-- **Minimal Static HTML:** The landing page is a single, static HTML file baked
-  into the Nix store (`518-landingpage.nix`) and served by Caddy as a
-  `file_server` — a plain grid of `<a href>` tiles. No JavaScript.
-- **LAN-only:** The page is served exclusively behind the `trustedCidrs` abort
-  (`https://{domain}`, `http://home.local`); `noindex, nofollow, noarchive,
-  nosnippet` in the head. WAN requests are aborted, not redirected.
-- **Renderer only:** 518 renders exclusively ENABLED stream/public vHosts as
-  tiles (H14 — a tile must correspond to a servable vhost) and the link scheme
-  follows the actual TLS state (H19). No program names inside 518.
-
-### Removed / never implemented (documented honestly — RT-6, 2026-10-02)
-
-A previous version of this ADR described measures that NEVER existed in code:
-- `data-go` attributes + JS redirects and `/go/X` 302 routes instead of `href`s
-- hidden honeypot elements (`/.env`, `/wp-admin`)
-- CrowdSec's `http-sensitive-files` scenario banning scanner IPs via nftables
-
-Treating them as existing protection would have been dangerous: the security
-matrix and this wiki are decision bases. The prerequisite for any log-based
-banning — access logs — only landed with RT-3 (511, filtered JSON to journald).
-The bouncer itself (CrowdSec, slot 516) remains **planned, not implemented**;
-until it exists, a fail2ban jail on the Caddy logs is the sanctioned interim
-(519).
-
-### Consequences
-- The web server configuration remains completely flat and declarative.
-- Zero maintenance for the landing page: no runtime dependencies.
-- **Drop & Forget:** the landing page vanishes completely when the stack is
-  disabled (`lib.mkIf` on `medinix.enable`).
-- Crawler/bot handling is NOT solved by this page — it is future work (516).
+> **Status (2026-12-29, #249):** Removed. `518-landingpage.nix`, `http://dashboard.lan`,
+> and `medinix.ingress.landing.*` were deleted. App discovery moved to Pocket ID
+> "My apps", with a host-agnostic domain-apex redirect (`medinix.ingress.apexRedirect`)
+> in `511-caddy.nix` / `lib/caddy-render.nix`. All WAN-exposed `55-core` services
+> (`551`–`556`) are guest-visible (`pocketIdGroupRestricted = false`, `pocketIdGroups = [ ]`).
+> This anchor stays for historical references.

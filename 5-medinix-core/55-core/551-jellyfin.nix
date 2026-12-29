@@ -344,8 +344,8 @@ in
         realization = "module";
         hardeningProfile = "dotnet-gpu";
         accessGroup = "stream";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         authMode = "oidc-plugin";
         extraGroups = [
           "video"

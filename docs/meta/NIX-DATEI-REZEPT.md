@@ -23,9 +23,9 @@ Goldstandards: `5-medinix-core/51-access/517-oauth2-proxy.nix` und
 
 1. Datei lesen, `git status`/`git log -1` prüfen; **direkt auf `main`** arbeiten, keine `_deutsch`-Kopie im Repo (Git-Historie ist der Vergleichsstand).
 2. NIXMETA-Header unverändert lassen; Referenzblock im Kopf umsetzen (Englisch, ADR-/Pfad-/Test-Verweise).
-3. Sektionen nach Profil §8 planen: `options` → `_0`, `assertions`/`warnings` → `_9`, Träger (`medinix.manifest`, `services`, `systemd.services`) → `_<D>`, Unit-Security-Felder → `_2`, `RuntimeDirectory*`/`StateDirectory*Mode` → `_7`. Sektionen aus dem jeweiligen Plan belegen, keine leeren Sektionen anlegen.
+3. Sektionen nach Profil §8 planen: `options` → `_0`, `assertions`/`warnings` → `_9`, Träger (`medinix.manifest`, `medinix.factoryUnits`, `services`, `systemd.services`, `systemd.timers`, `systemd.sockets`, `systemd.paths`) → `_<D>`, Unit-Security-Felder (inkl. `LoadCredential`, `DynamicUser`, `RestrictAddressFamilies`, `RestrictSUIDSGID`, `MemoryDenyWriteExecute`, `RemoveIPC`, `ProcSubset`, `SystemCallErrorNumber`, …) → `_2`, `RuntimeDirectory*`/`StateDirectory*`/`CacheDirectory*`/`LogsDirectory*` → `_7`, `medinix.knownStateDirs` → `_7`, `onFailure`/`unitConfig.OnFailure` → `_<D>` oder `_8`. Führendes `imports = [ ... ];` steht als Gerüst **vor** `# _0 foundation` (#240). Keine leeren Sektionen anlegen.
 4. Anker als reine Kommentarzeilen setzen (`# _0 foundation`, `# _1 access`, `# _2 security`, `# _7 maintenance`, `# _9 guardrails`; nur vorhandene Rollen). Kein `let` im sektionierten Körper: echte `let`-Token ins obere Gerüst-`let` heben.
-5. Wrapper zerlegen: `config = lib.mkMerge [ (lib.mkIf cond { … }) … ]` je Sektion, statt `= lib.mkIf`-Bindungen auf Blattebene. Manifest-Einträge behalten ihr bisheriges Guard-Verhalten. `enable = false` darf keine leere Unit/keinen leeren Service erzeugen.
+5. Wrapper zerlegen: `config = lib.mkMerge [ (lib.mkIf cond { … }) … ]` je Sektion, statt `= lib.mkIf`-Bindungen auf Blattebene. Für `lib/service-factory.nix` nutzt der Goldstandard `sectioned = true` (liefert `{ carrier, security, maintenance, guardrails }`, #237). Manifest-Einträge stehen einheitlich unguarded im Träger mit `enable = active;` (501 filtert `enable = true`). `enable = false` darf keine leere Unit/keinen leeren Service erzeugen.
 6. Kommentare, Option-Beschreibungen, `notes` und Assertion-Meldungen auf Englisch; nur Why-/Contract-Kommentare. Semantische Anker stehen nur im Header (`anchors:`), nicht zusätzlich im Körper.
 7. Querverweise nur auf auflösbare Ziele: Linkformat `pfad.nix#_D-role`; Dateipfade ohne Anker sind erlaubt, solange das Ziel keine Sektion hat. Link-Gate: `tools/gesetz/sektionen.py --links`.
 8. Testanforderungen mitziehen: Meldungs-Needles in Negativtests, Pins in `tools/tests/`/`flake.nix`, ggf. ADR-/Policy-Text.
@@ -55,6 +55,6 @@ Credentials, `ExecStart`); Negativtests müssen für den richtigen Grund rot sei
 
 - `systemd.services.<name>.serviceConfig.X = lib.mkIf cond …` erzeugt bei `false` eine leere Unit → `mkMerge` + `lib.mkIf`-Block nutzen.
 - `let`-Token im Körper, Inhalte vor dem ersten Anker, falsche/doppelte/leere Sektion → A8 rot.
-- Schlüssel in falscher Dekade (z. B. `LoadCredentialEncrypted` unter `_1`, `RuntimeDirectory` unter `_2`) → A9 rot; dynamische Schlüssel (`${…}`) sind eine bekannte A9-Blindstelle und brauchen Eval-Beweis.
+- Schlüssel in falscher Dekade (z. B. `LoadCredential` / `DynamicUser` / `RestrictAddressFamilies` unter `_1`, `RuntimeDirectory` unter `_2`) → A9 rot. Dynamische/gequotete Attributschlüssel (`"acme-${host}"`, `${user}`) werden seit #239 ebenfalls von A9 geprüft; nicht ableitbare Schlüssel werden `GELB` gemeldet.
 - Baseline-Eintrag vergessen zu entfernen oder `docs/_PROGRAMME.json`/`NAVIGATION-INDEX.md` nicht regeneriert → Gate rot.
 - Tote `#_D-role`-Links, veraltete deutsche Test-Needles, Dokumentation mit doppelter Normkopie.

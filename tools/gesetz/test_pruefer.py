@@ -570,6 +570,55 @@ def m_a9b(w):
             "  # _2 security\n  users.groups.media.gid")
 
 
+def g_a8_imports_geruest(w):
+    """#240: fuehrendes `imports = [ ... ];` vor dem ersten Anker ist Geruest."""
+    p = w / "51-ingress/511-tor.nix"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(t.replace("{\n", "{\n  imports = [ ./dummy.nix ];\n", 1), encoding="utf-8")
+    a = status(w, "A8")
+    return {"status": ROT} if any("vor dem ersten Anker" in f["msg"] for f in a["findings"]) else a
+
+
+def m_a8_after_imports(w):
+    """#240: Code nach `imports = [ ... ];` und vor dem ersten Anker bleibt ROT."""
+    p = w / "51-ingress/511-tor.nix"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(t.replace("{\n", "{\n  imports = [ ./dummy.nix ];\n  extra = 1;\n", 1), encoding="utf-8")
+    return status(w, "A8")
+
+
+def m_a9_dynamic_wrong_section(w):
+    """#239: dynamischer Attributschluessel in falscher Sektion ist ROT."""
+    p = w / "51-ingress/511-tor.nix"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(
+        t.replace(
+            "  # _1 ingress\n",
+            '  # _1 ingress\n  systemd.services."acme-${host}".serviceConfig.LoadCredentialEncrypted = [];\n',
+            1,
+        ),
+        encoding="utf-8",
+    )
+    a = status(w, "A9")
+    return {"status": ROT} if any("LoadCredentialEncrypted" in f["msg"] for f in a["findings"]) else {"status": GRUEN}
+
+
+def m_a9_unit_security_242(w):
+    """#242: LoadCredential/RestrictAddressFamilies unter Traeger _1 statt _2 ist ROT."""
+    p = w / "51-ingress/511-tor.nix"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(
+        t.replace(
+            "  # _1 ingress\n",
+            "  # _1 ingress\n  systemd.services.tor.serviceConfig.LoadCredential = [];\n",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    a = status(w, "A9")
+    return {"status": ROT} if any("LoadCredential" in f["msg"] for f in a["findings"]) else {"status": GRUEN}
+
+
 def m_a10(w):
     gesetz = Path(tempfile.mkdtemp(prefix="gesetz-")) / "00-gesetz.md"
     t = pruefer.GESETZ.read_text(encoding="utf-8")
@@ -754,8 +803,12 @@ FAELLE = [
     ("A8", "Gegenprobe: ${ } im String", g_a8_interpolation, GRUEN),
     ("A8", "Gegenprobe: { im String", g_a8_brace_string, GRUEN),
     ("A8", "Gegenprobe: { im Blockkommentar", g_a8_brace_block, GRUEN),
+    ("A8", "Gegenprobe: imports vor erstem Anker (#240)", g_a8_imports_geruest, GRUEN),
+    ("A8", "Code nach imports vor erstem Anker (#240)", m_a8_after_imports),
     ("A9", "Bindung in fremder Dekade", m_a9),
     ("A9", "nackte Bindung neben options", m_a9b),
+    ("A9", "dynamischer Schluessel in falscher Sektion (#239)", m_a9_dynamic_wrong_section),
+    ("A9", "LoadCredential unter Traeger statt _2 (#242)", m_a9_unit_security_242),
     ("A10", "Gesetz hat zehn statt elf Artikel", m_a10),
     ("A11", "Vertragsparameter fehlt", m_a11),
     ("A11", "Wert ausserhalb des Wertebereichs", m_a11_bereich),

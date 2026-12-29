@@ -164,7 +164,6 @@ in
           description = "OIDC Identity Provider";
           icon = "pocket-id";
           group = "Security";
-          showOnLanding = effectiveExposure == "idp";
         };
         monitoring = {
           enable = active;

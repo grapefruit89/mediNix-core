@@ -34,8 +34,8 @@
 #   ADR-52 security:  `docs/adr/ADR-52-security.md#adr-521`
 #   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
 #   UPG derivation:   `5-medinix-core/50-foundation/501-decimal-engine.nix`
-#   Caddy contract:   `5-medinix-core/51-access/511-caddy.nix`
-#   IdP:              `5-medinix-core/51-access/512-pocket-id.nix`
+#   Caddy contract:   `5-medinix-core/51-access/511-caddy.nix#_1-access`
+#   IdP:              `5-medinix-core/51-access/512-pocket-id.nix#_1-access`
 #   Pin tests:        `tools/tests/test_ingress_hardening.py`
 #                     (`TestRest212Pins.test_oauth_pins`)
 #   Semantic anchors: declared in the Nixmeta header (`anchors:`), vocabulary
@@ -43,6 +43,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
@@ -118,13 +119,13 @@ in
 
   # _1 access
   config = lib.mkMerge [
-    (lib.mkIf oa.enable {
-      # ADR-0000 / UPG: register the manifest entry. The engine (501) derives
-      # users.users.oauth2-proxy (UID 5170) and users.groups.oauth2-proxy (GID 5170);
-      # derivation: `5-medinix-core/50-foundation/501-decimal-engine.nix`.
+    {
+      # ADR-0000 / UPG: register the manifest entry ungated with `enable`
+      # matching active state (uniform across 512/513/515/516/517). The engine
+      # (501) only derives accounts/units for `enable = true`.
       medinix.manifest.oauth2-proxy = {
-        packageVersion = config.services.oauth2-proxy.package.version;
-        enable = true;
+        packageVersion = (config.services.oauth2-proxy.package or pkgs.oauth2-proxy).version;
+        enable = cfg.enable && oa.enable;
         num = (import ../lib/programm-register.nix).numOf "oauth2-proxy";
         unitName = "oauth2-proxy";
         transport = "uds";
@@ -144,7 +145,6 @@ in
           description = "Forward-auth bridge";
           icon = "oauth2-proxy";
           group = "Security";
-          showOnLanding = false;
         };
         monitoring = {
           enable = false;
@@ -160,6 +160,9 @@ in
           nixos = "https://search.nixos.org/options?query=services.oauth2-proxy";
         };
       };
+    }
+
+    (lib.mkIf oa.enable {
 
       services.oauth2-proxy = {
         enable = true;

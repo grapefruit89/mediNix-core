@@ -466,9 +466,9 @@ let
   '';
 in
 {
-  # _0 foundation
   imports = [ ../lib/router-adapter-speedport.nix ];
 
+  # _0 foundation
   options.medinix._internal.ddns.routerScripts = lib.mkOption {
     type = lib.types.attrsOf lib.types.path;
     default = { };
@@ -498,7 +498,6 @@ in
           description = "WAN A anchor + explicit WAN CNAMEs";
           icon = "cloudflare";
           group = "Security";
-          showOnLanding = false;
         };
         monitoring = {
           enable = false;

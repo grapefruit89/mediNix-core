@@ -4,7 +4,7 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 64 Module · 12 Libs · 11 Daten · 30 Docs · 8 Beispiele · 10 Pakete
+**Bestand:** 63 Module · 12 Libs · 11 Daten · 30 Docs · 8 Beispiele · 10 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
@@ -24,7 +24,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 | Dekade | Mod | Lib | Docs | Nutzt (→) | Genutzt von (←) | Kurzrolle |
 |---|---:|---:|---:|---|---|---|
 | [50-foundation](50-foundation/_MAP.md) | 10 | 0 | 5 | — | [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) | Fundament-Domäne — Host-Baseline und der **Dezimalrahmen** (ADR-0000) als gemeinsame Basis aller Dienste. |
-| [51-access](51-access/_MAP.md) | 9 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
+| [51-access](51-access/_MAP.md) | 8 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
 | [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-ingestion](53-ingestion/_MAP.md) | 5 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
 | [54-processing](54-processing/_MAP.md) | 0 | 0 | 2 | — | — | Processing — reserviert, derzeit leer (SABnzbd in 53-ingestion, Mover in 57-maintenance). |
@@ -36,17 +36,17 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 
 ## Wurzel & Beispiele
 
-- [default.nix](default.nix) (1659 Z)
+- [default.nix](default.nix) (1620 Z)
 - [lib/arr-factory.nix](lib/arr-factory.nix) (359 Z)
-- [lib/caddy-render.nix](lib/caddy-render.nix) (504 Z)
+- [lib/caddy-render.nix](lib/caddy-render.nix) (485 Z)
 - [lib/creds.nix](lib/creds.nix) (67 Z)
 - [lib/framework.nix](lib/framework.nix) (350 Z)
 - [lib/gpu.nix](lib/gpu.nix) (273 Z)
-- [lib/ingress-access.nix](lib/ingress-access.nix) (307 Z)
+- [lib/ingress-access.nix](lib/ingress-access.nix) (277 Z)
 - [lib/programm-register.nix](lib/programm-register.nix) (23 Z)
 - [lib/router-adapter-speedport.nix](lib/router-adapter-speedport.nix) (213 Z)
-- [lib/service-contract.nix](lib/service-contract.nix) (709 Z)
-- [lib/service-factory.nix](lib/service-factory.nix) (285 Z)
+- [lib/service-contract.nix](lib/service-contract.nix) (710 Z)
+- [lib/service-factory.nix](lib/service-factory.nix) (486 Z)
 - [lib/version-ratchet.nix](lib/version-ratchet.nix) (45 Z)
 - [tools/repl.nix](tools/repl.nix) (29 Z)
 - [blank-local.nix.example](host-examples/blank-local.nix.example) (148 Z)
@@ -98,5 +98,5 @@ Referenzen gescannt über `5-medinix-core/` und `flake.nix`.
 - Generator: [tools/gesetz/karte.py](../tools/gesetz/karte.py)
 - Prüfung: `python3 tools/gesetz/karte.py --check` (Parität, Provider-Eindeutigkeit, unaufgelöste `requires`, bidirektionale Symmetrie)
 - Zählregeln: Module = nummerierte `.nix`, Libs = unnummerierte `.nix`, Docs = `.md` ohne `_MAP.md`, Daten = Dateien in Unterordnern; Kanten aus `# requires` (via `id`/`provides`/Stamm) und Nix-`import`s.
-- Graph-Integrität: 123 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
+- Graph-Integrität: 121 bidirektionale Kanten · 0 mehrdeutige Provider · 0 unaufgelöste `requires`
 - Unreferenzierte Pakete: [packages/learn-remote](../packages/learn-remote/default.nix)

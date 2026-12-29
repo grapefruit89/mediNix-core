@@ -104,6 +104,24 @@ def main() -> int:
             ok = any("doppelt" in e["error"] for e in d3["errors"])
             print(f"{'PASS' if ok else 'FAIL'}  S7  doppelter Anker ist Fehler")
             fehler += 0 if ok else 1
+
+            # #240: fuehrendes `imports = [ ... ];` vor dem ersten Anker ist Geruest
+            _modul(tmp2, "51-access/513-imp.nix", _kopf(513)
+                   + "  imports = [ ./router.nix ];\n\n"
+                   + "  # _1 access\n  services.test.enable = true;\n}\n")
+            d4 = sektionen.sammle(str(PROFIL), world2)
+            ok = not any("513-imp.nix" in e["path"] for e in d4["errors"])
+            print(f"{'PASS' if ok else 'FAIL'}  S7b imports vor erstem Anker ist Geruest (#240)")
+            fehler += 0 if ok else 1
+
+            _modul(tmp2, "51-access/514-impbad.nix", _kopf(514)
+                   + "  imports = [ ./router.nix ];\n  extra = 1;\n"
+                   + "  # _1 access\n  services.test.enable = true;\n}\n")
+            d5 = sektionen.sammle(str(PROFIL), world2)
+            ok = any("514-impbad.nix" in e["path"] and "vor dem ersten Anker" in e["error"]
+                     for e in d5["errors"])
+            print(f"{'PASS' if ok else 'FAIL'}  S7c Code nach imports vor erstem Anker ist Fehler (#240)")
+            fehler += 0 if ok else 1
         finally:
             shutil.rmtree(tmp2, ignore_errors=True)
 
@@ -169,7 +187,6 @@ def main() -> int:
     "51-access/514-acme.nix",
     "51-access/515-blocky.nix",
     "51-access/516-crowdsec.nix",
-    "51-access/518-landingpage.nix",
     "51-access/519-ingress-guardrails.nix",
     "52-security/520-core-security.nix",
     "52-security/521-creds.nix",

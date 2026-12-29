@@ -3225,7 +3225,8 @@
       "sources": [
         "tools/verify.sh",
         "tools/checks/caddy_headers.py",
-        "5-medinix-core/51-access/511-caddy.nix"
+        "5-medinix-core/51-access/511-caddy.nix",
+        "5-medinix-core/lib/caddy-render.nix"
       ]
     },
     {
