@@ -672,8 +672,7 @@ in
     })
 
     (lib.mkIf (ddnsActive && hasReconnect) {
-      systemd.services.cloudflare-ddns-reconnect.serviceConfig.RuntimeDirectoryMode =
-        lib.mkForce "0700";
+      systemd.services.cloudflare-ddns-reconnect.serviceConfig.RuntimeDirectoryMode = lib.mkForce "0700";
     })
 
     # _9 guardrails

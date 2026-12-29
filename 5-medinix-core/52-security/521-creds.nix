@@ -201,9 +201,7 @@ let
         let
           sc = unit.serviceConfig or { };
           raw = sc.LoadCredential or [ ];
-          entries = lib.filter (e: e != null && e != "") (
-            if builtins.isList raw then raw else [ raw ]
-          );
+          entries = lib.filter (e: e != null && e != "") (if builtins.isList raw then raw else [ raw ]);
         in
         map (
           e:
@@ -620,9 +618,15 @@ let
     # via LoadCredential until TPM2/systemd-creds sealing (#34, #61).
     # LAPI credentials and the bouncer key are generated on the host and
     # belong to the rotation inventory (#235).
-    "crowdsec-capi" = mkSecret "/var/lib/medinix/secrets/crowdsec-capi.yaml" "capiCredentials" "crowdsec.service";
-    "crowdsec-lapi" = mkSecret "/var/lib/crowdsec/data/local_api_credentials.yaml" "local-api-credentials" "crowdsec.service";
-    "crowdsec-bouncer-key" = mkSecret "/var/lib/crowdsec-firewall-bouncer-register/api-key.cred" "api-key" "crowdsec-firewall-bouncer.service";
+    "crowdsec-capi" =
+      mkSecret "/var/lib/medinix/secrets/crowdsec-capi.yaml" "capiCredentials"
+        "crowdsec.service";
+    "crowdsec-lapi" =
+      mkSecret "/var/lib/crowdsec/data/local_api_credentials.yaml" "local-api-credentials"
+        "crowdsec.service";
+    "crowdsec-bouncer-key" =
+      mkSecret "/var/lib/crowdsec-firewall-bouncer-register/api-key.cred" "api-key"
+        "crowdsec-firewall-bouncer.service";
 
   };
   catalog = catalogBase // required;
@@ -740,9 +744,9 @@ in
         {
           assertion =
             !(cfg.security.allowPlainCredentialFiles or false)
-            || builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" (
-              cfg.security.allowPlainCredentialFilesUntil or ""
-            ) != null;
+            ||
+              builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" (cfg.security.allowPlainCredentialFilesUntil or "")
+              != null;
           message = ''
             [mediNix/521] allowPlainCredentialFiles = true requires
             allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the
