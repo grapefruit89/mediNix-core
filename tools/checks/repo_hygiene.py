@@ -52,7 +52,7 @@ BIG_NIX_CEILING = {
     "5-medinix-core/51-access/513-cloudflare-dns.nix": 27765,
     "5-medinix-core/51-access/515-blocky.nix": 21844,
     "5-medinix-core/51-access/516-crowdsec.nix": 37284,
-    "5-medinix-core/52-security/521-creds.nix": 34306,
+    "5-medinix-core/52-security/521-creds.nix": 34326,
     "5-medinix-core/52-security/525-vpn.nix": 23337,
     "5-medinix-core/55-core/551-jellyfin.nix": 34836,
     "5-medinix-core/56-player/560-player-kiosk.nix": 22958,

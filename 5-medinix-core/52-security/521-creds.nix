@@ -775,7 +775,8 @@ in
                   y = lib.toInt (builtins.elemAt m 0);
                   mo = lib.toInt (builtins.elemAt m 1);
                   da = lib.toInt (builtins.elemAt m 2);
-                  leap = (builtins.mod y 4 == 0 && builtins.mod y 100 != 0) || builtins.mod y 400 == 0;
+                  mod = a: b: a - (a / b) * b;
+                  leap = (mod y 4 == 0 && mod y 100 != 0) || mod y 400 == 0;
                   maxDay =
                     if mo == 2 then
                       (if leap then 29 else 28)
