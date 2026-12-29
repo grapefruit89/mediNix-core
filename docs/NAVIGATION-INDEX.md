@@ -220,6 +220,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [KNOWLEDGE JOURNEY — Werdegang des Wissens](meta/KNOWLEDGE-JOURNEY.md) — `docs/meta/KNOWLEDGE-JOURNEY.md` · Status: active
 - [LEGACY-REPO-HARVEST — medienflake-taugliche Infrastruktur-Muster](meta/LEGACY-REPO-HARVEST.md) — `docs/meta/LEGACY-REPO-HARVEST.md` · Status: historical
 - [Register-Klassifikation (Refs #79)](meta/REGISTER-KLASSIFIKATION.md) — `docs/meta/REGISTER-KLASSIFIKATION.md` · Status: active
+- [Rezept — neue oder sektionierte .nix-Datei prüfen](meta/NIX-DATEI-REZEPT.md) — `docs/meta/NIX-DATEI-REZEPT.md` · Status: active
 - [SCRATCHBOARD — Informationssammlung zu Befunden & Ideen](meta/SCRATCHBOARD.md) — `docs/meta/SCRATCHBOARD.md` · Status: active
 - [mediNix-core — Roadmap (Aktive Zukunfts-Meilensteine)](meta/ROADMAP.md) — `docs/meta/ROADMAP.md` · Status: active
 - [nixmap × mediNix-core — Konzept-Abdeckung](meta/nixmap-coverage.md) — `docs/meta/nixmap-coverage.md` · Status: active
