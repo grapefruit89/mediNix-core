@@ -164,7 +164,9 @@ let
             in
             if m == null then "" else builtins.elemAt m 0
           ) (entriesOf (sc.LoadCredential or [ ]));
-          forbiddenPlainCredentials = lib.filter (n: n != "medinix-collector-tls-cert") plainCredentialNames;
+          forbiddenPlainCredentials = lib.filter (
+            n: n != "medinix-collector-tls-cert" && !(cfg.security.allowPlainCredentialFiles or false)
+          ) plainCredentialNames;
           hasImportCredential = entriesOf (sc.ImportCredential or [ ]) != [ ];
         in
         lib.optional hasSetCredential {
@@ -624,6 +626,16 @@ in
       (Inventar-/Rotationsbasis), unabhängig davon, ob der Dienst auf diesem
       Host aktiviert ist. Aktive Einträge aus `secrets.required` überschreiben
       die kanonischen Default-Pfade.
+    '';
+  };
+
+  options.medinix.security.allowPlainCredentialFiles = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Übergangsweise erlauben, dass mediNix-Units LoadCredential (Klartext)
+      aus root-only Secret-Dateien (0600) laden. Standard bleibt sealed-only;
+      Endziel bleibt TPM2/systemd-creds-Verschlüsselung.
     '';
   };
 
