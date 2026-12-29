@@ -19,10 +19,17 @@ Usage:
   medinix-ops version
   medinix-ops help
   medinix-ops doctor --soll <datei> [--json]
+  medinix-ops audit-cve --ratchet <datei> [--json] [--notify] [--osv-url <url>]
+  medinix-ops audit-security --ratchet <datei> [--json] [--notify]
 
 Doctor (issue #99, read-only): compares the generated Soll JSON from the
 manifest against the running machine (state dir, mode, loopback port)
 and reports findings with Soll/Ist and next step. Writes nothing.
+
+Audit (issue #255, read-only): audit-cve batch-queries OSV.dev for the
+installed versions in the generated register view (green 0 / orange 11 /
+red 2); audit-security compares live systemd-analyze exposure scores
+against the ratchet scores in the same view. Writes nothing.
 
 Planned subcommands (issue #20, not wired yet):
   stream-check   probe Jellyfin/Navidrome/Audiobookshelf and emit exit 0/10/2
@@ -34,6 +41,7 @@ Planned subcommands (issue #20, not wired yet):
 Exit codes:
   0  OK / operation allowed
   10 active media stream
+  11 orange lamp: advisory/drift warning, service keeps running (audit-*)
   2  error, finding or unknown state (fail-closed)
 `)
 }
@@ -52,6 +60,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitOK
 	case "doctor":
 		return doctorCmd(args[1:], stdout, stderr)
+	case "audit-cve":
+		return auditCVECmd(args[1:], stdout, stderr)
+	case "audit-security":
+		return auditSecurityCmd(args[1:], stdout, stderr)
 	case "stream-check", "gate", "stream", "baseline", "keys":
 		fmt.Fprintf(stderr, "medinix-ops %s: skeleton only; runtime integration is tracked in issue #20\n", args[0])
 		return exitError
