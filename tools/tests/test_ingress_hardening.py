@@ -52,6 +52,8 @@ class TestRest212Pins(unittest.TestCase):
     def setUpClass(cls):
         root = Path(__file__).resolve().parents[2]
         cls.oauth = (root / "5-medinix-core/51-access/517-oauth2-proxy.nix").read_text()
+        cls.policies = (root / "5-medinix-core/50-foundation/503-policies.nix").read_text()
+        cls.factory = (root / "5-medinix-core/lib/service-factory.nix").read_text()
         cls.acme = (root / "5-medinix-core/51-access/514-acme.nix").read_text()
         cls.blocky = (root / "5-medinix-core/51-access/515-blocky.nix").read_text()
         cls.core_sec = (root / "5-medinix-core/52-security/520-core-security.nix").read_text()
@@ -62,6 +64,60 @@ class TestRest212Pins(unittest.TestCase):
                        "client-secret-file = \"%d/client-secret\"",
                        "cookie-secret-file = \"%d/cookie-secret\""):
             self.assertIn(needle, self.oauth)
+    # #234: structural pins beyond substring presence. The eval-level pins
+    # (rendered unit, UPG identity, %d paths) live in the flake check
+    # mediNix-oauth2-proxy-upg; these guard the module contract that eval
+    # fixtures do not see (exact trust list, hardening single source).
+    def test_oauth_trusted_proxy_exact(self):
+        block = self.oauth.split("trustedProxyIP = [", 1)[1].split("];", 1)[0]
+        entries = [ln.strip().strip('",') for ln in block.splitlines() if ln.strip()]
+        self.assertEqual(entries, ["127.0.0.1", "::1/128"])
+    def test_oauth_uds_only_listener(self):
+        self.assertIn('httpAddress = "unix://${sockPath}";', self.oauth)
+        self.assertIn('transport = "uds";', self.oauth)
+        self.assertIn('RuntimeDirectoryMode = "0770";', self.oauth)
+        self.assertIn('StateDirectoryMode = "0700";', self.oauth)
+        self.assertIn('RestartSec = "2s";', self.oauth)
+    def test_oauth_https_issuer_no_http_exception(self):
+        self.assertIn('lib.hasPrefix "https://" oa.oidcIssuerUrl', self.oauth)
+        self.assertNotIn('lib.hasPrefix "http://" oa.oidcIssuerUrl', self.oauth)
+        self.assertIn("oa.emailDomains != [ ]", self.oauth)
+    def test_oauth_hardening_single_source(self):
+        # 517 applies the 503 `network` profile via the factory (like 512),
+        # sectioned like 511; it must not hand-mirror profile fields again.
+        for needle in ('profile = "network";', "hardeningOnly = true;",
+                       "sectioned = true;", "ownsAccount = false;",
+                       "hardening.carrier.serviceConfig",
+                       "hardening.security.serviceConfig",
+                       "hardening.maintenance.serviceConfig",
+                       'hardeningProfile = "network";'):
+            self.assertIn(needle, self.oauth)
+        for key in ("ProtectSystem", "ProtectHome", "PrivateTmp",
+                    "NoNewPrivileges", "SocketBindDeny", "RestrictFileSystems"):
+            self.assertNotIn(f"serviceConfig.{key}", self.oauth)
+        self.assertNotIn("CAP_NET_BIND_SERVICE", self.oauth)
+        # Deliberate tightenings over the profile stay pinned in extraConfig.
+        for needle in ('UMask = "0007";', 'CapabilityBoundingSet = [ "" ];',
+                       'AmbientCapabilities = [ "" ];', "PrivateUsers = false;"):
+            self.assertIn(needle, self.oauth)
+        # The profile itself still carries the sandbox fields 517 relies on.
+        network = self.policies.split("network =", 1)[1].split("client =", 1)[0]
+        for needle in ("RestrictFileSystems", "networkPolicy.confined"):
+            self.assertIn(needle, network)
+        base = self.policies.split("base = {", 1)[1].split("dotnet =", 1)[0]
+        for needle in ('ProtectSystem = "strict";', "ProtectHome = true;",
+                       "PrivateTmp = true;", "NoNewPrivileges = true;"):
+            self.assertIn(needle, base)
+        # UDS bind ban is derived by the factory from transport = "uds".
+        self.assertIn('SocketBindDeny = [ "any" ];', self.factory)
+        # Auth proxy keeps the ingress/auth OOM class, not the +200 default.
+        self.assertIn("oauth2-proxy = mkLimits {", self.policies)
+    def test_oauth_credentials_sealed_only(self):
+        self.assertIn("LoadCredentialEncrypted", self.oauth)
+        self.assertIn("lib.optional (oa.clientSecretCredential != null)", self.oauth)
+        self.assertIn("lib.optional (oa.cookieSecretCredential != null)", self.oauth)
+        self.assertNotIn("clientSecretFile =", self.oauth)
+        self.assertNotIn("secretFile =", self.oauth)
     def test_acme_pins(self):
         for needle in ("validMinDays = 30", 'renewInterval = "daily"',
                        'renewIntervalFailed = "1h"', "alert-ntfy@%p.service"):

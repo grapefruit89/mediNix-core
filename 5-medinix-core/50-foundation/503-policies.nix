@@ -283,6 +283,14 @@ let
         cpuWeight = 400;
         ioWeight = 200;
       };
+      # Forward-auth proxy (517): same ingress/auth class as 511/512.
+      # Without this entry the service factory would apply the generic
+      # default (OOMScoreAdjust +200) to the login path.
+      oauth2-proxy = mkLimits {
+        oomScore = -900;
+        cpuWeight = 400;
+        ioWeight = 200;
+      };
 
       # Playback: Leicht positiv (+100 bis +150), sanftes Throttling
       jellyfin = {
