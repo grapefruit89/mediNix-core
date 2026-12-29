@@ -8,7 +8,7 @@ import ingress_hardening as ih
 class TestIngress(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.caddy = ih.CADDY.read_text(); cls.pocket = ih.POCKET.read_text()
+        cls.caddy = ih.caddy_source(); cls.pocket = ih.POCKET.read_text()
         cls.deploy = ih.DEPLOY.read_text()
     def test_repo_green(self):
         self.assertEqual(ih.validate(self.caddy, self.pocket), [])
@@ -25,8 +25,8 @@ class TestIngress(unittest.TestCase):
             (self.caddy.replace("redir * /oauth2/sign_in?rd={scheme}://{host}{uri} 302", "redir * /x"), self.pocket),
             (self.caddy.replace("request>headers>X-Emby-Token delete", ""), self.pocket),
             (self.caddy.replace("header_up X-Forwarded-Uri {uri}", ""), self.pocket),
-            (self.caddy.replace("${stripAuthHeaders}\n            reverse_proxy ${ing.auth.forwardAuthUpstream}", "reverse_proxy ${ing.auth.forwardAuthUpstream}"), self.pocket),
-            (self.caddy.replace("${tlsDirective}\n        ${baselineHeaders}\n        respond", "${tlsDirective}\n        respond"), self.pocket),
+            (self.caddy.replace("${stripAuthHeaders}\n                reverse_proxy ${ing.auth.forwardAuthUpstream}", "reverse_proxy ${ing.auth.forwardAuthUpstream}"), self.pocket),
+            (self.caddy.replace("${tlsDirective}\n            ${baselineHeaders}\n            respond", "${tlsDirective}\n            respond"), self.pocket),
             (self.caddy.replace("port = m.port or null;", "port = null;"), self.pocket),
             (self.caddy.replace('lib.mkIf (cfg.hostIntegration.firewall == "managed")', 'lib.mkIf (!useGlobal && cfg.hostIntegration.firewall == "managed")'), self.pocket),
             (self.caddy.replace('ing.mode != "standalone" || !config.services.caddy.enable', 'true'), self.pocket),

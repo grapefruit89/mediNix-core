@@ -15,8 +15,14 @@ import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CADDY = ROOT / "5-medinix-core/51-access/511-caddy.nix"
+CADDY_RENDER = ROOT / "5-medinix-core/lib/caddy-render.nix"
 POCKET = ROOT / "5-medinix-core/51-access/512-pocket-id.nix"
 DEPLOY = ROOT / "5-medinix-core/52-security/522-deploy-lockdown.nix"
+
+
+def caddy_source() -> str:
+    """Combined 511 module + pure renderer (needles live in both files)."""
+    return CADDY.read_text(encoding="utf-8") + "\n" + CADDY_RENDER.read_text(encoding="utf-8")
 CADDY_NEED = ["baselineHeaders", "errorHandler", "handle_errors",
  "persist_config off", "request>headers>Referer delete",
  "request>headers>X-Api-Key delete",
@@ -75,7 +81,7 @@ def validate_reload(text: str) -> list[str]:
     return errors
 
 def main() -> int:
-    errors = validate(CADDY.read_text(), POCKET.read_text())
+    errors = validate(caddy_source(), POCKET.read_text())
     errors += validate_reload(DEPLOY.read_text())
     for e in errors: print(f"FAIL: {e}")
     if errors: return 1
