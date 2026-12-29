@@ -1710,6 +1710,36 @@
             throw "FAIL: disabled oauth2-proxy leaks a systemd unit"
           else
             pkgs.runCommand "oauth2-proxy-disabled-ok" { } "echo ok > $out";
+
+        # Disabled 513/516 must not leak empty units either (#246, same
+        # dotted-mkIf trap as 517 above). Only units owned by 513/516 are
+        # asserted; upstream crowdsec units follow services.crowdsec.enable.
+        checks.mediNix-513-516-disabled =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.dns.ddns.enable = false;
+                  medinix.crowdsec.enable = false;
+                };
+              }).config;
+            leakedServices = builtins.filter (n: builtins.hasAttr n c.systemd.services) [
+              "cloudflare-ddns"
+              "cloudflare-ddns-reconnect"
+              "mediNix-crowdsec-secrets-audit"
+              "mediNix-crowdsec-blocklist-guard"
+              "mediNix-crowdsec-blocklist-sync"
+            ];
+            leakedTimers = builtins.filter (n: builtins.hasAttr n c.systemd.timers) [
+              "cloudflare-ddns"
+              "cloudflare-ddns-reconnect"
+            ];
+          in
+          if leakedServices == [ ] && leakedTimers == [ ] then
+            pkgs.runCommand "513-516-disabled-ok" { } "echo ok > $out"
+          else
+            throw "FAIL: disabled 513/516 leak units services=${builtins.toJSON leakedServices} timers=${builtins.toJSON leakedTimers}";
         # Blocky erzeugt explizite Service-Records aus derselben Manifest-Basis
         # wie Caddy: <name>.lan und (bei Host-Domain) <name>.<domain>.
         checks.mediNix-blocky-service-records =
@@ -3455,6 +3485,16 @@
         checks.statix-check = mkCheck "statix" (pkgs: [ pkgs.statix ]) ''
           statix check 5-medinix-core \
             || { echo ""; echo "Beheben mit:  statix fix ."; exit 1; }
+        '';
+
+        # ShellCheck (#246): same file set as tools/verify.sh check_shellcheck,
+        # incl. tools/tests/*.sh (previously uncovered). Embedded
+        # writeShellScript bodies in .nix files are NOT covered here; only
+        # writeShellApplication derivations shellcheck on build
+        # (mediNix-unit-scripts). Ratchet for 516 lives in
+        # tools/tests/test_access_verification_246.py.
+        checks.shellcheck-check = mkCheck "shellcheck" (pkgs: [ pkgs.shellcheck ]) ''
+          shellcheck tools/*.sh tools/gesetz/*.sh tools/tests/*.sh
         '';
 
         checks.deadnix-check = mkCheck "deadnix" (pkgs: [ pkgs.deadnix ]) ''

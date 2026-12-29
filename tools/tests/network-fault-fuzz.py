@@ -1366,7 +1366,9 @@ def main() -> int:
             print("failing_seeds_head=" + ",".join(str(s) for s in failing_seeds[:20]))
         if args.failures_out is not None:
             print(f"failures_file={args.failures_out}")
-        return 0
+        # #246: a fuzz run with failures must fail loudly; returning 0
+        # unconditionally would make any future gate wiring meaningless.
+        return 1 if failed or missing else 0
     finally:
         shutil.rmtree(stubs, ignore_errors=True)
 
