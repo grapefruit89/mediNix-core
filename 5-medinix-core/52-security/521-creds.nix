@@ -53,6 +53,7 @@ let
       cfg.maintenance.backup.offsite.rcloneConfigFile or null;
     "oauth2Proxy.clientSecretCredential" = cfg.oauth2Proxy.clientSecretCredential or null;
     "oauth2Proxy.cookieSecretCredential" = cfg.oauth2Proxy.cookieSecretCredential or null;
+    "gatus.storageHealth.tokenCredential" = cfg.gatus.storageHealth.tokenCredential or null;
     "network.lanMesh.privateKeyFile" = cfg.network.lanMesh.privateKeyFile or "";
   };
 
@@ -523,6 +524,12 @@ let
             mkSecret cfg.oauth2Proxy.cookieSecretCredential "cookie-secret"
               "oauth2-proxy.service";
         }
+    // lib.optionalAttrs
+      ((cfg.gatus.enable or false) && (cfg.gatus.storageHealth.tokenCredential or null) != null)
+      {
+        "gatus-storage-token" =
+          mkSecret cfg.gatus.storageHealth.tokenCredential "gatus-storage-token" "gatus.service";
+      }
     //
       lib.optionalAttrs
         ((cfg.network.lanMesh.enable or false) && (cfg.network.lanMesh.privateKeyFile or "") != "")
@@ -614,6 +621,12 @@ let
         "victorialogs.service";
     "wireless-env" = mkSecret (sealed "wireless.env") "wireless-env" "wpa_supplicant.service";
     "navidrome-oidc" = mkSecret (sealed "navidrome-oidc") "navidrome-oidc" "navidrome.service";
+    # #252: Gatus storage-health push token. Consumers are gatus.service
+    # (environment expansion in the generated config) and
+    # mediNix-storage-health.service (curl --config - on stdin); the
+    # catalog service names the primary consumer.
+    "gatus-storage-token" =
+      mkSecret (sealed "gatus-storage-token") "gatus-storage-token" "gatus.service";
     # CrowdSec plain-file transition slots (#236): root-only files loaded
     # via LoadCredential until TPM2/systemd-creds sealing (#34, #61).
     # LAPI credentials and the bouncer key are generated on the host and

@@ -123,6 +123,42 @@ let
   storageCfg = svc.storage;
   shOpt = cfg.storageHealth;
 
+  # #252: the push token must never be interpolated into a store script,
+  # the generated Gatus config, or curl argv. Two modes, exactly one
+  # token source each:
+  #   * tokenCredential set: sealed systemd credential (ADR-521), read at
+  #     runtime from $CREDENTIALS_DIRECTORY by both units; the Gatus
+  #     config only carries the ${MEDINIX_GATUS_STORAGE_TOKEN} placeholder
+  #     that Gatus expands from its environment.
+  #   * tokenCredential null: the public local default below. It is not a
+  #     secret (it only flips dashboard status on the local endpoint) and
+  #     the assertion in the config section pins `token` to it, so a
+  #     custom plaintext token can no longer leak into the store.
+  localToken = "mediNix-dashboard-local";
+  tokenCredential = shOpt.tokenCredential;
+  useTokenCredential = tokenCredential != null;
+  gatusTokenValue =
+    if useTokenCredential then "\${MEDINIX_GATUS_STORAGE_TOKEN}" else localToken;
+
+  # Shell fragment resolving $token for the pool-health push. Generated
+  # per mode so the credential-mode script contains no token at all and
+  # the default-mode script contains only the public local default.
+  storageTokenSource =
+    if useTokenCredential then
+      ''
+        if [ -z "''${CREDENTIALS_DIRECTORY:-}" ] || [ ! -r "$CREDENTIALS_DIRECTORY/gatus-storage-token" ]; then
+          echo "WARN: gatus-storage-token credential missing; Gatus push skipped" >&2
+          token=""
+        else
+          token="$(cat "$CREDENTIALS_DIRECTORY/gatus-storage-token")"
+        fi
+      ''
+    else
+      ''
+        # Public local default (asserted non-secret, #252): not a credential.
+        token=${lib.escapeShellArg localToken}
+      '';
+
   # Branches eines Pools: `device = "/mnt/a:/mnt/b"` (NixOS-Konvention) oder
   # die mergerfs-Option `branches=/mnt/a:/mnt/b`.
   branchesOf =
@@ -236,13 +272,46 @@ let
     "external-endpoints" = map (pool: {
       inherit (pool) name;
       group = "storage";
-      inherit (shOpt) token;
+      # Secret origin (#252): sealed credential via environment expansion
+      # (tokenCredential), or the asserted public local default. Never a
+      # host-supplied plaintext token in this generated config.
+      token = gatusTokenValue;
       heartbeat.interval = "15m";
       alerts = lib.optional ntfyEnabled {
         type = "ntfy";
       };
     }) pools;
   };
+
+  # Gatus itself needs the token to check pushes. With a sealed
+  # credential, a thin wrapper exports it from $CREDENTIALS_DIRECTORY
+  # into the environment (owner/root-only via /proc/<pid>/environ, never
+  # store or argv) and Gatus expands the placeholder in its config.
+  # Without a credential the plain binary runs, as before.
+  gatusExec =
+    if useTokenCredential then
+      "${
+        pkgs.writeShellApplication {
+          name = "gatus-with-storage-token";
+          runtimeInputs = [ pkgs.coreutils ];
+          text = ''
+            cred="''${CREDENTIALS_DIRECTORY:-}/gatus-storage-token"
+            if [ -z "''${CREDENTIALS_DIRECTORY:-}" ] || [ ! -r "$cred" ]; then
+              echo "gatus: gatus-storage-token credential missing (fail-closed, #252)" >&2
+              exit 1
+            fi
+            MEDINIX_GATUS_STORAGE_TOKEN="$(cat "$cred")"
+            if [ -z "$MEDINIX_GATUS_STORAGE_TOKEN" ]; then
+              echo "gatus: gatus-storage-token credential is empty (fail-closed, #252)" >&2
+              exit 1
+            fi
+            export MEDINIX_GATUS_STORAGE_TOKEN
+            exec ${pkgs.gatus}/bin/gatus "$@"
+          '';
+        }
+      }/bin/gatus-with-storage-token"
+    else
+      "${pkgs.gatus}/bin/gatus";
 
   # Unit ueber die Factory: Hardening-Profil + StateDirectory an einer Stelle.
   conn = import ../lib/service-factory.nix { inherit lib config pkgs; };
@@ -269,12 +338,32 @@ in
       };
       token = lib.mkOption {
         type = lib.types.str;
-        default = "mediNix-dashboard-local";
+        default = localToken;
         description = ''
-          Bearer-Token fuer die Gatus-Push-API. Bewusst kein Secret: der
-          Endpunkt aendert nur den Dashboard-Status, Gatus lauscht lokal und
-          der Token steht ohnehin im generierten Store-Skript. Wer Gatus je
-          nach aussen verlegt, muss ihn ersetzen.
+          Public local default token for the Gatus push API. This is not a
+          secret: it only flips dashboard status on the local endpoint.
+          Since #252 any other value fails evaluation (assertion below),
+          because a plaintext token would land in the world-readable Nix
+          store (generated script and Gatus config) and in curl argv.
+          For a real secret, seal it and set `tokenCredential` instead;
+          leave this option at its default.
+        '';
+      };
+      tokenCredential = lib.mkOption {
+        type = lib.types.nullOr (lib.types.strMatching "^/.+");
+        default = null;
+        description = ''
+          Absolute path **string** (quoted) to the sealed systemd
+          credential (ADR-521) holding the Gatus push token, sealed with
+          `--name=gatus-storage-token`. Loaded via
+          `LoadCredentialEncrypted` into both the gatus unit (exported to
+          Gatus via environment expansion in its config) and the
+          mediNix-storage-health unit (read from $CREDENTIALS_DIRECTORY,
+          handed to curl via `--config -` on stdin). The token never
+          enters the Nix store or any argv. Null (default) keeps the
+          asserted public local default token; set this before exposing
+          Gatus beyond the local endpoint. Do not pass an unquoted Nix
+          path literal: Nix would copy the secret into the store.
         '';
       };
     };
@@ -339,6 +428,9 @@ in
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = false;
+        }
+        // lib.optionalAttrs useTokenCredential {
+          LoadCredentialEncrypted = [ "gatus-storage-token:${tokenCredential}" ];
         };
         script = lib.concatMapStringsSep "\n" (
           pool:
@@ -376,11 +468,25 @@ in
                   success=true
                 fi
 
-                curl -fsS -m 5 -X POST -G                   -H ${lib.escapeShellArg "Authorization: Bearer ${shOpt.token}"} \
-                  --data-urlencode "success=$success" \
-                  --data-urlencode "error=$errors" \
-                  ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
-                  || echo "WARN: Gatus push failed (${pool.key})" >&2
+                ${storageTokenSource}
+                # Token via curl config on stdin (#252): never in the store
+                # script and never in argv (/proc/<pid>/cmdline). The
+                # charset check keeps the quoted config value unambiguous;
+                # an unusable token skips the push and the Gatus heartbeat
+                # turns the endpoint red instead of silently staying green.
+                case "$token" in
+                  ""|*[!A-Za-z0-9._~+/-]*)
+                    echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
+                    ;;
+                  *)
+                    printf 'header = "Authorization: Bearer %s"\n' "$token" \
+                      | curl --config - -fsS -m 5 -X POST -G \
+                          --data-urlencode "success=$success" \
+                          --data-urlencode "error=$errors" \
+                          ${lib.escapeShellArg "http://${ip}:${toString port}/api/v1/endpoints/${pool.key}/external"} \
+                      || echo "WARN: Gatus push failed (${pool.key})" >&2
+                    ;;
+                esac
 
                 [ "$success" = true ]
               '';
@@ -405,6 +511,28 @@ in
 
     })
 
+    # #252 guardrail: a custom plaintext token would be baked into the
+    # generated store script/config and curl argv. Fail closed with the
+    # migration path instead of silently leaking or silently ignoring it.
+    (lib.mkIf active {
+      assertions = [
+        {
+          assertion = !(shOpt.enable && pools != [ ]) || shOpt.token == localToken;
+          message = ''
+            [mediNix/582] medinix.gatus.storageHealth.token must stay at the
+            public local default "${localToken}" (#252).
+            What: a custom plaintext token would land in the world-readable
+            Nix store (pool-health script, generated Gatus config) and in
+            curl argv.
+            How: seal the token with
+              systemd-creds encrypt --name=gatus-storage-token - /var/lib/medinix/secrets/gatus-storage-token.encrypted
+            and set medinix.gatus.storageHealth.tokenCredential to that
+            path (quoted string), then remove the token override.
+          '';
+        }
+      ];
+    })
+
     # Nativ statt services.gatus (siehe gatusConfig oben). ownsAccount = false:
     # users.users.gatus, UPG-Group und StateDirectory besitzt die Engine.
     # Die Factory liefert ein ganzes Config-Fragment (systemd.* + medinix.*),
@@ -415,10 +543,13 @@ in
       name = "gatus";
       ownsAccount = false;
       inherit uid stateDir;
-      execStart = "${pkgs.gatus}/bin/gatus";
+      execStart = gatusExec;
       profile = "base";
       extraConfig = {
         Environment = [ "GATUS_CONFIG_PATH=/etc/gatus/config.yaml" ];
+      }
+      // lib.optionalAttrs useTokenCredential {
+        LoadCredentialEncrypted = [ "gatus-storage-token:${tokenCredential}" ];
       };
     }))
 
