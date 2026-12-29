@@ -247,7 +247,7 @@ in
             die App nicht hinter dem IdP.
             Fix: vhost waehrend Bootstrap auf accessGroup = "internal"
             (LAN-only), in ReadMeABook OIDC gegen Pocket ID konfigurieren
-            (Issuer z. B. https://pocketid.<domain>, Redirect URI
+            (Issuer z. B. https://pocket-id.<domain>, Redirect URI
             ${publicUrl}/api/auth/oidc/callback, Scopes openid profile email
             groups), Login testen, dann setupCompleted = true und stream oeffnen.
           '';

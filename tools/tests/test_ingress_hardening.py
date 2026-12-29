@@ -36,6 +36,11 @@ class TestIngress(unittest.TestCase):
             (self.caddy.replace("respond @admin-outside 403", ""), self.pocket),
             # K-04 (#225): unsichere Callback-URLs bleiben verboten.
             (self.caddy, self.pocket.replace("ALLOW_INSECURE_CALLBACK_URLS = false", "ALLOW_INSECURE_CALLBACK_URLS = true")),
+            # K-02 strukturell: Bedingung aufweichen / Sperre hinter Proxy schieben.
+            (self.caddy.replace('(!isLocal && accessGroupOf name m == "idp")', '(accessGroupOf name m == "idp")'), self.pocket),
+            (self.caddy.replace("${adminBlock}", "").replace("reverse_proxy ${upstream}", "reverse_proxy ${upstream}\n              ${adminBlock}"), self.pocket),
+            # K-03: APP_URL-Issuer darf nicht auf pocketid driften.
+            (self.caddy, self.pocket.replace("https://pocket-id.${cfg.host.domain}", "https://pocketid.${cfg.host.domain}")),
         ]
         for c, p in muts:
             self.assertTrue(ih.validate(c, p))
@@ -137,5 +142,21 @@ class TestRest212Pins(unittest.TestCase):
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
+class TestPocketId225(unittest.TestCase):
+    """#225 Reste: kanonischer Issuer pocket-id (Register-3.5.0 erst mit flake.lock-Bump, PC)."""
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[2]
+    def test_no_pocketid_issuer_drift(self):
+        for rel in ("5-medinix-core/55-core/551-jellyfin.nix",
+                    "5-medinix-core/55-core/555-readmeabook.nix",
+                    "5-medinix-core/55-core/556-droppedneedle.nix",
+                    "5-medinix-core/55-core/README.md"):
+            text = (self.root / rel).read_text()
+            self.assertNotIn("pocketid.", text, rel)
+            self.assertNotIn("http://pocket-id.lan", text, rel)
+        jelly = (self.root / "5-medinix-core/55-core/551-jellyfin.nix").read_text()
+        self.assertIn("https://pocket-id.${svc.domain}/.well-known/openid-configuration", jelly)
+        self.assertIn('lib.hasPrefix "https://" cfg.sso.oidcEndpoint', jelly)
 if __name__ == "__main__":
     unittest.main(verbosity=2)

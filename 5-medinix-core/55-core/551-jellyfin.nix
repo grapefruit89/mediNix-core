@@ -264,10 +264,17 @@ in
         type = lib.types.str;
         default =
           if svc.domain != null then
-            "https://pocketid.${svc.domain}/.well-known/openid-configuration"
+            "https://pocket-id.${svc.domain}/.well-known/openid-configuration"
           else
-            "http://pocketid.lan/.well-known/openid-configuration";
-        description = "OpenID Connect Discovery Endpoint (z.B. Pocket-ID).";
+            "";
+        description = ''
+          OpenID Connect Discovery Endpoint. Default ist der kanonische
+          Issuer aus 512 (APP_URL = https://pocket-id.<domain>, Manifest-Name
+          pocket-id; K-03 #225). Ohne medinix.domain gibt es keinen
+          http-.lan-Fallback (Pocket-ID v3 lehnt unsichere Callback-URLs ab,
+          ALLOW_INSECURE_CALLBACK_URLS=false, K-04): explizit eine
+          https://-URL setzen (z. B. externer IdP).
+        '';
       };
 
       clientId = lib.mkOption {
@@ -425,6 +432,16 @@ in
             Kein Rueckfall auf lokalen Admin-Login/allowUnauthenticated oder
             Caddy-forward_auth (ADR-51 Stufe 2, OIDC-Plugin). Der Admin-Credential
             bleibt optionaler Bootstrap, ersetzt aber das OIDC-Plugin nicht.
+          '';
+        }
+        {
+          # K-03/K-04 (#225): kein http-Discovery-/Callback-Fallback.
+          assertion = lib.hasPrefix "https://" cfg.sso.oidcEndpoint;
+          message = ''
+            [mediNix/551-jellyfin] sso.oidcEndpoint ist leer oder nicht https://.
+            Kanonisch ist https://pocket-id.<domain> (512 APP_URL); ohne
+            medinix.domain eine explizite https://-Issuer-URL setzen.
+            Ein http-.lan-Issuer ist nicht mehr gueltig.
           '';
         }
         {
