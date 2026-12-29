@@ -15,6 +15,8 @@ Ein Gate, fuenf Faden:
 
 Allowlist: tools/checks/docs-spiderweb-allowlist.json, Eintraege
 {kind, path, reason}. Tote Eintraege (Datei weg) werden rot.
+- #72/#56 Doku-Standards: Zielgroessen-Ratsche + schlanke Metadaten
+  (tools/checks/docs_standards.py), hier mitverdrahtet.
 """
 from __future__ import annotations
 
@@ -158,6 +160,14 @@ def check(root: Path = ROOT) -> list[str]:
         for ref in sorted(set(PATH_REF.findall(text))):
             if not (root / ref).exists() and ("backlink", ref) not in allowed:
                 errors.append(f"Backlink (#191): {rel} referenziert fehlenden Pfad {ref}")
+
+    # #72/#56: Standards-Gate mitlaufen lassen, sobald es im Repo liegt;
+    # fehlende Baseline ist dann rot (fail-closed, kein stilles Aus).
+    if (root / "tools/checks/docs_standards.py").is_file():
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import docs_standards
+
+        errors.extend(docs_standards.check(root))
     return errors
 
 

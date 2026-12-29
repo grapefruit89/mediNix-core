@@ -252,3 +252,28 @@ Um Halluzinationen und veraltete Workarounds bei KI-Recherchen (Meister/Recherch
    - Veraltete Medium-Blogs, Dev.to-Artikel oder Tutorials vor 2024.
    - Ungeprüfte Reddit-Snippets (`r/NixOS`), GitHub-Gists ohne Flake-Kontext oder Chat-Zusammenfassungen.
    - Drittanbieter-Flake-Generatoren oder Wrapper, die nicht im Projekt sanktioniert sind.
+
+## Doku-Zielgrößen und Metadaten (#72/#56, maschinell geprüft)
+
+Ein Dokument, eine Leserfrage: „Warum entschieden" = ADR, „Wie bediene ich
+das" = README, „Was tue ich um 3 Uhr nachts" = Runbook. Zielgrößen sind
+Decken in Zeilen, keine Füllziele:
+
+| Typ | Decke | Regel |
+|---|---|---|
+| ADR (`docs/adr/`) | 160 | Eine Entscheidung; länger = zwei ADRs |
+| Modul-/Dienst-README | 300 | Bedienung + Grenzen; mehr gehört in Code/Runbook |
+| Runbook | 500 | Checklisten statt Prosa |
+| Architektur (`docs/arch/`) | 600 | Diagramm + Links nach unten |
+| Sonstige Doku (`docs/`) | 400 | Teilen statt wachsen lassen |
+| Gesetz/Verfassung, Archiv, Audit, generiert | — | Ausnahme bzw. Beleg/Spiegel, keine Leser-Doku |
+
+Geprüft von `tools/checks/docs_standards.py` (über das Spiderweb-Gate in
+`verify.sh --fast`): Bestand über der Decke ist in
+`tools/checks/docs-size-baseline.json` eingefroren. Rot wird nur
+Verschlechterung — neues Dokument über Decke, Wachstum eines
+eingefrorenen, veralteter Baseline-Eintrag. Schrumpfen ist freiwillig;
+fällt eine Datei unter ihre Decke, wird ihr Eintrag gestrichen (Ratsche).
+Benennung/Gruppierung bleiben wie gewachsen (Dezimalrahmen bzw.
+Leserfrage); eine Umbenennungs-Welle ohne Leser wäre Massen-Edit ohne
+Nutzen und findet nicht statt.
