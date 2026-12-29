@@ -72,34 +72,25 @@ let
 
   centralApi = cfg.crowdsec.centralApi;
   cscli = lib.getExe' config.services.crowdsec.package "cscli";
-  blocklistGuard = pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-guard" ''
-    set -eu
-    file=${lib.escapeShellArg centralApi.freshnessFile}
-    max_age=$(( ${toString centralApi.maxListAgeHours} * 3600 ))
-    if [ ! -s "$file" ]; then
-      echo "FAIL: CrowdSec community blocklist missing ($file); refusing to run silently without a CAPI list." >&2
-      exit 1
-    fi
-    now="$(${pkgs.coreutils}/bin/date +%s)"
-    mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
-    if [ $((now - mtime)) -gt "$max_age" ]; then
-      echo "FAIL: CrowdSec community blocklist stale ($file older than ${toString centralApi.maxListAgeHours}h)." >&2
-      exit 1
-    fi
-  '';
-  blocklistSync = pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-sync" ''
-        set -eu
-        count="$(${cscli} decisions list --all --origin CAPI --limit 0 -o json | ${pkgs.python3}/bin/python3 -c 'import json, sys
-    d = json.load(sys.stdin)
-    items = d if isinstance(d, list) else d.get("decisions", [])
-    print(len(items))
-    sys.exit(0 if items else 1)')"
-        if [ "$count" -lt 1 ]; then
-          echo "FAIL: no active CAPI decisions (community blocklist empty/expired)." >&2
-          exit 1
-        fi
-        ${pkgs.coreutils}/bin/touch ${lib.escapeShellArg centralApi.freshnessFile}
-  '';
+  blocklistGuard =
+    pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-guard" (
+      ''
+        export MEDINIX_FRESHNESS_FILE=${lib.escapeShellArg (toString centralApi.freshnessFile)}
+        export MEDINIX_MAX_LIST_AGE_HOURS=${lib.escapeShellArg (toString centralApi.maxListAgeHours)}
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+      ''
+      + builtins.readFile ../../scripting/runtime/023-516-blocklist-guard.sh
+    );
+  blocklistSync =
+    pkgs.writeShellScriptBin "mediNix-crowdsec-blocklist-sync" (
+      ''
+        export MEDINIX_CSCLI=${lib.escapeShellArg (toString cscli)}
+        export MEDINIX_PYTHON3=${lib.escapeShellArg (toString pkgs.python3)}
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+        export MEDINIX_FRESHNESS_FILE=${lib.escapeShellArg (toString centralApi.freshnessFile)}
+      ''
+      + builtins.readFile ../../scripting/runtime/024-516-blocklist-sync.sh
+    );
   # Own setup script: upstream calls `cscli capi register` as soon as the
   # runtime credential is not in the setup namespace. Our CAPI credentials
   # are provided as a root-only secret file instead. Console enroll is
@@ -134,6 +125,9 @@ let
     fail=0
     check_root_only() {
       # $1 = path, $2 = label; must exist, be root-owned, no group/other bits
+      if [ -L "$1" ]; then
+        echo "FAIL secrets-audit: $2 is a symlink, refusing: $1" >&2; fail=1; return
+      fi
       if [ ! -f "$1" ]; then
         echo "FAIL secrets-audit: $2 missing: $1" >&2; fail=1; return
       fi
@@ -147,13 +141,24 @@ let
         *) echo "FAIL secrets-audit: $2 mode $mode, want 400 or 600: $1" >&2; fail=1 ;;
       esac
     }
-    check_no_other() {
-      # $1 = path, $2 = label; if present, no group/other write, no other bits
-      [ -e "$1" ] || return 0
+    check_exact() {
+      # $1 = path, $2 = label, $3 = allowed modes (pipe list, #236 exact:
+      # bouncer key 400, register log 600, LAPI credentials 400|600 --
+      # group-readable 440/640/750 no longer passes). If present it must
+      # be a regular file, never a symlink (stat would follow it).
+      [ -e "$1" ] || [ -L "$1" ] || return 0
+      if [ -L "$1" ] || [ ! -f "$1" ]; then
+        echo "FAIL secrets-audit: $2 not a regular file: $1" >&2; fail=1; return
+      fi
+      owner="$(${pkgs.coreutils}/bin/stat -c %U "$1")"
+      group="$(${pkgs.coreutils}/bin/stat -c %G "$1")"
+      if [ "$owner" != "root" ] || [ "$group" != "root" ]; then
+        echo "FAIL secrets-audit: $2 not root:root ($owner:$group): $1" >&2; fail=1; return
+      fi
       mode="$(${pkgs.coreutils}/bin/stat -c %a "$1")"
-      case "$mode" in
-        400|440|600|640|700|750) ;;
-        *) echo "FAIL secrets-audit: $2 mode $mode too open: $1" >&2; fail=1 ;;
+      case "|$3|" in
+        *"|$mode|"*) ;;
+        *) echo "FAIL secrets-audit: $2 mode $mode, want $3: $1" >&2; fail=1 ;;
       esac
     }
     capi_file=${lib.escapeShellArg centralApi.credentialsFile}
@@ -167,9 +172,9 @@ let
         fail=1
       fi
     fi
-    check_no_other /var/lib/crowdsec-firewall-bouncer-register/api-key.cred "bouncer API key"
-    check_no_other /var/lib/crowdsec-firewall-bouncer-register/register.log "bouncer register log"
-    check_no_other /var/lib/crowdsec/data/local_api_credentials.yaml "LAPI credentials"
+    check_exact /var/lib/crowdsec-firewall-bouncer-register/api-key.cred "bouncer API key" "400"
+    check_exact /var/lib/crowdsec-firewall-bouncer-register/register.log "bouncer register log" "600"
+    check_exact /var/lib/crowdsec/data/local_api_credentials.yaml "LAPI credentials" "400|600"
     ${lib.optionalString (cfg.security.allowPlainCredentialFiles or false) ''
       # Plain-credential transition deadline (#236): enforced at runtime
       # because pure eval has no clock. End state stays TPM2/systemd-creds
@@ -178,9 +183,15 @@ let
       if [ -z "$plain_until" ]; then
         echo "FAIL secrets-audit: allowPlainCredentialFiles=true without allowPlainCredentialFilesUntil deadline (#236)" >&2
         fail=1
-      elif [ "$(${pkgs.coreutils}/bin/date +%F)" \> "$plain_until" ]; then
-        echo "FAIL secrets-audit: allowPlainCredentialFiles deadline $plain_until passed; seal the credentials (TPM2/systemd-creds, #34/#61) or renew the deadline deliberately" >&2
-        fail=1
+      else
+        plain_parsed="$(${pkgs.coreutils}/bin/date -u -d "$plain_until" +%F 2>/dev/null || true)"
+        if [ "$plain_parsed" != "$plain_until" ]; then
+          echo "FAIL secrets-audit: allowPlainCredentialFilesUntil '$plain_until' is not a valid YYYY-MM-DD date (#236)" >&2
+          fail=1
+        elif [ "$(${pkgs.coreutils}/bin/date -u +%F)" \> "$plain_until" ]; then
+          echo "FAIL secrets-audit: allowPlainCredentialFiles deadline $plain_until passed; seal the credentials (TPM2/systemd-creds, #34/#61) or renew the deadline deliberately" >&2
+          fail=1
+        fi
       fi
     ''}
     exit "$fail"
@@ -233,14 +244,16 @@ let
         echo "CrowdSec LAPI not reachable for bouncer registration:"
         cat "$err_file"
       } >"$log" || true
-      chmod 0600 "$log" || true
+      chmod 0600 "$log"
       exit 1
     fi
 
     if printf '%s' "$bouncers_json" | ${pkgs.jq}/bin/jq -e -- \
       'any(.[]; .name == "mediNix-firewall-bouncer")' >/dev/null; then
-      if [ -f "$key_file" ]; then
-        chmod 0400 "$key_file" || true
+      if [ -f "$key_file" ] && [ ! -L "$key_file" ] && [ -s "$key_file" ]; then
+        # Fail closed (#236): a key that cannot be tightened to 0400 must
+        # not silently stay group/world-readable.
+        chmod 0400 "$key_file"
         exit 0
       fi
       $cscli_local bouncers delete mediNix-firewall-bouncer 2>"$err_file" || true
@@ -253,7 +266,13 @@ let
         echo "Failed to register bouncer (stderr only, key material withheld):"
         cat "$err_file"
       } >"$log" || true
-      chmod 0600 "$log" || true
+      chmod 0600 "$log"
+      rm -f "$key_tmp" "$key_file"
+      exit 1
+    fi
+    if [ ! -s "$key_tmp" ]; then
+      echo "Failed to register bouncer: empty API key, refusing to install it" >"$log"
+      chmod 0600 "$log"
       rm -f "$key_tmp" "$key_file"
       exit 1
     fi

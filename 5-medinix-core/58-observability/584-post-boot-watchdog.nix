@@ -40,35 +40,10 @@ let
       pkgs.curl
     ];
     text = ''
-      set -euo pipefail
-      NTFY="${ntfy}"
-      NTFY_SOCK="${ntfySvc.udsPath}"
-      REPORT=""
-
-      # Check all known mediNix services
-      for unit in ${unitList}; do
-        if systemctl is-enabled --quiet "$unit.service" 2>/dev/null; then
-          state="$(systemctl show "$unit.service" -p ActiveState --value || true)"
-          
-          # ONLY restart if explicitly failed! Not if merely inactive (e.g. missing mount)
-          if [ "$state" = "failed" ]; then
-            echo "Post-Boot: $unit failed, restarting..."
-            if systemctl restart "$unit.service" 2>/dev/null; then
-              REPORT="$REPORT $unit(restarted)"
-            else
-              echo "Error restarting $unit" >&2
-              REPORT="$REPORT $unit(FAILED)"
-            fi
-          fi
-        fi
-      done
-
-      if [ -n "$REPORT" ]; then
-        curl --fail -s --unix-socket "$NTFY_SOCK" -d "Boot-Watchdog: Services restarted:$REPORT" "$NTFY" || echo "NTFY Notification failed" >&2
-      else
-        curl --fail -s --unix-socket "$NTFY_SOCK" -d "Boot-Watchdog: All services OK after 180s" "$NTFY" || echo "NTFY Notification failed" >&2
-      fi
-    '';
+    export MEDINIX_NTFY=${lib.escapeShellArg (toString (ntfy))}
+    export MEDINIX_NTFY_UDS_PATH=${lib.escapeShellArg (toString (ntfySvc.udsPath))}
+    export MEDINIX_UNIT_LIST=${lib.escapeShellArg (toString (unitList))}
+  '' + builtins.readFile ../../scripting/runtime/067-584-boot-watchdog.sh;
   };
 in
 lib.mkIf (cfg.enable && cfg.observability.postBootWatchdog) {

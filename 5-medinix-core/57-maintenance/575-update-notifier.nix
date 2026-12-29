@@ -33,19 +33,10 @@ let
       pkgs.curl
     ];
     text = ''
-      current=$(nix flake metadata github:grapefruit89/mediNix-core --json 2>/dev/null \
-        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
-      local=$(nix flake metadata . --json 2>/dev/null \
-        | jq -r '.locks.nodes."mediNix-core".locked.lastModified' || echo "0")
-
-      if [ "$current" != "$local" ] && [ "$current" != "0" ]; then
-        msg="mediNix-core update available (remote=$current, local=$local) — please run nixos-rebuild"
-        curl -s --unix-socket "${ntfy.udsPath}" -d "$msg" "${ntfy.udsUrl}/${ntfyTopic}" || true
-        echo "$msg"
-      else
-        echo "mediNix-core is up to date (local=$local)"
-      fi
-    '';
+    export MEDINIX_NTFY_UDS_PATH=${lib.escapeShellArg (toString (ntfy.udsPath))}
+    export MEDINIX_NTFY_UDS_URL=${lib.escapeShellArg (toString (ntfy.udsUrl))}
+    export MEDINIX_NTFY_TOPIC=${lib.escapeShellArg (toString (ntfyTopic))}
+  '' + builtins.readFile ../../scripting/runtime/054-575-update-notifier.sh;
   };
 in
 lib.mkIf cfg.enable {

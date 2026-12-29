@@ -48,25 +48,14 @@ let
       cfg.manifest or { }
     )
   );
-  timeBootstrapScript = pkgs.writeShellScriptBin "mediNix-time-bootstrap" ''
-    set -eu
-    floor_file=${lib.escapeShellArg timeFloorFile}
-    now="$(${pkgs.coreutils}/bin/date +%s)"
-    floor=0
-    if [ -r "$floor_file" ]; then
-      floor="$(${pkgs.coreutils}/bin/cat "$floor_file" 2>/dev/null || true)"
-      case "$floor" in ""|*[!0-9]*) floor=0 ;; esac
-    fi
-    action="''${1:-boot}"
-    if [ "$action" = "boot" ] && [ "$floor" -gt "$now" ]; then
-      ${pkgs.coreutils}/bin/date -u -s "@$floor"
-      now="$floor"
-    fi
-    if [ "$action" = "save" ] || [ "$now" -gt "$floor" ]; then
-      ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$floor_file")"
-      ${pkgs.coreutils}/bin/printf '%s\n' "$now" > "$floor_file"
-    fi
-  '';
+  timeBootstrapScript =
+    pkgs.writeShellScriptBin "mediNix-time-bootstrap" (
+      ''
+        export MEDINIX_TIME_FLOOR_FILE=${lib.escapeShellArg (toString timeFloorFile)}
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+      ''
+      + builtins.readFile ../../scripting/runtime/008-500-time-bootstrap.sh
+    );
   timeGatePost = pkgs.writeShellScriptBin "mediNix-time-gate-post" ''
     set -eu
     if [ "''${SERVICE_RESULT:-}" != "success" ]; then

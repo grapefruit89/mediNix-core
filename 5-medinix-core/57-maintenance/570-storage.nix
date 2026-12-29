@@ -58,31 +58,6 @@ let
       in
       240 + (if steps > 11 then 11 else steps);
 
-  discoverDisksSnippet = ''
-    disks=()
-    ${
-      if dh.devices == [ "DEVICESCAN" ] then
-        ''
-          for sysdev in /sys/block/sd*; do
-            [ -e "$sysdev/queue/rotational" ] || continue
-            [ "$(cat "$sysdev/queue/rotational" 2>/dev/null || echo 0)" = "1" ] || continue
-            disks+=("/dev/''${sysdev##*/}")
-          done
-        ''
-      else
-        ''
-          raw_devices=(${lib.escapeShellArgs dh.devices})
-          for d in "''${raw_devices[@]}"; do
-            [ -b "$d" ] || continue
-            real="$(readlink -f "$d" 2>/dev/null || true)"
-            [ -b "$real" ] || continue
-            rot="$(cat "/sys/block/''${real##*/}/queue/rotational" 2>/dev/null || echo 1)"
-            [ "$rot" = "1" ] || continue
-            disks+=("$d")
-          done
-        ''
-    }
-  '';
 
   spindownScript = pkgs.writeShellApplication {
     name = "medinix-disk-spindown";
@@ -90,14 +65,13 @@ let
       pkgs.coreutils
       pkgs.hdparm
     ];
-    text = ''
-      set -euo pipefail
-      ${discoverDisksSnippet}
-      for disk in "''${disks[@]}"; do
-        real="$(readlink -f "$disk" 2>/dev/null || echo "$disk")"
-        hdparm -S ${toString spindownArg} "$real" >/dev/null 2>&1 || true
-      done
-    '';
+    text =
+      ''
+        export MEDINIX_SPINDOWN_ARG=${lib.escapeShellArg (toString spindownArg)}
+        export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
+        export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
+      ''
+      + builtins.readFile ../../scripting/runtime/049-570-disk-spindown.sh;
   };
 
   powerLogScript = pkgs.writeShellApplication {
@@ -106,42 +80,12 @@ let
       pkgs.coreutils
       pkgs.hdparm
     ];
-    text = ''
-      set -euo pipefail
-      STATE_DIR="/run/medinix-disk-power"
-      mkdir -p "$STATE_DIR"
-      ${discoverDisksSnippet}
-      now="$(date +%s)"
-
-      for disk in "''${disks[@]}"; do
-        real="$(readlink -f "$disk" 2>/dev/null || echo "$disk")"
-        state_file="$STATE_DIR/''${real##*/}.state"
-
-        out="$(hdparm -C "$real" 2>/dev/null || true)"
-        case "$out" in
-          *active/idle*) cur="ACTIVE" ;;
-          *standby*|*sleeping*) cur="STANDBY" ;;
-          *) continue ;;
-        esac
-
-        if [ -r "$state_file" ]; then
-          read -r prev prev_ts < "$state_file" || { prev=""; prev_ts="$now"; }
-          if [ "$prev" = "STANDBY" ] && [ "$cur" = "ACTIVE" ]; then
-            elapsed=$(( now > prev_ts ? now - prev_ts : 0 ))
-            printf '[SPIN-UP] %s woke up after %d hours %d minutes in standby\n' \
-              "$disk" "$(( elapsed / 3600 ))" "$(( (elapsed % 3600) / 60 ))"
-            printf '%s %s\n' "$cur" "$now" > "$state_file"
-          elif [ "$prev" = "ACTIVE" ] && [ "$cur" = "STANDBY" ]; then
-            elapsed=$(( now > prev_ts ? now - prev_ts : 0 ))
-            printf '[SPINDOWN] %s entered standby after %d hours %d minutes active runtime\n' \
-              "$disk" "$(( elapsed / 3600 ))" "$(( (elapsed % 3600) / 60 ))"
-            printf '%s %s\n' "$cur" "$now" > "$state_file"
-          fi
-        else
-          printf '%s %s\n' "$cur" "$now" > "$state_file"
-        fi
-      done
-    '';
+    text =
+      ''
+        export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
+        export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
+      ''
+      + builtins.readFile ../../scripting/runtime/050-570-disk-power.sh;
   };
 
   diskUnitConfig = profiles.script // {
@@ -169,44 +113,12 @@ let
       pkgs.coreutils
       pkgs.util-linux
     ];
-    text = ''
-      set -euo pipefail
-
-      check_target() {
-        local path="$1"
-        local name="$2"
-        [ -d "$path" ] || return 0
-
-        local dev
-        dev="$(df --output=source "$path" 2>/dev/null | tail -n 1 || true)"
-        [ -n "$dev" ] || return 0
-
-        case "$dev" in
-          tmpfs|ramfs|overlay|none|udev|shm) return 0 ;;
-        esac
-
-        local real
-        real="$(readlink -f "$dev" 2>/dev/null || echo "$dev")"
-        local base="''${real##*/}"
-
-        local blockdev="$base"
-        if [ -e "/sys/class/block/$base/partition" ]; then
-          blockdev="$(basename "$(readlink -f "/sys/class/block/$base/..")")"
-        fi
-
-        local rot
-        rot="$(cat "/sys/block/$blockdev/queue/rotational" 2>/dev/null || echo "0")"
-
-        if [ "$rot" = "1" ]; then
-          echo "WARNUNG: [mediNix-storage] $name ($path auf /dev/$blockdev) liegt auf einer ROTIERENDEN Festplatte (HDD)! Tier-1/2 Metadaten und Scratch gehoeren zur Vermeidung von HDD-Wakes und Latenz auf SSD/NVMe." >&2
-        else
-          echo "OK: [mediNix-storage] $name ($path) liegt auf Non-Rotational Storage (SSD/NVMe)."
-        fi
-      }
-
-      check_target "${metaStr}" "metadataDir"
-      check_target "${downloadStr}" "downloadDir"
-    '';
+    text =
+      ''
+        export MEDINIX_METADATA_DIR=${lib.escapeShellArg (toString metaStr)}
+        export MEDINIX_DOWNLOAD_DIR=${lib.escapeShellArg (toString downloadStr)}
+      ''
+      + builtins.readFile ../../scripting/runtime/051-570-storage-preflight.sh;
   };
 
   moverScript = pkgs.writeShellApplication {

@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+# origin: 5-medinix-core/lib/router-adapter-speedport.nix:60-170 (Inventur S074, main e0f8948; extrahiert #248 Phase 2)
+# purpose: Speedport-Adapter-Client (check/reconnect, WAN-IP)
+# invocation: python3 <datei> <check|reconnect> <host> <pw-file> (router-adapter-speedport)
+# contract: Args: 3 (Exit 2 bei falscher Anzahl, 1 bei Fehler); keine Nix-Werte
+# used-by: 5-medinix-core/lib/router-adapter-speedport.nix:198 (interpoliert); 5-medinix-core/lib/router-adapter-speedport.nix:209 (interpoliert)
+# issue: #248
+# status: active
+import asyncio
+import sys
+from pathlib import Path
+import aiohttp
+from speedport import Speedport
+from speedport.exceptions import LoginPausedError, LoginException
+
+async def main():
+    if len(sys.argv) != 4:
+        print("usage: speedport-adapter <check|reconnect> <host> <pw-file>", file=sys.stderr)
+        sys.exit(2)
+
+    action, router, pw_file = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+    try:
+        pw = pw_file.read_text().strip()
+    except Exception as e:
+        print(f"FATAL: cannot read password file {pw_file}: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    sp = Speedport(router, pw, pause_time=0)
+    try:
+        await asyncio.wait_for(sp.create(), timeout=20.0)
+    except asyncio.TimeoutError:
+        print(f"FATAL: Speedport connection timeout (Router {router} nicht erreichbar nach 20s)", file=sys.stderr)
+        sys.exit(1)
+    except (aiohttp.ClientError, ConnectionError, OSError) as e:
+        print(f"FATAL: Speedport unreachable ({type(e).__name__}): {e}", file=sys.stderr)
+        sys.exit(1)
+
+    try:
+        try:
+            await asyncio.wait_for(sp.login(), timeout=15.0)
+        except asyncio.TimeoutError:
+            print(f"FATAL: Speedport connection timeout beim Login (15s)", file=sys.stderr)
+            sys.exit(1)
+        except LoginPausedError as e:
+            print(f"FATAL: Speedport Login gesperrt (pause_time aktiv): {e}", file=sys.stderr)
+            sys.exit(1)
+        except LoginException as e:
+            print(f"FATAL: Speedport Login fehlgeschlagen: {e}", file=sys.stderr)
+            sys.exit(2)
+        except (aiohttp.ClientError, ConnectionError, OSError) as e:
+            print(f"FATAL: Speedport unreachable beim Login ({type(e).__name__}): {e}", file=sys.stderr)
+            sys.exit(1)
+
+        # Workaround gegen suppress(LoginPausedError): direkt sp.api.get_ip_data()
+        sp._ip_data = await sp.api.get_ip_data()
+        await sp.update_status()
+
+        if action == "check":
+            ip = sp.public_ip_v4
+            if not ip or ip.startswith("0."):
+                print(f"FATAL: empty or invalid WAN-IPv4 from Speedport: '{ip}'", file=sys.stderr)
+                sys.exit(1)
+            print(ip)
+            return 0
+
+        if action == "reconnect":
+            old_ip = sp.public_ip_v4
+            old_up = sp.inet_uptime
+            print(f"Status vor Reconnect: WAN-IPv4={old_ip}, Uptime={old_up}", file=sys.stderr)
+
+            print("Sende Reconnect-Befehl (Connect.json)...", file=sys.stderr)
+            try:
+                await sp.reconnect()
+            except Exception as e:
+                print(f"FATAL: Reconnect-Befehl fehlgeschlagen: {e}", file=sys.stderr)
+                sys.exit(1)
+
+            print("Warte 25s Puffer fuer Leitungs-Reset...", file=sys.stderr)
+            await asyncio.sleep(25)
+
+            for attempt in range(1, 4):
+                try:
+                    sp._ip_data = await sp.api.get_ip_data()
+                    await sp.update_status()
+                    new_ip = sp.public_ip_v4
+                    new_up = sp.inet_uptime
+
+                    if new_up > old_up:
+                        if not new_ip or new_ip.startswith("0."):
+                            print(f"Versuch {attempt}/3: Uptime erneuert ({new_up}), aber IP noch ungültig/leer ({new_ip}), warte 20s...", file=sys.stderr)
+                        else:
+                            if new_ip == old_ip:
+                                print(f"WARN: Reconnect erfolgreich (Uptime geaendert {old_up} -> {new_up}), aber ISP vergab gleiche IP: {new_ip}", file=sys.stderr)
+                            else:
+                                print(f"Reconnect erfolgreich bestaetigt: neue IP={new_ip}, Uptime={new_up} (vorher {old_up})", file=sys.stderr)
+                            print(new_ip)
+                            return 0
+                    elif new_up < old_up:
+                        print(f"FATAL: new_up < old_up ({new_up} < {old_up}) - Uptime Dateninkonsistenz!", file=sys.stderr)
+                        sys.exit(1)
+                    else:
+                        print(f"Versuch {attempt}/3: Uptime noch unveraendert ({new_up}), warte 20s...", file=sys.stderr)
+                except Exception as e:
+                    print(f"Versuch {attempt}/3: Ausnahme beim Status-Lesen: {type(e).__name__}: {e}", file=sys.stderr)
+
+                if attempt < 3:
+                    await asyncio.sleep(20)
+
+            print("FATAL: Reconnect konnte innerhalb des Zeitfensters nicht bestaetigt werden.", file=sys.stderr)
+            sys.exit(1)
+
+        print(f"Unbekannte Aktion: {action}", file=sys.stderr)
+        sys.exit(2)
+    finally:
+        await sp.close()
+
+asyncio.run(main())

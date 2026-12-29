@@ -28,11 +28,8 @@ writeShellApplication {
     python3
   ];
   text = ''
-    set -euo pipefail
-    out="''${MEDINIX_GEOIP_OUT:?MEDINIX_GEOIP_OUT fehlt}"
-    python3 ${./build_allow_sets.py}
-    nft -f "$out"
-  '';
+  export MEDINIX_BUILD_ALLOW_SETS=${./build_allow_sets.py}
+'' + builtins.readFile ../../scripting/runtime/095-geoip-allow.sh;
   meta = {
     description = "GeoIP-Allowlist fuer nftables (IPinfo Lite + X4B-Listen)";
     license = lib.licenses.mit;

@@ -205,17 +205,14 @@ in
               # Prozess-Umgebung gesetzt (nicht in der Unit-Definition, nicht im
               # Store). ND_DEVAUTOCREATEADMINPASSWORD wirkt ausschließlich, solange
               # der Initial-Setup nicht abgeschlossen ist (maintainer-bestätigt).
-              ExecStart = pkgs.writeShellScript "navidrome-start" ''
-                set -euo pipefail
-                if [ -f "''${CREDENTIALS_DIRECTORY:-}/nd-admin-pw" ]; then
-                  pw="$(cat "$CREDENTIALS_DIRECTORY/nd-admin-pw")"
-                  case "$pw" in
-                    ND_ADMIN_PASSWORD=*) pw="''${pw#ND_ADMIN_PASSWORD=}" ;;
-                  esac
-                  export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
-                fi
-                exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
-              '';
+              ExecStart =
+                pkgs.writeShellScript "navidrome-start" (
+                  ''
+                    export MEDINIX_PACKAGE=${lib.escapeShellArg (toString package)}
+                    export MEDINIX_STATE_DIR=${lib.escapeShellArg (toString stateDir)}
+                  ''
+                  + builtins.readFile ../../scripting/runtime/037-553-navidrome-start.sh
+                );
               User = "navidrome";
               RuntimeDirectory = "navidrome";
               RuntimeDirectoryMode = "0770";

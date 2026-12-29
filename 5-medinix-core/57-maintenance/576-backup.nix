@@ -143,15 +143,8 @@ let
     name = "mediNix-backup-healthcheck";
     runtimeInputs = [ pkgs.curl ];
     text = ''
-      set -euo pipefail
-      # Fail-Closed: kein `|| true`. Ein stummer Ping ist derselbe Fehler wie
-      # ein fehlendes Backup.
-      echo "mediNix-backup: reporting successful run to the dead-man switch..."
-      curl --fail --silent --show-error --max-time 10 \
-        --retry 3 --retry-delay 5 --retry-all-errors \
-        -X POST ${lib.escapeShellArg (toString bkp.healthcheckUrl)} > /dev/null
-      echo "mediNix-backup: liveness reported."
-    '';
+    export MEDINIX_HEALTHCHECK_URL=${lib.escapeShellArg (toString ((toString bkp.healthcheckUrl)))}
+  '' + builtins.readFile ../../scripting/runtime/058-576-backup-healthcheck.sh;
   };
 
   checkCmd = pkgs.writeShellApplication {
@@ -183,24 +176,9 @@ let
       pkgs.coreutils
     ];
     text = ''
-      set -euo pipefail
-      target="''${MEDINIX_RESTORE_DRILL_TARGET:?MEDINIX_RESTORE_DRILL_TARGET fehlt}"
-      case "$target" in
-        /|/var|/var/lib|/nix|/nix/store)
-          echo "FAIL: Restore-Drill darf nicht in Live-Pfade schreiben: $target" >&2
-          exit 1
-          ;;
-      esac
-      mkdir -p "$target"
-      restic -r "${bkp.repository}" --password-file "${primaryPasswordFile}" \
-        restore latest --target "$target" --verify
-      count="$(find "$target" -type f | wc -l)"
-      if [ "$count" -lt 1 ]; then
-        echo "FAIL: Restore-Drill hat keine Dateien wiederhergestellt" >&2
-        exit 1
-      fi
-      echo "OK: Restore-Drill: $count Dateien wiederhergestellt und verifiziert (Ziel $target)"
-    '';
+    export MEDINIX_REPOSITORY=${lib.escapeShellArg (toString (bkp.repository))}
+    export MEDINIX_PRIMARY_PASSWORD_FILE=${lib.escapeShellArg (toString (primaryPasswordFile))}
+  '' + builtins.readFile ../../scripting/runtime/060-576-backup-restore-drill.sh;
   };
 
   # SSH-Pull Units & Polkit

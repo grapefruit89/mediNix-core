@@ -36,6 +36,12 @@ while IFS= read -r d; do
   [[ "$d" == "$base"/docs/gesetz ]] && continue
   # docs/concepts/ sammelt thematische Einzelkonzepte (bewusst kleine Ablage).
   [[ "$d" == "$base"/docs/concepts ]] && continue
+  # scripting/{github,eval}/ ist die #248-Taxonomie nach Ausfuehrungsort
+  # (scripting/README.md): github/ bleibt leer, bis CI-Skripte aus
+  # .github/scripts/ umziehen (MANIFEST S001, eigenes Paket); eval/ hat
+  # aktuell nur das extrahierte 189-medinix-cli.sh, der Rest ist im
+  # MANIFEST als reference/in-nix gefuehrt. Pfad-Regel, kein Basename.
+  [[ "$d" == "$base"/scripting/github || "$d" == "$base"/scripting/eval ]] && continue
   [[ "$d" == */.agents/* || "$d" == */.claude/* || "$d" == */.github/* || "$d" == */.git/* ]] && continue
   [ -f "$d/default.nix" ] && continue
   [ -f "$d/SKILL.md" ] && continue
