@@ -42,13 +42,25 @@ in
       ]
       ++ lib.optional (lanGateway != null) lanGateway;
 
+      # TLS target values (#165, ADR-51): protocols and TLS 1.2 ciphers are
+      # pinned to the Caddy default range / Mozilla intermediate AEAD set so
+      # an upstream default change cannot silently weaken the edge; the
+      # local gate tools/checks/caddy_headers.py enforces exactly this.
+      # Curves stay unpinned on purpose: Caddy's default group list (incl.
+      # the post-quantum hybrid) must keep evolving with upstream, and the
+      # gate rejects any curves override outside the documented allowlist.
+      tlsOptions = ''
+        protocols tls1.2 tls1.3
+        ciphers TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+      '';
+
       tlsDirective =
         if ing.tls.acmeHost != null then
-          "tls /var/lib/acme/${ing.tls.acmeHost}/fullchain.pem /var/lib/acme/${ing.tls.acmeHost}/key.pem"
+          "tls /var/lib/acme/${ing.tls.acmeHost}/fullchain.pem /var/lib/acme/${ing.tls.acmeHost}/key.pem {\n${tlsOptions}}"
         else if ing.tls.mode == "custom" then
-          "tls ${ing.tls.certFile} ${ing.tls.keyFile}"
+          "tls ${ing.tls.certFile} ${ing.tls.keyFile} {\n${tlsOptions}}"
         else if ing.tls.mode == "internal" then
-          "tls internal"
+          "tls internal {\n${tlsOptions}}"
         else
           "";
 

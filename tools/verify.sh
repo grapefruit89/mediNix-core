@@ -226,6 +226,13 @@ check_caddy_headers() {
   PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/caddy_headers.py
 }
 
+check_bearer_token() {
+  # set -u pipefail without -e: a red gate must not be overwritten by the
+  # test run's exit code (review #258).
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/bearer_token_gate.py || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_bearer_token_gate.py
+}
+
 check_systemd_hygiene() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/systemd_hygiene.py --strict
 }
@@ -677,6 +684,7 @@ run_fast_stage() {
   run "bundle1_meta" python3 -B tools/tests/test_bundle1_meta.py
   run "mkforce_inventory" check_mkforce_inventory
   run "caddy_headers" check_caddy_headers
+  run "bearer_token" check_bearer_token
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
 run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
@@ -736,6 +744,7 @@ run "registry_ssot" python3 -B tools/checks/registry_ssot.py --check
 run "bundle1_meta" python3 -B tools/tests/test_bundle1_meta.py
 run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
+  run "bearer_token" check_bearer_token
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
 run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
