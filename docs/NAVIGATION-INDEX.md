@@ -60,7 +60,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [NIXMETA V3.0 Header Standard](adr/ADR-00-nixmeta-v3-header.md) — `docs/adr/ADR-00-nixmeta-v3-header.md` · Status: active
 - [NixOS-Grundfunktionen (bindend)](adr/ADR-0002-nixos-grundfunktionen.md) — `docs/adr/ADR-0002-nixos-grundfunktionen.md` · Status: active
 - [Observability: ntfy, Gatus und Watchdogs](adr/ADR-58-observability.md) — `docs/adr/ADR-58-observability.md` · Status: active
-- [Processing: Usenet-Download mit SABnzbd](adr/ADR-54-processing.md) — `docs/adr/ADR-54-processing.md` · Status: active
+- [Processing — reserviert, derzeit leer](adr/ADR-54-processing.md) — `docs/adr/ADR-54-processing.md` · Status: active
 - [Security: Host-Baseline, Secrets und VPN-Killswitch](adr/ADR-52-security.md) — `docs/adr/ADR-52-security.md` · Status: active
 
 ## agents

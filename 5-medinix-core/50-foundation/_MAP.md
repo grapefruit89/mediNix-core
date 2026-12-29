@@ -50,7 +50,7 @@
 ## Begleitdateien
 
 - [00-gesetz.md](00-gesetz.md) (37K)
-- [05-profil.md](05-profil.md) (23K)
+- [05-profil.md](05-profil.md) (24K)
 - [AGENTS.md](AGENTS.md) (5.7K)
 - [BANNED_TECHNOLOGIES.md](BANNED_TECHNOLOGIES.md) (38K)
 - [README.md](README.md) (1.0K)

@@ -4,20 +4,20 @@ Navigationskarte der mediNix-Domänenbibliothek — Einstieg in Dekaden, Pakete,
 
 <!-- generiert aus den Koepfen · tools/gesetz/karte.py · nicht von Hand bearbeiten -->
 
-**Bestand:** 61 Module · 12 Libs · 11 Daten · 31 Docs · 8 Beispiele · 10 Pakete
+**Bestand:** 61 Module · 12 Libs · 11 Daten · 30 Docs · 8 Beispiele · 10 Pakete
 
 Links: [_QUELLEN.md](_QUELLEN.md) · [_MANIFEST.tsv](../_MANIFEST.tsv)
 
 ## Inhalt
 
-- [Dekaden](#dekaden) (9)
+- [Dekaden](#dekaden) (10)
 - [Wurzel & Beispiele](#wurzel--beispiele) (8 Beispiele)
 - [Pakete & Beziehungen](#pakete--beziehungen) (10 Pakete)
 - [Agentenführung](#agentenführung)
 - [Regeln & Invarianten](#regeln--invarianten)
 - [Datenqualität](#datenqualität)
 
-Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [55-core](55-core/_MAP.md) · [56-player](56-player/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
+Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_MAP.md) · [52-security](52-security/_MAP.md) · [53-ingestion](53-ingestion/_MAP.md) · [54-processing](54-processing/_MAP.md) · [55-core](55-core/_MAP.md) · [56-player](56-player/_MAP.md) · [57-maintenance](57-maintenance/_MAP.md) · [58-observability](58-observability/_MAP.md) · [59-guardrails](59-guardrails/_MAP.md)
 
 ## Dekaden
 
@@ -27,6 +27,7 @@ Dekadenkarten: [50-foundation](50-foundation/_MAP.md) · [51-access](51-access/_
 | [51-access](51-access/_MAP.md) | 9 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze. |
 | [52-security](52-security/_MAP.md) | 7 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung. |
 | [53-ingestion](53-ingestion/_MAP.md) | 5 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge. |
+| [54-processing](54-processing/_MAP.md) | 0 | 0 | 2 | — | — | Processing — reserviert, derzeit leer (SABnzbd in 53-ingestion, Mover in 57-maintenance). |
 | [55-core](55-core/_MAP.md) | 6 | 0 | 3 | [50-foundation](50-foundation/_MAP.md) | — | Der Kern des Systems — Wiedergabe und Anfrage, paarweise. |
 | [56-player](56-player/_MAP.md) | 2 | 0 | 2 | — | — | Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube). |
 | [57-maintenance](57-maintenance/_MAP.md) | 8 | 0 | 4 | [50-foundation](50-foundation/_MAP.md) | — | Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering. |

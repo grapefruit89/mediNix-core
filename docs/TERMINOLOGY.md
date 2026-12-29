@@ -1,6 +1,6 @@
 ---
 title: TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
-sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-ingestion-arr-stack-provisioning, 54-processing-downloader-data-mover, 55-core-media-streaming, 56-player-lan-only-kiosk, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
+sections: [dezimalrahmen-adr-0000-kern-des-repos, 51-access-start, querschnitt-ganzes-repo, 52-security, 50-foundation-hilfsbibliotheken, 53-ingestion-arr-stack-provisioning, 54-processing-reserviert-derzeit-leer, 55-core-media-streaming, 56-player-lan-only-kiosk, 57-maintenance-storage-lifecycle-hygiene, 58-observability-telemetry-health-gates, 59-guardrails-compile-time-assertions]
 status: active
 ---
 # TERMINOLOGY — etablierte Begriffe (Semantic Anchors)
@@ -102,13 +102,15 @@ status: active
 | Provisioning-Reactor via Kernel-epoll ohne Polling-Sleep | [Poka-Yoke](anchors/poka-yoke.md) + [Design by Contract](anchors/design-by-contract.md) | `538-provisioning.nix` |
 | Recyclarr deklarativer Trash-Guides-Sync | [Docs-as-Code](anchors/docs-as-code.md) + [SSOT](anchors/ssot-principle.md) | `537-recyclarr.nix` |
 
-## 54-processing (Downloader & Data Mover)
+## 54-processing (reserviert — derzeit leer)
+
+Reservierte Rolle `processing`; derzeit keine eigenen Module. Die früheren Aufgaben liegen in den Nachbardekaden:
 
 | Modul / Konstrukt | Etablierter Anker | Datei |
 |---|---|---|
-| SABnzbd strikt im VPN-Namespace isoliert | [Bulkhead Pattern](anchors/bulkhead.md) + [Defense in Depth](anchors/defense-in-depth.md) | `539-sabnzbd.nix` |
-| Speichertier-Entkopplung (Fast NVMe Ingestion vs. SATA Array) | [Separation of Concerns](anchors/separation-of-concerns.md) | `543-mover.nix` |
-| Mover Mount-Checks: Abbruch bei fehlendem Ziel (fail-closed) | [Defensive Programming](anchors/defensive-programming.md) + [Poka-Yoke](anchors/poka-yoke.md) | `543-mover.nix` |
+| SABnzbd strikt im VPN-Namespace isoliert | [Bulkhead Pattern](anchors/bulkhead.md) + [Defense in Depth](anchors/defense-in-depth.md) | `53-ingestion/539-sabnzbd.nix` |
+| Speichertier-Entkopplung (Fast NVMe Ingestion vs. SATA Array) | [Separation of Concerns](anchors/separation-of-concerns.md) | `57-maintenance/570-storage.nix` |
+| Mover Mount-Checks: Abbruch bei fehlendem Ziel (fail-closed) | [Defensive Programming](anchors/defensive-programming.md) + [Poka-Yoke](anchors/poka-yoke.md) | `57-maintenance/570-storage.nix` |
 
 ## 55-core (Media Streaming)
 

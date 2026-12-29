@@ -97,6 +97,12 @@ keine Gesetzesänderung.
 **Konsequenz aus Art. 4:** Der Anker trägt die Rolle, der Ordner den Ordnernamen. Beide
 kommen aus dieser Tabelle.
 
+**Rollen, nicht Medien.** Dekaden ordnen fachliche Verantwortung, nicht Implementierungsart.
+Eine Dekade darf vorübergehend leer/reserviert sein; `54-processing` ist derzeit ohne eigene
+Module (SABnzbd in `53-ingestion`, Mover in `57-maintenance`). Ausführbare Artefakte ohne
+eigene Dienstidentität (Skripte, CLIs, Runtime-Werkzeuge) gehören nicht in die Dekaden,
+sondern außerhalb des Dezimalbestands unter `scripting/{runtime,eval,github}/` (Profil §7).
+
 ---
 
 ## 4. Ableitung — von der Nummer bis in die Sektion
@@ -365,6 +371,11 @@ dateikategorien:                     # Kategorie → (Pflichtanker, SektionenErl
    Deren `.nix`-Dateien tragen `kind: library` beziehungsweise `kind: tool`, kein `num`
    und keinen Anker. Die Dokumente `00-gesetz.md` und `05-profil.md` in `50-foundation/` sind
    Bestandteil der Verfassung (Art. 11) und keine Module.
+
+   Ausführbare Werkzeuge und Skripte ohne Dienstidentität sind keine Module und liegen
+   außerhalb des Dezimalbestands unter `scripting/{runtime,eval,github}/`; ein Manifest
+   ordnet jedes Artefakt einem Eigentümer zu. Dekaden tragen fachliche Verantwortung, keine
+   Implementierungsart.
 
 ## 8. Sektionszuordnung
 

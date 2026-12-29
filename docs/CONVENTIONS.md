@@ -64,7 +64,8 @@ Läuft zusätzlich in CI (`.github/workflows/order-lint.yml`) — Verstöße bre
 
 Nicht flachlegen — **füllen** oder bewusst als Ausnahme dokumentieren. Ordner,
 die nur wegen fehlenden Inhalts „spam" sind, gehören gefüllt (z. B. `tools/`
-ist für mehrere Werkzeuge gedacht) oder entfernt.
+ist für mehrere Werkzeuge gedacht) oder entfernt. Ausnahme: reservierte Dekaden
+dürfen leer sein, wenn sie als solche gekennzeichnet sind (z. B. `54-processing`).
 
 ## 4. Whitelist (kanonische Struktur)
 
@@ -74,6 +75,7 @@ ist für mehrere Werkzeuge gedacht) oder entfernt.
 | `5-medinix-core/50-foundation/` (Engine, Factory, Contract, Profiles, Registry, memory-policy, creds, repl.nix, **smoke-test.nix**, **vm-smoke-test.nix**) | geteilte Logik, Foundation & REPL. **Tests liegen hier**, neben dem Vertrag, den sie prüfen (Dezimalrahmen) — es gibt keinen eigenen `tests/`-Ordner mehr. | ja |
 | `Batches/B<NN> - <Thema>/` | Review-Scheiben: `prompt.md` + Symlinks je Batch (Methode: `Batches/README.md`); `merged.md` ist Build-Output und ignoriert | ja |
 | `packages/<name>/` | Nix-Derivationen und mitgelieferte Python-Pakete (Paket-Layout mit `default.nix`); ein Ordner mit `default.nix` ist von der 4-Dateien-Regel ausgenommen | ja |
+| `scripting/{runtime,eval,github}/<tool>/` | ausführbare Werkzeuge und Skripte ohne Dienstidentität, außerhalb des Dezimalbestands (kein `num`, kein Anker); `MANIFEST.tsv` ordnet Eigentümer, Zweck, Aufruf und Status zu | ja |
 | `docs/adr/` `arch/` `modules/` `examples/` | Wissensbasis (ADRs, Architektur, Moduldoku, Beispiele) | ja |
 | `docs/agents/<kategorie>/<skill>/` (`SKILL.md` + `references/`/`templates/`/`tools/`) | Agenten-Skills | ja |
 | `docs/audit/<jahr-monat>/` (+ `repo-cleanup/<original-pfad>/`) | **einziges** Archiv für Ausgemustertes | ja |

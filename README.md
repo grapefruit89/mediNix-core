@@ -81,7 +81,7 @@ Hand gepflegt, sondern über `python3 -B tools/medinix-cli.py meta generate-docs
 | `51-access` | Caddy, Pocket-ID, Cloudflare-DNS, ACME, Blocky, CrowdSec, oauth2-proxy, Landingpage |
 | `52-security` | Credentials, Deploy-Lockdown, WireGuard/Killswitch, Zonen, SSH-Guard, GeoIP |
 | `53-ingestion` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
-| `54-processing` | SABnzbd (Usenet-Confinement) |
+| `54-processing` | reserviert — derzeit leer (SABnzbd in 53, Mover in 57) |
 | `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle (WAN-fähige Dekade, nur per Manifest-Freigabe) |
 | `56-player` | LAN-only TV-Kiosk: Fladder, Moonfin, Moonlight, YouTube (VacuumTube) |
 | `57-maintenance` | Storage-Tiering, SQLite-WAL, Update-Notifier, Backup, Hygiene, Admin-Trigger |

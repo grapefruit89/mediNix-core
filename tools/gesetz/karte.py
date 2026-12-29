@@ -223,7 +223,7 @@ DEKADEN_ROLLEN = {
     "51-access": "Ingress und Edge — Reverse Proxy, OIDC-Identität, DNS, Zertifikate und Schutz der Außengrenze.",
     "52-security": "Fundamentale Host-Sicherheit — sealed systemd-Credentials, Break-glass-Zugang, WireGuard/VPN-Confinement und additive Host-Härtung.",
     "53-ingestion": "Beschaffung — Indexer-Anbindung und die *arr-Suite für Suche, Überwachung und Download-Aufträge.",
-    "54-processing": "Processing — Usenet-Download und das Verschieben von Medien zwischen Speicher-Tiers.",
+    "54-processing": "Processing — reserviert, derzeit leer (SABnzbd in 53-ingestion, Mover in 57-maintenance).",
     "55-core": "Der Kern des Systems — Wiedergabe und Anfrage, paarweise.",
     "56-player": "Player-Domäne — LAN-only TV-Kiosk und Player-Apps (Fladder, Moonfin, Moonlight, YouTube).",
     "57-maintenance": "Wartung — Provisionierung, Backup, Drift- und Müll-Erkennung, Updates und Speicher-Tiering.",
@@ -596,8 +596,6 @@ def _karte_bauen(dateien, graph=None):
     dekaden_zeilen = []
     for ordner in dekaden:
         mods, libs, docs = stats[ordner.name]
-        if mods + libs == 0:
-            continue
         rolle = _kurzrolle(ordner)
         dek_namen = {o.name for o in dekaden}
         aus = " · ".join(f"[{x}]({x}/_MAP.md)" for x in graph["dom_out"].get(ordner.name, []) if x in dek_namen) or "—"
@@ -638,7 +636,7 @@ def _karte_bauen(dateien, graph=None):
         "- [Datenqualität](#datenqualität)",
         "",
         "Dekadenkarten: " + " · ".join(
-            f"[{o.name}]({o.name}/_MAP.md)" for o in dekaden if _hat_nix(o)),
+            f"[{o.name}]({o.name}/_MAP.md)" for o in dekaden),
         "",
         "## Dekaden",
         "",
@@ -823,6 +821,8 @@ def _ordner_karte(ordner, dateien, graph=None):
         "| Datei | ID | Art | Z | Titel | Bietet (provides) | Nutzt (→) | Genutzt von (←) |",
         "|---|---|---|---:|---|---|---|---|",
     ]
+    if not eintraege:
+        zeilen.append("| — | — | — | 0 | *Dekade reserviert — derzeit keine eigenen Module.* | — | — | — |")
     meta_zeilen = [
         "",
         "## Metadaten-Header",
@@ -916,8 +916,7 @@ def _alle_karten(dateien, graph=None):
         graph = _baue_graph(dateien)
     karten = {KARTE: _karte_bauen(dateien, graph)}
     for ordner in _dekaden_ordner():
-        if _hat_nix(ordner):
-            karten[ordner / "_MAP.md"] = _ordner_karte(ordner, dateien, graph)
+        karten[ordner / "_MAP.md"] = _ordner_karte(ordner, dateien, graph)
     return karten
 
 

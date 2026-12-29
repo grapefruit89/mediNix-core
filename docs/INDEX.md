@@ -108,7 +108,7 @@ Alle detaillierten Dokumente sind thematisch sortiert:
 - [ADR-51 — Ingress: Reverse Proxy, TLS, DNS, OIDC und Landingpage](adr/ADR-51-access.md)
 - [ADR-52 — Security: Host-Baseline, Secrets und VPN-Killswitch](adr/ADR-52-security.md)
 - [ADR-53 — Acquisition: *arr-Stack und Provisioning](adr/ADR-53-ingestion.md)
-- [ADR-54 — Processing: Usenet-Download mit SABnzbd](adr/ADR-54-processing.md)
+- [ADR-54 — Processing — reserviert, derzeit leer](adr/ADR-54-processing.md)
 - [ADR-55 — Core: Jellyfin, Audiobookshelf, Navidrome](adr/ADR-55-core.md)
 - [ADR-56 — Dekade 56: Player (historisch Exposition: Seerr, ReadMeABook, DroppedNeedle)](adr/ADR-56-exposition.md)
 - [ADR-57 — Maintenance: Storage, SQLite, Backup, Aufräumen](adr/ADR-57-maintenance.md)
