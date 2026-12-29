@@ -91,6 +91,34 @@ let
         fi
         ${pkgs.coreutils}/bin/touch ${lib.escapeShellArg centralApi.freshnessFile}
   '';
+  # Eigenes Setup-Skript: Upstream ruft `cscli capi register` auf, sobald
+  # die Runtime-Credential nicht im Setup-Namespace liegt. Unsere
+  # CAPI-Credentials liegen aber als root-only Secret-Datei bereit.
+  crowdsecSetup = pkgs.writeShellScript "mediNix-crowdsec-setup" ''
+    set -o errexit
+    set -o nounset
+    set -o pipefail
+
+    echo "Updating hub..."
+    ${cscli} hub update
+
+    echo "Installing resources..."
+    ${cscli} collections install crowdsecurity/caddy
+
+    if [ ! -s /var/lib/crowdsec/data/local_api_credentials.yaml ]; then
+      echo "No local API credentials currently created. Generating local API credentials..."
+      ${cscli} machines add "${config.networking.hostName}" --auto --file /var/lib/crowdsec/data/local_api_credentials.yaml
+    fi
+
+    ${lib.optionalString (cfg.crowdsec.centralApi.enrollKeyCredential != null) ''
+      if [ -e "$CREDENTIALS_DIRECTORY/enrollKeyFile" ]; then
+        echo "Enrolling to the online console..."
+        ${cscli} console enroll "$(<"$CREDENTIALS_DIRECTORY/enrollKeyFile")" --name "${config.networking.hostName}"
+      fi
+    ''}
+
+    echo "Completed crowdsec setup"
+  '';
 in
 {
   options.medinix.crowdsec = {
@@ -346,34 +374,7 @@ in
         RemoveIPC = true;
         ProcSubset = "pid";
       };
-      # Eigenes Setup-Skript: Upstream ruft `cscli capi register` auf, sobald
-      # die Runtime-Credential nicht im Setup-Namespace liegt. Unsere
-      # CAPI-Credentials liegen aber als root-only Secret-Datei bereit.
-      systemd.services.crowdsec-setup.script = lib.mkForce ''
-        set -o errexit
-        set -o nounset
-        set -o pipefail
-
-        echo "Updating hub..."
-        ${cscli} hub update
-
-        echo "Installing resources..."
-        ${cscli} collections install crowdsecurity/caddy
-
-        if [ ! -s /var/lib/crowdsec/data/local_api_credentials.yaml ]; then
-          echo "No local API credentials currently created. Generating local API credentials..."
-          ${cscli} machines add "${config.networking.hostName}" --auto --file /var/lib/crowdsec/data/local_api_credentials.yaml
-        fi
-
-        ${lib.optionalString (cfg.crowdsec.centralApi.enrollKeyCredential != null) ''
-          if [ -e "$CREDENTIALS_DIRECTORY/enrollKeyFile" ]; then
-            echo "Enrolling to the online console..."
-            ${cscli} console enroll "$(<"$CREDENTIALS_DIRECTORY/enrollKeyFile")" --name "${config.networking.hostName}"
-          fi
-        ''}
-
-        echo "Completed crowdsec setup"
-      '';
+      systemd.services.crowdsec-setup.serviceConfig.ExecStart = lib.mkForce "${crowdsecSetup}";
       systemd.services.crowdsec-firewall-bouncer-register.serviceConfig = {
         DynamicUser = lib.mkForce false;
         NoNewPrivileges = true;

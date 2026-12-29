@@ -25,7 +25,7 @@ expect("capi-sharing-und-pull-aktiv", "sharing = true" in MOD and "pull.communit
 expect("blocklist-sync-ueber-cscli", "mediNix-crowdsec-blocklist-sync" in MOD and "--origin CAPI" in MOD)
 expect("kein-fail-open-ohne-capi", "Enroll-Key" in MOD and "fail-closed" in MOD and "maxListAgeHours > 0" in MOD)
 expect("console-enroll-optional", "nullOr lib.types.str" in MOD and "optionalAttrs (cfg.crowdsec.centralApi.enrollKeyCredential != null)" in MOD)
-expect("setup-eigenes-skript", "systemd.services.crowdsec-setup.script = lib.mkForce" in MOD and "machines add" in MOD)
+expect("setup-eigenes-skript", "crowdsec-setup.serviceConfig.ExecStart = lib.mkForce" in MOD and "machines add" in MOD)
 expect("bouncer-register-netz", "RestrictAddressFamilies = [" in MOD and '"AF_INET6"' in MOD)
 
 expect("hub-pins-212", "autoUpdateService = true;" in MOD)
