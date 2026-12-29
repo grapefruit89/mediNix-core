@@ -220,6 +220,7 @@ Archiv (`docs/archive/`) ist ausgenommen und per Allowlist begruendet.
 - [Decimal Framework — the Constitution of the Numbering Scheme (v2.2 Debate Draft)](meta/ADR-0000-v2-draft.md) — `docs/meta/ADR-0000-v2-draft.md` · Status: draft
 - [KNOWLEDGE JOURNEY — Werdegang des Wissens](meta/KNOWLEDGE-JOURNEY.md) — `docs/meta/KNOWLEDGE-JOURNEY.md` · Status: active
 - [LEGACY-REPO-HARVEST — medienflake-taugliche Infrastruktur-Muster](meta/LEGACY-REPO-HARVEST.md) — `docs/meta/LEGACY-REPO-HARVEST.md` · Status: historical
+- [LEGACY-VAULT-KLASSIFIKATION — Deep-Dives und Vault-Funde gegen main](meta/LEGACY-VAULT-KLASSIFIKATION.md) — `docs/meta/LEGACY-VAULT-KLASSIFIKATION.md` · Status: active
 - [Register-Klassifikation (Refs #79)](meta/REGISTER-KLASSIFIKATION.md) — `docs/meta/REGISTER-KLASSIFIKATION.md` · Status: active
 - [Rezept — neue oder sektionierte .nix-Datei prüfen](meta/NIX-DATEI-REZEPT.md) — `docs/meta/NIX-DATEI-REZEPT.md` · Status: active
 - [SCRATCHBOARD — Informationssammlung zu Befunden & Ideen](meta/SCRATCHBOARD.md) — `docs/meta/SCRATCHBOARD.md` · Status: active
