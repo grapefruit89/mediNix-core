@@ -77,11 +77,10 @@ let
   # side loops over this instead of knowing individual service names.
   arrTargets = map (e: {
     inherit (e) name;
-    inherit (e.value) enable;
-    role = e.value.arr.role;
+    inherit (e.value) enable port;
+    inherit (e.value.arr) role;
     category = e.value.arr.category or null;
     host = e.value.ip;
-    inherit (e.value) port;
     apiVersion = e.value.arr.apiVersion or "v3";
     apiKeyFile = apiKeyFileFor e.name e.value;
     rootFolder = rootFolderFor e.name;
@@ -150,7 +149,7 @@ let
     inherit (m) port;
     apiVersion = m.arr.apiVersion or "v3";
     apiKeyFile = credPath "${name}-apikey";
-    category = m.arr.category;
+    inherit (m.arr) category;
   }) mediaManagers;
 
   # Applications dynamically registered with Prowlarr so Prowlarr pushes indexers down automatically.
@@ -257,13 +256,10 @@ let
     (lib.mapAttrsToList (
       name: _: cred "${name}-apikey" (cfg.secrets."${name}ApiKeyFile" or cfg.secrets.arrApiKeyFile)
     ) mediaManagers)
-    (lib.mapAttrsToList (
-      name: _: cred "${name}-apikey" cfg.secrets."${name}ApiKeyFile"
-    ) indexers)
+    (lib.mapAttrsToList (name: _: cred "${name}-apikey" cfg.secrets."${name}ApiKeyFile") indexers)
     (lib.optional hasIndexer (cred "treasuremaps-apikey" cfg.secrets.treasureMapsApiKeyFile))
     (lib.concatMap (
-      name:
-      lib.optional (secretFileFor name != null) (cred "${name}-apikey" (secretFileFor name))
+      name: lib.optional (secretFileFor name != null) (cred "${name}-apikey" (secretFileFor name))
     ) (lib.attrNames downloaders))
   ];
 
@@ -322,18 +318,16 @@ let
     )
   );
 
-  jellyfinEnv =
-    syncEnv [ ]
-    // {
-      FLAG_FILE = "";
-      SYNC_JELLYFIN = "1";
-      SYNC_SEERR = "0";
-      JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
-      JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
-      JELLYFIN_LIBRARIES_FILE = "${jellyfinLibrariesJson}";
-      JELLYFIN_ADMIN_USER = "admin";
-      JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
-    };
+  jellyfinEnv = syncEnv [ ] // {
+    FLAG_FILE = "";
+    SYNC_JELLYFIN = "1";
+    SYNC_SEERR = "0";
+    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
+    JELLYFIN_LIBRARIES_FILE = "${jellyfinLibrariesJson}";
+    JELLYFIN_ADMIN_USER = "admin";
+    JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
+  };
 
   seerrEnv =
     commonArrEnv
@@ -389,12 +383,10 @@ let
   coreApiReadyTargets = map (name: "medinix-${name}-api-ready.target") coreReadyApps;
   coreReadyTargets = map (name: "medinix-${name}-ready.target") coreReadyApps;
 
-  readinessHostEnv =
-    hostEnv (arrServices // phaseApps)
-    // {
-      ARR_HOST = arrHost;
-      ARR_TARGETS_JSON = builtins.toJSON arrTargets;
-    };
+  readinessHostEnv = hostEnv (arrServices // phaseApps) // {
+    ARR_HOST = arrHost;
+    ARR_TARGETS_JSON = builtins.toJSON arrTargets;
+  };
 
   readinessEnv =
     name:
@@ -434,7 +426,7 @@ let
   seerrProvisionDeps = [
     "network.target"
   ]
-    ++ map (name: "medinix-${name}-ready.target") seerrManagerNames
+  ++ map (name: "medinix-${name}-ready.target") seerrManagerNames
   ++ lib.optional hasJellyfin "medinix-jellyfin-ready.target"
   ++ lib.optional hasSeerr "medinix-seerr-api-ready.target";
   provisionServiceDeps = {

@@ -21,10 +21,22 @@
 # gleicher Systembenutzer; ein neues Modul wuerde nur eine Nummer
 # erfinden. Knopfdruck: systemctl start medinix-audit-cve.service bzw.
 # medinix-audit-security.service (oder medinix-ops direkt, s. u.).
-# Exit 11 (orange) ist SuccessExitStatus: sichtbare Warnung im Journal,
-# aber kein fehlgeschlagener Dienst; Exit 2 bleibt fail-closed rot.
-# audit-cve braucht ausgehendes HTTPS zu api.osv.dev (kein Inbound,
-# kein wanAllowed); audit-security braucht nur AF_UNIX.
+# Exit 11 (orange) ist SuccessExitStatus: Warnung, aber kein
+# fehlgeschlagener Dienst; Exit 2 bleibt fail-closed rot. Sichtbarkeit
+# (Review #259): Bei aktivem ntfy (581, central.active && ntfy.enable)
+# posten beide Audits Orange/Rot per --notify an das interne Topic
+# (Loopback-Bruecke ntfy-http, URL aus Manifest/Topic abgeleitet wie
+# 538/582, keine hartcodierte Domain, kein externer Push), und Rot/
+# Crash loest zusaetzlich OnFailure -> alert-ntfy@ (UDS, Topic alerts)
+# aus. Rot meldet damit doppelt (Detail-Topic + Crash-Topic); Ent-
+# dopplung braeuchte ein Go-Flag "nur orange" (Rest, nicht hier).
+# Notify-Fehler macht Go zu Exit 2 (fail-closed) -> OnFailure. Gruen
+# bleibt still. Ohne aktives ntfy existiert weder Bruecke noch Alert-
+# Template: Orange bleibt dann ehrlich nur Journal, Rot nur failed
+# Unit. audit-cve braucht ausgehendes HTTPS zu api.osv.dev (kein
+# Inbound, kein wanAllowed); audit-security braucht ohne ntfy nur
+# AF_UNIX, mit Notify zusaetzlich AF_INET/6 nur auf localhost
+# (IPAddressDeny=any, Allow=localhost).
 {
   config,
   lib,
@@ -67,22 +79,50 @@ let
     wanCvssMinFailClosed = cvePolitik.wan_cvss_min_fail_closed or 7.0;
     programs = lib.mapAttrsToList (name: p: {
       inherit name;
-      num = (declaredOf p).num;
-      wan = (declaredOf p).wan;
-      version = (ratchetOf p).pinnedVersion or "";
+      inherit (declaredOf p) num wan;
+      # Installierte Version aus dem Manifest (Eval-Ergebnis des
+      # wirksamen Pakets, lib/service-contract.nix packageVersion,
+      # von den Dienstmodulen deklariert); pinnedVersion ist nur
+      # kuratierter Schnappschuss (PROGRAMM-INDEX) und daher nur
+      # Fallback fuer Programme ohne Manifest-Eintrag oder ohne
+      # packageVersion (null). Register- und Manifest-Slugs sind
+      # identisch (numOf/entryFor lesen denselben Schluessel).
+      version =
+        let
+          installed = (cfg.manifest.${name} or { }).packageVersion or null;
+        in
+        if installed != null then installed else (ratchetOf p).pinnedVersion or "";
       cveId = (declaredOf p).cve_id or null;
       securityScores = (ratchetOf p).securityScores or { };
     }) register.programs;
     # Nur Programm-Units: securitySystemUnits stammen aus der
     # stack-eval (inkl. example.invalid-Units) und existieren auf
     # einem echten Host teils nicht; sie bleiben Eval-Ratsche.
-    securityScores = lib.foldl'
-      (acc: p: acc // ((ratchetOf p).securityScores or { }))
-      { }
-      (builtins.attrValues register.programs);
+    securityScores = lib.foldl' (acc: p: acc // ((ratchetOf p).securityScores or { })) { } (
+      builtins.attrValues register.programs
+    );
     exceptions = cvePolitik.ausnahmen or [ ];
   };
   ratchetFile = pkgs.writeText "medinix-register-ratchet.json" (builtins.toJSON ratchetView);
+
+  # Sichtbarkeit der Audits (Review #259), schmaler Bestandsweg statt
+  # neuer Option: alert-ntfy@ und die Loopback-Bruecke ntfy-http
+  # existieren nur bei aktivem ntfy (581: central.active && enable),
+  # daher exakt dieses Gate. Die Notify-URL wird wie in 538/582 aus
+  # Manifest (ip/derivedPort) und Topic abgeleitet; sie steht damit
+  # wie dort in der Unit-Umgebung (intern, Loopback, kein Secret und
+  # keine externe Domain). Ohne ntfy wird nichts verdrahtet.
+  ntfyActive =
+    (cfg.observability.central.active or false) && (cfg.observability.ntfy.enable or false);
+  auditNotifyUrl = "http://${(cfg.manifest.ntfy or { }).ip or "127.0.0.1"}:${
+    toString ((cfg.manifest.ntfy or { }).derivedPort or 5810)
+  }/${cfg.observability.ntfy.topic or "mediNix"}";
+  auditNotifyEnv = lib.optionalAttrs ntfyActive {
+    MEDINIX_AUDIT_NOTIFY_URL = auditNotifyUrl;
+  };
+  auditNotifyFlag = lib.optionalString ntfyActive " --notify";
+  auditOnFailure = lib.optional ntfyActive "alert-ntfy@%p.service";
+  auditNtfyDeps = lib.optional ntfyActive "ntfy-http.socket";
 
   # Gemeinsame Haertung aller drei lesenden Oneshots (Doctor + Audits).
   hardening = {
@@ -172,8 +212,13 @@ in
 
     systemd.services.medinix-audit-cve = lib.mkIf cfg.doctor.audit.enable {
       description = "mediNix Audit-CVE: OSV.dev Batch, Orange-Lampe (#255)";
+      # Rot/Crash -> alert-ntfy@ (UDS); Orange/Rot-Detail -> --notify.
+      onFailure = auditOnFailure;
+      wants = auditNtfyDeps;
+      after = auditNtfyDeps;
+      environment = auditNotifyEnv;
       serviceConfig = hardening // {
-        ExecStart = "${ops}/bin/medinix-ops audit-cve --ratchet /etc/medinix/register-ratchet.json --json";
+        ExecStart = "${ops}/bin/medinix-ops audit-cve --ratchet /etc/medinix/register-ratchet.json --json${auditNotifyFlag}";
         # Orange (11) ist Warnung, kein Dienstfehler; Rot (2) faellt.
         SuccessExitStatus = [ 11 ];
         # Nur ausgehend (DNS + HTTPS api.osv.dev), kein Inbound/WAN-Dienst.
@@ -187,17 +232,38 @@ in
 
     systemd.services.medinix-audit-security = lib.mkIf cfg.doctor.audit.enable {
       description = "mediNix Audit-Security: systemd-analyze gegen Ratsche (#255)";
-      serviceConfig = hardening // {
-        ExecStart = "${ops}/bin/medinix-ops audit-security --ratchet /etc/medinix/register-ratchet.json --json --systemd-analyze ${pkgs.systemd}/bin/systemd-analyze";
-        SuccessExitStatus = [ 11 ];
-        # Kein Netz: nur D-Bus/Unit-Dateien lesen.
-        RestrictAddressFamilies = [ "AF_UNIX" ];
-      };
+      onFailure = auditOnFailure;
+      wants = auditNtfyDeps;
+      after = auditNtfyDeps;
+      environment = auditNotifyEnv;
+      serviceConfig =
+        hardening
+        // {
+          ExecStart = "${ops}/bin/medinix-ops audit-security --ratchet /etc/medinix/register-ratchet.json --json --systemd-analyze ${pkgs.systemd}/bin/systemd-analyze${auditNotifyFlag}";
+          SuccessExitStatus = [ 11 ];
+          # Ohne ntfy kein Netz (nur D-Bus/Unit-Dateien); mit Notify
+          # AF_INET/6 nur fuer die Loopback-Bruecke (s. u.).
+          RestrictAddressFamilies =
+            if ntfyActive then
+              [
+                "AF_INET"
+                "AF_INET6"
+                "AF_UNIX"
+              ]
+            else
+              [ "AF_UNIX" ];
+        }
+        // lib.optionalAttrs ntfyActive {
+          IPAddressDeny = "any";
+          IPAddressAllow = [ "localhost" ];
+        };
     };
 
-    systemd.timers.medinix-audit-cve =
-      lib.mkIf cfg.doctor.audit.enable (mkAuditTimer "medinix-audit-cve.service");
-    systemd.timers.medinix-audit-security =
-      lib.mkIf cfg.doctor.audit.enable (mkAuditTimer "medinix-audit-security.service");
+    systemd.timers.medinix-audit-cve = lib.mkIf cfg.doctor.audit.enable (
+      mkAuditTimer "medinix-audit-cve.service"
+    );
+    systemd.timers.medinix-audit-security = lib.mkIf cfg.doctor.audit.enable (
+      mkAuditTimer "medinix-audit-security.service"
+    );
   };
 }
