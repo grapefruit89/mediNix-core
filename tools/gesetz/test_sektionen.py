@@ -2,6 +2,7 @@
 """Tests fuer den Nano-Sektionsindex (tools/gesetz/sektionen.py, Issue #229)."""
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 import tempfile
@@ -149,6 +150,87 @@ def main() -> int:
             sektionen.ROOT = alt_root
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+    # S12: Ratsche sections_baseline — Liste darf nur schrumpfen; neue Eintraege
+    # sind verboten, und Baseline muss exakt den unverankerten Dateien entsprechen.
+    erlaubt = {
+    "50-foundation/500-host-baseline.nix",
+    "50-foundation/501-decimal-engine.nix",
+    "50-foundation/502-host.nix",
+    "50-foundation/503-policies.nix",
+    "50-foundation/504-roles.nix",
+    "50-foundation/505-network-recovery.nix",
+    "50-foundation/506-smoke-tests.nix",
+    "50-foundation/507-observability-baseline.nix",
+    "50-foundation/508-cluster-contract.nix",
+    "50-foundation/509-installer.nix",
+    "51-access/511-caddy.nix",
+    "51-access/513-cloudflare-dns.nix",
+    "51-access/514-acme.nix",
+    "51-access/515-blocky.nix",
+    "51-access/516-crowdsec.nix",
+    "51-access/518-landingpage.nix",
+    "51-access/519-ingress-guardrails.nix",
+    "52-security/520-core-security.nix",
+    "52-security/521-creds.nix",
+    "52-security/522-deploy-lockdown.nix",
+    "52-security/525-vpn.nix",
+    "52-security/526-zonen.nix",
+    "52-security/527-ssh-guard.nix",
+    "52-security/528-geoip.nix",
+    "53-ingestion/531-core-arrs.nix",
+    "53-ingestion/534-readarr.nix",
+    "53-ingestion/535-lidarr.nix",
+    "53-ingestion/537-recyclarr.nix",
+    "53-ingestion/538-provisioning.nix",
+    "53-ingestion/539-sabnzbd.nix",
+    "55-core/551-jellyfin.nix",
+    "55-core/552-audiobookshelf.nix",
+    "55-core/553-navidrome.nix",
+    "55-core/554-seerr.nix",
+    "55-core/555-readmeabook.nix",
+    "55-core/556-droppedneedle.nix",
+    "56-player/561-player.nix",
+    "56-player/562-moonlight.nix",
+    "57-maintenance/570-storage.nix",
+    "57-maintenance/571-sqlite-wal.nix",
+    "57-maintenance/574-doctor.nix",
+    "57-maintenance/575-update-notifier.nix",
+    "57-maintenance/576-backup.nix",
+    "57-maintenance/577-hygiene.nix",
+    "57-maintenance/578-admin-triggers.nix",
+    "57-maintenance/579-jellyfin-delete-sync.nix",
+    "58-observability/580-victoria.nix",
+    "58-observability/581-ntfy.nix",
+    "58-observability/582-gatus.nix",
+    "58-observability/583-runtime-guard.nix",
+    "58-observability/584-post-boot-watchdog.nix",
+    "58-observability/585-exporters.nix",
+    "58-observability/586-vpn-selftest.nix",
+    "58-observability/587-disk-health.nix",
+    "58-observability/588-audit-policy.nix",
+    "58-observability/589-overlook.nix",
+    "59-guardrails/591-cross-domain.nix",
+    "59-guardrails/592-architecture-guardrails.nix",
+    "59-guardrails/593-bind-guard.nix",
+    "59-guardrails/594-agent-guard.nix"
+    }
+    policy = json.loads((ROOT / "tools/gate-policy.json").read_text(encoding="utf-8"))
+    baseline = sorted(policy.get("sections_baseline") or [])
+    aktuell = sektionen.sammle(str(PROFIL))
+    missing_norm = sorted(m.replace("5-medinix-core/", "") for m in aktuell["missing"])
+    neu = sorted(set(baseline) - erlaubt)
+    drift = (baseline != missing_norm)
+    ok = not neu and not drift
+    if not ok:
+        if neu:
+            print(f"       neue Baseline-Eintraege verboten: {neu}")
+        if drift:
+            nur_base = sorted(set(baseline) - set(missing_norm))
+            nur_miss = sorted(set(missing_norm) - set(baseline))
+            print(f"       baseline/missing drift: nur_baseline={nur_base[:5]} nur_missing={nur_miss[:5]}")
+    print(f"{'PASS' if ok else 'FAIL'}  S12 sections_baseline-Ratsche: nur schrumpfen")
+    fehler += 0 if ok else 1
 
     print(f"\n{'OK' if fehler == 0 else 'FEHLER'} ({fehler} Fehler)")
     return 0 if fehler == 0 else 1

@@ -82,6 +82,11 @@ run_serial() {
   out="$("$@" 2>&1)"; rc=$?
   if [ "$rc" -eq 0 ]; then
     printf '  \033[32mOK\033[0m    %s\n' "$name"
+    if printf '%s\n' "$out" | grep -q '^ORANGE:'; then
+      while IFS= read -r line; do
+        printf '        \033[38;5;208m%s\033[0m\n' "${line#ORANGE: }"
+      done < <(printf '%s\n' "$out" | grep '^ORANGE:')
+    fi
     pass=$((pass + 1))
   else
     printf '  \033[31mROT\033[0m   %s\n' "$name"
@@ -115,6 +120,11 @@ collect_jobs() {
       printf '  \033[32mOK\033[0m    %s\n' "$name"
       if [ -f "$RUN_TMP/$i.out" ] && grep -q '^AUDIT-WARNUNG:' "$RUN_TMP/$i.out"; then
         grep '^AUDIT-WARNUNG:' "$RUN_TMP/$i.out" | sed 's/^/        /'
+      fi
+      if [ -f "$RUN_TMP/$i.out" ] && grep -q '^ORANGE:' "$RUN_TMP/$i.out"; then
+        while IFS= read -r line; do
+          printf '        \033[38;5;208m%s\033[0m\n' "${line#ORANGE: }"
+        done < <(grep '^ORANGE:' "$RUN_TMP/$i.out")
       fi
       pass=$((pass + 1))
     else

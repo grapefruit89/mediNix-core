@@ -273,6 +273,10 @@ def main(argv=None):
         if errors or (args.require_all and missing):
             return 1
         print(f"OK sektionen: {data['anchored_files']}/{data['eligible']} Dateien verankert, {len(data['sections'])} Sektionen.")
+        if missing:
+            print(f"ORANGE: sektionen-fortschritt: {len(missing)}/{data['eligible']} Dateien ohne Anker ({data['anchored_files']}/{data['eligible']} verankert, {len(data['sections'])} Sektionen; Ziel 0).")
+        else:
+            print(f"OK sektionen-fortschritt: alle {data['eligible']} Dateien verankert.")
         if args.check or args.links:
             return 0
 
