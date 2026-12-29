@@ -8,8 +8,7 @@
     "5-medinix-core/51-access/516-crowdsec.nix",
     "5-medinix-core/51-access/517-oauth2-proxy.nix",
     "5-medinix-core/53-ingestion/531-core-arrs.nix",
-    "5-medinix-core/53-ingestion/534-readarr.nix",
-    "5-medinix-core/53-ingestion/535-lidarr.nix",
+    "5-medinix-core/53-ingestion/534-extended-arrs.nix",
     "5-medinix-core/53-ingestion/537-recyclarr.nix",
     "5-medinix-core/53-ingestion/539-sabnzbd.nix",
     "5-medinix-core/55-core/551-jellyfin.nix",
@@ -30,7 +29,7 @@
   ],
   "generiert_von": "tools/checks/programm_index.py",
   "hinweis": "Generierte Sicht aus 5-medinix-core/50-foundation/programm-register.json, nie von Hand editieren (#201).",
-  "input_hash": "47214a3ed27ec38c542b08ffe065ab62222aae716609bcd0963b1cef45d2d5bc",
+  "input_hash": "f842e53426045e9fbc29c152a93a75f000a62cab565d721e0473bd1557c79bda",
   "konflikte": [],
   "programme": {
     "audiobookshelf": {
@@ -765,7 +764,7 @@
         "min_version": "3.1",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/53-ingestion/535-lidarr.nix",
+      "modul": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1514,7 +1513,7 @@
         "min_version": "0.4",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/53-ingestion/534-readarr.nix",
+      "modul": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {

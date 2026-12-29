@@ -99,8 +99,9 @@ Die vollständige, generierte Modul- und Abhängigkeitskarte liegt in
 > Fachliche Selbstständigkeit schlägt Dateigrößen-Optimierung; Atomarität schlägt Fragmentierung.
 
 1. **Ein Programm = eine Datei.** Jede eigenständige Unit bekommt eine Moduldatei `NNN-<programm>.nix`.
-   Sammeldateien sind verboten, außer dem untrennbaren Ausnahmetrio
-   `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
+   Sammeldateien sind verboten, außer den dokumentierten Arr-Bündeln
+   `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr) und
+   `53-ingestion/534-extended-arrs.nix` (Readarr/Lidarr).
 2. **Keine Splitterdateien.** `*-options.nix`, `*-systemd.nix`, `*-firewall.nix` und Modul-Importe
    untereinander sind unzulässig; geteilte Mechanik lebt als `kind: library`.
 3. **Header-Pflicht.** Neue `.nix`-Dateien tragen einen nixmeta-v3-Header mit `kind`

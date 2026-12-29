@@ -6,8 +6,8 @@
 
 ## Inhalt
 
-- [Externe Upstreams (20)](#externe-upstreams)
-- [Interne Module (42)](#interne-module)
+- [Externe Upstreams (18)](#externe-upstreams)
+- [Interne Module (43)](#interne-module)
 
 ## Externe Upstreams
 
@@ -18,8 +18,6 @@
 | blocky | [515-blocky.nix](51-access/515-blocky.nix) | nixpkgs | [0xERR0R/blocky](https://github.com/0xERR0R/blocky) | [releases](https://github.com/0xERR0R/blocky/releases) | blocky |
 | crowdsec | [516-crowdsec.nix](51-access/516-crowdsec.nix) | nixpkgs | [crowdsecurity/crowdsec](https://github.com/crowdsecurity/crowdsec) | [releases](https://github.com/crowdsecurity/crowdsec/releases) | crowdsec |
 | oauth2-proxy | [517-oauth2-proxy.nix](51-access/517-oauth2-proxy.nix) | nixpkgs | [oauth2-proxy/oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy) | [releases](https://github.com/oauth2-proxy/oauth2-proxy/releases) | oauth2-proxy |
-| readarr | [534-readarr.nix](53-ingestion/534-readarr.nix) | nixpkgs | [Readarr/Readarr](https://github.com/Readarr/Readarr) | [releases](https://github.com/Readarr/Readarr/releases) | readarr |
-| lidarr | [535-lidarr.nix](53-ingestion/535-lidarr.nix) | nixpkgs | [Lidarr/Lidarr](https://github.com/Lidarr/Lidarr) | [releases](https://github.com/Lidarr/Lidarr/releases) | lidarr |
 | recyclarr | [537-recyclarr.nix](53-ingestion/537-recyclarr.nix) | nixpkgs | [recyclarr/recyclarr](https://github.com/recyclarr/recyclarr) | [releases](https://github.com/recyclarr/recyclarr/releases) | recyclarr |
 | sabnzbd | [539-sabnzbd.nix](53-ingestion/539-sabnzbd.nix) | nixpkgs | [sabnzbd/sabnzbd](https://github.com/sabnzbd/sabnzbd) | [releases](https://github.com/sabnzbd/sabnzbd/releases) | sabnzbd |
 | jellyfin | [551-jellyfin.nix](55-core/551-jellyfin.nix) | nixpkgs | [jellyfin/jellyfin](https://github.com/jellyfin/jellyfin) | [releases](https://github.com/jellyfin/jellyfin/releases) | jellyfin |
@@ -60,6 +58,7 @@
 | ssh-guard | [527-ssh-guard.nix](52-security/527-ssh-guard.nix) | SSH-Aussperrschutz: Assertions für Port, Key und Policy |
 | geoip | [528-geoip.nix](52-security/528-geoip.nix) | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern |
 | core-arrs | [531-core-arrs.nix](53-ingestion/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
+| extended-arrs | [534-extended-arrs.nix](53-ingestion/534-extended-arrs.nix) | Extended Arr Pair: Readarr (534), Lidarr (535) |
 | provisioning | [538-provisioning.nix](53-ingestion/538-provisioning.nix) | Arr API provisioning oneshot |
 | player | [561-player.nix](56-player/561-player.nix) | TV-Kiosk-Player (Wayland Labwc, LAN-only) |
 | storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |

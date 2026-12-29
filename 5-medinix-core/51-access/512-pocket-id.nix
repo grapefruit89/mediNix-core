@@ -47,7 +47,7 @@
 #   ADR-51 access:    `docs/adr/ADR-51-access.md`
 #   ADR-52 security:  `docs/adr/ADR-52-security.md#adr-521`
 #   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
-#   Caddy (511):      `5-medinix-core/51-access/511-caddy.nix`
+#   Caddy (511):      `5-medinix-core/51-access/511-caddy.nix#_1-access`
 #   Auth proxy (517): `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`
 #   UPG derivation:   `5-medinix-core/50-foundation/501-decimal-engine.nix`
 #   Access resolver:  `5-medinix-core/lib/ingress-access.nix`
@@ -71,9 +71,9 @@ let
 
   externalAuth = (cfg.authProxyPresent or false) && ((ing.auth.forwardAuthUpstream or "") != "");
 
-  # Effective exposure of pocket-id. 511/513/515/518 resolve accessGroup via
-  # lib/ingress-access.nix (vhost override wins, otherwise manifest). The
-  # guards below MUST read the same value: a host override
+  # Effective exposure of pocket-id. Consumers resolve accessGroup via
+  # `5-medinix-core/lib/ingress-access.nix` (vhost override wins, otherwise
+  # manifest). The guards below MUST read the same value: a host override
   # `ingress.vhosts."pocket-id".accessGroup = "idp"` with
   # `pocketId.exposure = "internal"` once opened /setup silently to WAN.
   effectiveExposure = ia.accessGroupOf cfg "pocket-id" (config.medinix.manifest."pocket-id" or { });

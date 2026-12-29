@@ -9,7 +9,10 @@
 # provides: ["ingress-guardrails"]
 # requires: ["caddy"]
 # ---
-# Local invariants of the ingress domain — the `_9` anchor at domain level.
+# 51-access/519-ingress-guardrails.nix — ingress guardrails (ADR-51)
+#
+# Role: build-time invariants of the ingress domain. The module carrier is
+# `_1 access`; every check lives in `_9 guardrails` as an assertion.
 #
 # Philosophy: the edge has ONE engine (Caddy), ONE edge-bouncer and ONE
 # packet filter (nftables). Generic "standard" stacks (nginx, apache,
@@ -23,6 +26,22 @@
 # AND how to silence it — nobody should ever be stuck:
 #   allow one name:   medinix.ingress.guardrails.allow = [ "nginx" ];
 #   disable all:      medinix.ingress.guardrails.enable = false;
+#
+# References:
+#   ADR-51 access:    `docs/adr/ADR-51-access.md`
+#   ADR-52 security:  `docs/adr/ADR-52-security.md`
+#   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
+#   Caddy (511):      `5-medinix-core/51-access/511-caddy.nix#_1-access`
+#   IdP (512):        `5-medinix-core/51-access/512-pocket-id.nix#_1-access`
+#   ACME (514):       `5-medinix-core/51-access/514-acme.nix#_1-access`
+#   Blocky (515):     `5-medinix-core/51-access/515-blocky.nix#_1-access`
+#   Auth proxy (517): `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`
+#   WAN policy:       `5-medinix-core/51-access/wan-policy.json`
+#   Access resolver:  `5-medinix-core/lib/ingress-access.nix`
+#   WAN policy check: `tools/checks/wan_policy.py`
+#   Pin tests:        `tools/tests/test_ingress_hardening.py`
+#   Semantic anchors: declared in the Nixmeta header (`anchors:`), vocabulary
+#                     `tools/gesetz/anchors.json`, definitions `docs/anchors/`
 { config, lib, ... }:
 
 let
@@ -152,26 +171,19 @@ let
         jellyfin.sso.enable=${lib.boolToString (cfg.jellyfin.sso.enable or false)}.
         ADR-51 stage 1/2 is binding; no fallback to forward_auth
         (stage 3) or allowUnauthenticated/app login (stage 4).
-        Ref: 5-medinix-core/55-core/AGENTS.md "Auth-Kette".
+        Ref: 5-medinix-core/55-core/AGENTS.md (auth chain).
       '';
     }
   ) oidcPinned;
 
-  # Former invariant (before #121/#125, historical note only):
-  # 55-core WAN invariant: all programs in decade 55 (551-556) were designed to
-  # be 100 % WAN-accessible. Manifest and effective route had to keep WAN class;
-  # a host override to internal/none was only allowed during a module-owned
-  # first-run bootstrap (setupCompleted = false). After that, any downgrade
-  # breaks the build.
-  #
-  # Tightened WAN invariant (#121/#125): only 55-core services with explicit
-  # manifest approval (wanAllowed = true AND WAN class in the manifest) may be
-  # WAN-exposed; all other decades are strictly LAN-only. The only exceptions are
-  # the edge/IdP services 511 Caddy and 512 Pocket ID named centrally in
-  # 51-access/wan-policy.json. Additionally, WAN services require: homepage/
-  # landing link present, link only with a WAN allowlist entry, Pocket ID client
-  # restricted to is_group_restricted + admins. Exceptions require justification
-  # and an expiry date (date check in tools/checks/wan_policy.py).
+  # WAN gate (#121/#125): only 55-core services with explicit manifest
+  # approval (wanAllowed = true AND WAN class in the manifest) may be
+  # WAN-exposed; all other decades are strictly LAN-only. The only exceptions
+  # are the edge/IdP services 511 Caddy and 512 Pocket ID named centrally in
+  # `51-access/wan-policy.json`. WAN services also need a homepage/landing
+  # link, a WAN allowlist entry, and a Pocket ID client restricted to admins
+  # (`pocketIdGroupRestricted`/`pocketIdGroups`); time-limited exceptions
+  # carry justification + expiry (`tools/checks/wan_policy.py`).
   wanGate = ia.wanGateOf cfg (cfg.manifest or { });
   wanAssertions = [
     {
@@ -226,8 +238,9 @@ let
   ];
 in
 {
-  # _9 guardrails
+  # _1 access
   config = lib.mkMerge [
+    # _9 guardrails
     (lib.mkIf (cfg.enable && cfg.ingress.enable && g.enable) {
       assertions = legacyAssertions ++ keepAssertions;
     })

@@ -179,8 +179,6 @@ def main() -> int:
     "52-security/527-ssh-guard.nix",
     "52-security/528-geoip.nix",
     "53-ingestion/531-core-arrs.nix",
-    "53-ingestion/534-readarr.nix",
-    "53-ingestion/535-lidarr.nix",
     "53-ingestion/537-recyclarr.nix",
     "53-ingestion/538-provisioning.nix",
     "53-ingestion/539-sabnzbd.nix",

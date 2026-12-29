@@ -14,6 +14,11 @@
 # ---
 # 51-access/515-blocky.nix — split-DNS resolver for LAN (Blocky, port 53, UID 5150)
 #
+# Contract: managed mode owns port 53 and the full Blocky config; external
+# mode only attaches `customDNS` and additive hardening. Records come from
+# `lib/ingress-access.nix` (`routesOf`, same route source as 511/513) and
+# never include base/wildcard mappings.
+#
 # References:
 #   ADR-51 access:    `docs/adr/ADR-51-access.md#adr-515`
 #   ADR-50 baseline:  `docs/adr/ADR-50-foundation.md`
@@ -468,7 +473,13 @@ in
           '';
         }
         {
-          assertion = lib.all (ns: ns == "127.0.0.1" || ns == "::1") (config.networking.nameservers or [ ]);
+          assertion = lib.all (
+            ns:
+            lib.elem ns [
+              "127.0.0.1"
+              "::1"
+            ]
+          ) (config.networking.nameservers or [ ]);
           message = "[mediNix/515-blocky] DNS policy: host nameservers must be local Blocky (127.0.0.1/::1).";
         }
       ];
