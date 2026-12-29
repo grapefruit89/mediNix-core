@@ -1653,7 +1653,8 @@
               medinix.dns.ddns.wanIp.speedportPasswordFile = "/run/secrets/speedport-password";
             };
 
-        # K2-Ratsche: oauth2-proxy besitzt UPG-Account (UID = GID = 5170)
+        # K2-Ratsche: oauth2-proxy besitzt UPG-Account (UID = GID = 5170),
+        # statische Unit-Identitaet, UDS-Modus und %d-Credential-Pfade im ExecStart.
         checks.mediNix-oauth2-proxy-upg =
           let
             c =
@@ -1669,17 +1670,34 @@
                   medinix.oauth2Proxy.cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
                 };
               }).config;
+            svc = c.systemd.services.oauth2-proxy;
+            sc = svc.serviceConfig;
             uid = c.users.users.oauth2-proxy.uid;
             gid = c.users.groups.oauth2-proxy.gid;
-            runtimeMode = c.systemd.services.oauth2-proxy.serviceConfig.RuntimeDirectoryMode;
-            umask = c.systemd.services.oauth2-proxy.serviceConfig.UMask;
+            runtimeMode = sc.RuntimeDirectoryMode;
+            umask = sc.UMask;
+            user = sc.User or "";
+            group = sc.Group or "";
+            isDynamic = (sc.DynamicUser or null) == true;
+            hasRestart = (sc.Restart or "") != "";
+            hasNetworkOnline = lib.elem "network-online.target" (svc.after or [ ]);
+            hasClientSpec = lib.hasInfix "%d/client-secret" sc.ExecStart;
+            hasCookieSpec = lib.hasInfix "%d/cookie-secret" sc.ExecStart;
+            b = x: if x then "on" else "off";
           in
           pkgs.runCommand "oauth2-proxy-upg-ok" { } ''
             test "${toString uid}" = "5170" || { echo "FAIL: oauth2-proxy uid != 5170 (${toString uid})"; exit 1; }
             test "${toString gid}" = "5170" || { echo "FAIL: oauth2-proxy gid != 5170 (${toString gid})"; exit 1; }
             test "${toString runtimeMode}" = "0770" || { echo "FAIL: oauth2-proxy RuntimeDirectoryMode != 0770 (${toString runtimeMode})"; exit 1; }
             test "${toString umask}" = "0007" || { echo "FAIL: oauth2-proxy UMask != 0007 (${toString umask})"; exit 1; }
-            echo "ok: oauth2-proxy conforms to UPG (UID=GID=5170) and UDS mode" > $out
+            test "${user}" = "oauth2-proxy" || { echo "FAIL: oauth2-proxy User != oauth2-proxy (${user})"; exit 1; }
+            test "${group}" = "oauth2-proxy" || { echo "FAIL: oauth2-proxy Group != oauth2-proxy (${group})"; exit 1; }
+            test "${b isDynamic}" = "off" || { echo "FAIL: oauth2-proxy must not use DynamicUser"; exit 1; }
+            test "${b hasRestart}" = "on" || { echo "FAIL: oauth2-proxy has no Restart policy"; exit 1; }
+            test "${b hasNetworkOnline}" = "on" || { echo "FAIL: oauth2-proxy not ordered after network-online.target"; exit 1; }
+            test "${b hasClientSpec}" = "on" || { echo "FAIL: oauth2-proxy ExecStart lacks %d/client-secret"; exit 1; }
+            test "${b hasCookieSpec}" = "on" || { echo "FAIL: oauth2-proxy ExecStart lacks %d/cookie-secret"; exit 1; }
+            echo "ok: oauth2-proxy conforms to UPG (UID=GID=5170), UDS mode and %d credentials" > $out
           '';
 
         # Disabled 517 must not leak an empty systemd service (dotted mkIf trap).
@@ -2486,15 +2504,26 @@
               medinix.seerr.enable = true;
             };
 
-        # ADR-51: 517 einschalten ohne Issuer bzw. ohne versiegelte Secrets
-        # waere ein Auth-Proxy, der still nicht einloggt -> Build-Fehler.
-        checks.mediNix-negative-oauth2-issuer = expectAssertion "oauth2-issuer" "oidcIssuerUrl fehlt" {
-          medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-          medinix.oauth2Proxy.enable = true;
-        };
+        # ADR-51: 517 einschalten ohne https-Issuer, ohne versiegelte Secrets
+        # oder mit leeren emailDomains waere ein Auth-Proxy, der still nicht
+        # einloggt oder falsch vertraut -> Build-Fehler.
+        checks.mediNix-negative-oauth2-issuer =
+          expectAssertion "oauth2-issuer" "oidcIssuerUrl is missing or not https://"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+            };
+
+        checks.mediNix-negative-oauth2-issuer-http =
+          expectAssertion "oauth2-issuer-http" "oidcIssuerUrl is missing or not https://"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+              medinix.oauth2Proxy.oidcIssuerUrl = "http://id.example.com";
+            };
 
         checks.mediNix-negative-oauth2-secrets =
-          expectAssertion "oauth2-secrets" "Credential-Pfade fehlen"
+          expectAssertion "oauth2-secrets" "sealed credential paths"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.oauth2Proxy.enable = true;
@@ -2502,11 +2531,22 @@
             };
 
         checks.mediNix-negative-oauth2-email-domains =
-          expectAssertion "oauth2-email-domains" "emailDomains ist leer"
+          expectAssertion "oauth2-email-domains" "emailDomains is empty or contains an empty entry"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.oauth2Proxy.enable = true;
               medinix.oauth2Proxy.oidcIssuerUrl = "https://id.example.com";
+              medinix.oauth2Proxy.clientSecretCredential = "/var/lib/credstore.encrypted/client.cred";
+              medinix.oauth2Proxy.cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
+            };
+
+        checks.mediNix-negative-oauth2-email-blank =
+          expectAssertion "oauth2-email-blank" "emailDomains is empty or contains an empty entry"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+              medinix.oauth2Proxy.oidcIssuerUrl = "https://id.example.com";
+              medinix.oauth2Proxy.emailDomains = [ "" ];
               medinix.oauth2Proxy.clientSecretCredential = "/var/lib/credstore.encrypted/client.cred";
               medinix.oauth2Proxy.cookieSecretCredential = "/var/lib/credstore.encrypted/cookie.cred";
             };

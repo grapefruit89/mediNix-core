@@ -58,7 +58,9 @@ class TestRest212Pins(unittest.TestCase):
     def test_oauth_pins(self):
         for needle in ("emailDomains", "email.domains = oa.emailDomains",
                        "trustedProxyIP", "127.0.0.1",
-                       'code-challenge-method = "S256"'):
+                       'code-challenge-method = "S256"',
+                       "client-secret-file = \"%d/client-secret\"",
+                       "cookie-secret-file = \"%d/cookie-secret\""):
             self.assertIn(needle, self.oauth)
     def test_acme_pins(self):
         for needle in ("validMinDays = 30", 'renewInterval = "daily"',

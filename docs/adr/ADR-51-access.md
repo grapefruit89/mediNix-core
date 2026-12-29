@@ -307,7 +307,9 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
   fehlende Baustein.
 - **Host-Config** aktiviert: `medinix.oauth2Proxy.enable = true` und die zwei
   versiegelten Credential-Pfade (`clientSecretCredential`,
-  `cookieSecretCredential`). `medinix.authProxyPresent = true` sowie
+  `cookieSecretCredential`, jeweils absoluter Pfad-String wegen Store-Schutz).
+  `oidcIssuerUrl` muss eine `https://`-URL sein (Assertion); leere
+  `emailDomains`-Eintraege werden abgelehnt. `medinix.authProxyPresent = true` sowie
   `ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock"`
   setzt 517 per `mkDefault`; `forwardAuthUri = "/oauth2/auth"` bleibt an 511.
 - **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login;
@@ -339,8 +341,12 @@ Beide Teile sind gebaut (Review 51-access, Finding 19):
   Credentials (`clientSecretCredential`, `cookieSecretCredential`, ADR-521).
 - Registry: `oauth2-proxy = mkService "oauth2-proxy" 517 "network" "none"` —
   Port und UID kommen aus der einen Formel (ADR-0000), nichts hartkodiert.
-- Zwei Negativ-Fixtures nageln es fest: `mediNix-negative-oauth2-issuer` und
-  `mediNix-negative-oauth2-secrets`.
+- Negativ-Fixtures nageln es fest: `mediNix-negative-oauth2-issuer`,
+  `mediNix-negative-oauth2-issuer-http`, `mediNix-negative-oauth2-secrets`,
+  `mediNix-negative-oauth2-email-domains` und
+  `mediNix-negative-oauth2-email-blank`; `mediNix-oauth2-proxy-upg` pinnt
+  UPG/User/Group/kein DynamicUser/Restart/`network-online.target` und die
+  `%d`-Credential-Pfade im ExecStart.
 
 **Weiterhin offen:** Punkt 2 dieser ADR (Sonarr/Radarr/Readarr/Lidarr/Prowlarr
 und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv

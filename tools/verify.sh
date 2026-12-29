@@ -266,7 +266,7 @@ for aid in req:
         bad = 1
 sys.exit(1 if bad else 0)
 ' || rc=1
-  return $rc
+  return "$rc"
 }
 
 check_security_fast() {

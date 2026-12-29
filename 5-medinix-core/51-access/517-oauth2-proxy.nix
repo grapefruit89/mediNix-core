@@ -26,8 +26,8 @@
 #   517 does NOT provide: TCP listener, TLS, vhosts, DNS, Caddyfiles — that stays in 511.
 #   (Port 5170 is only the derived identity/UID value, not a listener.)
 #
-# Secrets are sealed (ADR-52): plaintext lives only in the unit's credential
-# directory (`%d`); the Nix store only sees paths.
+# Secrets are sealed (ADR-521 in `docs/adr/ADR-52-security.md`): plaintext lives
+# only in the unit's credential directory (`%d`); the Nix store only sees paths.
 #
 # References:
 #   ADR-51 access:    `docs/adr/ADR-51-access.md#adr-517`
@@ -60,7 +60,7 @@ in
       description = ''
         Start the forward-auth proxy. Enabling it wires 511: `authProxyPresent`
         becomes true and `ingress.auth.forwardAuthUpstream` defaults to
-        `unix//run/oauth2-proxy/oauth2-proxy.sock` (ADR-51).
+        `unix//run/oauth2-proxy/oauth2-proxy.sock` (ADR-517).
       '';
     };
     oidcIssuerUrl = lib.mkOption {
@@ -69,7 +69,7 @@ in
       example = "https://id.example.com";
       description = ''
         OIDC issuer reachable by the browser (public URL of the IdP). Must be
-        set when `enable` is true.
+        an absolute `https://` URL when `enable` is true (asserted).
       '';
     };
     clientID = lib.mkOption {
@@ -80,11 +80,13 @@ in
       '';
     };
     clientSecretCredential = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr (lib.types.strMatching "^/.+");
       default = null;
       description = ''
-        Path to the **sealed** credential (systemd credential format, ADR-521)
-        containing the OIDC client secret. The credential must be sealed with
+        Absolute path **string** (quoted) to the sealed credential (systemd
+        credential format, ADR-521) containing the OIDC client secret. Do not
+        pass an unquoted Nix path literal: Nix would copy the secret into the
+        world-readable store. The credential must be sealed with
         `--name=client-secret` because the unit reads `%d/client-secret`;
         loaded via `LoadCredentialEncrypted`; never plaintext.
       '';
@@ -96,17 +98,19 @@ in
       description = ''
         Allowed email domains for login (oauth2-proxy `email.domains`).
         Required when `enable` is true (assertion): no inherited upstream
-        default and no silent "*". To deliberately allow every address
-        authenticated by the IdP, set "*" explicitly on the host — then
-        Pocket ID (512) is the sole access gate.
+        default, no empty entries, and no silent "*". To deliberately allow
+        every address authenticated by the IdP, set "*" explicitly on the
+        host — then Pocket ID (512) is the sole access gate.
       '';
     };
     cookieSecretCredential = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
+      type = lib.types.nullOr (lib.types.strMatching "^/.+");
       default = null;
       description = ''
-        Path to the **sealed** credential (ADR-521) containing the cookie
-        signing secret (32 bytes). The credential must be sealed with
+        Absolute path **string** (quoted) to the **sealed** credential (ADR-521)
+        containing the cookie signing secret (32 bytes). Do not pass an
+        unquoted Nix path literal: Nix would copy the secret into the
+        world-readable store. The credential must be sealed with
         `--name=cookie-secret` because the unit reads `%d/cookie-secret`.
       '';
     };
@@ -120,7 +124,7 @@ in
       # derivation: `5-medinix-core/50-foundation/501-decimal-engine.nix`.
       medinix.manifest.oauth2-proxy = {
         packageVersion = config.services.oauth2-proxy.package.version;
-        inherit (oa) enable;
+        enable = true;
         num = (import ../lib/programm-register.nix).numOf "oauth2-proxy";
         unitName = "oauth2-proxy";
         transport = "uds";
@@ -165,12 +169,12 @@ in
         # 511 sets the X-Forwarded-* headers; without reverseProxy the proxy
         # discards them, and without setXauthrequest the backend sees no user.
         reverseProxy = true;
-        # #212: replace the upstream trust-all default with an explicit list.
+        # Explicit trust list instead of the upstream trust-all default (#212).
         # The listener is a Unix socket; the real access gate is socket
         # ownership/mode (group oauth2-proxy, RuntimeDirectoryMode 0770).
-        # With reverseProxy enabled, forwarded headers are trusted from
-        # socket peers; trustedProxyIP pins the IP trust list for non-socket
-        # paths. Host login test remains required.
+        # Upstream does not document how UDS peers interact with
+        # trustedProxyIP; keep an explicit loopback list (never fall back to
+        # 0.0.0.0/0 or ::/0). A live host login test remains required.
         trustedProxyIP = [
           "127.0.0.1"
           "::1/128"
@@ -190,15 +194,18 @@ in
         # Payload comes via the credential directory (`%d`). The nixpkgs options
         # clientSecretFile/cookie.secretFile deliberately stay null: they build an
         # UNSEALED LoadCredential that would only copy the encrypted file.
-        # Flat key "cookie-secret-file" instead of `cookie = { secret-file = ...; }`:
+        # Flat key cookie-secret-file instead of `cookie = { secret-file = ...; }`:
         # the module merges extraConfig with flat `//` and would otherwise replace
         # the entire cookie attrset (secure/httponly/expire/name/refresh).
+        # `%d` relies on the module rendering extraConfig directly into
+        # ExecStart= (systemd expands `%d`); pinned in flake check
+        # `mediNix-oauth2-proxy-upg`.
         extraConfig = {
           # #212: pin PKCE S256 instead of inheriting the off default. Pocket ID
           # must allow PKCE for the client; live login remains a host proof.
           code-challenge-method = "S256";
           client-secret-file = "%d/client-secret";
-          "cookie-secret-file" = "%d/cookie-secret";
+          cookie-secret-file = "%d/cookie-secret";
         };
       };
 
@@ -207,6 +214,9 @@ in
       # override (e.g. to an external proxy).
       medinix.authProxyPresent = lib.mkDefault true;
       medinix.ingress.auth.forwardAuthUpstream = lib.mkDefault "unix/${sockPath}";
+      # Upstream already sets Restart=always and after/wants=network-online.target
+      # (pinned by mediNix-oauth2-proxy-upg); cap the respawn delay here.
+      systemd.services.oauth2-proxy.serviceConfig.RestartSec = lib.mkDefault "2s";
     })
 
     # _2 security
@@ -215,12 +225,18 @@ in
       # `docs/adr/ADR-52-security.md#adr-521`; baseline:
       # `docs/adr/ADR-50-foundation.md`. S-03 filesystem sandboxing:
       # `docs/meta/SCRATCHBOARD.md`.
+      # The explicit subset mirrors the `network` profile in
+      # `5-medinix-core/50-foundation/503-policies.nix` (single source for
+      # profile semantics); it stays section-bound here instead of importing
+      # the factory so `_2 security` and `_7 maintenance` keep their A9
+      # decades. Intentional tightening: UMask 0007, no capabilities, UDS-only.
       # Wiring in `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`.
       systemd.services.oauth2-proxy.serviceConfig.UMask = "0007";
-      systemd.services.oauth2-proxy.serviceConfig.LoadCredentialEncrypted = [
-        "client-secret:${oa.clientSecretCredential}"
-        "cookie-secret:${oa.cookieSecretCredential}"
-      ];
+      # Guard against null before the assertions run (eval may force the unit
+      # first): never coerce a missing credential path to a string.
+      systemd.services.oauth2-proxy.serviceConfig.LoadCredentialEncrypted =
+        lib.optional (oa.clientSecretCredential != null) "client-secret:${oa.clientSecretCredential}"
+        ++ lib.optional (oa.cookieSecretCredential != null) "cookie-secret:${oa.cookieSecretCredential}";
       # ADR-50 baseline. Deliberately WITHOUT `RestrictNetworkInterfaces`: the
       # proxy must reach the issuer (network + DNS). External isolation is
       # provided by the Unix socket plus 511 as the only WAN face.
@@ -231,7 +247,8 @@ in
       systemd.services.oauth2-proxy.serviceConfig.CapabilityBoundingSet = [
         ""
       ];
-      # UDS ratchet: pure Unix domain socket, bind() to TCP forbidden.
+      # UDS ratchet: pure Unix domain socket; every IPv4/IPv6 bind() (TCP and
+      # UDP) is forbidden.
       systemd.services.oauth2-proxy.serviceConfig.SocketBindDeny = [ "any" ];
       # S-03: filesystem sandboxing (no FUSE/MergerFS).
       systemd.services.oauth2-proxy.serviceConfig.RestrictFileSystems = [
@@ -256,20 +273,20 @@ in
       # Wiring in `5-medinix-core/51-access/517-oauth2-proxy.nix#_1-access`.
       assertions = [
         {
-          assertion = oa.oidcIssuerUrl != "";
+          assertion = lib.hasPrefix "https://" oa.oidcIssuerUrl;
           message = ''
-            [mediNix/517] oauth2Proxy.enable = true, but oidcIssuerUrl is missing.
-            What: the auth proxy has no OIDC issuer.
-            Why: the browser is redirected to the issuer; without a URL there is no
-              login, and therefore no forward_auth for protected services.
+            [mediNix/517] oauth2Proxy.enable = true, but oidcIssuerUrl is missing or not https://.
+            What: oidcIssuerUrl must be an absolute https:// issuer URL.
+            Why: the browser is redirected to the issuer; without HTTPS the secure
+              cookie and OIDC discovery break, and there is no login for protected services.
             How: set medinix.oauth2Proxy.oidcIssuerUrl = "https://<idp-host>".
           '';
         }
         {
-          assertion = oa.emailDomains != [ ];
+          assertion = oa.emailDomains != [ ] && lib.all (d: d != "") oa.emailDomains;
           message = ''
-            [mediNix/517] oauth2Proxy.enable = true, but emailDomains is empty.
-            What: oauth2-proxy would have no pinned email.domains value.
+            [mediNix/517] oauth2Proxy.enable = true, but emailDomains is empty or contains an empty entry.
+            What: oauth2-proxy needs at least one non-empty pinned email.domains entry.
             Why: the upstream default must not silently decide who gets in.
             How: set medinix.oauth2Proxy.emailDomains = [ "<domain>" ],
               or deliberately [ "*" ] when only Pocket ID is the gate.

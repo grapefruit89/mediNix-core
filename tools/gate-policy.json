@@ -146,7 +146,7 @@
   ],
   "manifest_edge_allowlist": {
     "caddy": "BESTAETIGT 2026-10-16: 511 ist reiner Manifest-KONSUMENT (Chameleon-Caddy: haengt sich an den Host-Caddy oder besitzt die Fabrik-Unit caddy-media). Ein Manifest-Key `caddy` wuerde laut Engine eine Unit + ein Konto `caddy` ableiten (daemonServices, hasDaemon default true) - real heisst die Unit `caddy-media` bzw. existiert gar nicht (Host-Caddy). Der Key waere also eine FALSCHE zweite Identitaet, nicht nur ueberfluessig.",
-    "oauth2-proxy": "BESTAETIGT 2026-10-17: 517 ist Auth-Infrastruktur fuer 511 (forward_auth-Bruecke zu Pocket ID, loopback-only). Kein eigener vhost, keine Kachel - die Zugriffsklasse bleibt am jeweiligen Dienst. Ein Manifest-Key wuerde eine falsche zweite Identitaet erzeugen."
+    "oauth2-proxy": "BESTAETIGT 2026-10-17: 517 ist Auth-Infrastruktur fuer 511 (forward_auth-Bruecke zu Pocket ID, UDS-only). Kein eigener vhost, keine Kachel - die Zugriffsklasse bleibt am jeweiligen Dienst. Ein Manifest-Key wuerde eine falsche zweite Identitaet erzeugen."
   },
   "mcp_servers": {
     "nixos": "nixpkgs-Pakete, NixOS-/home-manager-Optionen, Flake-Inputs, Cache-Status (tools.nixos.*)",
