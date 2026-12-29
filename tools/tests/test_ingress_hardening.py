@@ -74,7 +74,7 @@ class TestRest212Pins(unittest.TestCase):
         self.assertIn(b"Phishing Army", data[:400])
         self.assertIn("phishingList = ./phishing-army-extended.txt;", self.blocky)
         self.assertNotIn("url = \"https://phishing.army/download/phishing_army_blocklist_extended.txt\";", self.blocky)
-        self.assertIn("kein Laufzeit-", self.blocky)
+        self.assertIn("no runtime fetch", self.blocky)
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)

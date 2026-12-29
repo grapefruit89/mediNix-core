@@ -1770,7 +1770,7 @@
             pkgs.runCommand "split-horizon-off-ok" { } "echo ok > $out";
 
         checks.mediNix-negative-blocky-local-collision =
-          expectAssertion "blocky-local-collision" "kollidiert mit generierten"
+          expectAssertion "blocky-local-collision" "collides with generated"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;
