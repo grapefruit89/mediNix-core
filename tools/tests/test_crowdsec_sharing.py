@@ -26,7 +26,7 @@ expect("blocklist-sync-ueber-cscli", "mediNix-crowdsec-blocklist-sync" in MOD an
 expect("kein-fail-open-ohne-capi", "Enroll-Key" in MOD and "fail-closed" in MOD and "maxListAgeHours > 0" in MOD)
 expect("console-enroll-optional", "nullOr lib.types.str" in MOD and "optionalAttrs (cfg.crowdsec.centralApi.enrollKeyCredential != null)" in MOD)
 expect("setup-eigenes-skript", "crowdsec-setup.serviceConfig.ExecStart = lib.mkForce" in MOD and "machines add" in MOD)
-expect("bouncer-register-netz", "RestrictAddressFamilies = [" in MOD and '"AF_INET6"' in MOD)
+expect("bouncer-register-netz", "RestrictAddressFamilies = lib.mkForce [" in MOD and '"AF_INET6"' in MOD)
 
 expect("hub-pins-212", "autoUpdateService = true;" in MOD)
 expect("setup-onfailure-212", "crowdsec-setup.unitConfig.OnFailure" in MOD and "crowdsec-update-hub.unitConfig.OnFailure" in MOD)

@@ -162,7 +162,7 @@ def build(
             continue
         if net.version != 4:
             continue
-        country = (row.get("country") or "").upper()
+        country = (row.get("country_code") or row.get("country") or "").upper()
         if country not in countries:
             stats["cc"] += 1
             continue

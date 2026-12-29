@@ -381,7 +381,7 @@ in
         PrivateTmp = true;
         ProtectSystem = "strict";
         RestrictSUIDSGID = true;
-        RestrictAddressFamilies = [
+        RestrictAddressFamilies = lib.mkForce [
           "AF_UNIX"
           "AF_INET"
           "AF_INET6"

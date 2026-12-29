@@ -42,6 +42,16 @@ blocked = (
 
 kept = geo.build({"DE", "AT", "LT"}, rows, blocked, min_cidrs=1)
 expect("ipinfo-erlaubt-residential", "81.1.0.0/16" in kept)
+real_row = {
+    "network": "87.7.0.0/16",
+    "country": "Germany",
+    "country_code": "DE",
+    "asn": "AS3320",
+    "as_name": "Deutsche Telekom AG",
+    "as_domain": "telekom.de",
+}
+kept_real = geo.build({"DE"}, [real_row], blocked, min_cidrs=1)
+expect("ipinfo-country-code", "87.7.0.0/16" in kept_real)
 expect("x4b-blockt-at", "85.5.0.0/16" not in kept)
 expect("hosting-name-blockt", "82.2.0.0/16" not in kept and "86.6.0.0/16" not in kept)
 expect("isp-schlaegt-hosting", "83.3.0.0/16" in kept)
