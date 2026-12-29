@@ -2534,13 +2534,12 @@
 
         # #257 (Alarm aus #258): tls.mode = "internal" ist LAN-only und
         # darf einen WAN-Dienst nicht legitimieren; WAN braucht ACME/custom.
-        checks.mediNix-negative-wan-internal-tls =
-          expectAssertion "wan-internal-tls" "without active TLS" {
-            medinix.domain = "example.com";
-            medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-            medinix.ingress.tls.mode = "internal";
-            medinix.seerr.enable = true;
-          };
+        checks.mediNix-negative-wan-internal-tls = expectAssertion "wan-internal-tls" "without active TLS" {
+          medinix.domain = "example.com";
+          medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+          medinix.ingress.tls.mode = "internal";
+          medinix.seerr.enable = true;
+        };
 
         # ADR-51: 517 einschalten ohne https-Issuer, ohne versiegelte Secrets
         # oder mit leeren emailDomains waere ein Auth-Proxy, der still nicht
@@ -2655,12 +2654,10 @@
         # #250 LAN/WG: eine oeffentliche CIDR in trustedCidrs wuerde
         # lanAbort fuer WAN-Quellen oeffnen — Assertion muss greifen
         # (bisher war nur der zu weite Prefix /1 gepinnt).
-        checks.mediNix-negative-cidr-public =
-          expectAssertion "cidr-public" "overly broad prefix"
-            {
-              medinix.ingress.trustedCidrs = [ "8.8.8.0/24" ];
-              medinix.seerr.enable = true;
-            };
+        checks.mediNix-negative-cidr-public = expectAssertion "cidr-public" "overly broad prefix" {
+          medinix.ingress.trustedCidrs = [ "8.8.8.0/24" ];
+          medinix.seerr.enable = true;
+        };
 
         # #250: RFC 6598 nur als exaktes WG-Peer-Subnetz (Prefix >= /16).
         # Das pauschale 100.64.0.0/10 vertraut jedem CGNAT-Nachbarn.
