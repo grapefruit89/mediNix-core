@@ -9,7 +9,7 @@ import repo_hygiene as rh
 
 C = "5-medinix-core"
 GREEN = {
-    f"{C}/55-core/551-jellyfin.nix": 34035,          # Baseline-Decke exakt
+    f"{C}/55-core/551-jellyfin.nix": 34836,          # Baseline-Decke exakt
     f"{C}/55-core/552-audiobookshelf.nix": 9000,     # Sweetspot
     f"{C}/56-player/562-youtube.nix": 1091,          # klein, aber nummeriert
     f"{C}/host-examples/server.nix": 1618,           # klein, Example
@@ -37,7 +37,7 @@ class TestRepoHygiene(unittest.TestCase):
             {**GREEN, f"{C}/55-core/neu-wissen.md": 500},                 # Hand-MD neu
             {**GREEN, f"{C}/55-core/559-neu.nix": 21 * 1024},             # >20 KiB neu
             {**GREEN, f"{C}/55-core/559-neu.nix": 31 * 1024},             # >30 KiB neu
-            {**GREEN, f"{C}/55-core/551-jellyfin.nix": 34036},            # Decke +1 B
+            {**GREEN, f"{C}/55-core/551-jellyfin.nix": 34837},            # Decke +1 B
             {**GREEN, f"{C}/lib/winzig.nix": 900},                        # klein unbegruendet
             {**GREEN, f"{C}/55-core/helper.sh": 300},                     # .sh neu
             {**GREEN, f"{C}/55-core/blob.bin": 300},                      # Endung neu
