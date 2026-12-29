@@ -8,6 +8,8 @@
 # upstream: "intern"
 # provides: ["acme"]
 # ---
+# 51-access/514-acme.nix — ACME/Lego DNS-01 via Cloudflare (wildcard TLS)
+#
 # ACME uses its OWN Cloudflare token (never the DDNS token). No tokenFile.
 #   ingress.tls.acmeCredential
 # Scope: Zone:DNS:Edit on exactly this zone (TXT _acme-challenge). Keep it

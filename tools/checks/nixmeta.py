@@ -734,11 +734,13 @@ def run_dendritic(argv=None):
                 `*-firewall.nix`, ...) und keine Modul-Importe: alles, was exklusiv
                 zu einem Programm gehoert, bleibt in seiner Datei; geteilte Mechanik
                 ist eine explizite `kind: library`-Datei.
-    Artikel III Einzige Ausnahme ist das untrennbare Arr-Kern-Trio
-                `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
+    Artikel III Dokumentierte Ausnahmen sind das untrennbare Arr-Kern-Trio
+                `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr) und
+                das Extended-Arr-Paar `53-ingestion/534-extended-arrs.nix`
+                (Readarr/Lidarr).
 
-    Exit 1 = Verstoss. Die Ausnahme steht als Konstante im Code, nicht in einer
-    Konfigurationsdatei: ein zweites Buendel ist damit automatisch rot.
+    Exit 1 = Verstoss. Die Ausnahmen stehen als Konstante im Code, nicht in einer
+    Konfigurationsdatei: ein weiteres Buendel ist damit automatisch rot.
     """
 
     import re
@@ -752,12 +754,14 @@ def run_dendritic(argv=None):
 
     # Artikel I: Dienst-Registrierungen einer Datei
     MANIFEST = re.compile(r'medinix\.manifest\.(?:([A-Za-z0-9_-]+)|"([A-Za-z0-9_-]+)")\s*=\s*\{')
-    ARR_FACTORY_CALL = re.compile(r"\./arr-factory\.nix\b")
+    ARR_FACTORY_CALL = re.compile(r"arr-factory\.nix\b")
     ARR_NAME = re.compile(r'(?m)^\s*name = "([a-z0-9][a-z0-9-]*)";')
 
-    # Artikel III: die eine erlaubte Ausnahme
-    TRIO_FILE = Path("53-ingestion/531-core-arrs.nix")
-    TRIO = {"sonarr", "radarr", "prowlarr"}
+    # Artikel III: die dokumentierten Ausnahmen (Datei -> erwartete Dienste)
+    BUNDLES = {
+        Path("53-ingestion/531-core-arrs.nix"): {"sonarr", "radarr", "prowlarr"},
+        Path("53-ingestion/534-extended-arrs.nix"): {"readarr", "lidarr"},
+    }
 
     # Artikel II: verbotene Splitter-Endungen fuer Moduldateien
     SPLITTER = re.compile(
@@ -805,10 +809,11 @@ def run_dendritic(argv=None):
             # ── Artikel I: hoechstens ein Dienst pro Datei ─────────────────────
             services = services_of(text)
             if len(services) > 1:
-                if rel == TRIO_FILE:
-                    if services != TRIO:
+                allowed = BUNDLES.get(rel)
+                if allowed is not None:
+                    if services != allowed:
                         violations.append(
-                            f"{rel}: Ausnahme (Artikel III) gilt nur fuer {sorted(TRIO)}, "
+                            f"{rel}: Ausnahme (Artikel III) gilt nur fuer {sorted(allowed)}, "
                             f"gefunden: {sorted(services)}"
                         )
                 else:
@@ -833,7 +838,7 @@ def run_dendritic(argv=None):
 
         print(
             f"dendritic: {checked} Moduldateien, 1 Programm = 1 Datei "
-            f"(Ausnahme: {TRIO_FILE}) — Artikel I-III eingehalten"
+            f"(Ausnahmen: {', '.join(str(p) for p in sorted(BUNDLES))}) — Artikel I-III eingehalten"
         )
         return 0
     return _with_argv("dendritic", argv, main_dendritic)

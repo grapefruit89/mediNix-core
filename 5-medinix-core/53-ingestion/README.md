@@ -9,7 +9,7 @@ anchors: [ingestion-pipeline, producer, twelve-factor-app, least-privilege, poka
 
 # 53-ingestion: Media Acquisition
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Einzige explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix`.
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Dokumentierte Ausnahmen: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix` und das Extended-Arr-Paar (Readarr/Lidarr) in `53-ingestion/534-extended-arrs.nix` (beide nur dünne Factories-Wrapper).
 
 The **Acquisition Domain** (Domain 53) is the "brain" of media procurement in mediNix-core. It is responsible for searching for, monitoring, and delegating the download of new media (series, movies, music, books) to the appropriate download clients (which live in another domain, like `54-processing`).
 
@@ -37,8 +37,8 @@ Each service is strictly configured according to the mediNix Dezimalrahmen conve
 | :--- | :--- | :--- | :--- |
 | **532** | [Sonarr](531-core-arrs.nix) <br> [ADR-53](../../docs/adr/ADR-53-ingestion.md) | `5320` | Management and automation of **series** (TV Shows). |
 | **533** | [Radarr](531-core-arrs.nix) <br> [ADR-53](../../docs/adr/ADR-53-ingestion.md) | `5330` | Management and automation of **movies**. |
-| **534** | [Readarr](534-readarr.nix) | `5340` | Management and automation of **books** and audiobooks. |
-| **535** | [Lidarr](535-lidarr.nix) | `5350` | Management and automation of **music**. |
+| **534** | [Readarr](534-extended-arrs.nix) | `5340` | Management and automation of **books** and audiobooks. |
+| **535** | [Lidarr](534-extended-arrs.nix) | `5350` | Management and automation of **music**. |
 | **536** | [Prowlarr](531-core-arrs.nix) | `5360` | **Central Indexer Manager**. It proxies search engines (indexers) to the other *arr services. |
 | **537** | [Recyclarr](537-recyclarr.nix) | — | TRaSH-Guides-Sync für Qualitätsprofile und Custom Formats. |
 | **538** | [Provisioning](538-provisioning.nix) | — | API-Provisionierung für Download-Clients, Indexer, Kategorien und Profile. |
