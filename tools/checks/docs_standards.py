@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Doku-Standards-Gate: Zielgroessen-Ratsche (#72), Metadaten schlank (#56).
+"""Doku-Standards-Gate: Zielgroessen-Ratsche (#72) + Metadaten schlank (#56).
 
 #72: Zielgroessen je Dokumenttyp als messbare Decken (Zeilen). Bestand
 ueber der Decke ist in docs-size-baseline.json eingefroren; rot wird nur
@@ -90,7 +90,9 @@ def check(root: Path = ROOT) -> list[str]:
     except ValueError as exc:
         return [f"Doku-Standards (#72): Baseline unlesbar: {exc}"]
     frozen = {e["path"]: e for e in baseline.get("overCap", [])}
+    known_dupes = baseline.get("knownDuplicateIds", {})
 
+    ids: dict[str, list[str]] = {}
     seen_over: set[str] = set()
     for rel in scope_files(root):
         text = (root / rel).read_text(encoding="utf-8", errors="ignore")
@@ -110,6 +112,15 @@ def check(root: Path = ROOT) -> list[str]:
                     f"Zielgroesse (#72): {rel} gewachsen {entry['lines']} -> {lines} "
                     f"Zeilen (Decke {cap}); Wachstum ist die Verschlechterung"
                 )
+        # #56: Metadaten nur pruefen, wenn vorhanden.
+        fm = frontmatter(text)
+        m = re.search(r"^id:\s*(.+?)\s*$", fm, re.M)
+        if m:
+            ids.setdefault(m.group(1).strip("\"'"), []).append(rel)
+        for ref in re.findall(r"^\s*ref\.code:\s*(.+?)\s*$", fm, re.M):
+            for target in re.findall(r"[A-Za-z0-9_./-]+", ref):
+                if "/" in target and not (root / target).exists():
+                    errors.append(f"Metadaten (#56): {rel} ref.code zeigt auf fehlendes {target}")
     for rel, entry in frozen.items():
         if rel not in seen_over:
             if not (root / rel).exists():
@@ -121,6 +132,15 @@ def check(root: Path = ROOT) -> list[str]:
                 )
         if not entry.get("reason"):
             errors.append(f"Zielgroesse (#72): Baseline-Eintrag ohne Grund: {rel}")
+    for doc_id, paths in sorted(ids.items()):
+        if len(paths) > 1 and sorted(paths) != sorted(known_dupes.get(doc_id, [])):
+            errors.append(f"Metadaten (#56): id {doc_id!r} doppelt: {sorted(paths)}")
+    for doc_id, paths in known_dupes.items():
+        if sorted(ids.get(doc_id, [])) != sorted(paths):
+            errors.append(
+                f"Metadaten (#56): eingefrorene id-Dublette {doc_id!r} veraendert; "
+                "Baseline nachziehen (Ratsche)"
+            )
     return errors
 
 
@@ -130,7 +150,7 @@ def main() -> int:
         print(f"FAIL: {err}")
     if errors:
         return 1
-    print(f"OK docs_standards: {len(scope_files(ROOT))} Dokumente in Zielgroesse/Baseline.")
+    print(f"OK docs_standards: {len(scope_files(ROOT))} Dokumente in Zielgroesse/Baseline, Metadaten schlank geprueft.")
     return 0
 
 

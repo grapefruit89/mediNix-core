@@ -80,8 +80,27 @@ def main() -> int:
         (root / ds.BASELINE).unlink()
         expect("baseline-fehlt-rot", any("fehlt" in e for e in ds.check(root)))
 
+    # #56 Metadaten: ohne id/ref.code gruen (keine neue Pflicht),
+    # doppelte id rot, eingefrorene Dublette gruen, totes ref.code rot.
+    with tempfile.TemporaryDirectory() as td:
+        root = make_root(Path(td), [])
+        doc(root, "docs/A.md", 5, "title: A\nstatus: active\n")
+        expect("ohne-id-gruen", ds.check(root) == [])
+        doc(root, "docs/B.md", 5, "title: B\nstatus: active\nid: dup\n")
+        doc(root, "docs/C.md", 5, "title: C\nstatus: active\nid: dup\n")
+        expect("id-doppelt-rot", any("doppelt" in e for e in ds.check(root)))
+        (root / ds.BASELINE).write_text(json.dumps({"overCap": [],
+            "knownDuplicateIds": {"dup": ["docs/B.md", "docs/C.md"]}}))
+        expect("id-dublette-eingefroren-gruen", ds.check(root) == [])
+        doc(root, "docs/D.md", 5,
+            "title: D\nstatus: active\nref.code: tools/checks/gibtsnicht.py\n")
+        expect("refcode-tot-rot", any("ref.code" in e for e in ds.check(root)))
+        doc(root, "docs/D.md", 5,
+            "title: D\nstatus: active\nref.code: docs/A.md\n")
+        expect("refcode-lebt-gruen", ds.check(root) == [])
+
     expect("repo-gruen", ds.check(ROOT) == [])
-    print(f"OK docs_standards: {checks} Checks (#216 Anker/Decke, #72 Ratsche) + Repo gruen.")
+    print(f"OK docs_standards: {checks} Checks (#216 Anker/Decke, #72 Ratsche, #56 Metadaten) + Repo gruen.")
     return 0
 
 

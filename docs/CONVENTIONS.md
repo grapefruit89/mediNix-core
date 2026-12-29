@@ -2,6 +2,8 @@
 title: CONVENTIONS — mediNix-core Ordnung
 sections: [1-ordner-regel-maschinell-geprueft, 2-weitere-ordnungs-regeln, 3-wenn-eine-ausnahme-doch-zu-klein-wirkt, 4-whitelist-kanonische-struktur, 5-nicht-ins-repo-blacklist, 6-arbeitsweise-denken-vor-tippen-methodenwahl-reflexe, adrs-formregel-verbindlich, projekt-skills-sichtbarkeit-per-symlink, die-kette-sechs-knoten-sieben-kanten, die-kette-checks-statt-handarbeit, recherche-verifikations-hierarchie-ground-truth-whitelist]
 status: active
+id: doc-conventions
+ref.code: tools/checks/docs_standards.py
 ---
 # CONVENTIONS — mediNix-core Ordnung
 
@@ -277,3 +279,12 @@ fällt eine Datei unter ihre Decke, wird ihr Eintrag gestrichen (Ratsche).
 Benennung/Gruppierung bleiben wie gewachsen (Dezimalrahmen bzw.
 Leserfrage); eine Umbenennungs-Welle ohne Leser wäre Massen-Edit ohne
 Nutzen und findet nicht statt.
+
+Metadaten bleiben schlank (#56): Pflicht ist nur, was ein Gate liest —
+`title` + `status` (Spiderweb-Minimum). `id` und `ref.code` werden
+geprüft, **wenn sie dastehen** (Eindeutigkeit bzw. Ziel existiert;
+diese Datei ist der Pilot), sind aber keine neue Pflicht für alle
+Dokumente: kein Leser, kein Nutzen, nur Massen-Edit. ADR-IDs prüft
+bereits `tools/checks/graph.py`, `provides`/`requires` leben in den
+nixmeta-Headern der Module, Audit-Daten ersetzt die Git-Historie.
+Bekannte ID-Dubletten sind in der Baseline eingefroren; neue werden rot.

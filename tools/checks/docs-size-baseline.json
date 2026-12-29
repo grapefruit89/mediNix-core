@@ -78,5 +78,11 @@
       "cap": 400,
       "reason": "Bestand #72: eingefroren; schrumpfen freiwillig, wachsen rot."
     }
-  ]
+  ],
+  "knownDuplicateIds": {
+    "0000": [
+      "docs/adr/ADR-0000-dezimalrahmen-verfassung.md",
+      "docs/meta/ADR-0000-v2-draft.md"
+    ]
+  }
 }
