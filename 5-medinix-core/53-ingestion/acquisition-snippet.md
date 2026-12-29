@@ -9,7 +9,7 @@
 | Modul | Neues Wissen aus der KB? | Bewertung |
 |---|---|---|
 | 531-core-arrs / arr-factory | Teilweise: `.NET`-Hardening-Falle (`MemoryDenyWriteExecute`), RAM-Limits, UID/GID/Setgid-Muster, Persistenz/Log-Auslagerung | Repo hat Factory + `%d`/Key-Sync bereits; Hardening/RAM/Log-RAM-Disk als Prüfnotiz |
-| 534-readarr / 535-lidarr | Kaum: nur generische `.NET`/Persistenz-Punkte | Kein spezifischer Mehrwert |
+| 534-extended-arrs (Readarr/Lidarr) | Kaum: nur generische `.NET`/Persistenz-Punkte | Kein spezifischer Mehrwert |
 | 537-recyclarr | **Explizite Lücke in der KB** — keine YAML-/Modul-Beispiele | Nichts zu importieren; Repo-Stand hält |
 | 538-provisioning | Konzeptionell: nixflix-`postStart`-curl-Muster | Repo-Oneshot mit Flag-File ist robuster; Muster nur als Referenz |
 | 54-processing (SABnzbd, Randbezug) | Ja: INI/Umask/Setgid/BindPaths/noexec-Patterns | Repo nutzt bereits UMask/InaccessiblePaths; `noexec`-Download-Partition als Option |

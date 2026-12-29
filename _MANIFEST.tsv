@@ -26,8 +26,7 @@ datei	nummer	dekade	klasse	version_source	sektionen	registry	traeger
 52-security/527-ssh-guard.nix	527	2	modul		0		
 52-security/528-geoip.nix	528	2	modul		0		
 53-ingestion/531-core-arrs.nix	531	3	modul		0		
-53-ingestion/534-readarr.nix	534	3	modul	nixpkgs	0		
-53-ingestion/535-lidarr.nix	535	3	modul	nixpkgs	0		
+53-ingestion/534-extended-arrs.nix	534	3	modul		1		
 53-ingestion/537-recyclarr.nix	537	3	modul	nixpkgs	0		
 53-ingestion/538-provisioning.nix	538	3	modul		0		
 53-ingestion/539-sabnzbd.nix	539	3	modul	nixpkgs	0		

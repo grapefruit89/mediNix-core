@@ -23,7 +23,7 @@ nix flake check                  # nur bei Flake-/Paket-/VM-Aenderungen
 - `gate adrs` — ADR-Form + `docs/adr/llm-index.json`
 - `gate corridor` — Whitelist/Blacklist-Muster
 - `gate idioms` — NixOS-Idiome, `gate polling`
-- `gate dendritic` — ein Programm = eine Datei (Ausnahme Arr-Trio)
+- `gate dendritic` — ein Programm = eine Datei (Ausnahmen Arr-Trio und Extended-Arr-Paar)
 - `gate nixmeta` — NIXMETA-v3-Header inkl. `kind`, `num` nur bei `module`
 - `gate cockpit` — Budgets `AGENTS.md` (70 Z./650 W./6000 B) und `map.md`
   (100 Z./700 W./5500 B)
