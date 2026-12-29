@@ -22,8 +22,8 @@
 
 let
   cfg = config.medinix;
-  # WAN-Tiles nur fuer stream|public — `idp` ist WAN-Login und bekommt bewusst
-  # KEIN Family-Tile (anders als 511/513, die idp mitrendern/-publizieren).
+  # WAN tiles only for stream|public — `idp` is the WAN login and deliberately
+  # gets NO family tile (unlike 511/513, which render/publish idp).
   wanGroups = [
     "stream"
     "public"
@@ -32,18 +32,18 @@ let
   ia = import ../lib/ingress-access.nix { inherit lib; };
   manifest = config.medinix.manifest or { };
 
-  # Gleiche Aufloesung wie 511 (Rendering) und 513 (DNS): der Vhost-Override
-  # gewinnt. Vorher las 518 das Manifest direkt — ein public-Override rendert in
-  # 511 einen WAN-vHost, lieferte hier aber kein Tile.
-  # Vhost-Override (landing) gewinnt, sonst das Manifest (ui.showOnLanding).
-  # Vorher war `landing` deklariert, aber unbenutzt (Dead-Config).
+  # Same resolution as 511 (rendering) and 513 (DNS): the vhost override wins.
+  # Previously 518 read the manifest directly — a public override rendered a
+  # WAN vhost in 511 but produced no tile here.
+  # Vhost override (landing) wins, otherwise the manifest (ui.showOnLanding).
+  # Previously `landing` was declared but unused (dead config).
   showOnLanding = n: m: ia.showOnLandingOf cfg n m;
   groupOf = n: m: ia.accessGroupOf cfg n m;
 
   routes = ia.routesOf cfg manifest;
-  # #125: ein WAN-Tile/Hompage-Link existiert nur fuer Allowlist-Eintraege
-  # (r.wanAllowed = wanAllowedOf); ohne Freigabe waere er ein Link ohne
-  # WAN-Allowlist-Eintrag.
+  # #125: a WAN tile/homepage link exists only for allowlist entries
+  # (r.wanAllowed = wanAllowedOf); without approval it would be a link without a
+  # WAN allowlist entry.
   wanTiles = lib.filterAttrs (
     n: r:
     showOnLanding n r.meta && lib.elem (groupOf n r.meta) wanGroups && r.wanAllowed && r.meta.enable
@@ -61,7 +61,7 @@ let
     in
     if r.aliases != [ ] then builtins.head r.aliases else n;
 
-  # Definition in lib/ingress-access.nix (Duplikat mit 511 aufgeloest).
+  # Defined in lib/ingress-access.nix (duplicate with 511 removed).
   tlsEnabled = ia.tlsEnabledOf cfg.ingress;
   domain = cfg.host.domain;
 
@@ -75,13 +75,13 @@ let
     else
       "http://${n}.lan";
 
-  # .lan ist HTTP ohne Secure Context (kein Passkey/OIDC-Cookie). Bei aktivem
-  # TLS+Domain zeigen LAN-Tiles deshalb auf https://<name>.<domain> (Blocky
-  # loest den Namen im LAN auf); sonst bleibt .lan der Fallback.
+  # .lan is HTTP without a secure context (no passkey/OIDC cookie). With active
+  # TLS+domain, LAN tiles therefore point to https://<name>.<domain> (Blocky
+  # resolves the name on the LAN); otherwise .lan remains the fallback.
   lanHrefFor =
     n: _m: if domain != null && tlsEnabled then "https://${n}.${domain}" else "http://${n}.lan";
 
-  # Sprite-Id: Vhost-Override (iconId) > Manifest (ui.icon) > Service-Name.
+  # Sprite id: vhost override (iconId) > manifest (ui.icon) > service name.
   fragment =
     n: m:
     let
@@ -95,9 +95,9 @@ let
     else
       n;
 
-  # Attribut-Kontext: `n`, `title` und `id` kommen aus Manifest/Config und werden
-  # HTML-escaped. `iconSvg` bleibt bewusst roh - Betreiber-SVG, gleiche
-  # Vertrauensstufe wie die Datei selbst.
+  # Attribute context: `n`, `title`, and `id` come from manifest/config and are
+  # HTML-escaped. `iconSvg` deliberately stays raw — operator SVG, same trust
+  # level as the file itself.
   # Ref: Review 2026-10-17, Finding 26.
   mkTile =
     hrefFn: tilesAttr: n:
@@ -150,8 +150,8 @@ let
 
   # Repo copy lives at 50-foundation/icons.svg (logorepo dist/icons.svg,
   # sha256-qisWUumOeQ6NM/+UeIx04sP+DB0EMgjq9BZRcvMAfyg=).
-  # Bewusst lokal: kein jsdelivr-Netzabruf im Build/CI (12 parallele Shards
-  # liefen wiederholt in HTTP 403); fehlt die Datei, bricht der Build fail-closed.
+  # Deliberately local: no jsdelivr network fetch in build/CI (12 parallel shards
+  # repeatedly hit HTTP 403); if the file is missing, the build fails closed.
   iconsSvg = ../50-foundation/icons.svg;
 
   landingRoot = pkgs.runCommand "medinix-landing" { } ''
@@ -178,8 +178,11 @@ let
 
 in
 {
-  config = lib.mkIf (cfg.enable && cfg.ingress.enable && cfg.ingress.landing.enable) {
-    medinix.ingress.landing.root = landingRoot;
-    medinix.ingress.landing.lanRoot = lanLandingRoot;
-  };
+  # _1 access
+  config = lib.mkMerge [
+    (lib.mkIf (cfg.enable && cfg.ingress.enable && cfg.ingress.landing.enable) {
+      medinix.ingress.landing.root = landingRoot;
+      medinix.ingress.landing.lanRoot = lanLandingRoot;
+    })
+  ];
 }

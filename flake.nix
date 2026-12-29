@@ -2051,7 +2051,7 @@
             };
 
         checks.mediNix-negative-oidc-pin-audiobookshelf-unauth =
-          expectAssertion "oidc-pin-audiobookshelf-unauth" "[mediNix/519] OIDC-Pin"
+          expectAssertion "oidc-pin-audiobookshelf-unauth" "[mediNix/519] OIDC pin"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.audiobookshelf = {
@@ -2062,7 +2062,7 @@
             };
 
         checks.mediNix-negative-oidc-pin-manifest-drift =
-          expectAssertion "oidc-pin-manifest-drift" "[mediNix/519] OIDC-Pin"
+          expectAssertion "oidc-pin-manifest-drift" "[mediNix/519] OIDC pin"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.audiobookshelf = {
@@ -2075,7 +2075,7 @@
         # Geschaerfte WAN-Invariante (#121/#125): 55-Dienst mit WAN-Eintrag
         # braucht explizite Manifest-Freigabe (wanAllowed = true + WAN-Klasse).
         checks.mediNix-negative-core-wan-manifest =
-          expectAssertion "core-wan-manifest" "[mediNix/519] WAN-Gate: WAN-Eintrag ohne Manifest-Freigabe"
+          expectAssertion "core-wan-manifest" "[mediNix/519] WAN gate: WAN entry without manifest approval"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2084,7 +2084,7 @@
             };
 
         checks.mediNix-negative-wan-core-no-class =
-          expectAssertion "wan-core-no-class" "[mediNix/519] WAN-Gate: WAN-Eintrag ohne Manifest-Freigabe"
+          expectAssertion "wan-core-no-class" "[mediNix/519] WAN gate: WAN entry without manifest approval"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2109,7 +2109,7 @@
                   medinix.ingress.vhosts."jellyfin".accessGroup = "internal";
                 };
               }).config;
-            wanFailures = lib.filter (a: !a.assertion && lib.hasInfix "WAN-Gate" a.message) c.assertions;
+            wanFailures = lib.filter (a: !a.assertion && lib.hasInfix "WAN gate" a.message) c.assertions;
           in
           if wanFailures == [ ] then
             pkgs.runCommand "core-wan-lan-only-allowed-ok" { } "echo 'ok: 55 LAN-only override allowed' > $out"
@@ -2120,7 +2120,7 @@
 
         # #125 Homepage-/Pocket-ID-Gruppen-Invarianten: jede Mutation einzeln rot.
         checks.mediNix-negative-wan-gate-homepage-missing =
-          expectAssertion "wan-gate-homepage-missing" "[mediNix/519] WAN-Gate: Homepage-Link fehlt"
+          expectAssertion "wan-gate-homepage-missing" "[mediNix/519] WAN gate: homepage link missing"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2130,7 +2130,7 @@
 
         checks.mediNix-negative-wan-gate-homepage-without-allowlist =
           expectAssertion "wan-gate-homepage-without-allowlist"
-            "[mediNix/519] WAN-Gate: Homepage-Link ohne WAN-Allowlist-Eintrag"
+            "[mediNix/519] WAN gate: homepage link without WAN allowlist entry"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;
@@ -2139,7 +2139,7 @@
 
         checks.mediNix-negative-wan-gate-group-restricted =
           expectAssertion "wan-gate-group-restricted"
-            "[mediNix/519] WAN-Gate: is_group_restricted/admins-Gruppe fehlt"
+            "[mediNix/519] WAN gate: is_group_restricted/admins group missing"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2149,7 +2149,7 @@
 
         checks.mediNix-negative-wan-gate-admins-group =
           expectAssertion "wan-gate-admins-group"
-            "[mediNix/519] WAN-Gate: is_group_restricted/admins-Gruppe fehlt"
+            "[mediNix/519] WAN gate: is_group_restricted/admins group missing"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.jellyfin.enable = true;
@@ -2466,7 +2466,7 @@
         # Vhost-Override darf keinen Zulieferer-Dienst ins WAN heben.
         checks.mediNix-negative-wan-non-core =
           expectAssertion "wan-non-core"
-            "[mediNix/519] WAN-Gate: WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;
@@ -2477,7 +2477,7 @@
         # jeder Dekade (hier 561) muss rot sein.
         checks.mediNix-negative-wan-player-app =
           expectAssertion "wan-player-app"
-            "[mediNix/519] WAN-Gate: WAN-Eintrag ausserhalb 55-core/Edge-Ausnahmen"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.manifest.player-wan-test = {
