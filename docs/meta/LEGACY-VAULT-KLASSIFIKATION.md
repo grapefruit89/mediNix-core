@@ -117,3 +117,66 @@ Vendoring-Entscheidung; Patterns als erledigt/verworfen registrieren
 und Quelle danach löschen — Löschentscheidung bei Luigi). Erledigt:
 `PATTERN-51-matrix-dendrite` wurde in #102 nachgelesen und verworfen
 (rohe Upstream-README, kein Matrix-Bedarf); damit 67/67 beurteilt.
+
+## #102 — Vault `nix-learnings` + `Nix Drama` (217 Dateien)
+
+Gesamturteil wie #101: Archiv/Halde/Transkripte, deren tragende Ideen
+im Core strenger stehen. Echte Funde sind einzelne Lücken, kein
+zweites Fundament. Nichts 1:1 kopieren.
+
+Übernehmen (10 Fundgruppen + 10 Nachlese-Punkte, Zielorte Stand
+2026-12-24): NTS-Bootstrap bei toter CMOS-Batterie (chrony vorhanden,
+Kaltstart-/Uhr-Fall nicht belegt behandelt) → Host-Issue;
+hostctl-latest-first widerspricht Pinning (`packages/hostctl/deploy.py`
+ruft `flake update` auf) → #92/#93; Installer-Löschziel per
+Kernel-Name statt by-id → #95/#48; Deferred Deletion Queue nur als
+Muster (Vault-Skript fehlerhaft) → #22/#57/#65; q958ctl als
+Klebeschicht-Prototyp → #99; Pocket-ID-API-Provisionierung fehlt →
+#69/#85; FOD-Hash-/ACME-Fixture-/Killswitch-Leak-Tests →
+#60/#43/#14/#68/#100; ADR-0000-Vault-Kopien widersprechen dem Gesetz
+an ≥8 Stellen → #17/#45; Halde-Domänen (unten); Gates/Muster
+(Infra-Leak-Guard, Rebuild-Sentinel, Slice-Budget u. a.) →
+#66/#67/#93/#99/#49/#30/#45/#95/#90/#91. Nachlese schärft u. a.:
+`mkForce`-Verbot unerzwungen (auf main weiter 50 Treffer, Inventur
+läuft parallel), Secret-in-argv-Gate fehlt, VPN-Leak-Beweis fehlt in
+586, SSH-Ratenbegrenzung fehlt.
+
+Verworfen (14 Antipattern-Gruppen): sops/agenix in jeder Form,
+Container/Quadlet/dockerTools, Traefik/Keycloak/Authelia/Kanidm,
+Tailscale/ZeroTier/Proxmox/K3s, unsignierter Binary-Cache, TRaSH,
+Netns, flake-parts/Dendritic, deploy-rs neben hostctl,
+Secret-im-SSH-String-Skripte, ungeprüfte Vault-Take-aways,
+`rm -rf` aus Textdatei-Queue, latest-first Deploy, Kernel-Name als
+Löschziel. Dazu aus der Nachlese: SecretSpec, MCP-RAG, AMP/FHS,
+Hermes und Kernel-Slim als Core-Doktrin verworfen.
+
+Halde (3 Domänen, nicht Core): bureauNix (#98, u. a. Paperless),
+HA/Zigbee (Projektziffer 4, Container-vs-nativ-Widerspruch offen),
+libreseerr als einziger mediNix-Kandidat (auf main 0 Treffer, also
+weiter Kandidat, nicht gebaut). Q958-Harvest weitgehend umgesetzt,
+Rest Host-Schicht (#94).
+
+Alarm, nicht-prüfbar: Eine HA/Zigbee-Datei im Vault enthält laut
+Issue ein Passwort-Literal im Seed-Skript. Wert hier nicht
+wiedergegeben. Als verbrannt behandeln und rotieren, erst danach
+löschen/weitergeben. Ob die Rotation erfolgt ist, ist aus dem Core
+nicht prüfbar und gehört ins Secrets-Rotationsregister, nicht hierher.
+
+Löschbarkeit laut Issue: alle 217 Dateien beurteilt und nach
+Festhalten der Restpunkte nach und nach löschbar, Ausnahmen nur
+Dateien mit Rest-/Entscheidungsnotizen und die Datei mit dem
+Passwort-Literal bis zur Rotation. Diese Klassifikation löscht
+nichts; die Löschentscheidung bleibt bei Luigi.
+
+## Reste und nächste Schritte
+
+1. Hardware-Vorabprüfungen (#7 Abschnitt 1) einmal messen und hier
+   oder im Ziel-Issue festhalten; sie blockieren #2/#3/#4-Reste.
+2. `media.slice` (#3) ist der einzige ganz offene Deep-Dive-Punkt.
+3. Ziel-Issue-Nummern aus #101/#102 sind Stand 2026-12-24; vor
+   Abarbeitung gegen den Live-Stand prüfen, nicht blind übernehmen.
+4. Vault-Löschung erst nach Luigis ausdrücklicher Entscheidung und
+   nach Rotation des Passwort-Literals; bis dahin bleibt die Quelle
+   Referenz, Weiterentwicklung nur in mediNix-core.
+
+Refs #7, Refs #101, Refs #102.
