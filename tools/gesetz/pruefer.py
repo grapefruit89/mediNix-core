@@ -423,7 +423,12 @@ def koerper_start(text):
         # (z. B. `_: {` oder `// {`). Die letzte unindentierte Zeile, die auf
         # `{` endet, ist dann die Koerperklammer; reine `{`-Zeilen bleiben der
         # bisherige Fall.
-        if code == "{" or (code and not code[0].isspace() and code.rstrip().endswith("{")):
+        if code == "{" or (
+            code
+            and not code[0].isspace()
+            and not code.startswith("}")
+            and code.rstrip().endswith("{")
+        ):
             letzte = i
     return letzte
 
