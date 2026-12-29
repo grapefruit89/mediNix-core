@@ -10,6 +10,7 @@ public local default must stay green.
 from __future__ import annotations
 
 import importlib.util
+import re
 import unittest
 from pathlib import Path
 
@@ -69,6 +70,23 @@ class TestBearerTokenGate(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         hits = gate.scan_root(root)
         self.assertEqual([], [(str(p), n, name) for p, n, name, _ in hits])
+
+
+class TestStorageTokenCharset(unittest.TestCase):
+    """582 charset guard: base64 padding accepted, quote injection rejected."""
+
+    def test_charset_from_582(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        src = (root / "5-medinix-core/58-observability/582-gatus.nix").read_text()
+        match = re.search(r"\[\!([^\]]+)\]", src)
+        self.assertIsNotNone(match)
+        allowed = re.compile(rf"^[{match.group(1)}]+$")
+        # Standard base64 (openssl rand -base64) incl. padding must pass,
+        # otherwise the push is silently skipped (review #258).
+        self.assertRegex("abcDEF123+/==", allowed)
+        self.assertRegex("mediNix-dashboard-local", allowed)
+        for bad in ('abc"def', "abc'def", "abc def", "abc;rm", "abc$(id)", ""):
+            self.assertNotRegex(bad, allowed)
 
 
 if __name__ == "__main__":

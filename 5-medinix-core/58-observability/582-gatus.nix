@@ -437,6 +437,7 @@ in
             check = pkgs.writeShellApplication {
               name = "mediNix-pool-${pool.name}";
               runtimeInputs = [
+                pkgs.coreutils
                 pkgs.util-linux
                 pkgs.curl
               ];
@@ -474,7 +475,7 @@ in
                 # an unusable token skips the push and the Gatus heartbeat
                 # turns the endpoint red instead of silently staying green.
                 case "$token" in
-                  ""|*[!A-Za-z0-9._~+/-]*)
+                  ""|*[!A-Za-z0-9._~+/=-]*)
                     echo "WARN: storage-health token empty or unsafe; Gatus push skipped (${pool.key})" >&2
                     ;;
                   *)
@@ -516,7 +517,7 @@ in
     (lib.mkIf active {
       assertions = [
         {
-          assertion = !(shOpt.enable && pools != [ ]) || shOpt.token == localToken;
+          assertion = shOpt.token == localToken;
           message = ''
             [mediNix/582] medinix.gatus.storageHealth.token must stay at the
             public local default "${localToken}" (#252).
