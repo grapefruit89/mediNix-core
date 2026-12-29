@@ -27,7 +27,7 @@ three pairs over the three media kinds.
 > **Ordnung:** Die Playback-Module liegen hier (`55-core/551-553`), die drei
 > Request-Module ebenso (`55-core/554-556`) — je Programm eine Datei
 > (`554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`).
-> `56-player/` ist die LAN-only-Player-Dekade (`561-player`, `562-moonlight`);
+> `56-player/` ist die LAN-only-Player-Dekade (`560-player-kiosk` plus App-Module `561`–`564`);
 > Nummern, Ports und `medinix.*`-Optionen der Anfrage-Module sind unverändert.
 
 | Pair | Playback | Request | Medium |
@@ -61,7 +61,7 @@ three pairs over the three media kinds.
   contract with the host config. Only the module number, folder and registry entry changed.
 - **Request modules live in `55-core`:** they live next to the playback engines as
   `55-core/554-seerr.nix`, `555-readmeabook.nix`, `556-droppedneedle.nix`.
-  `56-player` is the LAN-only player decade (`561-player`, `562-moonlight`).
+  `56-player` is the LAN-only player decade (`560-player-kiosk` plus app modules `561`–`564`).
 - **WAN invariant:** only `55-core` services with explicit manifest approval
   (`wanAllowed = true` and a WAN `accessGroup`) plus the central edge/IdP
   exceptions `511` Caddy and `512` Pocket ID may be WAN-exposed; every other

@@ -6,8 +6,8 @@
 
 ## Inhalt
 
-- [Externe Upstreams (18)](#externe-upstreams)
-- [Interne Module (43)](#interne-module)
+- [Externe Upstreams (19)](#externe-upstreams)
+- [Interne Module (45)](#interne-module)
 
 ## Externe Upstreams
 
@@ -26,7 +26,8 @@
 | seerr | [554-seerr.nix](55-core/554-seerr.nix) | nixpkgs | [seerr-team/seerr](https://github.com/seerr-team/seerr) | [releases](https://github.com/seerr-team/seerr/releases) | — |
 | readmeabook | [555-readmeabook.nix](55-core/555-readmeabook.nix) | github-release | [kikootwo/ReadMeABook](https://github.com/kikootwo/ReadMeABook) | [releases](https://github.com/kikootwo/ReadMeABook/releases) | — |
 | droppedneedle | [556-droppedneedle.nix](55-core/556-droppedneedle.nix) | github-release | [DroppedNeedle/DroppedNeedle](https://github.com/DroppedNeedle/DroppedNeedle) | [releases](https://github.com/DroppedNeedle/DroppedNeedle/releases) | — |
-| moonlight | [562-moonlight.nix](56-player/562-moonlight.nix) | nixpkgs | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) | [releases](https://github.com/moonlight-stream/moonlight-qt/releases) | moonlight-qt |
+| moonlight | [561-moonlight.nix](56-player/561-moonlight.nix) | nixpkgs | [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt) | [releases](https://github.com/moonlight-stream/moonlight-qt/releases) | moonlight-qt |
+| fladder | [563-fladder.nix](56-player/563-fladder.nix) | nixpkgs | [DonutWare/Fladder](https://github.com/DonutWare/Fladder) | [releases](https://github.com/DonutWare/Fladder/releases) | fladder |
 | victoria | [580-victoria.nix](58-observability/580-victoria.nix) | nixpkgs | [VictoriaMetrics/VictoriaMetrics](https://github.com/VictoriaMetrics/VictoriaMetrics) | [releases](https://github.com/VictoriaMetrics/VictoriaMetrics/releases) | — |
 | ntfy | [581-ntfy.nix](58-observability/581-ntfy.nix) | nixpkgs | [binwiederhier/ntfy](https://github.com/binwiederhier/ntfy) | [releases](https://github.com/binwiederhier/ntfy/releases) | ntfy-sh |
 | gatus | [582-gatus.nix](58-observability/582-gatus.nix) | nixpkgs | [TwiN/gatus](https://github.com/TwiN/gatus) | [releases](https://github.com/TwiN/gatus/releases) | gatus |
@@ -60,7 +61,9 @@
 | core-arrs | [531-core-arrs.nix](53-ingestion/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
 | extended-arrs | [534-extended-arrs.nix](53-ingestion/534-extended-arrs.nix) | Extended Arr Pair: Readarr (534), Lidarr (535) |
 | provisioning | [538-provisioning.nix](53-ingestion/538-provisioning.nix) | Arr API provisioning oneshot |
-| player | [561-player.nix](56-player/561-player.nix) | TV-Kiosk-Player (Wayland Labwc, LAN-only) |
+| player-kiosk | [560-player-kiosk.nix](56-player/560-player-kiosk.nix) | TV-Kiosk-Player (Wayland Labwc, LAN-only) |
+| youtube | [562-youtube.nix](56-player/562-youtube.nix) | YouTube — VacuumTube im Wayland-Kiosk |
+| moonfin | [564-moonfin.nix](56-player/564-moonfin.nix) | Moonfin — Jellyfin-Client im Wayland-Kiosk |
 | storage | [570-storage.nix](57-maintenance/570-storage.nix) | Storage Tiering, Spindown, Power-Logging & Piggyback-Mover (57-maintenance) |
 | sqlite-wal | [571-sqlite-wal.nix](57-maintenance/571-sqlite-wal.nix) | SQLite WAL Tuning + batch TRUNCATE/optimize |
 | doctor | [574-doctor.nix](57-maintenance/574-doctor.nix) | Doctor-Pilot: medinix-ops Soll/Ist-Check (lesend, JSON) |

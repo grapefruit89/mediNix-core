@@ -248,7 +248,7 @@
       "num": null,
       "rolle": "komponente",
       "package": "fladder",
-      "module": "5-medinix-core/56-player/561-player.nix",
+      "module": "5-medinix-core/56-player/563-fladder.nix",
       "minMajor": "0.12",
       "minVersion": "0.12",
       "pinnedVersion": "0.12.1",
@@ -273,7 +273,7 @@
       },
       "nixos_referenz": null,
       "notiz": "Client ohne eigene API, nutzt Jellyfin-API.",
-      "module_num": 561,
+      "module_num": 563,
       "kategorie": "support",
       "securityScores": {
         "medinix-player-kiosk.service": 9.0
@@ -391,10 +391,10 @@
       }
     },
     "moonlight": {
-      "num": 562,
+      "num": 561,
       "rolle": "helfer",
       "package": "moonlight-qt",
-      "module": "5-medinix-core/56-player/562-moonlight.nix",
+      "module": "5-medinix-core/56-player/561-moonlight.nix",
       "minMajor": "6",
       "minVersion": "6.2",
       "pinnedVersion": "6.2.0",

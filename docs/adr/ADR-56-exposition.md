@@ -45,9 +45,9 @@ explizitem Manifest-`wanAllowed` plus Edge-/IdP-Ausnahmen `511`/`512` dürfen
 WAN sein, alle anderen Dekaden sind LAN-only fail-closed.
 
 ### Decision
-- Dekade 56 wird zu `56-player` (Rolle `player`), `561-player` (Labwc-Kiosk mit
-  Fladder, Moonfin, Moonlight, YouTube/VacuumTube) und `562-moonlight`
-  (Modus-Umschalter, Moonlight-Konfiguration, Gamepad-Tastatur-Mapping).
+- Dekade 56 wird zu `56-player` (Rolle `player`): gemeinsame Kiosk-Basis
+  `560-player-kiosk` (Labwc, Modus-Umschalter, Gamepad-Tastatur-Mapping) plus
+  App-Module `561-moonlight`, `562-youtube`, `563-fladder`, `564-moonfin`.
 - Die Player-Maschine (Apps, Wrapper, Kiosk-Unit, Fladder-TV-Prefs) liegt im
   Core; der Host setzt nur flache Werte (`modes`, `initialMode`, `environment`,
   `remoteDevice`, `toggleKeyCodes`, `moonlight.*`).

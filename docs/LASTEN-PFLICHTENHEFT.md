@@ -95,7 +95,7 @@ Das System muss exakt fünf klar abgegrenzte Rollen unterstützen
 | `none` *(Default)* | Null Seiteneffekte | Das Importieren des Flake-Moduls darf ohne explizite Rollenwahl keinerlei NixOS-Optionen, Kernel-Parameter, Netzwerk-Units, Services oder Assertions verändern. |
 | `minimal` | Gehärtete Basis-Maschine | NTS-Zeit, DoT-DNS, `nftables`, LAN-Hotplug, SSH-Hardening — ohne Medien- oder Kiosk-Dienste. |
 | `server` | Voller Medien- & Infrastruktur-Stack | Ingress, Identity, Acquisition, Processing, Core-Medien, Exposition, Maintenance, Observability; lokaler Collector-Fallback. |
-| `player` | Schlanker Kiosk-Player | `Labwc`-Wayland-Kiosk (`561-player`) mit Fladder, Moonfin, Moonlight, YouTube/VacuumTube, Modus-Umschalter (`562-moonlight`), LAN-only, Cluster-Anbindung (Split-DNS), funktionierender S3-Suspend/Wakeup. |
+| `player` | Schlanker Kiosk-Player | `Labwc`-Wayland-Kiosk (`560-player-kiosk`) mit App-Modulen `561-moonlight`, `562-youtube`, `563-fladder`, `564-moonfin`, Modus-Umschalter, LAN-only, Cluster-Anbindung (Split-DNS), funktionierender S3-Suspend/Wakeup. |
 | `observer` | Reine Observability-Maschine (z. B. VPS) | Kein Medien-Stack; Host-Baseline + Netzwerk-Hotplug; zentrale Observability im Tier `lite` (VictoriaLogs/Metrics, ntfy, Gatus). |
 
 Alle aktiven Rollen (`minimal`, `server`, `player`, `observer`) aktivieren
@@ -233,9 +233,10 @@ Siehe [[adr/ADR-52-security.md|ADR-52-security]], [[audit/2026-12/f2-firewall-op
 
 ### 3.4 Player-Subsystem (`56-player`) & Storage (`57-maintenance`)
 
-- **Player:** LAN-only Wayland-Kiosk (Labwc) in `56-player/561-player.nix` mit
-  Fladder, Moonfin, Moonlight-Qt und YouTube/VacuumTube; Modus-Umschalter,
-  Gamepad-Tastatur-Mapping und Moonlight-Ziel in `562-moonlight.nix`.
+- **Player:** LAN-only Wayland-Kiosk (Labwc) in `56-player/560-player-kiosk.nix`;
+  App-Module `561-moonlight.nix` (Moonlight-Qt), `562-youtube.nix` (VacuumTube),
+  `563-fladder.nix` (Fladder), `564-moonfin.nix` (Moonfin); Modus-Umschalter und
+  Gamepad-Tastatur-Mapping liegen in der Kiosk-Basis.
   Selbsttragender Default-User `medinix`, PipeWire-Audio, Fladder-TV-Prefs
   nicht-destruktiv; der Host liefert nur flache Werte (`modes`, `initialMode`,
   `environment`, `remoteDevice`, `toggleKeyCodes`, `moonlight.*`). Kein

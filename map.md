@@ -44,7 +44,7 @@
 | Firewall / Secrets | `52-security/_MAP.md` | `520-core-security.nix`, `521-creds.nix` |
 | `*arr` | `53-ingestion/_MAP.md` | `531-core-arrs.nix`, `538-provisioning.nix`, `arr-factory.nix` |
 | Core | `55-core/_MAP.md` | `551-553` (Wiedergabe), `554-556` (Requests) |
-| Player | `56-player/_MAP.md` | `561-player.nix`, `562-moonlight.nix` |
+| Player | `56-player/_MAP.md` | `560-player-kiosk.nix`, `561-moonlight.nix`, `562-youtube.nix`, `563-fladder.nix`, `564-moonfin.nix` |
 | Backup / Storage | `57-maintenance/_MAP.md` | `570-storage.nix`, `576-backup.nix` |
 | Monitoring / Alerts | `58-observability/_MAP.md` | `580-victoria.nix`, `581-ntfy.nix`, `582-gatus.nix`, `589-overlook.nix` |
 | Neue `.nix`-Datei | [docs/gesetz/05-profil.md](docs/gesetz/05-profil.md) | `python3 tools/gesetz/pruefer.py` + `karte.py --write` |
