@@ -33,7 +33,114 @@ let
   downloaders = lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") == "downloader") manifest;
 
   hasIndexer = indexers != { };
-  hasDownloader = downloaders != { };
+
+  # Issue #245: one manifest-driven producer for the whole Arr wiring.
+  # Every Arr service (media-manager, indexer, downloader) is derived from
+  # medinix.manifest (enable/num/ip/port/arr.role/arr.category/
+  # arr.apiVersion/monitoring.healthPath, see lib/service-contract.nix);
+  # adding or removing an Arr is one manifest entry, not env surgery here.
+  # The legacy per-service env names below are generated from the manifest
+  # as a thin compatibility layer for packages/arr-provision.
+  arrServices = lib.filterAttrs (_: m: (m.arr.role or "none") != "none") manifest;
+  # Decimal order (num) reproduces the historical wiring order exactly.
+  sortedEntries =
+    attrs: lib.sort (a: b: a.value.num < b.value.num) (lib.mapAttrsToList lib.nameValuePair attrs);
+  arrEntries = sortedEntries arrServices;
+  arrNames = map (e: e.name) arrEntries;
+
+  # Legacy env prefix; SABnzbd is the single historical alias (SAB_*).
+  envPrefix = name: if name == "sabnzbd" then "SAB" else lib.toUpper name;
+  secretFileFor = name: cfg.secrets."${name}ApiKeyFile" or null;
+  rootFolderFor = name: (cfg.${name} or { }).rootFolder or null;
+  # Downloaders only expose a key file when a secret is configured.
+  apiKeyFileFor =
+    name: m:
+    if (m.arr.role or "none") == "downloader" && secretFileFor name == null then
+      ""
+    else
+      credPath "${name}-apikey";
+
+  # Seerr only manages TV/movie managers: derive from the manifest
+  # category instead of a name list (books/music stay out, as before).
+  seerrCapable = lib.filterAttrs (
+    _: m:
+    (m.arr.role or "none") == "media-manager"
+    && lib.elem (m.arr.category or null) [
+      "tv"
+      "movies"
+    ]
+  ) arrServices;
+  seerrManagers = lib.filterAttrs (_: m: m.enable) seerrCapable;
+  seerrManagerNames = map (e: e.name) (sortedEntries seerrManagers);
+
+  # Generic target list for arr-provision (ARR_TARGETS_JSON): the Python
+  # side loops over this instead of knowing individual service names.
+  arrTargets = map (e: {
+    inherit (e) name;
+    inherit (e.value) enable;
+    role = e.value.arr.role;
+    category = e.value.arr.category or null;
+    host = e.value.ip;
+    inherit (e.value) port;
+    apiVersion = e.value.arr.apiVersion or "v3";
+    apiKeyFile = apiKeyFileFor e.name e.value;
+    rootFolder = rootFolderFor e.name;
+    healthPath = e.value.monitoring.healthPath or null;
+  }) arrEntries;
+
+  # ARR_HOST historically points at the first media-manager (Sonarr).
+  mediaManagerEntries = sortedEntries (
+    lib.filterAttrs (_: m: (m.arr.role or "none") == "media-manager") arrServices
+  );
+  arrHost =
+    if mediaManagerEntries == [ ] then "127.0.0.1" else (lib.head mediaManagerEntries).value.ip;
+
+  # Generated <PREFIX>_HOST/<PREFIX>_PORT pairs for a manifest subset.
+  hostEnv =
+    attrs:
+    lib.listToAttrs (
+      lib.concatMap (e: [
+        (lib.nameValuePair "${envPrefix e.name}_HOST" e.value.ip)
+        (lib.nameValuePair "${envPrefix e.name}_PORT" (toString e.value.port))
+      ]) (sortedEntries attrs)
+    );
+
+  # Generated <PREFIX>_KEY_FILE entries (plus the full-name alias when the
+  # legacy prefix differs, e.g. SABNZBD_KEY_FILE next to SAB_KEY_FILE).
+  keyEnv = lib.listToAttrs (
+    lib.concatMap (
+      e:
+      [
+        (lib.nameValuePair "${envPrefix e.name}_KEY_FILE" (apiKeyFileFor e.name e.value))
+      ]
+      ++ lib.optional (envPrefix e.name != lib.toUpper e.name) (
+        lib.nameValuePair "${lib.toUpper e.name}_KEY_FILE" (apiKeyFileFor e.name e.value)
+      )
+    ) arrEntries
+  );
+
+  # Generated SYNC_<NAME> flags: "1" exactly for the enabled names.
+  syncEnv =
+    enabledNames:
+    lib.listToAttrs (
+      map (
+        e:
+        lib.nameValuePair "SYNC_${lib.toUpper e.name}" (if lib.elem e.name enabledNames then "1" else "0")
+      ) arrEntries
+    );
+  enabledArrNames = map (e: e.name) (lib.filter (e: e.value.enable) arrEntries);
+
+  # Generated <PREFIX>_ROOT[_FOLDER] for enabled media-managers that
+  # declare a rootFolder option (indexers/downloaders have none).
+  rootEnv = lib.listToAttrs (
+    lib.concatMap (
+      e:
+      lib.optionals (rootFolderFor e.name != null) [
+        (lib.nameValuePair "${envPrefix e.name}_ROOT" (rootFolderFor e.name))
+        (lib.nameValuePair "${envPrefix e.name}_ROOT_FOLDER" (rootFolderFor e.name))
+      ]
+    ) (sortedEntries mediaManagers)
+  );
 
   # Download-client targets for arr-sync-download-clients dynamically derived from manifest.
   # Category and apiVersion match each media-manager's manifest contract.
@@ -150,14 +257,16 @@ let
     (lib.mapAttrsToList (
       name: _: cred "${name}-apikey" (cfg.secrets."${name}ApiKeyFile" or cfg.secrets.arrApiKeyFile)
     ) mediaManagers)
-    (lib.optional hasIndexer (cred "prowlarr-apikey" cfg.secrets.prowlarrApiKeyFile))
+    (lib.mapAttrsToList (
+      name: _: cred "${name}-apikey" cfg.secrets."${name}ApiKeyFile"
+    ) indexers)
     (lib.optional hasIndexer (cred "treasuremaps-apikey" cfg.secrets.treasureMapsApiKeyFile))
-    (lib.optional (hasDownloader && (cfg.secrets.sabnzbdApiKeyFile or null) != null) (
-      cred "sabnzbd-apikey" cfg.secrets.sabnzbdApiKeyFile
-    ))
+    (lib.concatMap (
+      name:
+      lib.optional (secretFileFor name != null) (cred "${name}-apikey" (secretFileFor name))
+    ) (lib.attrNames downloaders))
   ];
 
-  seerrManagers = lib.filterAttrs (name: _: name == "sonarr" || name == "radarr") mediaManagers;
   seerrCredentials = lib.flatten [
     jellyfinAdminCredentialEntries
     (lib.optional hasSeerr (cred "seerr-apikey" cfg.secrets.seerrApiKeyFile))
@@ -166,47 +275,25 @@ let
     ) seerrManagers)
   ];
 
-  commonArrEnv = {
-    ARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
-    SONARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
-    RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
-    READARR_HOST = (manifest.readarr or { }).ip or "127.0.0.1";
-    LIDARR_HOST = (manifest.lidarr or { }).ip or "127.0.0.1";
-    PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
-    SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
-    SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
-    RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
-    READARR_PORT = toString ((manifest.readarr or { }).port or 0);
-    LIDARR_PORT = toString ((manifest.lidarr or { }).port or 0);
-    PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
-    SAB_PORT = toString ((manifest.sabnzbd or { }).port or 0);
-    SONARR_KEY_FILE = credPath "sonarr-apikey";
-    RADARR_KEY_FILE = credPath "radarr-apikey";
-    READARR_KEY_FILE = credPath "readarr-apikey";
-    LIDARR_KEY_FILE = credPath "lidarr-apikey";
-    PROWLARR_KEY_FILE = credPath "prowlarr-apikey";
-    SABNZBD_KEY_FILE =
-      if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
-    SAB_KEY_FILE =
-      if (cfg.secrets.sabnzbdApiKeyFile or null) != null then credPath "sabnzbd-apikey" else "";
-    TARGETS_JSON = builtins.toJSON downloadClientTargets;
-    TARGET_LANG = cfg.locale.language;
-    TARGET_LOCALE = cfg.locale.default;
-    CATEGORIES_INI = sabnzbdCategoriesIni;
-    APPS_JSON = builtins.toJSON prowlarrApps;
-    INDEXERS_JSON = builtins.toJSON prowlarrIndexers;
-  };
+  commonArrEnv =
+    hostEnv arrServices
+    // keyEnv
+    // {
+      ARR_HOST = arrHost;
+      ARR_TARGETS_JSON = builtins.toJSON arrTargets;
+      TARGETS_JSON = builtins.toJSON downloadClientTargets;
+      TARGET_LANG = cfg.locale.language;
+      TARGET_LOCALE = cfg.locale.default;
+      CATEGORIES_INI = sabnzbdCategoriesIni;
+      APPS_JSON = builtins.toJSON prowlarrApps;
+      INDEXERS_JSON = builtins.toJSON prowlarrIndexers;
+    };
 
   coreEnv =
     commonArrEnv
+    // syncEnv enabledArrNames
     // {
       FLAG_FILE = "";
-      SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
-      SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
-      SYNC_READARR = if (manifest.readarr.enable or false) then "1" else "0";
-      SYNC_LIDARR = if (manifest.lidarr.enable or false) then "1" else "0";
-      SYNC_PROWLARR = if hasIndexer then "1" else "0";
-      SYNC_SABNZBD = if hasDownloader then "1" else "0";
       SYNC_JELLYFIN = "0";
       SYNC_SEERR = "0";
       NTFY_ENABLED = if ntfyEnabled then "1" else "0";
@@ -214,22 +301,7 @@ let
       NTFY_PORT = toString ((manifest.ntfy or { }).derivedPort or 5810);
       NTFY_TOPIC = cfg.observability.ntfy.topic or "mediNix";
     }
-    // lib.optionalAttrs (manifest.sonarr.enable or false) {
-      SONARR_ROOT = cfg.sonarr.rootFolder;
-      SONARR_ROOT_FOLDER = cfg.sonarr.rootFolder;
-    }
-    // lib.optionalAttrs (manifest.radarr.enable or false) {
-      RADARR_ROOT = cfg.radarr.rootFolder;
-      RADARR_ROOT_FOLDER = cfg.radarr.rootFolder;
-    }
-    // lib.optionalAttrs (manifest.readarr.enable or false) {
-      READARR_ROOT = cfg.readarr.rootFolder;
-      READARR_ROOT_FOLDER = cfg.readarr.rootFolder;
-    }
-    // lib.optionalAttrs (manifest.lidarr.enable or false) {
-      LIDARR_ROOT = cfg.lidarr.rootFolder;
-      LIDARR_ROOT_FOLDER = cfg.lidarr.rootFolder;
-    };
+    // rootEnv;
 
   # Deklarative Jellyfin-Bibliotheksliste (Issue #27, ADR-0010): 551 besitzt die
   # Optionshoheit (`medinix.jellyfin.libraries`), 538 uebergibt sie als JSON an
@@ -250,55 +322,50 @@ let
     )
   );
 
-  jellyfinEnv = {
-    FLAG_FILE = "";
-    SYNC_SONARR = "0";
-    SYNC_RADARR = "0";
-    SYNC_PROWLARR = "0";
-    SYNC_SABNZBD = "0";
-    SYNC_JELLYFIN = "1";
-    SYNC_SEERR = "0";
-    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
-    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
-    JELLYFIN_LIBRARIES_FILE = "${jellyfinLibrariesJson}";
-    JELLYFIN_ADMIN_USER = "admin";
-    JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
-  };
-
-  seerrEnv = commonArrEnv // {
-    FLAG_FILE = "";
-    SYNC_SONARR = if (manifest.sonarr.enable or false) then "1" else "0";
-    SYNC_RADARR = if (manifest.radarr.enable or false) then "1" else "0";
-    SYNC_PROWLARR = "0";
-    SYNC_SABNZBD = "0";
-    SYNC_JELLYFIN = if hasJellyfin then "1" else "0";
-    SYNC_SEERR = "1";
-    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
-    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
-    SEERR_HOST = (manifest.seerr or { }).ip or "127.0.0.1";
-    SEERR_PORT = toString ((manifest.seerr or { }).port or 0);
-    SEERR_CONFIG_JSON = builtins.toJSON {
-      jellyfinHost = (manifest.jellyfin or { }).ip or "127.0.0.1";
-      jellyfinPort = (manifest.jellyfin or { }).port or 0;
-      jellyfinUseSsl = false;
-      adminUsername = "admin";
-      adminPasswordFile = credPath "jellyfin-admin-pw";
-      apiKeyFile = credPath "seerr-apikey";
-      locale = "de";
-      sonarr = {
-        enabled = manifest.sonarr.enable or false;
-        host = (manifest.sonarr or { }).ip or "127.0.0.1";
-        port = (manifest.sonarr or { }).port or 0;
-        apiKeyFile = credPath "sonarr-apikey";
-      };
-      radarr = {
-        enabled = manifest.radarr.enable or false;
-        host = (manifest.radarr or { }).ip or "127.0.0.1";
-        port = (manifest.radarr or { }).port or 0;
-        apiKeyFile = credPath "radarr-apikey";
-      };
+  jellyfinEnv =
+    syncEnv [ ]
+    // {
+      FLAG_FILE = "";
+      SYNC_JELLYFIN = "1";
+      SYNC_SEERR = "0";
+      JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+      JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
+      JELLYFIN_LIBRARIES_FILE = "${jellyfinLibrariesJson}";
+      JELLYFIN_ADMIN_USER = "admin";
+      JELLYFIN_ADMIN_PASSWORD_FILE = credPath "jellyfin-admin-pw";
     };
-  };
+
+  seerrEnv =
+    commonArrEnv
+    // syncEnv seerrManagerNames
+    // {
+      FLAG_FILE = "";
+      SYNC_JELLYFIN = if hasJellyfin then "1" else "0";
+      SYNC_SEERR = "1";
+      JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
+      JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
+      SEERR_HOST = (manifest.seerr or { }).ip or "127.0.0.1";
+      SEERR_PORT = toString ((manifest.seerr or { }).port or 0);
+      # Manager entries generated from the Seerr-capable manifest subset
+      # (category tv/movies); disabled managers stay listed, as before.
+      SEERR_CONFIG_JSON = builtins.toJSON (
+        {
+          jellyfinHost = (manifest.jellyfin or { }).ip or "127.0.0.1";
+          jellyfinPort = (manifest.jellyfin or { }).port or 0;
+          jellyfinUseSsl = false;
+          adminUsername = "admin";
+          adminPasswordFile = credPath "jellyfin-admin-pw";
+          apiKeyFile = credPath "seerr-apikey";
+          locale = "de";
+        }
+        // lib.mapAttrs (name: m: {
+          enabled = m.enable;
+          host = m.ip;
+          inherit (m) port;
+          apiKeyFile = credPath "${name}-apikey";
+        }) seerrCapable
+      );
+    };
 
   arrServiceNames = lib.mapAttrsToList (name: _: "${name}.service") (
     lib.filterAttrs (_: m: m.enable && (m.arr.role or "none") != "none") manifest
@@ -307,61 +374,33 @@ let
   # Zwei Ready-Stufen pro App (Nixflix-Muster): *-api-ready.target nach
   # erfolgreicher event-driven API-Probe, *-ready.target nach Provisionierung.
   # Alle App-Namen sind aus dem Manifest abgeleitet, keine Handlisten.
-  readyProbeApps = [
-    "sonarr"
-    "radarr"
-    "readarr"
-    "lidarr"
-    "prowlarr"
-    "sabnzbd"
-    "jellyfin"
-    "seerr"
-  ];
-  enabledReadyApps = lib.filter (name: manifest.${name}.enable or false) readyProbeApps;
-  coreReadyApps = lib.filter (
-    name:
+  # Arr apps from the manifest (decimal order), then the two non-Arr
+  # provisioning phases when their modules declare a manifest entry.
+  phaseApps = lib.filterAttrs (
+    name: _:
     lib.elem name [
-      "sonarr"
-      "radarr"
-      "readarr"
-      "lidarr"
-      "prowlarr"
-      "sabnzbd"
+      "jellyfin"
+      "seerr"
     ]
-  ) enabledReadyApps;
+  ) manifest;
+  readyProbeApps = arrNames ++ map (e: e.name) (sortedEntries phaseApps);
+  enabledReadyApps = lib.filter (name: manifest.${name}.enable or false) readyProbeApps;
+  coreReadyApps = lib.filter (name: manifest.${name}.enable or false) arrNames;
   coreApiReadyTargets = map (name: "medinix-${name}-api-ready.target") coreReadyApps;
   coreReadyTargets = map (name: "medinix-${name}-ready.target") coreReadyApps;
 
-  readinessHostEnv = {
-    ARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
-    SONARR_HOST = (manifest.sonarr or { }).ip or "127.0.0.1";
-    SONARR_PORT = toString ((manifest.sonarr or { }).port or 0);
-    RADARR_HOST = (manifest.radarr or { }).ip or "127.0.0.1";
-    RADARR_PORT = toString ((manifest.radarr or { }).port or 0);
-    READARR_HOST = (manifest.readarr or { }).ip or "127.0.0.1";
-    READARR_PORT = toString ((manifest.readarr or { }).port or 0);
-    LIDARR_HOST = (manifest.lidarr or { }).ip or "127.0.0.1";
-    LIDARR_PORT = toString ((manifest.lidarr or { }).port or 0);
-    PROWLARR_HOST = (manifest.prowlarr or { }).ip or "127.0.0.1";
-    PROWLARR_PORT = toString ((manifest.prowlarr or { }).port or 0);
-    SAB_HOST = (manifest.sabnzbd or { }).ip or "127.0.0.1";
-    SAB_PORT = toString ((manifest.sabnzbd or { }).port or 0);
-    JELLYFIN_HOST = (manifest.jellyfin or { }).ip or "127.0.0.1";
-    JELLYFIN_PORT = toString ((manifest.jellyfin or { }).port or 0);
-    SEERR_HOST = (manifest.seerr or { }).ip or "127.0.0.1";
-    SEERR_PORT = toString ((manifest.seerr or { }).port or 0);
-  };
+  readinessHostEnv =
+    hostEnv (arrServices // phaseApps)
+    // {
+      ARR_HOST = arrHost;
+      ARR_TARGETS_JSON = builtins.toJSON arrTargets;
+    };
 
   readinessEnv =
     name:
     readinessHostEnv
+    // syncEnv [ name ]
     // {
-      SYNC_SONARR = if name == "sonarr" then "1" else "0";
-      SYNC_RADARR = if name == "radarr" then "1" else "0";
-      SYNC_READARR = if name == "readarr" then "1" else "0";
-      SYNC_LIDARR = if name == "lidarr" then "1" else "0";
-      SYNC_PROWLARR = if name == "prowlarr" then "1" else "0";
-      SYNC_SABNZBD = if name == "sabnzbd" then "1" else "0";
       SYNC_JELLYFIN = if name == "jellyfin" then "1" else "0";
       SYNC_SEERR = if name == "seerr" then "1" else "0";
     };
@@ -395,8 +434,7 @@ let
   seerrProvisionDeps = [
     "network.target"
   ]
-  ++ lib.optionals (manifest.sonarr.enable or false) [ "medinix-sonarr-ready.target" ]
-  ++ lib.optionals (manifest.radarr.enable or false) [ "medinix-radarr-ready.target" ]
+    ++ map (name: "medinix-${name}-ready.target") seerrManagerNames
   ++ lib.optional hasJellyfin "medinix-jellyfin-ready.target"
   ++ lib.optional hasSeerr "medinix-seerr-api-ready.target";
   provisionServiceDeps = {
@@ -532,8 +570,7 @@ lib.mkIf (cfg.enable && cfg.maintenance.provisioning.enable) {
       creds = seerrCredentials;
       after = seerrProvisionDeps;
       requires =
-        lib.optionals (manifest.sonarr.enable or false) [ "medinix-sonarr-ready.target" ]
-        ++ lib.optionals (manifest.radarr.enable or false) [ "medinix-radarr-ready.target" ]
+        map (name: "medinix-${name}-ready.target") seerrManagerNames
         ++ lib.optional hasJellyfin "medinix-jellyfin-ready.target"
         ++ lib.optional hasSeerr "medinix-seerr-api-ready.target";
       final = finalProvisionPhase == "seerr";
