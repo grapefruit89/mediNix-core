@@ -88,7 +88,13 @@
       enable = true;
       mode = "standalone";
       trustedCidrs = [ "192.0.2.0/24" ];
-      tls.mode = "internal"; # Bruecke bis ACME (acmeHost/acmeCredential)
+      # WAN (55-core) braucht ACME/custom-TLS; "internal" ist LAN-only
+      # und legitimiert kein WAN (#257). REPLACE-ME: eigene Domain.
+      tls = {
+        mode = "off";
+        acmeHost = "example.com";
+        acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+      };
     };
 
     # OIDC-Plugin gegen Pocket ID ist Pflicht; Admin-Credential optional.

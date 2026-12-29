@@ -100,6 +100,12 @@
       archiveDir = "/mnt/hdd/movies";
     };
 
-    ingress.tls.mode = "internal"; # or acme + acmeCredential for WAN
+    # WAN (Jellyfin stream) braucht ACME/custom-TLS; "internal" ist
+    # LAN-only und legitimiert kein WAN (#257).
+    ingress.tls = {
+      mode = "off";
+      acmeHost = "example.com";
+      acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+    };
   };
 }

@@ -277,12 +277,7 @@ rec {
       # Blockgroesse 2^(32-prefix). Nur bei prefix <= 32 ausgewertet
       # (&& ist lazy, die Reihenfolge unten ist Teil des Vertrags).
       pow2 = n: if n == 0 then 1 else 2 * pow2 (n - 1);
-      addrInt =
-        if v4Valid then
-          (lib.elemAt v4Octets 0) * 16777216 + (lib.elemAt v4Octets 1) * 65536
-          + (lib.elemAt v4Octets 2) * 256 + (lib.elemAt v4Octets 3)
-        else
-          0;
+      addrInt = if v4Valid then lib.foldl' (acc: o: acc * 256 + o) 0 v4Octets else 0;
       canonicalV4 =
         let
           blockSize = pow2 (32 - prefix);

@@ -43,8 +43,14 @@
     ingress = {
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ];
-      # 55-core bleibt WAN: bis ACME steht, TLS internal statt internal-vHost.
-      tls.mode = "internal";
+      # 55-core bleibt WAN: WAN braucht ACME/custom-TLS, tls.mode =
+      # "internal" ist LAN-only und legitimiert kein WAN (#257).
+      # mode = "off" + acmeHost: 514 besorgt das Zertifikat (DNS-01).
+      tls = {
+        mode = "off";
+        acmeHost = "example.com";
+        acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+      };
     };
 
     jellyfin = {

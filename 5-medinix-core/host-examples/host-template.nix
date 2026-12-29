@@ -80,8 +80,14 @@
     ingress = {
       enable = true;
       trustedCidrs = [ "10.0.0.0/24" ]; # REPLACE-ME eigenes LAN
-      # TLS internal als Bruecke, bis ACME (acmeHost/acmeCredential) steht.
-      tls.mode = "internal";
+      # WAN (55-core) braucht ACME/custom-TLS; tls.mode = "internal" ist
+      # LAN-only und legitimiert kein WAN (#257). REPLACE-ME: eigene
+      # Domain + versiegeltes ACME-Credential eintragen.
+      tls = {
+        mode = "off";
+        acmeHost = "example.com"; # REPLACE-ME, muss domain abdecken
+        acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+      };
     };
   };
 }

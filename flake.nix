@@ -2698,6 +2698,10 @@
                     "192.168.2.0/24"
                     "100.64.15.0/24"
                   ];
+                  # Seerr ist WAN (public): Fixture assertion-sauber mit
+                  # ACME statt ohne WAN-TLS (#257).
+                  medinix.ingress.tls.acmeHost = "example.com";
+                  medinix.ingress.tls.acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
                   medinix.host.lanGateway = "192.168.2.1";
                   medinix.seerr.enable = true;
                   medinix.sonarr.enable = true;
