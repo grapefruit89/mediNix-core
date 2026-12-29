@@ -78,3 +78,42 @@ Nicht-prüfbar ohne Hardware (Vorabprüfungen des Issues): BPF-LSM aktiv,
 Backing-FS der Media-Mounts, TPM2 vorhanden, PSI aktiv, WAN-DynDNS
 Router- oder Modul-Job. Diese fünf Punkte blockieren #2/#3/#4 und
 gehören in einen Hardware-Check, nicht in eine Annahme.
+
+## #101 — Vault `server/nixos` (67 Dateien, davon 50 Patterns)
+
+Gesamturteil des Issues bleibt gültig: Vorstufe von mediNix, keine
+zweite Schatzkammer. Tragendes ist im Core strenger umgesetzt
+(Caddy statt Traefik, systemd-creds statt sops-nix, UID-Killswitch
+statt Netns, Dezimalrahmen statt loser UIDs). Keine Datei 1:1
+kopieren, kein neuer Flake-Input, kein neuer Dienst aus dieser Quelle.
+
+Übernehmen (10 Fundgruppen, Zielorte Stand 2026-12-24, hier nicht
+erneut gegen die Ziel-Issues geprüft): Anti-Fabrikations-Protokoll →
+#52; Service-Dossier-Template → #99/#85; Vendoring-/Offline-Frage →
+#95/#93 (Voll-Vendoring verworfen); OKF-Maßstäbe → #56/#86/#96;
+Gates (u. a. `abort-on-warn`, `nix-unit`, Drift-Check generierter
+Dateien) → #43/#14/#79; `nix-serve` als LAN-Cache statt Attic/Hydra →
+#93/#94/#95; Ingress-Lücken (CAA, Cert-Expiry-Alarm, LE-Staging) →
+#68/#30/#100; Jailed Agents → #48; QuickSync-Messmatrix nativ →
+#27; GUIDE-Drift (`check_sources.py` behauptet, auf main nur noch in
+Doku/Archiv-Treffern) → #45/#43.
+
+Verworfen (19 Gruppen): sops-nix, Netns/VPN-Confinement,
+Traefik/theme.park, Postgres-Default, TRaSH-Defaults,
+flake-parts/Dendritic, microvm, impermanence als Zwang, Tailscale,
+forwardproxy, xcaddy, Retiolum/tinc, Matrix-Spec/Hook,
+nixarr-Netns/UPnP, Hydra/Attic als Schwergewicht, Justfile,
+deprecated Templates, Host-/Disk-Details (Host-Schicht),
+Service-Wunschliste (bureauNix-Halde #98).
+
+Antipatterns der Quelle (6): rohe Upstream-READMEs als Pattern ohne
+eigenen Bezug, leere ADR-Links, identisches `last_reviewed`,
+Doppelschema neben Manifest, Live-Daten als Quelle,
+Rollback-Versprechen ohne Beweis.
+
+Offene Fragen: 4 von 5 bleiben offen (CAA domainseitig vorhanden —
+nicht-prüfbar ohne Domain; `.graph` im gepinnten nixpkgs;
+Vendoring-Entscheidung; Patterns als erledigt/verworfen registrieren
+und Quelle danach löschen — Löschentscheidung bei Luigi). Erledigt:
+`PATTERN-51-matrix-dendrite` wurde in #102 nachgelesen und verworfen
+(rohe Upstream-README, kein Matrix-Bedarf); damit 67/67 beurteilt.
