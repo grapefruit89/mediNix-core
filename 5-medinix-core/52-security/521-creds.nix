@@ -772,9 +772,22 @@ in
                 false
               else
                 let
-                  y = lib.toInt (builtins.elemAt m 0);
-                  mo = lib.toInt (builtins.elemAt m 1);
-                  da = lib.toInt (builtins.elemAt m 2);
+                  digit = {
+                    "0" = 0;
+                    "1" = 1;
+                    "2" = 2;
+                    "3" = 3;
+                    "4" = 4;
+                    "5" = 5;
+                    "6" = 6;
+                    "7" = 7;
+                    "8" = 8;
+                    "9" = 9;
+                  };
+                  toDec = s: lib.foldl' (a: c: a * 10 + digit.${c}) 0 (lib.stringToCharacters s);
+                  y = toDec (builtins.elemAt m 0);
+                  mo = toDec (builtins.elemAt m 1);
+                  da = toDec (builtins.elemAt m 2);
                   mod = a: b: a - (a / b) * b;
                   leap = (mod y 4 == 0 && mod y 100 != 0) || mod y 400 == 0;
                   maxDay =
