@@ -20,9 +20,9 @@
 | Datei | Status | Anchors | Upstream / Paket | Doku & Links |
 |---|---|---|---|---|
 | [591-cross-domain.nix](591-cross-domain.nix) | active | [design-by-contract](../../docs/anchors/design-by-contract.md), [poka-yoke](../../docs/anchors/poka-yoke.md) | intern | — (kein Doku-Link/Backlink) |
-| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
+| [592-architecture-guardrails.nix](592-architecture-guardrails.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 | [593-bind-guard.nix](593-bind-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | — (kein Doku-Link/Backlink) |
-| [594-agent-guard.nix](594-agent-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [EMERGENCY-RECOVERY](../../docs/EMERGENCY-RECOVERY.md) |
+| [594-agent-guard.nix](594-agent-guard.nix) | active | [defense-in-depth](../../docs/anchors/defense-in-depth.md), [least-privilege](../../docs/anchors/least-privilege.md) | intern | [EMERGENCY-RECOVERY](../../docs/EMERGENCY-RECOVERY.md), [script-inventory-2026-12-29](../../docs/audit/script-inventory-2026-12-29.md) |
 
 ## Querverbindungen
 
