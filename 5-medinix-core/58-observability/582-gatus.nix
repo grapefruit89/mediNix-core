@@ -135,10 +135,9 @@ let
   #     the assertion in the config section pins `token` to it, so a
   #     custom plaintext token can no longer leak into the store.
   localToken = "mediNix-dashboard-local";
-  tokenCredential = shOpt.tokenCredential;
+  inherit (shOpt) tokenCredential;
   useTokenCredential = tokenCredential != null;
-  gatusTokenValue =
-    if useTokenCredential then "\${MEDINIX_GATUS_STORAGE_TOKEN}" else localToken;
+  gatusTokenValue = if useTokenCredential then "\${MEDINIX_GATUS_STORAGE_TOKEN}" else localToken;
 
   # Shell fragment resolving $token for the pool-health push. Generated
   # per mode so the credential-mode script contains no token at all and

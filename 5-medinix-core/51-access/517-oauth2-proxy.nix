@@ -72,22 +72,20 @@ let
   #     group away from the real oauth2-proxy group Caddy joins.
   # The factory also derives the UDS bind ban from the manifest
   # (`transport = "uds"`); the profile carries the filesystem sandbox.
-  hardening =
-    (import ../lib/service-factory.nix { inherit lib config pkgs; })
-      {
-        name = "oauth2-proxy";
-        ownsAccount = false; # Engine owns users.users.oauth2-proxy (UPG)
-        stateDir = meta.stateDir or "/var/lib/oauth2-proxy";
-        profile = "network";
-        hardeningOnly = true;
-        sectioned = true;
-        extraConfig = {
-          UMask = "0007";
-          CapabilityBoundingSet = [ "" ];
-          AmbientCapabilities = [ "" ];
-          PrivateUsers = false;
-        };
-      };
+  hardening = (import ../lib/service-factory.nix { inherit lib config pkgs; }) {
+    name = "oauth2-proxy";
+    ownsAccount = false; # Engine owns users.users.oauth2-proxy (UPG)
+    stateDir = meta.stateDir or "/var/lib/oauth2-proxy";
+    profile = "network";
+    hardeningOnly = true;
+    sectioned = true;
+    extraConfig = {
+      UMask = "0007";
+      CapabilityBoundingSet = [ "" ];
+      AmbientCapabilities = [ "" ];
+      PrivateUsers = false;
+    };
+  };
 in
 {
   # _0 foundation
