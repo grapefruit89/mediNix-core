@@ -37,6 +37,10 @@ expect("bouncer-key-0400-236", 'chmod 0400 "$key_tmp"' in MOD and 'chmod 0400 "$
 expect("bouncer-stderr-getrennt-236", '>"$key_tmp" 2>"$err_file"' in MOD and "2>&1" not in MOD)
 expect("fehlerlog-0600-ohne-key-236", 'chmod 0600 "$log"' in MOD and "chmod 0644" not in MOD and 'cat "$key_file"' not in MOD)
 expect("secrets-audit-236", "mediNix-crowdsec-secrets-audit" in MOD and 'requires = [ "mediNix-crowdsec-secrets-audit.service" ]' in MOD and 'before = [ "crowdsec-setup.service" ]' in MOD and "allowPlainCredentialFilesUntil" in MOD and 'ExecStartPre = [ "+${secretsAudit}" ]' not in MOD)
+expect("audit-exakte-modi-236", 'check_exact /var/lib/crowdsec-firewall-bouncer-register/api-key.cred "bouncer API key" "400"' in MOD and '"bouncer register log" "600"' in MOD and '"LAPI credentials" "400|600"' in MOD and "440|640" not in MOD and "check_no_other" not in MOD)
+expect("audit-symlink-236", 'if [ -L "$1" ]' in MOD)
+expect("register-failclosed-236", 'chmod 0400 "$key_file" || true' not in MOD and 'chmod 0600 "$log" || true' not in MOD and '[ ! -s "$key_tmp" ]' in MOD)
+expect("frist-format-236", "is not YYYY-MM-DD (#236)" in MOD)
 expect("sektionen-516", "# _0 foundation" in MOD and "# _1 access" in MOD and "# _2 security" in MOD and "# _7 maintenance" in MOD and "# _9 guardrails" in MOD)
 
 if failures:
