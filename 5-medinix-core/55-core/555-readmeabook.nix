@@ -71,21 +71,10 @@ let
   # Dienst und werden erst im Start-Wrapper in die Prozessumgebung exportiert.
   mkStart =
     name: exec:
-    pkgs.writeShellScript "readmeabook-${name}-start" ''
-      set -euo pipefail
-      cred_dir="''${CREDENTIALS_DIRECTORY:-}"
-      if [ -n "$cred_dir" ] && [ -r "$cred_dir/readmeabook-database-url" ]; then
-        db_url="$(${pkgs.coreutils}/bin/cat "$cred_dir/readmeabook-database-url")"
-        db_url="''${db_url#DATABASE_URL=}"
-        export DATABASE_URL="$db_url"
-      fi
-      if [ -n "$cred_dir" ] && [ -r "$cred_dir/readmeabook-config-encryption-key" ]; then
-        enc_key="$(${pkgs.coreutils}/bin/cat "$cred_dir/readmeabook-config-encryption-key")"
-        enc_key="''${enc_key#CONFIG_ENCRYPTION_KEY=}"
-        export CONFIG_ENCRYPTION_KEY="$enc_key"
-      fi
-      exec ${exec} "$@"
-    '';
+    pkgs.writeShellScript "readmeabook-${name}-start" (''
+      export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
+      export MEDINIX_EXEC=${lib.escapeShellArg (toString (exec))}
+    '' + builtins.readFile ../../scripting/runtime/039-555-readmeabook-start.sh);
 in
 {
   options.medinix.readmeabook = {
@@ -190,8 +179,8 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
-        pocketIdGroupRestricted = false;
-        pocketIdGroups = [ ];
+        pocketIdGroupRestricted = true;
+        pocketIdGroups = [ "admins" ];
         authMode = "oidc-native";
         needsSharedGroup = true; # liest Bibliothek (BindReadOnlyPaths), D5
 

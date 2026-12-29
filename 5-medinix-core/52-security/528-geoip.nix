@@ -329,21 +329,10 @@ in
       unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
         Type = "oneshot";
-        ExecStart = pkgs.writeShellScript "mediNix-geoip-stale-guard" ''
-          set -eu
-          file=/var/lib/geoip-allow/allow.nft
-          max_age=$(( ${toString cfg.maxAgeHours} * 3600 ))
-          if [ ! -s "$file" ]; then
-            echo "FAIL: GeoIP-Allowlist fehlt ($file); Kette bleibt fail-closed zu." >&2
-            exit 1
-          fi
-          now="$(${pkgs.coreutils}/bin/date +%s)"
-          mtime="$(${pkgs.coreutils}/bin/stat -c %Y "$file")"
-          if [ $((now - mtime)) -gt "$max_age" ]; then
-            echo "FAIL: GeoIP-Allowlist veraltet ($file aelter als ${toString cfg.maxAgeHours}h)." >&2
-            exit 1
-          fi
-        '';
+        ExecStart = pkgs.writeShellScript "mediNix-geoip-stale-guard" (''
+          export MEDINIX_MAX_AGE_HOURS=${lib.escapeShellArg (toString cfg.maxAgeHours)}
+          export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
+        '' + builtins.readFile ../../scripting/runtime/033-528-geoip-stale-guard.sh);
       };
     };
     systemd.timers.mediNix-geoip-stale-guard = lib.mkIf managed {

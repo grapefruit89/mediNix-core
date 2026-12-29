@@ -65,43 +65,15 @@ let
       pkgs.util-linux
     ];
     text = ''
-      set -euo pipefail
-      NTFY="${driftNtfy}"
-      NTFY_SOCK="${ntfy.udsPath}"
-
-      # 1. All state dirs must belong to GID 5000 (media)
-      find /var/lib -maxdepth 1 -name "*-5[0-9][0-9][0-9]" -type d 2>/dev/null | \
-      while read -r dir; do
-        gid=$(stat -c %g "$dir")
-        if [ "$gid" != "${toString df.sharedGid}" ]; then
-          curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: $dir has GID $gid instead of ${toString df.sharedGid} (media)" "$NTFY" || true
-        fi
-      done
-
-      # 2. Tier-C (Media HDD) mounted?
-      MEDIA_ROOT="${toString cfg.storage.mediaRoot}"
-      if [ -n "$MEDIA_ROOT" ] && ! mountpoint -q "$MEDIA_ROOT" 2>/dev/null; then
-        curl -s --unix-socket "$NTFY_SOCK" -d "CRITICAL: Tier-C ($MEDIA_ROOT) not mounted!" "$NTFY" || true
-      fi
-
-      # 3. Tier-B (Downloads-SSD) mounted?
-      DOWNLOADS="$MEDIA_ROOT/downloads"
-      if [ -d "$DOWNLOADS" ] && ! mountpoint -q "$DOWNLOADS" 2>/dev/null; then
-        curl -s --unix-socket "$NTFY_SOCK" -d "WARNING: Tier-B ($DOWNLOADS) not mounted!" "$NTFY" || true
-      fi
-
-      # 4. Configured secret files present + not empty (DO NOT log content)
-      for sec in "${toString cfg.secrets.sabnzbdApiKeyFile}" \
-                 "${toString cfg.secrets.prowlarrApiKeyFile}" \
-                 "${toString cfg.secrets.jellyfinAdminPasswordFile}" \
-                 "${toString cfg.secrets.navidromeOidcFile}"; do
-        if [ -n "$sec" ] && { [ ! -f "$sec" ] || [ ! -s "$sec" ]; }; then
-          curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: Secret missing/empty: $sec" "$NTFY" || true
-        fi
-      done
-
-      echo "Drift-Detection OK"
-    '';
+    export MEDINIX_DRIFT_NTFY=${lib.escapeShellArg (toString (driftNtfy))}
+    export MEDINIX_NTFY_UDS_PATH=${lib.escapeShellArg (toString (ntfy.udsPath))}
+    export MEDINIX_SHARED_GID=${lib.escapeShellArg (toString df.sharedGid)}
+    export MEDINIX_MEDIA_ROOT=${lib.escapeShellArg (toString cfg.storage.mediaRoot)}
+    export MEDINIX_SABNZBD_API_KEY_FILE=${lib.escapeShellArg (toString cfg.secrets.sabnzbdApiKeyFile)}
+    export MEDINIX_PROWLARR_API_KEY_FILE=${lib.escapeShellArg (toString cfg.secrets.prowlarrApiKeyFile)}
+    export MEDINIX_JELLYFIN_ADMIN_PASSWORD_FILE=${lib.escapeShellArg (toString cfg.secrets.jellyfinAdminPasswordFile)}
+    export MEDINIX_NAVIDROME_OIDC_FILE=${lib.escapeShellArg (toString cfg.secrets.navidromeOidcFile)}
+  '' + builtins.readFile ../../scripting/runtime/061-577-drift-detection.sh;
   };
 
   # ── Orphan Cleanup Skript ──────────────────────────────────────────────────
