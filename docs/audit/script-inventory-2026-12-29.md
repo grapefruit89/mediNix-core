@@ -1,3 +1,7 @@
+---
+title: Script-Inventur 2026-12-29 (Phase 1, read-only)
+status: active
+---
 # Script-Inventur 2026-12-29 (Phase 1, read-only)
 
 Basis: `main@89262f4` · Issue #248 · **nichts verschoben/gelöscht/umgeschrieben**, nur diese zwei Doku-Dateien.
