@@ -143,6 +143,14 @@ def validate(text: str) -> list[str]:
             f"securityHeaders nur {uses}x eingebunden, erwartet >= 3 "
             "(Dienst-Vhosts und Apex-Redirect)."
         )
+    # #165 review: the pinned tlsOptions block must actually be included
+    # in all three TLS branches (ACME/Custom/Internal), not just defined.
+    tls_uses = text.count("${tlsOptions}")
+    if tls_uses < 3:
+        errors.append(
+            f"tlsOptions nur {tls_uses}x eingebunden, erwartet >= 3 "
+            "(ACME-, Custom- und Internal-Zweig, #165)."
+        )
     if "WAN services (public/stream/idp) without active TLS" not in text:
         errors.append("Fail-closed-Assertion WAN ohne TLS fehlt (#68).")
     if 'ing.tls.mode == "internal"' not in text:
@@ -185,6 +193,7 @@ def _mutations(text: str) -> dict[str, str]:
         "nosniff entfernt": text.replace('"nosniff"', '"text/html"'),
         "Server-Entfernung weg": text.replace("-Server", "-X-Server"),
         "Einbindung entfernt": text.replace("${securityHeaders}", "", 2),
+        "tlsOptions-Einbindung entfernt": text.replace("${tlsOptions}", "", 1),
         "Alte TLS-Version erlaubt": text + "\nprotocols " + _WEAK_TLS_MARKERS[1] + " tls1.2",
         "Schwache Cipher erlaubt": text + "\nciphers " + _WEAK_TLS_MARKERS[5] + "-sha",
         "TLS-Maximum abgesenkt": text.replace(
