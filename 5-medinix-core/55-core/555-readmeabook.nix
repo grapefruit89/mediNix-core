@@ -71,10 +71,13 @@ let
   # Dienst und werden erst im Start-Wrapper in die Prozessumgebung exportiert.
   mkStart =
     name: exec:
-    pkgs.writeShellScript "readmeabook-${name}-start" (''
-      export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
-      export MEDINIX_EXEC=${lib.escapeShellArg (toString (exec))}
-    '' + builtins.readFile ../../scripting/runtime/039-555-readmeabook-start.sh);
+    pkgs.writeShellScript "readmeabook-${name}-start" (
+      ''
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+        export MEDINIX_EXEC=${lib.escapeShellArg (toString exec)}
+      ''
+      + builtins.readFile ../../scripting/runtime/039-555-readmeabook-start.sh
+    );
 in
 {
   options.medinix.readmeabook = {
@@ -179,8 +182,8 @@ in
         # ║ NIEMALS public+allowUnauthenticated wie Seerr (554) setzen!     ║
         # ╚═════════════════════════════════════════════════════════════════╝
         accessGroup = "stream";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         authMode = "oidc-native";
         needsSharedGroup = true; # liest Bibliothek (BindReadOnlyPaths), D5
 

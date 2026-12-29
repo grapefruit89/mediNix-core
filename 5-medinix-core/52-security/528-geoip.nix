@@ -329,10 +329,14 @@ in
       unitConfig.OnFailure = [ "alert-ntfy@%p.service" ];
       serviceConfig = (import ../50-foundation/503-policies.nix { inherit lib config; }).base // {
         Type = "oneshot";
-        ExecStart = pkgs.writeShellScript "mediNix-geoip-stale-guard" (''
-          export MEDINIX_MAX_AGE_HOURS=${lib.escapeShellArg (toString cfg.maxAgeHours)}
-          export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
-        '' + builtins.readFile ../../scripting/runtime/033-528-geoip-stale-guard.sh);
+        ExecStart =
+          pkgs.writeShellScript "mediNix-geoip-stale-guard" (
+            ''
+              export MEDINIX_MAX_AGE_HOURS=${lib.escapeShellArg (toString cfg.maxAgeHours)}
+              export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+            ''
+            + builtins.readFile ../../scripting/runtime/033-528-geoip-stale-guard.sh
+          );
       };
     };
     systemd.timers.mediNix-geoip-stale-guard = lib.mkIf managed {

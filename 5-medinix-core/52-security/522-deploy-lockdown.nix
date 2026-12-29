@@ -23,17 +23,27 @@ let
   cacheKey = "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=";
   keyName = lib.head (lib.splitString ":" cfg.publicKey);
 
-  medinixActivate = pkgs.writeShellScriptBin "medinix-activate" (''
-    export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
-    export MEDINIX_JQ=${lib.escapeShellArg (toString (pkgs.jq))}
-    export MEDINIX_KEY_NAME_COLON=${lib.escapeShellArg (toString ((keyName + ":")))}
-    export MEDINIX_KEY_NAME=${lib.escapeShellArg (toString (keyName))}
-    export MEDINIX_PUBLIC_KEY=${lib.escapeShellArg (toString (cfg.publicKey))}
-  '' + builtins.readFile ../../scripting/runtime/027-522-medinix-activate.sh);
+  medinixActivate =
+    pkgs.writeShellScriptBin "medinix-activate" (
+      ''
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+        export MEDINIX_JQ=${lib.escapeShellArg (toString pkgs.jq)}
+        export MEDINIX_KEY_NAME_COLON=${lib.escapeShellArg (toString (keyName + ":"))}
+        export MEDINIX_KEY_NAME=${lib.escapeShellArg (toString keyName)}
+        export MEDINIX_PUBLIC_KEY=${lib.escapeShellArg (toString cfg.publicKey)}
+      ''
+      + builtins.readFile ../../scripting/runtime/027-522-medinix-activate.sh
+    );
 
-  medinixConfirm = pkgs.writeShellScriptBin "medinix-confirm-deploy" (builtins.readFile ../../scripting/runtime/028-522-medinix-confirm-deploy.sh);
+  medinixConfirm =
+    pkgs.writeShellScriptBin "medinix-confirm-deploy" (
+      builtins.readFile ../../scripting/runtime/028-522-medinix-confirm-deploy.sh
+    );
 
-  medinixReloadCaddy = pkgs.writeShellScriptBin "medinix-reload-caddy" (builtins.readFile ../../scripting/runtime/029-522-medinix-reload-caddy.sh);
+  medinixReloadCaddy =
+    pkgs.writeShellScriptBin "medinix-reload-caddy" (
+      builtins.readFile ../../scripting/runtime/029-522-medinix-reload-caddy.sh
+    );
 in
 {
   options.medinix.deployLockdown = {

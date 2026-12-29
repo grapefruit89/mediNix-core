@@ -218,11 +218,13 @@ in
               gawk
               gnugrep
             ];
-            text = ''
-            export MEDINIX_SERVICE_TYPE=${lib.escapeShellArg (toString (ju.discovery.serviceType))}
-            export MEDINIX_DOMAIN=${lib.escapeShellArg (toString (ju.discovery.domain))}
-            export MEDINIX_CA_FILE=${lib.escapeShellArg (toString (caFile))}
-          '' + builtins.readFile ../../scripting/runtime/014-507-collector-resolve.sh;
+            text =
+              ''
+                export MEDINIX_SERVICE_TYPE=${lib.escapeShellArg (toString ju.discovery.serviceType)}
+                export MEDINIX_DOMAIN=${lib.escapeShellArg (toString ju.discovery.domain)}
+                export MEDINIX_CA_FILE=${lib.escapeShellArg (toString caFile)}
+              ''
+              + builtins.readFile ../../scripting/runtime/014-507-collector-resolve.sh;
           };
         in
         {

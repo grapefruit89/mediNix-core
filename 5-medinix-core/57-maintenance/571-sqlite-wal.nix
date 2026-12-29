@@ -47,10 +47,12 @@ let
       pkgs.systemd
       pkgs.coreutils
     ];
-    text = ''
-    export MEDINIX_SERVICE_ENTRIES=${lib.escapeShellArg (toString (serviceEntriesLines))}
-    export MEDINIX_SQLITE=${lib.escapeShellArg (toString (pkgs.sqlite))}
-  '' + builtins.readFile ../../scripting/runtime/053-571-sqlite-truncate.sh;
+    text =
+      ''
+        export MEDINIX_SERVICE_ENTRIES=${lib.escapeShellArg (toString serviceEntriesLines)}
+        export MEDINIX_SQLITE=${lib.escapeShellArg (toString pkgs.sqlite)}
+      ''
+      + builtins.readFile ../../scripting/runtime/053-571-sqlite-truncate.sh;
   };
 in
 lib.mkIf (svc.enable && cfg.enable) {

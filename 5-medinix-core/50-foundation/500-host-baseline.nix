@@ -48,10 +48,14 @@ let
       cfg.manifest or { }
     )
   );
-  timeBootstrapScript = pkgs.writeShellScriptBin "mediNix-time-bootstrap" (''
-    export MEDINIX_TIME_FLOOR_FILE=${lib.escapeShellArg (toString (timeFloorFile))}
-    export MEDINIX_COREUTILS=${lib.escapeShellArg (toString (pkgs.coreutils))}
-  '' + builtins.readFile ../../scripting/runtime/008-500-time-bootstrap.sh);
+  timeBootstrapScript =
+    pkgs.writeShellScriptBin "mediNix-time-bootstrap" (
+      ''
+        export MEDINIX_TIME_FLOOR_FILE=${lib.escapeShellArg (toString timeFloorFile)}
+        export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+      ''
+      + builtins.readFile ../../scripting/runtime/008-500-time-bootstrap.sh
+    );
   timeGatePost = pkgs.writeShellScriptBin "mediNix-time-gate-post" ''
     set -eu
     if [ "''${SERVICE_RESULT:-}" != "success" ]; then

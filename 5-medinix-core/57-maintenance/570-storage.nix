@@ -58,10 +58,6 @@ let
       in
       240 + (if steps > 11 then 11 else steps);
 
-  discoverDisksSnippet = ''
-    export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
-    . ${../../scripting/runtime/048-570-discover-disks.sh}
-  '';
 
   spindownScript = pkgs.writeShellApplication {
     name = "medinix-disk-spindown";
@@ -69,11 +65,13 @@ let
       pkgs.coreutils
       pkgs.hdparm
     ];
-    text = ''
-    export MEDINIX_SPINDOWN_ARG=${lib.escapeShellArg (toString spindownArg)}
-    export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
-    export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
-  '' + builtins.readFile ../../scripting/runtime/049-570-disk-spindown.sh;
+    text =
+      ''
+        export MEDINIX_SPINDOWN_ARG=${lib.escapeShellArg (toString spindownArg)}
+        export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
+        export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
+      ''
+      + builtins.readFile ../../scripting/runtime/049-570-disk-spindown.sh;
   };
 
   powerLogScript = pkgs.writeShellApplication {
@@ -82,10 +80,12 @@ let
       pkgs.coreutils
       pkgs.hdparm
     ];
-    text = ''
-    export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
-    export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
-  '' + builtins.readFile ../../scripting/runtime/050-570-disk-power.sh;
+    text =
+      ''
+        export MEDINIX_DISCOVER_DISKS=${../../scripting/runtime/048-570-discover-disks.sh}
+        export MEDINIX_DISK_DEVICES=${lib.escapeShellArg (lib.concatStringsSep " " dh.devices)}
+      ''
+      + builtins.readFile ../../scripting/runtime/050-570-disk-power.sh;
   };
 
   diskUnitConfig = profiles.script // {
@@ -113,10 +113,12 @@ let
       pkgs.coreutils
       pkgs.util-linux
     ];
-    text = ''
-    export MEDINIX_METADATA_DIR=${lib.escapeShellArg (toString (metaStr))}
-    export MEDINIX_DOWNLOAD_DIR=${lib.escapeShellArg (toString (downloadStr))}
-  '' + builtins.readFile ../../scripting/runtime/051-570-storage-preflight.sh;
+    text =
+      ''
+        export MEDINIX_METADATA_DIR=${lib.escapeShellArg (toString metaStr)}
+        export MEDINIX_DOWNLOAD_DIR=${lib.escapeShellArg (toString downloadStr)}
+      ''
+      + builtins.readFile ../../scripting/runtime/051-570-storage-preflight.sh;
   };
 
   moverScript = pkgs.writeShellApplication {

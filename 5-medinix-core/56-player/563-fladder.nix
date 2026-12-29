@@ -45,19 +45,13 @@ in
       # Einstellungen in shared_preferences.json bleiben erhalten.
       system.activationScripts.medinix-player-fladder-prefs = {
         deps = [ "users" ];
-        text = ''
-          p=/home/${p.user}/.local/share/nl.jknaapen.fladder/shared_preferences.json
-          if [ -f "$p" ]; then
-            tmp=$(${pkgs.coreutils}/bin/mktemp)
-            if ${pkgs.jq}/bin/jq '
-              .["flutter.clientSettings"]
-              |= (fromjson | .forceLeanBackMode = true | .useTVExpandedLayout = true | tojson)
-            ' "$p" > "$tmp" && [ -s "$tmp" ]; then
-              ${pkgs.coreutils}/bin/install -o ${p.user} -g users -m 0640 "$tmp" "$p"
-            fi
-            ${pkgs.coreutils}/bin/rm -f "$tmp"
-          fi
-        '';
+        text =
+          ''
+            export MEDINIX_PLAYER_USER=${lib.escapeShellArg (toString p.user)}
+            export MEDINIX_COREUTILS=${lib.escapeShellArg (toString pkgs.coreutils)}
+            export MEDINIX_JQ=${lib.escapeShellArg (toString pkgs.jq)}
+          ''
+          + builtins.readFile ../../scripting/runtime/043-563-fladder-prefs.sh;
       };
     })
 

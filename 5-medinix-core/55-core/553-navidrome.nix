@@ -103,8 +103,8 @@ in
         # 511 strippt Client-Header vor forward_auth und kopiert
         # X-Auth-Request-User; Navidrome vertraut nur dem Unix-Socket (@).
         accessGroup = "public";
-        pocketIdGroupRestricted = true;
-        pocketIdGroups = [ "admins" ];
+        pocketIdGroupRestricted = false;
+        pocketIdGroups = [ ];
         transportClass = "stream";
         upstreamType = "uds";
         socketPath = sockPath;
@@ -205,10 +205,14 @@ in
               # Prozess-Umgebung gesetzt (nicht in der Unit-Definition, nicht im
               # Store). ND_DEVAUTOCREATEADMINPASSWORD wirkt ausschließlich, solange
               # der Initial-Setup nicht abgeschlossen ist (maintainer-bestätigt).
-              ExecStart = pkgs.writeShellScript "navidrome-start" (''
-                export MEDINIX_PACKAGE=${lib.escapeShellArg (toString (package))}
-                export MEDINIX_STATE_DIR=${lib.escapeShellArg (toString (stateDir))}
-              '' + builtins.readFile ../../scripting/runtime/037-553-navidrome-start.sh);
+              ExecStart =
+                pkgs.writeShellScript "navidrome-start" (
+                  ''
+                    export MEDINIX_PACKAGE=${lib.escapeShellArg (toString package)}
+                    export MEDINIX_STATE_DIR=${lib.escapeShellArg (toString stateDir)}
+                  ''
+                  + builtins.readFile ../../scripting/runtime/037-553-navidrome-start.sh
+                );
               User = "navidrome";
               RuntimeDirectory = "navidrome";
               RuntimeDirectoryMode = "0770";

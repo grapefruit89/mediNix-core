@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # origin: 5-medinix-core/57-maintenance/570-storage.nix:61-85 (Inventur S048, main e0f8948; extrahiert #248 Phase 2)
 # purpose: Rotierende Disks entdecken (Snippet, setzt disks-Array)
-# invocation: gesourct von 049/050 via discoverDisksSnippet
+# invocation: gesourct von 049/050 via $MEDINIX_DISCOVER_DISKS
 # contract: Env: MEDINIX_DISK_DEVICES (space-separiert oder DEVICESCAN); setzt disks=() im aufrufenden Shell-Kontext
 # used-by: 5-medinix-core/57-maintenance/570-storage.nix:95 (interpoliert); 5-medinix-core/57-maintenance/570-storage.nix:113 (interpoliert)
 # issue: #248
