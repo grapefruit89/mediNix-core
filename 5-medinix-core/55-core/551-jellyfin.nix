@@ -282,6 +282,18 @@ in
         description = "OIDC Group/Role Claim fuer Jellyfin Administratoren.";
       };
 
+      clientSecretCredential = lib.mkOption {
+        type = lib.types.nullOr (lib.types.either lib.types.path lib.types.str);
+        default = null;
+        description = ''
+          Pfad zur .cred-Datei (systemd-creds) mit dem Pocket-ID-OIDC-
+          Client-Secret. Wird als Credential jellyfin-sso-secret gemountet
+          und im preStart in SSO-Auth.xml (<OidSecret>) eingesetzt — nie im
+          Nix-Store, nie in Env/argv. Pflicht bei sso.enable (#120): ohne
+          Secret war der Seed leer und der OIDC-Login tot.
+        '';
+      };
+
       userRole = lib.mkOption {
         type = lib.types.str;
         default = "jellyfin_users";
@@ -426,6 +438,10 @@ in
             Caddy-forward_auth (ADR-51 Stufe 2, OIDC-Plugin). Der Admin-Credential
             bleibt optionaler Bootstrap, ersetzt aber das OIDC-Plugin nicht.
           '';
+        }
+        {
+          assertion = !cfg.sso.enable || cfg.sso.clientSecretCredential != null;
+          message = "[mediNix/551-jellyfin] sso.enable braucht sso.clientSecretCredential (versiegeltes Pocket-ID-Client-Secret); ein leeres <OidSecret> macht den OIDC-Login tot (#120).";
         }
         {
           assertion = !(cfg.adminPasswordFile != null && cfg.adminPasswordCredential != null);
@@ -678,6 +694,27 @@ in
               ${pkgs.coreutils}/bin/cp '${ssoXmlSeed}' '${stateDir}/plugins/configurations/SSO-Auth.xml'
               ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/plugins/configurations/SSO-Auth.xml'
             fi
+            # #120: OidSecret kommt nur aus dem versiegelten Credential (nie
+            # Store/Env/argv) und wird bei jedem Start deklarativ gesetzt;
+            # EnableAllFolders=true, sonst Login ohne Bibliotheken. Fehlt
+            # das Credential oder bleibt das Secret leer: laut scheitern.
+            sso_xml='${stateDir}/plugins/configurations/SSO-Auth.xml'
+            # python statt sed: &/\\ im Secret wuerde sed-Replacement sprengen.
+            ${pkgs.python3Minimal}/bin/python3 -c '
+import pathlib, re, sys
+xml = pathlib.Path(sys.argv[1])
+secret = pathlib.Path(sys.argv[2]).read_text().strip()
+if not secret:
+    sys.exit("[mediNix/551-jellyfin] Credential jellyfin-sso-secret leer (#120)")
+esc = secret.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+t = xml.read_text()
+t = re.sub(r"<OidSecret>[^<]*</OidSecret>", lambda m: "<OidSecret>" + esc + "</OidSecret>", t, count=1)
+t = t.replace("<EnableAllFolders>false</EnableAllFolders>", "<EnableAllFolders>true</EnableAllFolders>")
+if not re.search(r"<OidSecret>[^<]", t):
+    sys.exit("[mediNix/551-jellyfin] <OidSecret> nicht gesetzt (#120)")
+xml.write_text(t)
+' "$sso_xml" "$CREDENTIALS_DIRECTORY/jellyfin-sso-secret"
+            ${pkgs.coreutils}/bin/chmod 0640 "$sso_xml"
           ''}
 
           # First-boot guard: Jellyfin must initialize its SQLite schema (ActivityLog etc.)
@@ -690,6 +727,9 @@ in
             ${pkgs.coreutils}/bin/cp '${systemXmlSeed}' '${stateDir}/config/system.xml'
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/system.xml'
           fi
+          # #120: bestehende system.xml deklarativ auf Legacy-Auth=false
+          # ziehen (Seed allein erreicht Alt-Installationen nicht).
+          ${pkgs.gnused}/bin/sed -i 's|<EnableLegacyAuthorization>true</EnableLegacyAuthorization>|<EnableLegacyAuthorization>false</EnableLegacyAuthorization>|' '${stateDir}/config/system.xml'
           if [ ! -f '${stateDir}/config/branding.xml' ]; then
             ${pkgs.coreutils}/bin/cp '${brandingXmlSeed}' '${stateDir}/config/branding.xml'
             ${pkgs.coreutils}/bin/chmod 0640 '${stateDir}/config/branding.xml'
@@ -735,9 +775,11 @@ in
             ++ libraryDirs;
             InaccessiblePaths = [ "-${creds.storeDir}" ];
             TemporaryFileSystem = "/transcode:size=4G,mode=0750,uid=${toString uid},gid=${toString gid}";
-            LoadCredentialEncrypted = lib.mkIf (adminCred != null) [
-              "jellyfin-admin-pw:${adminCred}"
-            ];
+            LoadCredentialEncrypted =
+              lib.optionals (adminCred != null) [ "jellyfin-admin-pw:${adminCred}" ]
+              ++ lib.optionals (cfg.sso.enable && cfg.sso.clientSecretCredential != null) [
+                "jellyfin-sso-secret:${toString cfg.sso.clientSecretCredential}"
+              ];
             # Jellyfin filtert LocalNetworkAddresses gegen die lokal bekannten
             # Interface-Adressen; der abgeleitete Loopback-Punkt muss auf lo
             # stehen, sonst faellt Kestrel auf 0.0.0.0 zurueck.

@@ -42,11 +42,11 @@ let
   # RT-2 (first-run race): `stream` = WAN ohne Proxy-Auth. Audiobookshelf hat
   # KEINE env-basierte Admin-Erstellung — der erste Besucher des offenen
   # Setup-Screens wird Root-User.
-  exposedWan = builtins.elem meta.accessGroup [
-    "stream"
-    "public"
-    "idp"
-  ];
+  # Effektive Exposure (Vhost-Override gewinnt, Muster 555/556): sonst
+  # Deadlock — Manifest sagt stream, setupCompleted=false blockt die Eval,
+  # aber das Setup braucht erst einen internal-vHost (#120).
+  ia = import ../lib/ingress-access.nix { inherit lib; };
+  exposedWan = ia.isWan (ia.accessGroupOf svc "audiobookshelf" meta);
 in
 {
   options.medinix.audiobookshelf = {
@@ -62,14 +62,6 @@ in
       '';
     };
 
-    enableQuickSync = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = ''
-        NOTE (misnomer): enableQuickSync benennt Intel QSV Transcode-Mapping.
-        In mediNix-core zeigt dies korrekt auf Audiobookshelf-Hardware-Zugriff.
-      '';
-    };
 
     setupCompleted = lib.mkOption {
       type = lib.types.bool;

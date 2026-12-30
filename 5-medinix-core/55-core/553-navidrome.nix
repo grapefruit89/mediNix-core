@@ -36,11 +36,8 @@ let
 
   # RT-2 (first-run race): WAN-Exposure (public/stream/idp) und Navidromes
   # erster Aufruf zeigt einen offenen Setup-Screen.
-  exposedWan = builtins.elem meta.accessGroup [
-    "stream"
-    "public"
-    "idp"
-  ];
+  ia = import ../lib/ingress-access.nix { inherit lib; };
+  exposedWan = ia.isWan (ia.accessGroupOf svc "navidrome" meta);
   adminCred = cfg.adminPasswordCredential;
 in
 {
@@ -214,7 +211,8 @@ in
                   esac
                   export ND_DEVAUTOCREATEADMINPASSWORD="$pw"
                 fi
-                exec ${package}/bin/navidrome --configfile ${stateDir}/navidrome.toml
+                # Kein --configfile ins Leere (#120): Konfiguration kommt aus ND_*-Env.
+                  exec ${package}/bin/navidrome
               '';
               User = "navidrome";
               RuntimeDirectory = "navidrome";
@@ -240,6 +238,10 @@ in
           ND_DATAFOLDER = stateDir;
           ND_CACHEFOLDER = "/var/cache/navidrome";
           ND_ENABLEUSERSONSIGNUP = "false";
+          # #120: offene Upstream-Defaults schliessen (ExtAuth/Pocket ID ist
+          # die Identitaet; lokales Editieren/Sharing braucht es nicht).
+          ND_ENABLEUSEREDITING = "false";
+          ND_ENABLESHARING = "false";
           ND_ENABLEINSIGHTSCOLLECTOR = "false"; # #120: keine Telemetrie
           # ExtAuth nur ueber den Caddy-Unix-Socket (@, siehe Navidrome-Doku);
           # Caddy ist Mitglied der Gruppe navidrome und strippt Client-Header

@@ -13,7 +13,7 @@
           <OidSecret></OidSecret>
           <Enabled>true</Enabled>
           <EnableAuthorization>true</EnableAuthorization>
-          <EnableAllFolders>false</EnableAllFolders>
+          <EnableAllFolders>true</EnableAllFolders>
           <EnabledFolders />
           <EnableContentDownloading xsi:nil="true" />
           <ApplyContentDownloadPermissionOnEveryLogin>false</ApplyContentDownloadPermissionOnEveryLogin>

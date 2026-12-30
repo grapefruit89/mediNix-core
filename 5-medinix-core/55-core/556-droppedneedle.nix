@@ -226,6 +226,10 @@ in
             User = "droppedneedle";
             # systemd 262 erzwingt SocketBindAllow auch beim bind() (S-94).
             SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
+            # #120: network-Profil bringt CAP_NET_BIND_SERVICE fuer Ports
+            # <1024 mit; 5560 braucht sie nicht — Least Privilege.
+            AmbientCapabilities = [ ];
+            CapabilityBoundingSet = [ ];
             ReadWritePaths = [ stateDir ];
             BindReadOnlyPaths =
               let
