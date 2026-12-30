@@ -60,6 +60,7 @@ in
 
     systemd.services.medinix-doctor = {
       description = "mediNix Doctor: Soll/Ist-Vergleich (lesend, JSON, #99)";
+      unitConfig.OnFailure = [ "alert-ntfy@%n.service" ];
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${ops}/bin/medinix-ops doctor --soll ${sollFile} --json";
@@ -97,6 +98,18 @@ in
         SystemCallArchitectures = "native";
         UMask = "0077";
         TimeoutStartSec = 120;
+      };
+    };
+
+    # Betrieb statt Pilot-Handlauf: taeglicher Soll/Ist-Check, verpasste
+    # Laeufe werden nachgeholt (Persistent), Fehler alarmieren (OnFailure).
+    systemd.timers.medinix-doctor = {
+      description = "Taeglicher mediNix Doctor Soll/Ist-Check";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "daily";
+        Persistent = true;
+        RandomizedDelaySec = "15m";
       };
     };
   };

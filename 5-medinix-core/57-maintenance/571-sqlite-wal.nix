@@ -50,6 +50,7 @@ let
     text = ''
       set -euo pipefail
       SERVICE_ENTRIES='${serviceEntriesLines}'
+      FAILED=0
       while read -r unit dir owner; do
         [ -d "$dir" ] || continue
         [ -n "$owner" ] || continue
@@ -63,7 +64,11 @@ let
         if systemctl is-active --quiet "$unit"; then
           WAS_ACTIVE=1
           echo "SQLite maintenance: stopping $unit for safe checkpoint..."
-          systemctl stop "$unit" || true
+          if ! systemctl stop "$unit"; then
+            echo "FAIL: $unit liess sich nicht stoppen; DB wird nicht angefasst" >&2
+            FAILED=1
+            continue
+          fi
         fi
 
         for db in "''${dbs[@]}"; do
@@ -76,18 +81,22 @@ let
             PRAGMA wal_checkpoint(TRUNCATE);
             PRAGMA optimize;
             PRAGMA ANALYZE;
-          " || echo "Warning: sqlite optimization failed on $db" >&2
+          " || { echo "FAIL: sqlite optimization failed on $db" >&2; FAILED=1; }
         done
 
         # Restore ownership so service can write to its WAL/SHM
-        chown -R "$owner" "$dir" 2>/dev/null || true
+        chown -R "$owner" "$dir" || { echo "FAIL: chown $owner $dir" >&2; FAILED=1; }
 
         # Restart service if it was running before
         if [ "$WAS_ACTIVE" -eq 1 ]; then
           echo "SQLite maintenance: restarting $unit..."
-          systemctl start "$unit" || true
+          systemctl start "$unit" || { echo "FAIL: $unit liess sich nicht wieder starten" >&2; FAILED=1; }
         fi
       done <<< "$SERVICE_ENTRIES"
+      if [ "$FAILED" -ne 0 ]; then
+        echo "FAIL: SQLite-Wartung mit Fehlern beendet" >&2
+        exit 1
+      fi
       echo "SQLite TRUNCATE + optimize done"
     '';
   };
@@ -107,6 +116,7 @@ lib.mkIf (svc.enable && cfg.enable) {
 
   systemd.services.mediNix-sqlite-truncate = {
     description = "Periodic SQLite TRUNCATE + optimize (Heavy)";
+    unitConfig.OnFailure = [ "alert-ntfy@%n.service" ];
     serviceConfig = lib.mkMerge [
       (import ../50-foundation/503-policies.nix { inherit lib; }).script
       {

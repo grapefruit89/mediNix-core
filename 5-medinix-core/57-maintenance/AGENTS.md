@@ -16,8 +16,9 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
 **Verantwortung:**
 - Storage-Tiering (MergerFS + Verzeichnisstruktur), SQLite-WAL-Tuning
-- `574` Provisioning — schreibt Kategorien/Indexer in die *arr-APIs (liest `manifest` und `arr.category`)
-- Recyclarr-Sync, Update-Notifier (ntfy), Restic-Backup des A2-State, Drift-Detection, Orphan-Cleanup, SSH-Pull-User
+- `574` Doctor — lesender Soll/Ist-Check (`medinix-ops doctor`, JSON), taeglicher Timer, Fehler alarmieren
+- Update-Notifier (ntfy), Restic-Backup des A2-State inkl. monatlichem Restore-Drill, Drift-Detection, Orphan-Cleanup, SSH-Pull-User
+- Provisioning (*arr-Kategorien/Indexer) liegt in `53-ingestion/538-provisioning.nix`, nicht hier
 
 **Nicht verantwortlich für:**
 - die Dienste selbst → jeweilige Domäne
@@ -29,7 +30,7 @@ nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 - Ignorier-Listen (z. B. Orphan-Cleanup) leben im jeweiligen Modul
 
 **Bekannte Klemmen:**
-- `574` ist die einzige Stelle, die *arr-Kategorien gegen die API durchsetzt: eine Änderung an `arr.category` wirkt dort, nicht im *arr-Modul.
+- Wartung ist fail-closed: gefundener Drift, nicht stoppbare Writer oder fehlgeschlagene Restarts machen den Lauf rot und alarmieren — kein `|| true` ueber Fehlern (Ausnahme: best-effort ntfy-Notiz vor einem ohnehin roten Exit).
 - Backup und Drift-Detection arbeiten auf `stateDir`-Pfaden aus der Registry — Änderungen daran sind Betriebseingriffe.
 
 

@@ -69,24 +69,27 @@ let
       NTFY="${driftNtfy}"
       NTFY_SOCK="${ntfy.udsPath}"
 
+      DRIFT=0
       # 1. All state dirs must belong to GID 5000 (media)
-      find /var/lib -maxdepth 1 -name "*-5[0-9][0-9][0-9]" -type d 2>/dev/null | \
       while read -r dir; do
         gid=$(stat -c %g "$dir")
         if [ "$gid" != "${toString df.sharedGid}" ]; then
+          DRIFT=1
           curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: $dir has GID $gid instead of ${toString df.sharedGid} (media)" "$NTFY" || true
         fi
-      done
+      done < <(find /var/lib -maxdepth 1 -name "*-5[0-9][0-9][0-9]" -type d)
 
       # 2. Tier-C (Media HDD) mounted?
       MEDIA_ROOT="${toString cfg.storage.mediaRoot}"
       if [ -n "$MEDIA_ROOT" ] && ! mountpoint -q "$MEDIA_ROOT" 2>/dev/null; then
+        DRIFT=1
         curl -s --unix-socket "$NTFY_SOCK" -d "CRITICAL: Tier-C ($MEDIA_ROOT) not mounted!" "$NTFY" || true
       fi
 
       # 3. Tier-B (Downloads-SSD) mounted?
       DOWNLOADS="$MEDIA_ROOT/downloads"
       if [ -d "$DOWNLOADS" ] && ! mountpoint -q "$DOWNLOADS" 2>/dev/null; then
+        DRIFT=1
         curl -s --unix-socket "$NTFY_SOCK" -d "WARNING: Tier-B ($DOWNLOADS) not mounted!" "$NTFY" || true
       fi
 
@@ -96,10 +99,16 @@ let
                  "${toString cfg.secrets.jellyfinAdminPasswordFile}" \
                  "${toString cfg.secrets.navidromeOidcFile}"; do
         if [ -n "$sec" ] && { [ ! -f "$sec" ] || [ ! -s "$sec" ]; }; then
+          DRIFT=1
           curl -s --unix-socket "$NTFY_SOCK" -d "DRIFT: Secret missing/empty: $sec" "$NTFY" || true
         fi
       done
 
+      # Fail-closed: gefundener Drift ist ein roter Lauf, kein OK mit ntfy-Notiz.
+      if [ "$DRIFT" -ne 0 ]; then
+        echo "FAIL: Drift gefunden (siehe oben)" >&2
+        exit 1
+      fi
       echo "Drift-Detection OK"
     '';
   };
@@ -157,7 +166,9 @@ let
             -H "Tags: warning,broom" \
             -H "Priority: 3" \
             -d "Found $ORPHANS_FOUND orphaned directories in /var/lib/medinix that are no longer managed by the Nix Flake: $ORPHAN_LIST" \
-            "${ntfy.udsUrl}/alerts" || true
+            "${ntfy.udsUrl}/alerts"
+          echo "FAIL: $ORPHANS_FOUND verwaiste Verzeichnisse" >&2
+          exit 1
         else
           echo "No orphans found. System is clean."
         fi
@@ -177,6 +188,7 @@ in
     # ── Drift Detection (Boot/Systemwechsel/Pfadereignisse) ──────────────────
     (lib.mkIf (cfg.enable && cfg.observability.driftDetection) {
       systemd.services.mediNix-drift-detection = {
+        unitConfig.OnFailure = [ "alert-ntfy@%n.service" ];
         wantedBy = [ "multi-user.target" ];
         after = [ "local-fs.target" ];
         serviceConfig = lib.mkMerge [
@@ -209,6 +221,7 @@ in
     # ── Orphan Cleanup (Boot/Systemwechsel/Pfadereignisse) ───────────────────
     (lib.mkIf (cfg.enable && cfg.orphanCleanup.enable) {
       systemd.services.medinix-orphan-cleanup = {
+        unitConfig.OnFailure = [ "alert-ntfy@%n.service" ];
         description = "mediNix Orphan Cleanup Check";
         wantedBy = [ "multi-user.target" ];
         after = [ "local-fs.target" ];

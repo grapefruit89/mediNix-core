@@ -67,7 +67,8 @@ let
       set -euo pipefail
       echo "mediNix-backup: stopping writers for DB-safety..."
       ${lib.optionalString (mediaServices != [ ]) ''
-        systemctl stop ${lib.concatStringsSep " " mediaServices} || true
+        # Fail-closed: laeuft ein Writer weiter, ist das Backup nicht DB-sicher.
+        systemctl stop ${lib.concatStringsSep " " mediaServices}
       ''}
     '';
   };
@@ -79,12 +80,19 @@ let
       set -euo pipefail
       echo "mediNix-backup: restarting writers..."
       ${lib.optionalString (mediaServices != [ ]) ''
-        systemctl start ${lib.concatStringsSep " " mediaServices} || true
+        # Fail-closed: Writer, die nicht wieder starten, sind ein Alarm, kein Detail.
+        systemctl start ${lib.concatStringsSep " " mediaServices}
       ''}
     '';
   };
 
-  primaryPasswordFile = "/run/credentials/restic-backups-mediNix.service/restic-password";
+  # passwordFile-Fallback (Assertion erlaubt ihn) muss auch verdrahtet sein:
+  # Credential-Pfad nur, wenn ein versiegelter Blob gesetzt ist.
+  primaryPasswordFile =
+    if bkp.passwordCredentialPath != null then
+      "/run/credentials/restic-backups-mediNix.service/restic-password"
+    else
+      bkp.passwordFile;
   offsitePasswordFile = "/run/credentials/mediNix-backup-offsite-copy.service/restic-password-offsite";
 
   # ── WARNUNG: Credential-Deadlock (Anti-Pattern A-89) ───────────────────────
@@ -291,7 +299,7 @@ in
       };
       environment.systemPackages = [ restoreDrillCmd ];
 
-      systemd.services."restic-backups-mediNix".serviceConfig = {
+      systemd.services."restic-backups-mediNix".serviceConfig = lib.mkIf (bkp.passwordCredentialPath != null) {
         LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
       };
 
@@ -322,7 +330,7 @@ in
           {
             Type = "oneshot";
             ExecStart = lib.getExe checkCmd;
-            LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
+            LoadCredentialEncrypted = lib.mkIf (bkp.passwordCredentialPath != null) "restic-password:${toString bkp.passwordCredentialPath}";
           }
         ];
       };
@@ -331,6 +339,35 @@ in
         wantedBy = [ "timers.target" ];
         timerConfig.OnCalendar = "weekly";
         timerConfig.Persistent = true;
+      };
+
+
+      # ── Restore-Nachweis als Betrieb, nicht nur als Kommando ────────────────
+      # Monatlicher Drill in ein eigenes State-Verzeichnis (nie Live-Pfade,
+      # Guard im Kommando), verpasste Laeufe werden nachgeholt, Fehler
+      # alarmieren. Erst ein gruener Timer-Lauf ist der Restore-Beweis;
+      # das installierte Kommando allein beweist nichts.
+      systemd.services."mediNix-backup-restore-drill" = {
+        description = "mediNix restic restore drill (monatlicher Nachweis)";
+        unitConfig.OnFailure = [ "alert-ntfy@%n.service" ];
+        environment.MEDINIX_RESTORE_DRILL_TARGET = "/var/lib/medinix-restore-drill/restore";
+        serviceConfig = lib.mkMerge [
+          profiles.script
+          {
+            Type = "oneshot";
+            StateDirectory = "medinix-restore-drill";
+            ExecStartPre = "${pkgs.coreutils}/bin/rm -rf /var/lib/medinix-restore-drill/restore";
+            ExecStart = lib.getExe restoreDrillCmd;
+            LoadCredentialEncrypted = lib.mkIf (bkp.passwordCredentialPath != null) "restic-password:${toString bkp.passwordCredentialPath}";
+          }
+        ];
+      };
+      systemd.timers."mediNix-backup-restore-drill" = {
+        description = "Monthly restic restore drill";
+        wantedBy = [ "timers.target" ];
+        timerConfig.OnCalendar = "monthly";
+        timerConfig.Persistent = true;
+        timerConfig.RandomizedDelaySec = "1h";
       };
 
       # ── G7: Dead-Man-Switch nach erfolgreichem Backup ───────────────────────
