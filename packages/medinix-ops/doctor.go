@@ -9,6 +9,7 @@ package main
 // the running machine and reports findings as deterministic JSON.
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -85,6 +86,34 @@ func runDoctor(soll doctorSoll, probes doctorProbes) doctorReport {
 			Soll: sollV, Ist: istV, NextStep: next, EvidenceLevel: "host",
 		})
 	}
+	// Code-against-code validation (issue #107): the Soll view itself must
+	// be consistent before it is compared against the machine.
+	seenName := map[string]bool{}
+	seenNum := map[int]bool{}
+	for _, s := range services {
+		if s.Name == "" || seenName[s.Name] {
+			add(s, "duplicate-name", "unique non-empty name", s.Name,
+				"Manifest: Dienstname eindeutig deklarieren, Soll-JSON neu generieren")
+		}
+		seenName[s.Name] = true
+		if s.Num <= 0 || seenNum[s.Num] {
+			add(s, "duplicate-num", "unique num > 0", fmt.Sprint(s.Num),
+				"Manifest/Registry: Nummer eindeutig deklarieren, Soll-JSON neu generieren")
+		}
+		seenNum[s.Num] = true
+		if s.WanAllowed && (s.Num < 551 || s.Num > 559) {
+			add(s, "wan-outside-core", "wanAllowed only in 55-core (551-559)", fmt.Sprint(s.Num),
+				"wanAllowed entfernen oder Dienst nach 55-core verlegen (WAN-Policy)")
+		}
+		if s.Port < 0 || s.Port > 65535 {
+			add(s, "port-invalid", "0-65535", fmt.Sprint(s.Port),
+				"Ableitung im Framework pruefen, Soll-JSON neu generieren")
+		}
+		if s.StateMode != "" && !validStateMode(s.StateMode) {
+			add(s, "state-mode-invalid", "octal mode like 0700", s.StateMode,
+				"StateMode im Manifest korrigieren, Soll-JSON neu generieren")
+		}
+	}
 	for _, s := range services {
 		if s.StateDir != "" {
 			info, err := probes.stat(s.StateDir)
@@ -108,6 +137,18 @@ func runDoctor(soll doctorSoll, probes doctorProbes) doctorReport {
 		}
 	}
 	return report
+}
+
+func validStateMode(mode string) bool {
+	if len(mode) != 4 || mode[0] != '0' {
+		return false
+	}
+	for _, c := range mode[1:] {
+		if c < '0' || c > '7' {
+			return false
+		}
+	}
+	return true
 }
 
 func doctorCmd(args []string, stdout, stderr io.Writer) int {
@@ -139,7 +180,9 @@ func doctorCmd(args []string, stdout, stderr io.Writer) int {
 		return exitError
 	}
 	var soll doctorSoll
-	if err := json.Unmarshal(data, &soll); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&soll); err != nil || dec.More() {
 		fmt.Fprintf(stderr, "doctor: Soll-JSON ungueltig: %v\n", err)
 		return exitError
 	}

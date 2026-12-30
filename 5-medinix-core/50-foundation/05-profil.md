@@ -497,9 +497,9 @@ Bis zur Freigabe gilt Art. 11 Abs. 3: Der Vollzug meldet **GELB**, nicht GRÜN.
 4. Kopfschema aus §5 (sechs Pflichtfelder).
 5. Ankergrammatik aus §6.
 6. Sektionszuordnung aus §8.
-7. Dateikategorien aus §7 (drei Kategorien inklusive Ausschluss, mit Pflichtanker und SektionenErlaubt).
+7. Dateikategorien aus §7 (Kategorien inklusive Ausschlussklasse, mit Pflichtanker und SektionenErlaubt).
 8. Trägeranker aus §4.7 (Dekade des Dienstes, nicht pauschal `_5`).
-9. Medien-Dekaden aus §4.6 (`3,4,5,7`).
+9. Gemeinsame Gruppe nur per `needsSharedGroup` aus dem Manifest, keine Dekadenliste (§4.6, D5/D6-Stand).
 
 **Was mit der Freigabe nicht entschieden wird:** künftige Dekaden-Umbenennungen und
 Dienst-Umzüge; sie sind eigene Entscheidungen nach §6 des Gesetzes und werden als
