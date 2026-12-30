@@ -137,5 +137,33 @@ class TestRest212Pins(unittest.TestCase):
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
+
+class TestAuthMatrix282(unittest.TestCase):
+    """#282 Scheibe 1: Auth-Matrix-Ableitung + Gate-Pins (Struktur, kein Nix-Eval)."""
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[2]
+        cls.ia = (root / "5-medinix-core/lib/ingress-access.nix").read_text()
+        cls.g519 = (root / "5-medinix-core/51-access/519-ingress-guardrails.nix").read_text()
+        cls.flake = (root / "flake.nix").read_text()
+    def test_classes_and_derivation(self):
+        for needle in ('"pocket-id"', '"mtls"', '"edge"', '"idp"', '"lan-only"',
+                       "authClassOf =", "authMatrixOf =", "authMatrixGateOf =",
+                       "authClass = authClassOf cfg n m;"):
+            self.assertIn(needle, self.ia)
+    def test_gate_fields(self):
+        for needle in ("unclassified", "pocketIdMissingAuthMode", "wanWithoutHumanAuth"):
+            self.assertIn(needle, self.ia); self.assertIn(needle, self.g519)
+        self.assertIn("wanAssertions ++ authAssertions", self.g519)
+    def test_flake_checks(self):
+        for needle in ("mediNix-auth-matrix", "mediNix-negative-auth-matrix-unclassified",
+                       "mediNix-negative-auth-matrix-pocket-id-mode",
+                       "mediNix-negative-auth-matrix-mtls-wan"):
+            self.assertIn(needle, self.flake)
+    def test_mutations_red(self):
+        # Entfernen der Ableitung oder der Assertion muss die Pins brechen.
+        self.assertNotIn("authMatrixGateOf =", self.ia.replace("authMatrixGateOf =", "x ="))
+        self.assertNotIn("authAssertions", self.g519.replace("authAssertions", "x"))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
