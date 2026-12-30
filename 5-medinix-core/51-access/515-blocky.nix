@@ -186,10 +186,13 @@ in
 
     listenAddresses = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ "0.0.0.0:53" ];
+      default = [ "127.0.0.1:53" ];
       description = ''
         DNS listener addresses in managed mode (Blocky `ports.dns`).
-        Example for split-DNS local + LAN only: [ "127.0.0.1:53" "<lanIp>:53" ].
+        Default is loopback only (#205, fail-closed): LAN clients need the
+        host LAN address set explicitly, e.g.
+        [ "127.0.0.1:53" "<lanIp>:53" ]. Wildcard listeners
+        (0.0.0.0/[::]) are rejected by assertion below.
       '';
     };
 
@@ -470,6 +473,15 @@ in
             [mediNix/515-blocky] DNS policy: Blocky upstreams must be DoT only
             (tcp-tls:<host>:853), no plaintext DNS.
           '';
+        }
+        {
+          # #205: DNS must never listen on every interface by accident;
+          # the LAN address is an explicit host decision.
+          assertion = lib.all (
+            addr:
+            !(lib.hasPrefix "0.0.0.0:" addr || lib.hasPrefix "[::]:" addr || addr == ":53")
+          ) cfg.blocky.listenAddresses;
+          message = "[mediNix/515-blocky] listenAddresses must not be a wildcard (0.0.0.0/[::]); set the LAN address explicitly (#205).";
         }
         {
           assertion = lib.all (
