@@ -57,17 +57,17 @@ Wir etablieren natives, bare-metal **Policy Routing** mit einer 3-stufigen Defen
 
 ### Ebene 1: Host & Globale Invarianten (`50-foundation/500-host-baseline.nix`)
 * **Verbot von `netns`:** WireGuard-Namespaces (`networking.wireguard.useNetworkNamespace`) sind global verboten.
-* **Exklusivitäts-Ratsche:** Ausschließlich `sabnzbd` (UID 5390) darf in `services.vpnKillSwitch.instances` registriert sein (kein Torrenting, kein Prowlarr-VPN-Routing).
+* **Exklusivitäts-Ratsche:** Nur Manifest-Dienste mit `egress = "vpn"` werden confined (heute ausschließlich der nixpkgs-Dienst aus 539; kein Torrenting, kein Prowlarr-VPN-Routing). 525 findet sie über Manifest + Programmregister, nie per Instanz-Option oder handverdrahteter UID.
 
 ### Ebene 2: Firewall & Routing-Engine (`52-security/`)
-* **Fail-Closed Routing Table (`table 51820`):** Eine permanente Blackhole-Route (`unreachable default metric 100`) fängt Traffic ab, falls der VPN-Tunnel nicht steht.
+* **Fail-Closed Routing Table (aus 525 abgeleitet, `5250`):** systemd-networkd setzt `uidrange`-Regeln (einziger Selektor, kein Mark/fwmark) und eine permanente Blackhole-Route (`unreachable default metric 100`), die Traffic abfängt, falls der VPN-Tunnel nicht steht.
 * **`checkReversePath = "loose"`:** Der Linux-Kernel verwirft asymmetrische Routing-Pfade bei WireGuard, wenn strict Reverse-Path-Filtering aktiv ist (`checkReversePath = true`). Daher setzt mediNix `checkReversePath = lib.mkDefault "loose";` und `logReversePathDrops = true`, gesichert durch Assertions in `525-vpn-interface.nix` und `526-vpn-killswitch.nix`.
 * **DNS-Leak-Schutz:** `medinix.vpn.dns` darf nicht leer sein. Die confinierten Dienste erhalten via `BindReadOnlyPaths` eine eigene `resolv.conf`, die ausschließlich auf die VPN-DNS-Server zeigt.
 
 ### Ebene 3: Service-Confinement (`53-ingestion/539-sabnzbd.nix`)
 * **Verbot von `PrivateNetwork`:** Assertion stellt sicher, dass `PrivateNetwork = false` bleibt, damit `127.0.0.1` frei für *arr-Verbindungen ist.
 * **cgroup-BPF Socket-Filter:** `RestrictNetworkInterfaces = [ "lo" vpnIf ]` blockiert alle anderen Netzwerkinterfaces direkt im Linux-Kernel.
-* **UID-Verankerung:** Assertion stellt sicher, dass SABnzbd im Killswitch exakt an UID 5390 gebunden ist.
+* **UID-Verankerung:** Assertion (R15) stellt sicher, dass die Unit-User-UID der abgeleiteten Manifest-UID entspricht.
 
 ---
 

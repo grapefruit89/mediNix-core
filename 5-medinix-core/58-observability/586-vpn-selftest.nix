@@ -22,14 +22,21 @@
 
 let
   cfg = config.medinix.observability.vpnSelftest;
-  vpnCfg = config.services.vpnKillSwitch;
+  df = import ../lib/framework.nix { inherit lib; };
+  # Tabelle wie in 525 aus der Modulnummer abgeleitet, nicht dupliziert.
+  routingTable = (df.deriveIdentity "vpn" 525).derivedPort;
+  vpnIf = config.medinix.vpn.interface;
   ntfySock = (config.medinix.manifest.ntfy or { }).udsPath or "/run/ntfy/ntfy.sock";
   ntfyUrl = "http://localhost/alerts";
 
-  activeInstances = lib.filterAttrs (_n: v: v.enable) (vpnCfg.instances or { });
-  # services.vpnKillSwitch hat KEIN Top-Level-enable; aktiv ist der Killswitch
-  # genau dann, wenn mindestens eine Instanz enabled ist (gleiche Logik wie 526).
-  hasVpnInstances = activeInstances != { };
+  # Aktiv genau dann, wenn ein Manifest-Dienst egress = "vpn" deklariert
+  # und Confinement an ist (gleiche Findung wie 525).
+  hasVpnInstances =
+    config.medinix.enable
+    && config.medinix.usenet-confinement.enable
+    && lib.any (m: m.enable && (m.egress or "direct") == "vpn") (
+      lib.attrValues (config.medinix.manifest or { })
+    );
 
   selftestScript = pkgs.writeShellApplication {
     name = "medinix-vpn-selftest";
@@ -44,7 +51,7 @@ let
     text = ''
       set -euo pipefail
 
-      VPN_IF="${vpnCfg.vpnInterface or "wg-medinix"}"
+      VPN_IF="${vpnIf}"
       NTFY="${ntfyUrl}"
       NTFY_SOCK="${ntfySock}"
       FAILED=0
@@ -58,14 +65,10 @@ let
 
       # 2. Routing-Check: Routet Traffic unter mark/table korrekt ueber das VPN-Interface?
       if [ "$FAILED" -eq 0 ]; then
-        ROUTE_DEV="$(ip route show table ${
-          toString (vpnCfg.routingTable or 51820)
-        } default 2>/dev/null | grep -o 'dev [^ ]*' | cut -d' ' -f2 || true)"
+        ROUTE_DEV="$(ip route show table ${toString routingTable} default 2>/dev/null | grep -o 'dev [^ ]*' | cut -d' ' -f2 || true)"
         if [ "$ROUTE_DEV" != "$VPN_IF" ]; then
           FAILED=1
-          ERR_MSG="Routing-Table ${
-            toString (vpnCfg.routingTable or 51820)
-          } routet Default nicht ueber $VPN_IF (Gefunden: '$ROUTE_DEV')!"
+          ERR_MSG="Routing-Table ${toString routingTable} routet Default nicht ueber $VPN_IF (Gefunden: '$ROUTE_DEV')!"
         fi
       fi
 

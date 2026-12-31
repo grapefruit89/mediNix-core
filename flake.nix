@@ -1238,10 +1238,8 @@
                   ];
                   medinix.usenet-confinement.enable = true;
                   medinix.sabnzbd.enable = true;
-                  # Keep R16 (IPv6) quiet so the missing VPN interface is the
-                  # assertion under test.
-                  services.vpnKillSwitch.ipv6 = true;
                   # Intentionally DO NOT provide medinix.vpn.interface
+                  networking.enableIPv6 = false;
                   boot.loader.grub.enable = false;
                   fileSystems."/" = {
                     device = "none";
@@ -2311,8 +2309,9 @@
               echo "ok: strip list is a superset of copy_headers" > $out
             '';
 
-        # R15: a uid mismatch between registry and instance must fail — the
-        # nftables `skuid` would otherwise target the wrong process.
+        # R15: Unit-User-UID != abgeleitete Manifest-UID muss abbrechen — nft
+        # `skuid` wuerde sonst den falschen Prozess treffen. Kein Instanz-
+        # Override mehr: der Fehler wird am User selbst erzwungen.
         checks.mediNix-negative-uid-chain = expectAssertion "uid-chain" "R15 identity chain broken" {
           medinix.ingress.trustedCidrs = [
             "10.0.0.0/8"
@@ -2321,34 +2320,23 @@
           medinix.vpn.enable = true;
           medinix.usenet-confinement.enable = true;
           medinix.sabnzbd.enable = true;
-          services.vpnKillSwitch.ipv6 = true;
-          services.vpnKillSwitch.instances.sabnzbd = lib.mkForce {
-            enable = true;
-            uid = 1;
-          };
+          networking.enableIPv6 = false;
+          users.users.sabnzbd.uid = lib.mkForce 1;
         };
-        # R16: killswitch active + IPv6 enabled on the host + ipv6 = false
-        # must fail (no unfiltered IPv6 escape).
+        # R16: Confinement aktiv + IPv6 an + kein IPv6-DNS muss abbrechen
+        # (kein ungefilterter IPv6-Escape; IPv6 wird abgeleitet, nicht gesetzt).
         checks.mediNix-negative-vpn-ipv6 = expectAssertion "vpn-ipv6" "R16 fail-open IPv6" {
           medinix.ingress.trustedCidrs = [
             "10.0.0.0/8"
             "192.168.0.0/16"
           ];
           medinix.vpn.enable = true;
+          medinix.vpn.interface = "wg0";
+          medinix.vpn.dns = [ "10.64.0.1" ];
           medinix.usenet-confinement.enable = true;
           medinix.sabnzbd.enable = true;
+          networking.enableIPv6 = true;
         };
-        # #118: zu breite allowedLanCidrs (Default-Route/LAN-Netz) muessen abbrechen.
-        checks.mediNix-negative-vpn-allowedlan-wide =
-          expectAssertion "vpn-allowedlan-wide" "allowedLanCidrs enthaelt"
-            {
-              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
-              medinix.vpn.enable = true;
-              medinix.usenet-confinement.enable = true;
-              medinix.sabnzbd.enable = true;
-              medinix.vpn.interface = "wg0";
-              services.vpnKillSwitch.instances.sabnzbd.allowedLanCidrs = [ "192.168.0.0/16" ];
-            };
         # #118: allowConfigWrite darf nicht auf true gedreht werden (Config-as-Code).
         checks.mediNix-negative-sabnzbd-configwrite =
           expectAssertion "sabnzbd-configwrite" "allowConfigWrite muss false bleiben"

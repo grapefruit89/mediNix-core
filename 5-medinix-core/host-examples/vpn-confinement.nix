@@ -43,8 +43,8 @@
   # Der Killswitch setzt nftables-Tabellen voraus; ohne nftables werden sie
   # deklariert, aber nie geladen - die eingeheerten UIDs entwichen dann.
   networking.nftables.enable = true;
-  # Kein IPv6 auf diesem Host, deshalb kein IPv6-Killswitch noetig.
-  # Alternative: services.vpnKillSwitch.ipv6 = true;
+  # Kein IPv6 auf diesem Host. Mit IPv6 muesste medinix.vpn.dns einen
+  # IPv6-Resolver enthalten (525 leitet IPv6 ab, R16 fail-closed).
   networking.enableIPv6 = false;
 
   # ── mediNix-core ────────────────────────────────────────────────────────
