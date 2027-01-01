@@ -1,7 +1,7 @@
 # Acquisition-Snippets aus der NotebookLM-Wissensbasis
 
 **Quelle:** NotebookLM `❄️NixOs Knowledge Base` (Stand der Quellen: März 2026, 274 Quellen; u. a. nixarr, nixflix, *arr-Doku, TRaSH-/Self-Hosting-Quellen).
-**Abgleich:** gegen `5-medinix-core/53-ingestion/` (531, 534, 535, arr-factory, 537, 538) am 2026-12-16.
+**Abgleich:** gegen `5-medinix-core/53-ingestion/` (531, 535, arr-factory, 537, 538) am 2026-12-16.
 **Charakter:** Konzept- und Fallstrick-Sammlung. Nichts davon ist hier verdrahtet; Übernahme nur über den Modul-Contract.
 
 ## Kurzfazit pro Programm
@@ -9,7 +9,7 @@
 | Modul | Neues Wissen aus der KB? | Bewertung |
 |---|---|---|
 | 531-core-arrs / arr-factory | Teilweise: `.NET`-Hardening-Falle (`MemoryDenyWriteExecute`), RAM-Limits, UID/GID/Setgid-Muster, Persistenz/Log-Auslagerung | Repo hat Factory + `%d`/Key-Sync bereits; Hardening/RAM/Log-RAM-Disk als Prüfnotiz |
-| 534-extended-arrs (Readarr/Lidarr) | Kaum: nur generische `.NET`/Persistenz-Punkte | Kein spezifischer Mehrwert |
+| 535-lidarr (Lidarr) | Kaum: nur generische `.NET`/Persistenz-Punkte | Kein spezifischer Mehrwert |
 | 537-recyclarr | **Explizite Lücke in der KB** — keine YAML-/Modul-Beispiele | Nichts zu importieren; Repo-Stand hält |
 | 538-provisioning | Konzeptionell: nixflix-`postStart`-curl-Muster | Repo-Oneshot mit Flag-File ist robuster; Muster nur als Referenz |
 | 54-processing (SABnzbd, Randbezug) | Ja: INI/Umask/Setgid/BindPaths/noexec-Patterns | Repo nutzt bereits UMask/InaccessiblePaths; `noexec`-Download-Partition als Option |
@@ -20,7 +20,7 @@
 
 ### 1. `.NET`-Hardening-Falle
 
-- Sonarr/Radarr/Prowlarr/Lidarr/Readarr laufen als self-contained `.NET`-Binaries (Radarr ab v4, Sonarr v4) und **brauchen** `MemoryDenyWriteExecute = false;` — ein `MemoryDenyWriteExecute = true` bricht die Dienste (JIT).
+- Sonarr/Radarr/Prowlarr/Lidarr laufen als self-contained `.NET`-Binaries (Radarr ab v4, Sonarr v4) und **brauchen** `MemoryDenyWriteExecute = false;` — ein `MemoryDenyWriteExecute = true` bricht die Dienste (JIT).
 - **Konsequenz:** Beim Service-Factory-Profil prüfen, ob `MemoryDenyWriteExecute` explizit `false` ist oder gar nicht gesetzt wird. Nie global auf `true` stellen.
 - KB-Hinweis zu `.NET`-RAM: reserviert oft mehr als nötig; Begrenzung über `Slice = "background.slice"`, `MemoryHigh = "600M"` (triggert GC), `MemoryMax = "1G"`. Kein Muss, nur Option für kleine Hosts.
 
@@ -38,7 +38,7 @@
 
 ### 4. Prowlarr
 
-- Synchronisiert Indexer zentral an Sonarr, Radarr, Lidarr, Readarr, Mylar3; unterstützt 24 native Usenet-Indexer, Newznab, 500+ Torrent-Tracker, Torznab, Cardigann-YAML, Proxy pro Indexer (SOCKS4/5, HTTP, Flaresolverr) und Release-Push an Downloader.
+- Synchronisiert Indexer zentral an Sonarr, Radarr, Lidarr, Mylar3; unterstützt 24 native Usenet-Indexer, Newznab, 500+ Torrent-Tracker, Torznab, Cardigann-YAML, Proxy pro Indexer (SOCKS4/5, HTTP, Flaresolverr) und Release-Push an Downloader.
 - **Keine** NixOS-spezifischen Indexer-Sync-Fallstricke in der KB. Repo-531/538 deckt das Provisioning bereits ab.
 
 ### 5. VPN-Fallstrick

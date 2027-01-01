@@ -19,7 +19,7 @@ Verify against the primary source before applying any audit finding.
    - Bug: `secretMap` read `cfg.services.<name>.apiKeyFile or null` for all.
    - Reality: those options DO NOT EXIST. Secrets live under `cfg.secrets.*`:
      `sonarrApiKeyFile`, `radarrApiKeyFile`, `prowlarrApiKeyFile`,
-     `lidarrApiKeyFile`, `readarrApiKeyFile`, `sabnzbdApiKeyFile`,
+     `lidarrApiKeyFile`, `sabnzbdApiKeyFile`,
      `seerrApiKeyFile`, and **Jellyfin uses `jellyfinAdminPasswordFile`**
      (no `apiKeyFile`).
    - Effect: `secretMap` always `null` → NO service gets API keys mounted →

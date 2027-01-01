@@ -1,4 +1,4 @@
-"""Unit tests for Readarr/Lidarr root-folder sync on the v1 API."""
+"""Unit tests for Lidarr root-folder sync on the v1 API."""
 
 from __future__ import annotations
 
@@ -10,16 +10,11 @@ from arr_provision.arr_settings_sync import sync_arr_settings
 
 
 class ArrSettingsRootFolderTest(unittest.TestCase):
-    def test_readarr_and_lidarr_use_v1_root_folder_only(self) -> None:
+    def test_lidarr_uses_v1_root_folder_only(self) -> None:
         env = {
             "SYNC_RADARR": "0",
             "SYNC_SONARR": "0",
-            "SYNC_READARR": "1",
             "SYNC_LIDARR": "1",
-            "READARR_HOST": "127.0.0.1",
-            "READARR_PORT": "5340",
-            "READARR_KEY_FILE": "/run/credentials/test/readarr-apikey",
-            "READARR_ROOT_FOLDER": "/srv/media/books",
             "LIDARR_HOST": "127.0.0.1",
             "LIDARR_PORT": "5350",
             "LIDARR_KEY_FILE": "/run/credentials/test/lidarr-apikey",
@@ -44,9 +39,6 @@ class ArrSettingsRootFolderTest(unittest.TestCase):
         self.assertEqual(
             root_mock.call_args_list,
             [
-                call(
-                    "http://127.0.0.1:5340/api/v1", "key", "/srv/media/books", "Readarr"
-                ),
                 call(
                     "http://127.0.0.1:5350/api/v1", "key", "/srv/media/music", "Lidarr"
                 ),

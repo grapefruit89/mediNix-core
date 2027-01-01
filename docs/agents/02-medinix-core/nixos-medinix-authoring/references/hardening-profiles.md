@@ -42,7 +42,7 @@ in {
 ## Registry-Zuordnung (50-foundation/registry.nix)
 `mkService` bekommt 4. Arg `profile`:
 - `network` → caddy, pocket-id, ntfy
-- `dotnet` → sonarr, radarr, readarr, lidarr, prowlarr, seerr
+- `dotnet` → sonarr, radarr, lidarr, prowlarr, seerr
 - `dotnet-gpu` → jellyfin
 - `python` → sabnzbd
 - `nodejs` → audiobookshelf, navidrome

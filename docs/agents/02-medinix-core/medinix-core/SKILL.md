@@ -94,8 +94,7 @@ Indexer-API-Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
 - **Dendritisch:** Ein Programm = eine Datei (`NNN-<programm>.nix`), eigener
   Lifecycle, StateDir und Security. Keine Splitter
   (`*-options/-systemd/-firewall.nix`); gemeinsame Logik ist `kind: library`.
-  Ausnahmen Arr-Trio `5-medinix-core/53-ingestion/531-core-arrs.nix` und
-  Extended-Arr-Paar `5-medinix-core/53-ingestion/534-extended-arrs.nix`.
+  Ausnahme Arr-Trio `5-medinix-core/53-ingestion/531-core-arrs.nix`.
 - **UPG:** `Port = UID = Primaer-GID = num * 10` (nur TCP-Dienste).
   `media` (GID 5000) ist ausschliesslich supplementaere Gruppe, nie
   Primaergruppe. Ablagen `2775 root:media`; flache Modulablage

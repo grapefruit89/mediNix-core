@@ -11,7 +11,7 @@ Nutzer (nie anfassen).
 
 | Dienst | Einstellung | Deklarativ | Weg | Drift-Verhalten |
 |---|---|---|---|---|
-| Sonarr/Radarr/Readarr/Lidarr/Prowlarr | Bind/Port/AllowedHosts/Auth/Update/Analytics | ja | Env aus arr-factory, AllowedHosts aus Ingress-Ableitung | Env gewinnt beim Start, Host-Policy per API korrigiert |
+| Sonarr/Radarr/Lidarr/Prowlarr | Bind/Port/AllowedHosts/Auth/Update/Analytics | ja | Env aus arr-factory, AllowedHosts aus Ingress-Ableitung | Env gewinnt beim Start, Host-Policy per API korrigiert |
 | Sonarr/Radarr | Rootfolder, Repacks, Profil-Sprache | ja | arr-provision API | PUT nur bei Abweichung |
 | Sonarr/Radarr | Quality-Profile/Custom-Scores/Sizes | Nutzer | Recyclarr nur Saat, `delete_old=false`, kein Score-Reset | nie anfassen (Luigi-Settings, kein TRaSH-Zwang, #71) |
 | Prowlarr | Indexer, Apps, Full-Sync | ja | arr-provision API | Prowlarr ist Eigentümer gesyncter Indexer, Ziel nie direkt schreiben |

@@ -374,7 +374,7 @@ in
               apiVersion = lib.mkOption {
                 type = lib.types.str;
                 default = "v3";
-                description = "API-Version des *arr-Dienstes (v3 für Sonarr/Radarr, v1 für Lidarr/Readarr/Prowlarr).";
+                description = "API-Version des *arr-Dienstes (v3 für Sonarr/Radarr, v1 für Lidarr/Prowlarr).";
               };
             };
 

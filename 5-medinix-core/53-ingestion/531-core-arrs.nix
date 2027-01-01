@@ -86,7 +86,7 @@
       ramBudget = "512M";
       allowedPeers = [ "sabnzbd" ];
       updateMechanism = "External";
-      opsNotes = "Indexer-Proxy für Sonarr, Radarr, Lidarr und Readarr.";
+      opsNotes = "Indexer-Proxy für Sonarr, Radarr und Lidarr.";
     })
   ];
 }
