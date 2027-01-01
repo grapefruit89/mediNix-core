@@ -47,7 +47,8 @@ rec {
         ${toString path}
       Seal it with --name set to the later LoadCredentialEncrypted
       credential ID (not this option path), e.g. "sonarr-api-key":
-        echo -n SECRET | sudo systemd-creds encrypt --name=<credential-id> - ${storeDir}/${name}.encrypted
+        sudo systemd-creds encrypt --name=<credential-id> --with-key=host+tpm2 - ${storeDir}/${name}.encrypted
+      (value via stdin only, never as argv; explicit --with-key, never auto)
       or: tools/medinix-seal-secret.sh <credential-id>
       Then point the option at that .encrypted / .cred path.
       LoadCredentialEncrypted will not accept a plaintext file.
