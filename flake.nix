@@ -438,6 +438,8 @@
           medinix.dns.mode = "standalone";
           medinix.ingress.tls.acmeHost = "example.com";
           medinix.ingress.tls.acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+          medinix.ingress.tls.clientCaFile = "/var/lib/medinix/mtls-client-ca.pem";
+          medinix.hostIntegration.nftables = "managed";
           medinix.maintenance.sqliteOptimize.enable = true;
           medinix.maintenance.provisioning.enable = true;
           medinix.maintenance.updateNotifier.enable = true;
@@ -2479,6 +2481,19 @@
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
           medinix.seerr.enable = true;
         };
+
+        checks.mediNix-negative-mtls-missing-ca = expectAssertion "mtls-missing-ca" "mTLS gate" {
+          medinix.domain = "example.com";
+          medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+          medinix.ingress.tls.mode = "internal";
+          medinix.radarr.enable = true;
+        };
+
+        checks.mediNix-negative-security-external =
+          expectAssertion "security-external" "Security gate"
+            {
+              medinix.enable = true;
+            };
 
         checks.mediNix-negative-wan-without-domain =
           expectAssertion "wan-without-domain" "without medinix.host.domain"

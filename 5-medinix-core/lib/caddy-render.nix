@@ -54,15 +54,28 @@ in
         ciphers TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
       '';
 
-      tlsDirective =
+      # mTLS wall (#282): only 55-core + 511/512 are WAN for humans.
+      # Every other service requires a client certificate on its domain
+      # vhost. client_auth must NOT enter the shared tlsDirective, or
+      # 55/Pocket ID humans would be locked out.
+      clientAuth = lib.optionalString (ing.tls.clientCaFile != null) ''
+        client_auth {
+          mode require_and_verify
+          trust_pool file ${ing.tls.clientCaFile}
+        }
+      '';
+      tlsDirectiveWith =
+        extra:
         if ing.tls.acmeHost != null then
-          "tls /var/lib/acme/${ing.tls.acmeHost}/fullchain.pem /var/lib/acme/${ing.tls.acmeHost}/key.pem {\n${tlsOptions}}"
+          "tls /var/lib/acme/${ing.tls.acmeHost}/fullchain.pem /var/lib/acme/${ing.tls.acmeHost}/key.pem {\n${tlsOptions}${extra}}"
         else if ing.tls.mode == "custom" then
-          "tls ${ing.tls.certFile} ${ing.tls.keyFile} {\n${tlsOptions}}"
+          "tls ${ing.tls.certFile} ${ing.tls.keyFile} {\n${tlsOptions}${extra}}"
         else if ing.tls.mode == "internal" then
-          "tls internal {\n${tlsOptions}}"
+          "tls internal {\n${tlsOptions}${extra}}"
         else
           "";
+      tlsDirective = tlsDirectiveWith "";
+      tlsDirectiveMtls = tlsDirectiveWith clientAuth;
 
       securityHeaders = ''
         header {
@@ -362,13 +375,13 @@ in
       ) enabledServices;
 
       # 2. External WAN vhosts: public, stream, and idp.
-      wanServices = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
+      wanServices = lib.filterAttrs (n: m: ia.wanAllowedOf cfg n m) enabledServices;
 
       # 2b. Every non-WAN service also gets its <name>.<domain> name when a host
       # domain is set, but LAN-only via CIDR abort (lanAbort). Thus every service is
       # reachable under its domain without opening WAN surface outside 55-core
       # (plus pocket-id).
-      lanOnlyServices = lib.filterAttrs (n: m: !(ia.isWan (accessGroupOf n m))) enabledServices;
+      lanOnlyServices = lib.filterAttrs (n: m: ia.mtlsRequiredOf cfg n m) enabledServices;
 
       lanOnlySites = lib.optionals (domain != null) (
         lib.concatLists (
@@ -380,7 +393,7 @@ in
                 [
                   (mkSite "http://${hostName}.${domain}" "redir https://{host}{uri} permanent")
                   (mkSite "${hostName}.${domain}" ''
-                    ${tlsDirective}
+                    ${tlsDirectiveMtls}
                     ${securityHeaders}
                     ${mkServiceBlock n m { isLocal = true; }}
                   '')

@@ -732,6 +732,17 @@ in
           default = null;
           example = "/var/lib/acme/example.com/key.pem";
         };
+        clientCaFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "/var/lib/medinix/mtls-client-ca.pem";
+          description = ''
+            Public client CA for mTLS. Required when a host domain is set:
+            only 55-core plus Caddy 511 / Pocket ID 512 are published to WAN
+            for humans; every other service is reachable on its domain name
+            only with a client certificate from this CA (fail-closed).
+          '';
+        };
         # TLS via security.acme (Lego, DNS-01 via Cloudflare) — flake-managed.
         # 514-acme.nix konfiguriert security.acme wenn acmeHost != null.
         acmeHost = lib.mkOption {

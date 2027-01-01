@@ -117,6 +117,18 @@ in
             active (500 enables networking.firewall.enable). Ref: ADR-52.
           '';
         }
+        {
+          # Security on, not opt-in: mediNix enabled with external/off
+          # packet filter is a silent no-op. Host must hand ownership
+          # to mediNix (managed) explicitly.
+          assertion =
+            cfg.hostIntegration.firewall == "managed" || cfg.hostIntegration.nftables == "managed";
+          message = ''
+            [mediNix] Security gate: medinix.enable with hostIntegration
+            firewall/nftables = external/off leaves 52-security unwired.
+            Set exactly one of hostIntegration.firewall/nftables = "managed".
+          '';
+        }
         # One packet-filter owner only (firewall XOR nftables managed).
         {
           assertion =
@@ -219,14 +231,14 @@ in
         let
           allowed = em.allowedServices;
           unitOf = n: (manifest.${n} or { }).unitName or n;
-          restartCmds = map (n: "/run/current-system/sw/bin/systemctl restart ${unitOf n}.service") allowed;
+          restartCmds = map (n: "/run/current-system/sw/bin/systemctl restart ${unitOf n}.service \"\"") allowed;
           cmdString = lib.concatStringsSep ", \\\n                                           " restartCmds;
         in
         lib.optionalString (restartCmds != [ ]) ''
           media-admin ALL=(root) NOPASSWD: ${cmdString}
         ''
         + ''
-          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
+          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status --no-pager ""
         '';
 
       assertions = [

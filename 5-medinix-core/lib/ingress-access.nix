@@ -108,6 +108,10 @@ rec {
   #   outside             = WAN entry outside 55-core / edge exceptions
   #   unapproved          = WAN entry without manifest approval (wanAllowed + WAN class for 55)
   #   guestRestrictedCore = 55-core WAN service restricted away from Pocket ID guests ("My apps", #249)
+  # Nur 55-core + Edge 511/512 duerfen ohne mTLS ins WAN. Jeder andere
+  # aktive Dienst ist mTLS-pflichtig (fail-closed, #282).
+  mtlsRequiredOf = cfg: n: m: !(wanAllowedOf cfg n m) && !(isWanEdgeException n m);
+
   wanGateOf =
     cfg: manifest:
     let

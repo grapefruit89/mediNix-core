@@ -127,6 +127,7 @@ let
   ) enabledServices;
 
   wanEnabled = lib.filterAttrs (n: m: ia.isWan (accessGroupOf n m)) enabledServices;
+  mtlsServices = lib.filterAttrs (n: m: ia.mtlsRequiredOf cfg n m) enabledServices;
   wanWithoutTls = if tlsEnabled then [ ] else lib.attrNames wanEnabled;
   wanWithoutDomain = if domain != null then [ ] else lib.attrNames wanEnabled;
 
@@ -469,6 +470,21 @@ in
         {
           assertion = wanNotAllowed == { };
           message = "[mediNix/511] WAN gate: WAN exposure is allowed only for 55-core services with explicit manifest approval (wanAllowed = true + WAN class) and the centrally declared edge/IdP exceptions 511 Caddy / 512 Pocket ID; affected: ${lib.concatStringsSep ", " (lib.attrNames wanNotAllowed)}.";
+        }
+        {
+          # mTLS wall (#282): domain set + non-55 service => TLS + client CA
+          # mandatory. Without it the service would be CIDR-only or plain
+          # HTTP on its domain name. Fail-closed, no silent downgrade.
+          assertion =
+            mtlsServices == { }
+            || cfg.host.domain == null
+            || (tlsEnabled && ing.tls.clientCaFile != null);
+          message = "[mediNix/511] mTLS gate: only 55-core plus 511/512 may be published to WAN; every other service needs mTLS on its domain vhost. Set ingress.tls.clientCaFile (and TLS) or remove the domain. Affected: ${lib.concatStringsSep ", " (lib.attrNames mtlsServices)}.";
+        }
+        {
+          # Caddy < 2.11.1 fail-open on broken client CA (CVE-2026-27586).
+          assertion = ing.tls.clientCaFile == null || lib.versionAtLeast caddyPackage.version "2.11.1";
+          message = "[mediNix/511] mTLS requires Caddy >= 2.11.1, have ${caddyPackage.version}.";
         }
         {
           assertion = (wanEnabled == { }) || tlsEnabled;
