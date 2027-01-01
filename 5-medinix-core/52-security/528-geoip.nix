@@ -167,9 +167,11 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = ''
-        Pfad zu einer root-only Secret-Datei (0600) mit dem IPinfo-Lite-Token.
+        Pfad zu einem versiegelten systemd-creds-Blob (*.encrypted/*.cred)
+        mit dem IPinfo-Lite-Token, Credential-ID "ipinfo-token".
         Pflicht bei enable: ohne Token bricht der Oneshot ab und die
-        deklarative Kette bleibt fail-closed zu.
+        deklarative Kette bleibt fail-closed zu. Klartext-Dateien werden
+        per Assertion abgelehnt (P0 #292, sealed-only wie 521).
       '';
     };
 
@@ -204,8 +206,21 @@ in
         assertion = cfg.ipinfoTokenCredential != null && cfg.ipinfoTokenCredential != "";
         message = ''
           [mediNix/528] GeoIP ist aktiv, aber ipinfoTokenCredential fehlt.
-          IPinfo Lite braucht ein Token (root-only Secret-Datei); ohne Token
+          IPinfo Lite braucht ein Token (versiegelter Blob); ohne Token
           bleibt die Kette fail-closed zu.
+        '';
+      }
+      {
+        assertion =
+          cfg.ipinfoTokenCredential == null
+          || lib.hasSuffix ".encrypted" cfg.ipinfoTokenCredential
+          || lib.hasSuffix ".cred" cfg.ipinfoTokenCredential
+          || lib.hasInfix "/credstore.encrypted/" cfg.ipinfoTokenCredential;
+        message = ''
+          [mediNix/528] ipinfoTokenCredential ist kein versiegelter Blob:
+          ${toString cfg.ipinfoTokenCredential}
+          Sealed-only (P0 #292): systemd-creds encrypt --name=ipinfo-token
+          --with-key=host+tpm2, Wert nur via stdin, nie Klartext-Datei.
         '';
       }
     ];
@@ -302,7 +317,7 @@ in
           "MEDINIX_GEOIP_X4B_DATACENTER_URL=${cfg.x4bDatacenterUrl}"
           "MEDINIX_GEOIP_X4B_VPN_URL=${cfg.x4bVpnUrl}"
         ];
-        LoadCredential = lib.optional (
+        LoadCredentialEncrypted = lib.optional (
           cfg.ipinfoTokenCredential != null
         ) "ipinfo-token:${toString cfg.ipinfoTokenCredential}";
         # nft -f allow.nft schreibt in die Host-nftables-Tabelle (initialer Netz-Namespace).
