@@ -120,7 +120,7 @@
           modules = [
             self.nixosModules.installer
             {
-              system.stateVersion = "26.05";
+              system.stateVersion = "26.11";
               medinix.installer.authorizedKeys = authorizedKeys;
               medinix.installer.presets = presets;
             }
