@@ -24,7 +24,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 | 3 | `553` Navidrome | `556` DroppedNeedle | Musik |
 
 - Wiedergaben (`551`/`552`) sind Registry-Rolle `stream`: WAN-sichtbar **ohne** `forward_auth`, die App authentifiziert selbst (551/552 nativ per OIDC gegen Pocket ID). `553` Navidrome ist `public` + ExtAuth-Header hinter Caddy-`forward_auth` (Pocket ID).
-- Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition. `555` ReadMeABook und `556` DroppedNeedle sind `stream` mit **nativem OIDC gegen Pocket ID**; nur `554` Seerr ist die akzeptierte Ausnahme ohne OIDC (`public` + `allowUnauthenticated`, eigener Seerr-Login).
+- Anfragen (`554`/`555`/`556`) sind der Weg *in* den Kern: ein Nutzerwunsch wird zu einem Auftrag an die Acquisition. `555` ReadMeABook und `556` DroppedNeedle sind `stream` mit **nativem OIDC gegen Pocket ID**; `554` Seerr hat kein natives OIDC und läuft als Stufe-3-Notfall `public` hinter oauth2-proxy-`forward_auth` gegen Pocket ID — keine App-Login-Ausnahme.
 
 **Auth-Kette (verbindlich, ADR-51) — jeder WAN-Dienst hinter Pocket ID (512):**
 
@@ -32,8 +32,9 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 |---|---|---|---|
 | 1 | **Natives OIDC** gegen Pocket ID (kein Proxy) | `552` Audiobookshelf, `555` ReadMeABook, `556` DroppedNeedle | `stream` |
 | 2 | **OIDC-Plugin/Erweiterung** | `551` Jellyfin (SSO-Auth-Plugin) | `stream` |
-| 3 | **`forward_auth`** via oauth2-proxy (517, Notlösung) | *arr/SABnzbd/ntfy/Gatus, `553` Navidrome (ExtAuth-Header) | `public` |
-| 4 | **App-Login-Ausnahme** (nur mit Ack, wenn 1–3 fehlen) | `554` Seerr (kein OIDC) | `public` + `allowUnauthenticated` |
+| 3 | **`forward_auth`** via oauth2-proxy (517, Notfall) | `553` Navidrome (ExtAuth-Header), `554` Seerr | `public` |
+
+**Keine Stufe 4** (Nutzer-Gesetz 2027-01-01): App-Login-Ausnahme/`allowUnauthenticated` verboten, kein 55-Dienst ohne Pocket ID; 519-Assertion erzwingt 1 → 2 → 3.
 
 `accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
 
@@ -67,7 +68,7 @@ befristet in `51-access/wan-policy.json`).
   `medinix.readmeabook.*`, `medinix.droppedneedle.*`.
 
 **Bekannte Klemmen:**
-- **OIDC-FAKT (2026-12-20, nie wieder falsch annehmen):** `555` ReadMeABook und `556` DroppedNeedle haben **natives OIDC** und sind **Pocket-ID-faehig**. ReadMeABook: `documentation/backend/services/auth.md` („OIDC Authentication … Status: Implemented“, Config-Keys `oidc.*`, Callback `{PUBLIC_URL}/api/auth/oidc/callback`; 555 setzt `PUBLIC_URL`). DroppedNeedle: `docs/accounts-and-sign-in.md` („Any OpenID Connect provider works … Pocket ID“, Settings > Sign-in and access > Single sign-on, Callback `/api/v3/auth/oidc/callback`). Beide laufen als `stream` (App-OIDC, kein Caddy-`forward_auth`) und **niemals** mit `allowUnauthenticated`; die Assertions in 555/556 verbieten es. Nur `554` Seerr hat kein OIDC (akzeptierter eigener Login).
+- **OIDC-FAKT (2026-12-20, nie wieder falsch annehmen):** `555` ReadMeABook und `556` DroppedNeedle haben **natives OIDC** und sind **Pocket-ID-faehig**. ReadMeABook: `documentation/backend/services/auth.md` („OIDC Authentication … Status: Implemented“, Config-Keys `oidc.*`, Callback `{PUBLIC_URL}/api/auth/oidc/callback`; 555 setzt `PUBLIC_URL`). DroppedNeedle: `docs/accounts-and-sign-in.md` („Any OpenID Connect provider works … Pocket ID“, Settings > Sign-in and access > Single sign-on, Callback `/api/v3/auth/oidc/callback`). Beide laufen als `stream` (App-OIDC, kein Caddy-`forward_auth`) und **niemals** mit `allowUnauthenticated`; die Assertions in 555/556 verbieten es. `554` Seerr hat kein natives OIDC und ist Stufe-3-Notfall hinter oauth2-proxy gegen Pocket ID.
 - `stream` ist WAN-offen ohne Ingress-Auth. 511 lässt es nur zu, wenn der Manifest-Eintrag `stream` deklariert **oder** der Dienst in `medinix.ingress.streamAck` steht (Review 2026-10-17, Finding 20) — ein Vhost-Override auf `stream` ist kein Freibrief.
 - `idp` ist per Assertion dem IdP selbst vorbehalten.
 - **Navidrome hat kein natives OIDC.** Upstream ist der Feature-Request `navidrome/navidrome#858` als `not_planned` geschlossen (2025-08-06); die App kennt nur ExtAuth per Header. `553` ist deshalb `public` hinter Caddy-`forward_auth` (Pocket ID); Caddy strippt Client-Identitaetsheader vor `forward_auth` und kopiert `X-Auth-Request-User`; Navidrome vertraut per `ND_EXTAUTH_TRUSTEDSOURCES = "@"` ausschliesslich dem Caddy-Unix-Socket. Subsonic-Clients brauchen weiterhin einen proxyfaehigen Weg oder bleiben LAN-only — kein unauthentifizierter `/rest/*`-Bypass.

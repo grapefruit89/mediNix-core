@@ -176,6 +176,49 @@ let
     }
   ) oidcPinned;
 
+  # Strict Pocket ID gate for ALL of 55-core (user law 2027-01-01):
+  # ranking is binding and has NO stage 4. 1 native OIDC, 2 OIDC plugin
+  # (Jellyfin), 3 oauth2-proxy forward_auth ONLY as emergency fallback.
+  # App login / allowUnauthenticated / unspecified = eval error. A
+  # forward-auth core service additionally needs the proxy actually wired
+  # (auth mode + upstream + authProxyPresent), never a silent no-op.
+  coreAuthAssertions = lib.mapAttrsToList (
+    name: m:
+    let
+      vhost = cfg.ingress.vhosts.${name} or { };
+      mode = m.authMode or "unspecified";
+      pocketIdWired =
+        if mode == "oidc-native" || mode == "oidc-plugin" then
+          (m.accessGroup or "") == "stream"
+        else if mode == "forward-auth" then
+          (m.accessGroup or "") == "public"
+          && cfg.ingress.auth.mode == "forward-auth"
+          && cfg.ingress.auth.forwardAuthUpstream != ""
+          && cfg.authProxyPresent
+        else
+          false;
+    in
+    {
+      assertion =
+        pocketIdWired
+        && !(m.allowUnauthenticated or false)
+        && (vhost.allowUnauthenticated or null) != true;
+      message = ''
+        [mediNix/519] Pocket ID gate violated — 55-core service ${name} is
+        not behind Pocket ID. Binding ranking: 1 native OIDC
+        (authMode = "oidc-native", accessGroup = "stream"), 2 OIDC plugin
+        (Jellyfin, authMode = "oidc-plugin", accessGroup = "stream"),
+        3 oauth2-proxy forward_auth ONLY as emergency fallback
+        (authMode = "forward-auth", accessGroup = "public",
+        ingress.auth.mode = "forward-auth" + forwardAuthUpstream +
+        authProxyPresent = true). No app-login exception, no
+        allowUnauthenticated. Current: authMode="${mode}",
+        accessGroup="${toString (m.accessGroup or "")}",
+        ingress.auth.mode="${cfg.ingress.auth.mode}".
+      '';
+    }
+  ) (lib.filterAttrs (_: m: (m.enable or false) && ia.isCoreService m) (cfg.manifest or { }));
+
   # WAN gate (#121/#125/#249): only 55-core services with explicit manifest
   # approval (wanAllowed = true AND WAN class in the manifest) may be
   # WAN-exposed; all other decades are strictly LAN-only. The only exceptions
@@ -229,7 +272,7 @@ in
     # OIDC pin and WAN gate do NOT depend on the guardrails escape hatch: they are
     # architecture invariants (ADR-51 / #121 / #125).
     (lib.mkIf cfg.enable {
-      assertions = oidcPinAssertions ++ wanAssertions;
+      assertions = oidcPinAssertions ++ coreAuthAssertions ++ wanAssertions;
     })
   ];
 }

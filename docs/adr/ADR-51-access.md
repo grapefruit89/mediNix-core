@@ -239,7 +239,7 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 2. OIDC-Plugin/Erweiterung — `551` Jellyfin (SSO-Auth-Plugin);
 3. Caddy-`forward_auth` via oauth2-proxy (517) nur als Notlösung — *arr,
    SABnzbd, ntfy, Gatus; `553` Navidrome via ExtAuth-Header;
-4. App-Login-Ausnahme nur mit ausdrücklicher Ack, wenn 1–3 fehlen — `554` Seerr.
+   `553` Navidrome, `554` Seerr. Keine Stufe 4: App-Login-Ausnahme/`allowUnauthenticated` verboten (Nutzer-Gesetz 2027-01-01), kein 55-Dienst ohne Pocket ID; 519 erzwingt die Rangfolge per Assertion.
 
 `accessGroup` (`stream`/`public`) ist Routing, keine Aussage über OIDC-Fähigkeit.
 `555` ReadMeABook und `556` DroppedNeedle **haben natives OIDC** (Upstream-Doku
@@ -275,8 +275,8 @@ in den Modulköpfen); niemals als „kein OIDC“ = `allowUnauthenticated`/blind
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (539),
    ntfy (581), Gatus (582).
-3. **Seerr (554) ist die einzige akzeptierte Anfrage-Ausnahme ohne OIDC:**
-   554 bleibt `public` **mit** `allowUnauthenticated = true` und seinem eigenen
+3. **Seerr (554) hat kein natives OIDC und kein Plugin:**
+   554 bleibt `public` **ohne** `allowUnauthenticated`, Stufe-3-Notfall hinter oauth2-proxy-`forward_auth` gegen Pocket ID; sein eigener
    Mehrbenutzer-Login (Nutzerentscheidung 2026-12-20). Jellyfin (551) ist
    dagegen `stream` mit nativem OIDC per SSO-Plugin (Punkt 1), kein „eigenes
    Login“-Sonderfall.
@@ -317,8 +317,7 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
   `emailDomains`-Eintraege werden abgelehnt. `medinix.authProxyPresent = true` sowie
   `ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock"`
   setzt 517 per `mkDefault`; `forwardAuthUri = "/oauth2/auth"` bleibt an 511.
-- **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login;
-  einzige Anfrage-Ausnahme ohne OIDC).
+- **554 Seerr:** `forward-auth` (public hinter oauth2-proxy gegen Pocket ID, kein natives OIDC).
 - **551 Jellyfin:** bleibt `stream` — natives OIDC per SSO-Plugin.
 - **552/555/556:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt
   der Host (552/555/556 haben natives OIDC; 553 nutzt ExtAuth per Header).
@@ -357,8 +356,7 @@ Beide Teile sind gebaut (Review 51-access, Finding 19):
 und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv
 `accessGroup = "public"` setzen — die Registry führt diese Dienste als
 `internal`, und 511 rendert `forward_auth` nur für `public`. Punkt 3 ist
-umgesetzt: `554` Seerr bleibt die akzeptierte `public`+`allowUnauthenticated`-
-Ausnahme (kein OIDC); `555`/`556` sind dagegen `stream` mit nativem OIDC.
+umgesetzt: `554` Seerr ist Stufe-3-Notfall `public` hinter oauth2-proxy (kein natives OIDC, keine App-Login-Ausnahme); `555`/`556` sind dagegen `stream` mit nativem OIDC.
 
 ---
 

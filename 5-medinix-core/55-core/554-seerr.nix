@@ -12,8 +12,10 @@
 # ---
 # 55-core/554-seerr.nix — Anfrage-Portal fuer Filme/Serien, Paar zu Jellyfin (551).
 #
-# AUTH-KETTE (ADR-51): Seerr hat KEIN OIDC (Stufe 4, akzeptierte App-Login-
-# Ausnahme mit allowUnauthenticated). Das gilt NUR fuer 554 — 555 ReadMeABook
+# AUTH-KETTE (ADR-51, Nutzer-Gesetz 2027-01-01): Seerr hat KEIN natives
+# OIDC und kein OIDC-Plugin, deshalb Stufe 3 als Notfall: Caddy forward_auth
+# via oauth2-proxy (517) gegen Pocket ID. KEINE App-Login-Ausnahme, KEIN
+# allowUnauthenticated — kein 55-Dienst ohne Pocket ID. 555 ReadMeABook
 # und 556 DroppedNeedle haben natives OIDC (Stufe 1) und sind `stream`.
 #
 # Dendritische Struktur: ein Programm, eine Datei. Die Nummer 554 gehoert zur
@@ -72,20 +74,16 @@ in
         realization = "module";
         hardeningProfile = "nodejs";
         accessGroup = "public";
-        # App-Login-Ausnahme: der Pocket-ID-Client ist trotzdem auf die
+        # Forward-auth-Notfall: der Pocket-ID-Client ist auf die
         # admins-Gruppe beschraenkt (is_group_restricted = 1, #125).
         pocketIdGroupRestricted = false;
         pocketIdGroups = [ ];
-        authMode = "app-login";
-        # ╔══ EINZIGE ANFRAGE-AUSNAHME (Nutzerentscheidung 2026-12-20) ══════╗
-        # ║ Seerr hat KEIN OIDC. Deshalb bleibt der Seerr-Login (mehrere      ║
-        # ║ Nutzer mit eigenem Passwort) die akzeptierte Ausnahme; Caddy       ║
-        # ║ rendert kein forward_auth. `allowUnauthenticated` ist nur die      ║
-        # ║ Caddy-Ack (kein „Seerr ohne Passwort“ — die App authentifiziert).  ║
-        # ║ NICHT auf 555 ReadMeABook oder 556 DroppedNeedle uebertragen:     ║
-        # ║ beide haben NATIVES OIDC gegen Pocket ID und laufen als `stream`.  ║
-        # ╚═══════════════════════════════════════════════════════════════════╝
-        allowUnauthenticated = true;
+        authMode = "forward-auth";
+        # Stufe 3 (Notfall): kein natives OIDC, kein Plugin, also
+        # forward_auth via oauth2-proxy gegen Pocket ID. Der eigene
+        # Seerr-Login bleibt dahinter als zweite Schicht, ersetzt
+        # Pocket ID aber nie. 519 erzwingt die Verdrahtung per Assertion.
+        allowUnauthenticated = false;
         needsSharedGroup = false;
 
         ui = {

@@ -2489,6 +2489,24 @@
           medinix.radarr.enable = true;
         };
 
+        # Pocket ID gate (519): Seerr app-login drift and a forward-auth
+        # core service without wired oauth2-proxy must both fail eval.
+        checks.mediNix-negative-pocket-id-seerr-app-login =
+          expectAssertion "pocket-id-seerr-app-login" "Pocket ID gate"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.seerr.enable = true;
+              medinix.manifest.seerr.authMode = lib.mkForce "app-login";
+              medinix.manifest.seerr.allowUnauthenticated = lib.mkForce true;
+            };
+
+        checks.mediNix-negative-pocket-id-seerr-unwired =
+          expectAssertion "pocket-id-seerr-unwired" "Pocket ID gate"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.seerr.enable = true;
+            };
+
         checks.mediNix-negative-security-external =
           expectAssertion "security-external" "Security gate"
             {
