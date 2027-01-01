@@ -125,99 +125,101 @@ let
     '';
   }) keepOn;
 
-  # OIDC pin (ADR-51): services with native OIDC or the OIDC plugin stay
-  # permanently on Pocket ID. No fallback to Caddy forward_auth,
-  # allowUnauthenticated, or app login.
-  oidcPinned = {
-    jellyfin = "oidc-plugin";
-    audiobookshelf = "oidc-native";
-    readmeabook = "oidc-native";
-    droppedneedle = "oidc-native";
+  # Auth ratchet (ADR-51, user law 2027-01-01): the auth mode of every
+  # 55-core service is FROZEN per service. This table is the only place
+  # that decides it; manifest, vhost override and customConfig may not
+  # reinterpret it. Native OIDC / plugin services must never gain
+  # forward_auth (double auth), proxy services must never claim native
+  # OIDC or stream (no auth). A new 55 service without a table entry
+  # fails eval until its mode is frozen here deliberately.
+  frozenCoreAuth = {
+    jellyfin = {
+      authMode = "oidc-plugin";
+      accessGroup = "stream";
+    };
+    audiobookshelf = {
+      authMode = "oidc-native";
+      accessGroup = "stream";
+    };
+    navidrome = {
+      authMode = "forward-auth";
+      accessGroup = "public";
+    };
+    seerr = {
+      authMode = "forward-auth";
+      accessGroup = "public";
+    };
+    readmeabook = {
+      authMode = "oidc-native";
+      accessGroup = "stream";
+    };
+    droppedneedle = {
+      authMode = "oidc-native";
+      accessGroup = "stream";
+    };
   };
-  oidcPinAssertions = lib.mapAttrsToList (
-    name: expectedMode:
-    let
-      m = cfg.manifest.${name} or { };
-      vhost = cfg.ingress.vhosts.${name} or { };
-      forcedGroup = vhost.accessGroup or null;
-      enabled = m.enable or false;
-    in
-    {
-      assertion =
-        !enabled
-        || (
-          (m.authMode or "unspecified") == expectedMode
-          && (m.accessGroup or "") == "stream"
-          && !(m.allowUnauthenticated or false)
-          && (vhost.allowUnauthenticated or null) != true
-          && (
-            forcedGroup == null
-            || lib.elem forcedGroup [
-              "stream"
-              "internal"
-              "none"
-            ]
-          )
-          && (name != "jellyfin" || (cfg.jellyfin.sso.enable or false))
-        );
-      message = ''
-        [mediNix/519] OIDC pin violated — ${name} must stay on Pocket ID with
-        native OIDC/OIDC plugin (expected authMode = "${expectedMode}",
-        accessGroup = "stream", no allowUnauthenticated, no public/
-        forward_auth fallback; Jellyfin additionally sso.enable = true).
-        Current: authMode="${toString (m.authMode or "unspecified")}",
-        accessGroup="${toString (m.accessGroup or "")}",
-        vhost.accessGroup=${if forcedGroup == null then "null" else forcedGroup},
-        jellyfin.sso.enable=${lib.boolToString (cfg.jellyfin.sso.enable or false)}.
-        ADR-51 stage 1/2 is binding; no fallback to forward_auth
-        (stage 3) or allowUnauthenticated/app login (stage 4).
-        Ref: 5-medinix-core/55-core/AGENTS.md (auth chain).
-      '';
-    }
-  ) oidcPinned;
-
-  # Strict Pocket ID gate for ALL of 55-core (user law 2027-01-01):
-  # ranking is binding and has NO stage 4. 1 native OIDC, 2 OIDC plugin
-  # (Jellyfin), 3 oauth2-proxy forward_auth ONLY as emergency fallback.
-  # App login / allowUnauthenticated / unspecified = eval error. A
-  # forward-auth core service additionally needs the proxy actually wired
-  # (auth mode + upstream + authProxyPresent), never a silent no-op.
-  coreAuthAssertions = lib.mapAttrsToList (
-    name: m:
-    let
-      vhost = cfg.ingress.vhosts.${name} or { };
-      mode = m.authMode or "unspecified";
-      pocketIdWired =
-        if mode == "oidc-native" || mode == "oidc-plugin" then
-          (m.accessGroup or "") == "stream"
-        else if mode == "forward-auth" then
-          (m.accessGroup or "") == "public"
-          && cfg.ingress.auth.mode == "forward-auth"
+  coreManifest = lib.filterAttrs (_: m: ia.isCoreService m) (cfg.manifest or { });
+  frozenCoreAuthAssertions =
+    (lib.mapAttrsToList (
+      name: frozen:
+      let
+        m = cfg.manifest.${name} or { };
+        vhost = cfg.ingress.vhosts.${name} or { };
+        forcedGroup = vhost.accessGroup or null;
+        enabled = m.enable or false;
+        custom = ia.customConfigOf cfg name m;
+        proxyWired =
+          cfg.ingress.auth.mode == "forward-auth"
           && cfg.ingress.auth.forwardAuthUpstream != ""
-          && cfg.authProxyPresent
-        else
-          false;
-    in
-    {
-      assertion =
-        pocketIdWired
-        && !(m.allowUnauthenticated or false)
-        && (vhost.allowUnauthenticated or null) != true;
+          && cfg.authProxyPresent;
+      in
+      {
+        assertion =
+          !(cfg.manifest ? ${name})
+          || (
+            (m.authMode or "unspecified") == frozen.authMode
+            && (m.accessGroup or "") == frozen.accessGroup
+            && !(m.allowUnauthenticated or false)
+            && (vhost.allowUnauthenticated or null) != true
+            # Effective group: frozen, or non-WAN bootstrap internal/none.
+            # public on native/plugin = double auth; stream on proxy = no auth.
+            && (
+              forcedGroup == null
+              || lib.elem forcedGroup [
+                frozen.accessGroup
+                "internal"
+                "none"
+              ]
+            )
+            && (frozen.authMode == "forward-auth" || !(lib.hasInfix "forward_auth" custom))
+            && (name != "jellyfin" || !enabled || (cfg.jellyfin.sso.enable or false))
+            && (frozen.authMode != "forward-auth" || !enabled || proxyWired)
+          );
+        message = ''
+          [mediNix/519] Auth ratchet / OIDC pin / Pocket ID gate violated —
+          55-core service ${name} auth mode is frozen as
+          authMode = "${frozen.authMode}", accessGroup = "${frozen.accessGroup}".
+          No reinterpretation, no double auth, no app-login exception:
+          552 Audiobookshelf, 555 ReadMeABook, 556 DroppedNeedle = oidc-native/stream;
+          551 Jellyfin = oidc-plugin/stream (sso.enable = true);
+          553 Navidrome, 554 Seerr = forward-auth/public (oauth2-proxy wired).
+          Current: authMode="${toString (m.authMode or "unspecified")}",
+          accessGroup="${toString (m.accessGroup or "")}",
+          vhost.accessGroup=${if forcedGroup == null then "null" else forcedGroup},
+          ingress.auth.mode="${cfg.ingress.auth.mode}".
+          Changing a mode means changing frozenCoreAuth in 519 deliberately.
+        '';
+      }
+    ) frozenCoreAuth)
+    ++ (lib.mapAttrsToList (name: _: {
+      assertion = frozenCoreAuth ? ${name};
       message = ''
-        [mediNix/519] Pocket ID gate violated — 55-core service ${name} is
-        not behind Pocket ID. Binding ranking: 1 native OIDC
-        (authMode = "oidc-native", accessGroup = "stream"), 2 OIDC plugin
-        (Jellyfin, authMode = "oidc-plugin", accessGroup = "stream"),
-        3 oauth2-proxy forward_auth ONLY as emergency fallback
-        (authMode = "forward-auth", accessGroup = "public",
-        ingress.auth.mode = "forward-auth" + forwardAuthUpstream +
-        authProxyPresent = true). No app-login exception, no
-        allowUnauthenticated. Current: authMode="${mode}",
-        accessGroup="${toString (m.accessGroup or "")}",
-        ingress.auth.mode="${cfg.ingress.auth.mode}".
+        [mediNix/519] Auth ratchet / Pocket ID gate violated — 55-core
+        service ${name} has no frozen auth mode in 519 frozenCoreAuth.
+        Freeze it deliberately (native OIDC first, plugin second,
+        oauth2-proxy forward-auth only as emergency) before it may run.
       '';
-    }
-  ) (lib.filterAttrs (_: m: (m.enable or false) && ia.isCoreService m) (cfg.manifest or { }));
+    }) coreManifest);
 
   # WAN gate (#121/#125/#249): only 55-core services with explicit manifest
   # approval (wanAllowed = true AND WAN class in the manifest) may be
@@ -272,7 +274,7 @@ in
     # OIDC pin and WAN gate do NOT depend on the guardrails escape hatch: they are
     # architecture invariants (ADR-51 / #121 / #125).
     (lib.mkIf cfg.enable {
-      assertions = oidcPinAssertions ++ coreAuthAssertions ++ wanAssertions;
+      assertions = frozenCoreAuthAssertions ++ wanAssertions;
     })
   ];
 }

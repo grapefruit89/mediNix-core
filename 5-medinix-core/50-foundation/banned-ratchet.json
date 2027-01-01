@@ -1382,6 +1382,16 @@
       "scope": "all",
       "reason": "Lanzaboote/Secure-Boot-Erweiterung ist fuer mediNix explizit verworfen; keine zusaetzliche Boot-Flake-/Modul-/Paketabhaengigkeit und keine Secure-Boot-Umbauten am systemd-boot-Stack.",
       "replacement": "systemd-boot ohne Lanzaboote/Secure-Boot-Erweiterung; keine Lanzaboote-Inputs, -Module oder -Pakete"
+    },
+    {
+      "id": "auth-ratchet-proxy-manifest-override",
+      "category": "auth-oidc-chain",
+      "docToken": "medinix.manifest.<service>.authMode",
+      "pattern": "medinix\\.manifest\\.(navidrome|seerr)\\.(authMode|accessGroup|allowUnauthenticated)[ \\t]*=",
+      "rawString": false,
+      "scope": "all",
+      "reason": "Auth-Ratsche (ADR-51, 519 frozenCoreAuth): 553 Navidrome und 554 Seerr sind eingefroren forward-auth/public hinter oauth2-proxy gegen Pocket ID; keine Umdeutung auf oidc-native/stream/App-Login per Manifest-Override.",
+      "replacement": "Eingefrorene Werte forward-auth/public beibehalten; Moduswechsel nur durch bewusste Aenderung von 519 frozenCoreAuth"
     }
   ]
 }

@@ -36,7 +36,7 @@ Guardrails) liefert diesem Kern zu — Inhalte, Schutz, Infrastruktur, Wartung.
 
 **Keine Stufe 4** (Nutzer-Gesetz 2027-01-01): App-Login-Ausnahme/`allowUnauthenticated` verboten, kein 55-Dienst ohne Pocket ID; 519-Assertion erzwingt 1 → 2 → 3.
 
-`accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
+Die Tabelle ist in `519 frozenCoreAuth` eingefroren; Umdeutung/Doppel-Auth ist Eval-Fehler. `accessGroup` ist nur Routing, **keine** OIDC-Fähigkeitsaussage. `555`/`556` haben natives OIDC und dürfen niemals als „kein OIDC“ auf `allowUnauthenticated` oder pauschal `forward_auth` umgebaut werden.
 
 **WAN-Invariante (519, verbindlich, #121/#125):** Nur `55-core` ist eine
 WAN-taugliche Dekade — und auch hier ist **kein Dienst automatisch WAN**.

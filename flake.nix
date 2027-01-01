@@ -2507,6 +2507,40 @@
               medinix.seerr.enable = true;
             };
 
+        # Auth ratchet (519): reinterpretation and double auth are red.
+        # Native OIDC behind public/forward_auth = double auth.
+        checks.mediNix-negative-auth-ratchet-readmeabook-double =
+          expectAssertion "auth-ratchet-readmeabook-double" "Auth ratchet"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.readmeabook = {
+                enable = true;
+                package = pkgs.hello;
+                databaseUrlCredential = "/var/lib/credstore.encrypted/readmeabook-db.cred";
+                setupCompleted = true;
+              };
+              medinix.ingress.vhosts."readmeabook".accessGroup = lib.mkForce "public";
+            };
+
+        # Navidrome has no native OIDC; claiming it is reinterpretation.
+        checks.mediNix-negative-auth-ratchet-navidrome-native =
+          expectAssertion "auth-ratchet-navidrome-native" "Auth ratchet"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.navidrome.enable = true;
+              medinix.manifest.navidrome.authMode = lib.mkForce "oidc-native";
+              medinix.manifest.navidrome.accessGroup = lib.mkForce "stream";
+            };
+
+        # Seerr proxy service on stream would bypass Pocket ID entirely.
+        checks.mediNix-negative-auth-ratchet-seerr-stream =
+          expectAssertion "auth-ratchet-seerr-stream" "Auth ratchet"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.seerr.enable = true;
+              medinix.ingress.vhosts."seerr".accessGroup = lib.mkForce "stream";
+            };
+
         checks.mediNix-negative-security-external =
           expectAssertion "security-external" "Security gate"
             {
