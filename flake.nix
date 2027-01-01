@@ -2493,6 +2493,8 @@
           expectAssertion "security-external" "Security gate"
             {
               medinix.enable = true;
+              networking.firewall.enable = false;
+              networking.nftables.enable = lib.mkForce false;
             };
 
         checks.mediNix-negative-wan-without-domain =

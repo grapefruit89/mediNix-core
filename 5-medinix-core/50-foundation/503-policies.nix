@@ -444,7 +444,7 @@ let
                 "-${systemctl} stop ${backend}.service"
               ];
               BindReadOnlyPaths = lib.mkForce [ ];
-              CapabilityBoundingSet = lib.mkForce [ ];
+              CapabilityBoundingSet = lib.mkForce [ "" ];
               DeviceAllow = lib.mkForce [ ];
               DynamicUser = lib.mkForce true;
               EnvironmentFile = lib.mkForce [ ];
@@ -465,12 +465,10 @@ let
               RootDirectory = lib.mkForce "";
               RuntimeDirectory = lib.mkForce "";
               StateDirectory = lib.mkForce "";
-              SystemCallArchitectures = lib.mkForce "";
+              SystemCallArchitectures = lib.mkForce "native";
               SystemCallErrorNumber = lib.mkForce "";
-              SystemCallFilter = lib.mkForce "";
+              SystemCallFilter = lib.mkForce [ "@system-service" ];
               WorkingDirectory = lib.mkForce "";
-              User = lib.mkForce "";
-              Group = lib.mkForce "";
               Restart = lib.mkForce "no";
               NoNewPrivileges = lib.mkForce true;
               PrivateTmp = lib.mkForce true;
