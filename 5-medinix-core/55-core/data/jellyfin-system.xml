@@ -30,7 +30,7 @@
   <EnableSlowResponseWarning>true</EnableSlowResponseWarning>
   <SlowResponseThresholdMs>500</SlowResponseThresholdMs>
   <ActivityLogRetentionDays>14</ActivityLogRetentionDays>
-  <EnableLegacyAuthorization>true</EnableLegacyAuthorization>
+  <EnableLegacyAuthorization>false</EnableLegacyAuthorization> <!-- #120: Jellyfin 12, Legacy-Auth aus -->
   <!-- Kapitelextraktion für Intro-Detection (Jellyfin 10.9+, built-in) -->
   <ChapterImageResolution>MatchSource</ChapterImageResolution>
   <ParallelImageEncodingLimit>0</ParallelImageEncodingLimit>

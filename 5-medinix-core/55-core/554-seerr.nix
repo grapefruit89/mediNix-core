@@ -32,7 +32,9 @@ let
   profiles = import ../50-foundation/503-policies.nix { inherit lib; };
   memoryPolicy = import ../50-foundation/503-policies.nix { inherit lib; };
   seerrPkg =
-    if cfg.package != null then cfg.package else pkgs.seerr or (pkgs.jellyseerr or pkgs.overseerr);
+    # Kein stiller Fallback auf jellyseerr/overseerr (falsches Produkt, #120):
+    # fehlt pkgs.seerr, scheitert die Eval laut statt falsch zu laufen.
+    if cfg.package != null then cfg.package else pkgs.seerr;
 in
 {
   options.medinix.seerr = {
@@ -119,6 +121,10 @@ in
     # ── 2. RUNTIME & SYSTEMD (Nur aktiv wenn cfg.enable = true) ─────────────
     (lib.mkIf cfg.enable {
       assertions = [
+        {
+          assertion = lib.versionAtLeast (seerrPkg.version or "0") "3.5.2";
+          message = "[mediNix/554-seerr] Seerr >= 3.5.2 Pflicht (RCE/Leaks davor gepatcht, #120); eingesetzt wird ${seerrPkg.version or "?"}.";
+        }
       ];
 
       systemd.tmpfiles.rules = [
@@ -144,9 +150,12 @@ in
             SocketBindAllow = [ "ipv4:tcp:${toString port}" ];
             ExecStartPre = [
               (pkgs.writeShellScript "seerr-wal-enable" ''
-                for db in "${stateDir}/db/db.sqlite3" "${stateDir}/db.sqlite3"; do
+                # CONFIG_DIRECTORY=${stateDir}/config -> DB liegt darunter;
+                # alte Pfade bleiben als Alt-Layout. Fehler = laut rot statt
+                # fail-open ohne WAL (#120).
+                for db in "${stateDir}/config/db/db.sqlite3" "${stateDir}/db/db.sqlite3" "${stateDir}/db.sqlite3"; do
                   if [ -f "$db" ]; then
-                    ${pkgs.sqlite}/bin/sqlite3 "$db" "PRAGMA journal_mode=WAL;" >/dev/null 2>&1 || true
+                    ${pkgs.sqlite}/bin/sqlite3 "$db" "PRAGMA journal_mode=WAL;" >/dev/null
                   fi
                 done
               '')

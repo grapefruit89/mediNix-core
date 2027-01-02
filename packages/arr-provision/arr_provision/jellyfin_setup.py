@@ -14,7 +14,7 @@ from typing import Any, Optional
 from arr_provision.common import http_json, read_key_file
 from arr_provision.events import ReadinessTarget, check_ready
 
-_EMBY_AUTH = (
+_MEDIABROWSER_AUTH = (
     'MediaBrowser Client="arr-provision", Device="mediahost", DeviceId="mediahost-arr-provision", Version="1.0.0"'
 )
 
@@ -48,7 +48,9 @@ def _jellyfin_base() -> Optional[str]:
 
 
 def _auth_headers(token: str) -> dict[str, str]:
-    return {"X-Emby-Authorization": f'{_EMBY_AUTH}, Token="{token}"'}
+    # Jellyfin 12 ignoriert X-Emby-Authorization (Legacy-Auth aus, #120);
+    # nur Authorization: MediaBrowser ... Token="..." wird gelesen.
+    return {"Authorization": f'{_MEDIABROWSER_AUTH}, Token="{token}"'}
 
 
 def _public_info(base_url: str) -> dict[str, Any]:
@@ -65,7 +67,7 @@ def _authenticate(base_url: str, username: str, password: str) -> Optional[tuple
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "X-Emby-Authorization": _EMBY_AUTH,
+            "Authorization": _MEDIABROWSER_AUTH,
         },
         method="POST",
     )
@@ -652,13 +654,13 @@ def setup_jellyfin() -> int:
         path="/System/Info/Public",
     )
     if not check_ready(jf_target, timeout=15.0):
-        print("Jellyfin not reachable — skipped", file=sys.stderr)
-        return 0
+        print("Jellyfin not reachable — provisioning fails closed (#120)", file=sys.stderr)
+        return 1
 
     password = read_key_file(password_file)
     if not password:
-        print("No Jellyfin admin password file — skipped", file=sys.stderr)
-        return 0
+        print("No Jellyfin admin password file — provisioning fails closed (#120)", file=sys.stderr)
+        return 1
 
     if os.environ.get("JELLYFIN_INTRO_SCAN_ONLY", "0") == "1":
         auth = _authenticate(base_url, username, password)
@@ -674,9 +676,11 @@ def setup_jellyfin() -> int:
         if _complete_startup(base_url, username, password):
             print("Jellyfin admin ready for Seerr")
         auth = _authenticate(base_url, username, password)
-        if auth:
-            token, _ = auth
-            _post_auth_setup(base_url, token)
+        if not auth:
+            print("Jellyfin auth after startup wizard failed — fail closed (#120)", file=sys.stderr)
+            return 1
+        token, _ = auth
+        _post_auth_setup(base_url, token)
         return 0
 
     auth = _authenticate(base_url, username, password)
@@ -701,7 +705,7 @@ def setup_jellyfin() -> int:
         "set JELLYFIN_LEGACY_PASSWORD once or fix jellyfin_admin_password",
         file=sys.stderr,
     )
-    return 0
+    return 1  # fail-closed statt still gruen (#120)
 
 
 def main() -> None:
