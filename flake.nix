@@ -455,7 +455,6 @@
           # credential files; sealed/TPM2 remains the end state.
           medinix.security.allowPlainCredentialFiles = true;
           medinix.security.allowPlainCredentialFilesUntil = "2027-03-31";
-          medinix.hostIntegration.nftables = "managed";
           medinix.dns.ddns = {
             enable = true;
             zone = "example.com";
