@@ -17,7 +17,7 @@ hierarchical configuration from environment variables using this convention:
 - Double underscore `__` separates hierarchy levels.
 - All path segments are upper-cased.
 - App name prefix is the app's ASP.NET name (SONARR, RADARR, PROWLARR, LIDARR,
-  READARR, SEERR — NOT JELLYFIN; Seerr is its own app).
+  SEERR — NOT JELLYFIN; Seerr is its own app).
 
 Example (Sonarr):
     SONARR__SERVER__PORT=5320
@@ -71,7 +71,6 @@ configurable. Do NOT delete API-provisioning for those.
   `port` var, not a non-existent `cfg.ports.sonarr`.
 - **Mass-patching the same env block into 6 Arr modules: COPY-PASTE TRAP.**
   When applying `arrSettings.mkX { ... }` to each module, the wrapper name must
-  match the app: `mkSonarr`/`mkRadarr`/`mkReadarr`/`mkLidarr`/`mkProwlarr`/
   `mkSeerr`. A copy of the Sonarr block into Lidarr.nix with
   `arrSettings.mkSeerr` (instead of `mkLidarr`) silently produces
   `SEERR__*` env vars for the Lidarr service — builds, but wrong config.

@@ -1,4 +1,4 @@
-"""Arr host settings (Luigi quality settings stay user-owned; no TRaSH defaults) and root folders (Sonarr/Radarr v3, Readarr/Lidarr v1)."""
+"""Arr host settings (Luigi quality settings stay user-owned; no TRaSH defaults) and root folders (Sonarr/Radarr v3, Lidarr v1)."""
 
 from __future__ import annotations
 
@@ -149,20 +149,8 @@ def sync_arr_settings() -> int:
             root_folder=os.environ.get("SONARR_ROOT_FOLDER", ""),
         )
 
-    # Readarr/Lidarr sind v1-APIs; hier wird nur der Root-Folder reconciled,
+    # Lidarr ist eine v1-API; hier wird nur der Root-Folder reconciled,
     # keine Radio-/Sprachprofil-Eingriffe (deren Schemas weichen ab).
-    if os.environ.get("SYNC_READARR", "0") == "1":
-        _sync_app(
-            os.environ.get("READARR_HOST", host),
-            int(os.environ["READARR_PORT"]),
-            os.environ["READARR_KEY_FILE"],
-            "Readarr",
-            root_folder=os.environ.get("READARR_ROOT_FOLDER", ""),
-            api_version="v1",
-            sync_repacks=False,
-            sync_languages=False,
-        )
-
     if os.environ.get("SYNC_LIDARR", "0") == "1":
         _sync_app(
             os.environ.get("LIDARR_HOST", host),

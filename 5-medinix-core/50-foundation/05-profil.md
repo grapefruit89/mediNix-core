@@ -208,7 +208,7 @@ Der Block, der die Dienstidentität ausmacht (Unit, Konto, Delegationsaufruf), t
 Daraus folgt: Eine Datei hat höchstens einen Trägeranker, der ihre eigene Dekade trägt.
 Alle weiteren Anker sind Querschnitt (§8). **Sammelträger (Factory):** Eine Datei darf in
 `provides` mehrere Dienstidentitäten führen (z. B. `531-core-arrs` für `sonarr`, `radarr`,
-`prowlarr` oder `534-extended-arrs` für `readarr`, `lidarr`); jede Identität wird in genau
+`prowlarr` oder `535-lidarr` für `lidarr`); jede Identität wird in genau
 einer Datei beansprucht, die Nummern kommen aus der Registry.
 
 ---

@@ -353,7 +353,6 @@ lib.mkIf cfg.enable {
                 "radarr"
                 "prowlarr"
                 "lidarr"
-                "readarr"
               ])
             ) (lib.attrNames (config.systemd.services or { }))
           );

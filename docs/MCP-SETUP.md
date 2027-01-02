@@ -38,7 +38,7 @@ und lehnt unbekannte Server ab (nicht in `tools/gate-policy.json` -> rot).
 |---|---|---|
 | `nixos` | nixpkgs-Pakete, NixOS-/home-manager-Optionen, Flake-Inputs, Cache-Status | `nixos-service-discovery`, `medinix-build-gate`, `medinix-knowledge-pipeline` |
 | `context7` | kuratierte Doku-Snippets — **nur Sparformat-Index**, nie Wahrheit | `medinix-build-gate` (Fallback-Routing: `references/context7-routing.md`) |
-| `arr` | Sonarr/Radarr/Readarr/Lidarr/Prowlarr-API (Provisioning, Queues) | (bislang kein Skill deklariert es) |
+| `arr` | Sonarr/Radarr/Lidarr/Prowlarr-API (Provisioning, Queues) | (bislang kein Skill deklariert es) |
 | `chrome-devtools` | isolierter Chromium per CDP (Recherche, Seiten prüfen) — **nie** der laufende User-Browser | `mydealz-recherche`, `browser-automation` (globale Skills) |
 | `ha-mcp` | Home Assistant: Entitäten, Helper, Automatisierungen, Dashboards | (bislang kein Skill) |
 | `homeassistant` | Home Assistant Intent-API: Geräte schalten, Zustände lesen, Datum/Zeit | (bislang kein Skill) |

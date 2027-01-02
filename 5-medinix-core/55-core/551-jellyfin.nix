@@ -250,7 +250,7 @@ in
       default = { };
       description = ''
         Deklarative Jellyfin-Bibliotheken. Defaults aus aktiven Media-Managern
-        (Radarr->Filme, Sonarr->Serien, Readarr->Bücher, Lidarr->Musik) plus
+        (Radarr->Filme, Sonarr->Serien, Lidarr->Musik) plus
         eigene, strikt getrennte Bibliothek "Hörbücher" auf mediaRoot/audiobooks.
         Explizite Eintraege ueberschreiben Defaults feldweise oder ergaenzen
         neue Bibliotheken.
@@ -395,12 +395,6 @@ in
         paths = lib.mkDefault [ (managerRoot "sonarr" "${mediaRoot}/series") ];
       };
     })
-    (lib.mkIf (managerActive "readarr") {
-      medinix.jellyfin.libraries."Bücher" = {
-        collectionType = lib.mkDefault "books";
-        paths = lib.mkDefault [ (managerRoot "readarr" "${mediaRoot}/books") ];
-      };
-    })
     (lib.mkIf (managerActive "lidarr") {
       medinix.jellyfin.libraries.Musik = {
         collectionType = lib.mkDefault "music";
@@ -461,7 +455,6 @@ in
             lib.all (name: !(managerActive name) || rootOf name != "") [
               "radarr"
               "sonarr"
-              "readarr"
               "lidarr"
             ];
           message = "[mediNix/551-jellyfin] Aktiver Media-Manager braucht einen nicht-leeren rootFolder fuer die Jellyfin-Bibliothek.";

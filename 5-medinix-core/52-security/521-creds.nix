@@ -27,7 +27,6 @@ let
     "secrets.radarrApiKeyFile" = cfg.secrets.radarrApiKeyFile;
     "secrets.prowlarrApiKeyFile" = cfg.secrets.prowlarrApiKeyFile;
     "secrets.lidarrApiKeyFile" = cfg.secrets.lidarrApiKeyFile;
-    "secrets.readarrApiKeyFile" = cfg.secrets.readarrApiKeyFile;
     "secrets.seerrApiKeyFile" = cfg.secrets.seerrApiKeyFile;
     "secrets.sabnzbdApiKeyFile" = cfg.secrets.sabnzbdApiKeyFile;
     "secrets.treasureMapsApiKeyFile" = cfg.secrets.treasureMapsApiKeyFile;
@@ -248,11 +247,6 @@ let
       "exportarr-lidarr"
       "overlook"
     ];
-    "readarr-api-key" = [
-      "readarr"
-      "exportarr-readarr"
-      "overlook"
-    ];
     "sabnzbd-api-key" = [
       "sabnzbd"
       "mediNix-provision"
@@ -286,9 +280,6 @@ let
       "mediNix-provision-seerr"
     ];
     "lidarr-apikey" = [
-      "mediNix-provision"
-    ];
-    "readarr-apikey" = [
       "mediNix-provision"
     ];
     "jellyfin-admin-pw" = [
@@ -358,7 +349,6 @@ let
     "radarr"
     "prowlarr"
     "lidarr"
-    "readarr"
   ];
   arrRequired = lib.listToAttrs (
     lib.concatMap (
@@ -563,7 +553,6 @@ let
     "radarr-api-key" = mkSecret (sealed "radarr-apikey") "radarr-api-key" "radarr.service";
     "prowlarr-api-key" = mkSecret (sealed "prowlarr-apikey") "prowlarr-api-key" "prowlarr.service";
     "lidarr-api-key" = mkSecret (sealed "lidarr-apikey") "lidarr-api-key" "lidarr.service";
-    "readarr-api-key" = mkSecret (sealed "readarr-apikey") "readarr-api-key" "readarr.service";
     "seerr-api-key" = mkSecret (sealed "seerr-apikey") "seerr-api-key" "seerr.service";
     "sabnzbd-api-key" = mkSecret (sealed "sabnzbd-apikey") "sabnzbd-api-key" "sabnzbd.service";
     "treasuremaps-apikey" =
@@ -741,7 +730,6 @@ in
       radarrApiKeyFile = lib.mkDefault (sealed "radarr-apikey");
       prowlarrApiKeyFile = lib.mkDefault (sealed "prowlarr-apikey");
       lidarrApiKeyFile = lib.mkDefault (sealed "lidarr-apikey");
-      readarrApiKeyFile = lib.mkDefault (sealed "readarr-apikey");
       seerrApiKeyFile = lib.mkDefault (sealed "seerr-apikey");
       sabnzbdApiKeyFile = lib.mkDefault (sealed "sabnzbd-apikey");
       treasureMapsApiKeyFile = lib.mkDefault (sealed "treasuremaps-apikey");

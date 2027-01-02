@@ -58,7 +58,7 @@
 | ssh-guard | [527-ssh-guard.nix](52-security/527-ssh-guard.nix) | SSH-Aussperrschutz: Assertions für Port, Key und Policy |
 | geoip | [528-geoip.nix](52-security/528-geoip.nix) | GeoIP-Allowlist: nur Privatpersonen aus erlaubten Laendern |
 | core-arrs | [531-core-arrs.nix](53-ingestion/531-core-arrs.nix) | Kern-Arr-Trio: Sonarr (532), Radarr (533), Prowlarr (536) |
-| extended-arrs | [534-extended-arrs.nix](53-ingestion/534-extended-arrs.nix) | Extended Arr Pair: Readarr (534), Lidarr (535) |
+| lidarr | [535-lidarr.nix](53-ingestion/535-lidarr.nix) | Lidarr (535) |
 | provisioning | [538-provisioning.nix](53-ingestion/538-provisioning.nix) | Arr API provisioning oneshot |
 | player-kiosk | [560-player-kiosk.nix](56-player/560-player-kiosk.nix) | TV-Kiosk-Player (Wayland Labwc, LAN-only) |
 | youtube | [562-youtube.nix](56-player/562-youtube.nix) | YouTube — VacuumTube im Wayland-Kiosk |

@@ -1,6 +1,6 @@
 {
   "schema": "medinix-programm-register/v1",
-  "stand": "2026-12-28",
+  "stand": "2027-01-02",
   "policy": "Einzige kuratierte Wahrheit fuer Programme: Identitaet (slug/num), Version (minMajor/minVersion/pinnedVersion), WAN-Politik und Informationsquellen. Keine Konfiguration: Ports, UIDs, GIDs, State, Units und Hardening bleiben Ableitung aus num im Nix-Manifest. Upstream-Versionen (tools/upstream-versions.json) und docs/_PROGRAMME.json sind generierte Sichten. Abgelehnte Kandidaten stehen append-only in bloat.json.",
   "nixpkgsRev": "cdaea047fcab9e534ffff5011e32872ec500665d",
   "cve_politik": {
@@ -240,7 +240,6 @@
         "exportarr-lidarr.service": 1.7,
         "exportarr-prowlarr.service": 1.7,
         "exportarr-radarr.service": 1.7,
-        "exportarr-readarr.service": 1.7,
         "exportarr-sonarr.service": 1.7
       }
     },
@@ -357,7 +356,7 @@
       "num": 535,
       "rolle": "dienst",
       "package": "lidarr",
-      "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
+      "module": "5-medinix-core/53-ingestion/535-lidarr.nix",
       "minMajor": "3",
       "minVersion": "3.1",
       "pinnedVersion": "3.1.6.5079",
@@ -723,40 +722,6 @@
         "mediNix-backup-offsite-copy.service": 1.7
       }
     },
-    "readarr": {
-      "num": 534,
-      "rolle": "dienst",
-      "package": "readarr",
-      "module": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
-      "minMajor": "0.4",
-      "minVersion": "0.4",
-      "pinnedVersion": "0.4.18.2805",
-      "wan": false,
-      "cve_policy": "mindestversion-ratsche",
-      "upstream": "https://github.com/Readarr/Readarr",
-      "changelog": "https://github.com/Readarr/Readarr/releases",
-      "docs": "https://wiki.servarr.com/readarr",
-      "api": "https://readarr.com/docs/api/",
-      "security": "https://github.com/Readarr/Readarr/security/advisories",
-      "license": "GPL-3.0",
-      "version_source": "nixpkgs",
-      "nixpkgs": {
-        "attribute": "readarr",
-        "url": "https://nixpkgs.fyi/package/readarr"
-      },
-      "context7": null,
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
-      },
-      "nixos_referenz": null,
-      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
-      "kategorie": "support",
-      "securityScores": {
-        "readarr.service": 1.3
-      }
-    },
     "readmeabook": {
       "num": 555,
       "rolle": "dienst",
@@ -1006,7 +971,7 @@
         "rss_atom": "https://github.com/VictoriaMetrics/VictoriaMetrics/releases.atom"
       },
       "nixos_referenz": null,
-      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
+      "notiz": "Einzige verifizierte Upstream-llms.txt aller 26 Programme.",
       "kategorie": "support",
       "securityScores": {
         "victorialogs.service": 1.0,
@@ -1046,7 +1011,6 @@
     "medinix-orphan-cleanup.service": 9.4,
     "medinix-prowlarr-api-ready.service": 1.5,
     "medinix-radarr-api-ready.service": 1.5,
-    "medinix-readarr-api-ready.service": 1.5,
     "medinix-sabnzbd-api-ready.service": 1.5,
     "medinix-seerr-api-ready.service": 1.5,
     "medinix-sonarr-api-ready.service": 1.5,

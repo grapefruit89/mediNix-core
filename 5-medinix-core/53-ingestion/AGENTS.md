@@ -13,14 +13,14 @@ Alles **unterhalb der AUTO-GENERATED-Markierung** stammt aus den NIXMETA-Headern
 wird `check-docs` rot. Dieser manuelle Teil bleibt erhalten (den Marker-String
 nicht wörtlich im Text nennen, sonst schneidet der Generator dort ab).
 
-> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Explizite Ausnahmen: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix` und das Extended-Arr-Paar (Readarr/Lidarr) in `53-ingestion/534-extended-arrs.nix` (beide nur dünne Factories-Wrapper).
+> **ARCHITEKTUR-GESETZ (DENDRITISCHE STRUKTUR):** Dieses Repository folgt strikt dem dendritischen Prinzip **„Ein Programm = eine eigene Datei“** (`NNN-<programm>.nix`). Das Zusammenlegen mehrerer eigenständiger Dienste in Sammeldateien ist **verboten**. Explizite Ausnahme: das untrennbare Arr-Kern-Trio (Sonarr/Radarr/Prowlarr) in `53-ingestion/531-core-arrs.nix` (nur dünne Factories-Wrapper).
 
 **Rolle:** Beschaffungsdomäne (Service-Nummern 53x). Jedes Programm hat seine eigene
-Datei außer den beiden gebündelten Arr-Gruppen: Kern-Trio Sonarr/Radarr/Prowlarr
-(`531-core-arrs.nix`) und Extended-Paar Readarr/Lidarr (`534-extended-arrs.nix`).
+Datei außer dem gebündelten Arr-Kern-Trio Sonarr/Radarr/Prowlarr
+(`531-core-arrs.nix`).
 
 **Verantwortung:**
-- `532` Sonarr (TV), `533` Radarr (Filme), `534` Readarr (Bücher), `535` Lidarr (Musik)
+- `532` Sonarr (TV), `533` Radarr (Filme), `535` Lidarr (Musik)
 - `536` Prowlarr — Indexer-Hub für alle *arr
 - Download-Kategorien (`tv`/`movies`/`books`/`music`) als Vertrag mit dem Downloader
 
@@ -35,7 +35,7 @@ Datei außer den beiden gebündelten Arr-Gruppen: Kern-Trio Sonarr/Radarr/Prowla
 - WAN-Freigabe heißt `ingress.vhosts.<name>.accessGroup = "public"` setzen — nicht das Modul ändern
 
 **Bekannte Klemmen:**
-- ADR-51 nennt Sonarr/Radarr/Readarr/Lidarr/Prowlarr als Kandidaten für `forward_auth`. Über das Modul allein passiert das **nicht**: die Registry-Rolle ist `internal`, und 511 rendert `forward_auth` nur für `accessGroup = "public"` (WAN). Wer sie hinter den Auth-Proxy stellen will, muss aktiv auf `public` stellen.
+- ADR-51 nennt Sonarr/Radarr/Lidarr/Prowlarr als Kandidaten für `forward_auth`. Über das Modul allein passiert das **nicht**: die Registry-Rolle ist `internal`, und 511 rendert `forward_auth` nur für `accessGroup = "public"` (WAN). Wer sie hinter den Auth-Proxy stellen will, muss aktiv auf `public` stellen.
 
 
 <!-- AUTO-GENERATED, DO NOT EDIT BELOW -->
@@ -48,7 +48,7 @@ Datei außer den beiden gebündelten Arr-Gruppen: Kern-Trio Sonarr/Radarr/Prowla
 | ID | Modul-Datei | Status | Komplexitaet | Ports |
 |---|---|---|---|---|
 | `core-arrs` | [`531-core-arrs.nix`](531-core-arrs.nix) | active | -/5 | - |
-| `extended-arrs` | [`534-extended-arrs.nix`](534-extended-arrs.nix) | active | -/5 | - |
+| `lidarr` | [`535-lidarr.nix`](535-lidarr.nix) | active | -/5 | - |
 | `provisioning` | [`538-provisioning.nix`](538-provisioning.nix) | active | -/5 | - |
 | `recyclarr` | [`537-recyclarr.nix`](537-recyclarr.nix) | active | -/5 | - |
 | `sabnzbd` | [`539-sabnzbd.nix`](539-sabnzbd.nix) | active | -/5 | - |
@@ -65,7 +65,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 ```mermaid
 graph TD
   core_arrs["core-arrs"] --> arr_factory["arr-factory"]
-  extended_arrs["extended-arrs"] --> arr_factory["arr-factory"]
+  lidarr["lidarr"] --> arr_factory["arr-factory"]
   provisioning["provisioning"]
   recyclarr["recyclarr"] --> framework["framework"]
   sabnzbd["sabnzbd"]

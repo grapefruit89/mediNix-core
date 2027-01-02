@@ -377,7 +377,6 @@
                   medinix.authProxyPresent = true;
                   medinix.sonarr.enable = true;
                   medinix.radarr.enable = true;
-                  medinix.readarr.enable = true;
                   medinix.lidarr.enable = true;
                   medinix.prowlarr.enable = true;
                   medinix.sabnzbd.enable = true;
@@ -411,7 +410,6 @@
           medinix.authProxyPresent = true;
           medinix.sonarr.enable = true;
           medinix.radarr.enable = true;
-          medinix.readarr.enable = true;
           medinix.lidarr.enable = true;
           medinix.prowlarr.enable = true;
           medinix.sabnzbd.enable = true;
@@ -576,7 +574,6 @@
             expected = [
               "sonarr"
               "radarr"
-              "readarr"
               "lidarr"
               "sabnzbd"
               "jellyfin"
@@ -1318,7 +1315,6 @@
               "prowlarr-apikey"
               "treasuremaps-apikey"
               "lidarr-apikey"
-              "readarr-apikey"
             ];
             requiredForProvision = [
               "sabnzbd-apikey"
@@ -2030,8 +2026,8 @@
               medinix.jellyfin.enable = true;
               medinix.jellyfin.sso.enable = true;
               medinix.jellyfin.adminPasswordCredential = "/var/lib/credstore.encrypted/jellyfin-admin.cred";
-              medinix.readarr.enable = true;
-              medinix.readarr.rootFolder = "";
+              medinix.lidarr.enable = true;
+              medinix.lidarr.rootFolder = "";
             };
 
         checks.mediNix-negative-jellyfin-library-paths =
@@ -3367,7 +3363,6 @@
                   medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
                   medinix.sonarr.enable = true;
                   medinix.radarr.enable = true;
-                  medinix.readarr.enable = true;
                   medinix.lidarr.enable = true;
                   medinix.prowlarr.enable = true;
                   medinix.sabnzbd.enable = true;

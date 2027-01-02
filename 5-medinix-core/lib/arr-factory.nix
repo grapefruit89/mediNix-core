@@ -15,7 +15,6 @@
 # 3 KiB und wurden immer zusammen gebraucht. Inhalt unveraendert:
 #
 #   1. `settings`    — .NET AppSettings -> Environment (ex arr-settings.nix):
-#      `mkArrEnv`, `mkSonarr`, `mkRadarr`, `mkReadarr`, `mkLidarr`, `mkProwlarr`,
 #      `mkSeerr`.
 #   2. `mkKeySync`   — ExecStartPre-Skript, das den versiegelten API-Key in die
 #      config.xml schreibt (ex arr-key-sync.nix).
@@ -53,7 +52,6 @@ let
     # Convenience-Wrapper für jeden Arr-Dienst (Prefix nach ASP.NET-Konvention)
     mkSonarr = mkArrEnv "SONARR";
     mkRadarr = mkArrEnv "RADARR";
-    mkReadarr = mkArrEnv "READARR";
     mkLidarr = mkArrEnv "LIDARR";
     mkProwlarr = mkArrEnv "PROWLARR";
     # Seerr nutzt SEERR (nicht JELLYFIN — eigene App)

@@ -8,7 +8,7 @@
     "5-medinix-core/51-access/516-crowdsec.nix",
     "5-medinix-core/51-access/517-oauth2-proxy.nix",
     "5-medinix-core/53-ingestion/531-core-arrs.nix",
-    "5-medinix-core/53-ingestion/534-extended-arrs.nix",
+    "5-medinix-core/53-ingestion/535-lidarr.nix",
     "5-medinix-core/53-ingestion/537-recyclarr.nix",
     "5-medinix-core/53-ingestion/539-sabnzbd.nix",
     "5-medinix-core/55-core/551-jellyfin.nix",
@@ -481,7 +481,6 @@
           "exportarr-lidarr.service": 1.7,
           "exportarr-prowlarr.service": 1.7,
           "exportarr-radarr.service": 1.7,
-          "exportarr-readarr.service": 1.7,
           "exportarr-sonarr.service": 1.7
         }
       },
@@ -764,7 +763,7 @@
         "min_version": "3.1",
         "quelle": "5-medinix-core/50-foundation/programm-register.json"
       },
-      "modul": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
+      "modul": "5-medinix-core/53-ingestion/535-lidarr.nix",
       "module_num": null,
       "nixos_referenz": null,
       "nixpkgs": {
@@ -1463,79 +1462,6 @@
       "upstream_repo": "https://github.com/rclone/rclone",
       "wan": false
     },
-    "readarr": {
-      "aktuellste_version": {
-        "checked_at": "2026-12-29",
-        "latest_version": "2.0.0.4645",
-        "major_hinterher": true,
-        "pinned_version": "0.4.18.2805",
-        "published_at": null,
-        "source": "github-tag",
-        "source_url": "https://github.com/Readarr/Readarr/releases/tag/v2.0.0.4645",
-        "status": "major",
-        "tag": "v2.0.0.4645",
-        "version_hinterher": true
-      },
-      "api": "https://readarr.com/docs/api/",
-      "changelog": "https://github.com/Readarr/Readarr/releases",
-      "context7": null,
-      "cve": {
-        "policy_status": "mindestversion-ratsche",
-        "quellen_global": [
-          "NVD",
-          "OSV",
-          "GHSA",
-          "NixOS-Security-Tracker"
-        ],
-        "security_url": "https://github.com/Readarr/Readarr/security/advisories",
-        "wan": false,
-        "wan_cvss_min_fail_closed": 7.0
-      },
-      "dokumentation": "https://wiki.servarr.com/readarr",
-      "fehlende_felder": {
-        "context7": "Feld im Programmregister null (nicht recherchiert oder nicht vorhanden)",
-        "nixos_referenz": "Feld im Programmregister null (nicht recherchiert oder nicht vorhanden)"
-      },
-      "ist_version_schnappschuss": {
-        "hinweis": "kuratierter Schnappschuss im Programmregister, kein Eval-Ergebnis",
-        "nixpkgs_rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
-        "pinned_version": "0.4.18.2805"
-      },
-      "kategorie": "support",
-      "lizenz": "GPL-3.0",
-      "maschinenlesbar": {
-        "llms_txt": null,
-        "openapi": null,
-        "rss_atom": "https://github.com/Readarr/Readarr/releases.atom"
-      },
-      "mindestversion": {
-        "min_major": "0.4",
-        "min_version": "0.4",
-        "quelle": "5-medinix-core/50-foundation/programm-register.json"
-      },
-      "modul": "5-medinix-core/53-ingestion/534-extended-arrs.nix",
-      "module_num": null,
-      "nixos_referenz": null,
-      "nixpkgs": {
-        "attribut": "readarr",
-        "url": "https://nixpkgs.fyi/package/readarr"
-      },
-      "notiz": "ALARM: Readarr retired/archiviert seit 2025-06-27, Metadaten-Service unbrauchbar.",
-      "num": 534,
-      "programm": "readarr",
-      "rolle": "dienst",
-      "security_baseline": {
-        "max_score": 1.3,
-        "predicate": "OK",
-        "quelle": "5-medinix-core/50-foundation/programm-register.json",
-        "status": "gemessen",
-        "units": {
-          "readarr.service": 1.3
-        }
-      },
-      "upstream_repo": "https://github.com/Readarr/Readarr",
-      "wan": false
-    },
     "readmeabook": {
       "aktuellste_version": {
         "checked_at": "2026-12-29",
@@ -2044,7 +1970,7 @@
         "attribut": "victoriametrics",
         "url": "https://search.nixos.org/packages?channel=unstable&query=victoriametrics"
       },
-      "notiz": "Einzige verifizierte Upstream-llms.txt aller 27 Programme.",
+      "notiz": "Einzige verifizierte Upstream-llms.txt aller 26 Programme.",
       "num": 588,
       "programm": "victoriametrics",
       "rolle": "helfer",
@@ -2095,7 +2021,6 @@
     "medinix-orphan-cleanup.service": 9.4,
     "medinix-prowlarr-api-ready.service": 1.5,
     "medinix-radarr-api-ready.service": 1.5,
-    "medinix-readarr-api-ready.service": 1.5,
     "medinix-sabnzbd-api-ready.service": 1.5,
     "medinix-seerr-api-ready.service": 1.5,
     "medinix-sonarr-api-ready.service": 1.5,

@@ -134,13 +134,6 @@
       "tag": "v1.76.1",
       "url": "https://github.com/rclone/rclone/releases/tag/v1.76.1"
     },
-    "readarr": {
-      "latest_version": "2.0.0.4645",
-      "published_at": null,
-      "source": "github-tag",
-      "tag": "v2.0.0.4645",
-      "url": "https://github.com/Readarr/Readarr/releases/tag/v2.0.0.4645"
-    },
     "readmeabook": {
       "latest_version": "1.4.0",
       "published_at": "2026-12-10T19:44:54Z",

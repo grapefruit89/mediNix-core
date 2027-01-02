@@ -38,7 +38,6 @@ rec {
 
   mkSonarr = mkArrEnv "SONARR";
   mkRadarr = mkArrEnv "RADARR";
-  mkReadarr = mkArrEnv "READARR";
   mkLidarr = mkArrEnv "LIDARR";
   mkProwlarr = mkArrEnv "PROWLARR";
   mkSeerr = mkArrEnv "SEERR";

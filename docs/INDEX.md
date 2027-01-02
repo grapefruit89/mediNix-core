@@ -62,7 +62,6 @@ Aus [`5-medinix-core/lib/framework.nix`](../5-medinix-core/lib/framework.nix) (S
 | `oauth2-proxy` | `–` | 517 | 5170 | 5170 | **5170** | `network` | `none` |
 | `sonarr` | `–` | 532 | 5320 | 5320 | **5320** | `dotnet` | `internal` |
 | `radarr` | `–` | 533 | 5330 | 5330 | **5330** | `dotnet` | `internal` |
-| `readarr` | `–` | 534 | 5340 | 5340 | **5340** | `dotnet` | `internal` |
 | `lidarr` | `–` | 535 | 5350 | 5350 | **5350** | `dotnet` | `internal` |
 | `prowlarr` | `–` | 536 | 5360 | 5360 | **5360** | `dotnet` | `internal` |
 | `sabnzbd` | `–` | 539 | 5390 | 5390 | **5390** | `python` | `internal` |
