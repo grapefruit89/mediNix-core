@@ -60,6 +60,11 @@ class ContractTest(unittest.TestCase):
             ProvisioningContract.from_mapping(
                 {"service": "x", "desiredState": {}, "timeout": 0}
             )
+        # #26: unbekannte Felder fail-closed statt still ignoriert.
+        with self.assertRaises(ValueError):
+            ProvisioningContract.from_mapping(
+                {"service": "x", "desiredState": {}, "surprise": True}
+            )
 
 
 if __name__ == "__main__":

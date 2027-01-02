@@ -22,6 +22,21 @@ Nutzer (nie anfassen).
 | Alle | Forms-User Erstanlage, OIDC-Secret, Backup-Restore | UI/Host | bewusst manuell | kein UI-Klick im Normalbetrieb, nur Erst-/Notfall |
 | Maintainerr 573 | Automatisches Löschen | nein, entschieden noch nicht (#71) | Platzhalter | Löschen bleibt Jellyfin + 579 Delete-Sync, Least Privilege |
 
+## Nixflix-Abgleich (#26, Stand main `e0f8948`)
+
+Nur Muster/Betriebsregeln, kein MPL-2.0-Code. Checkboxen im Issue sind
+stale; maßgeblich ist diese Tabelle plus Issue-Kommentare.
+
+| Muster | Stand | Beleg / Rest |
+|---|---|---|
+| Ready-Targets (API + Provisionierung) | übernommen, teilweise Handliste | Targets aus Manifest, aber `readyProbeApps` in `538-provisioning.nix` ist Handliste statt Manifest-Ableitung (Rest) |
+| Secret-Transport ohne argv/Env/Log | übernommen | versiegelte Credentials, Canary-Test; Recyclarr tmpfs |
+| Retry/Timeout/Restart-Disziplin | teilweise | nur 5xx/Transport begrenzt, 4xx sofort Abbruch, StartLimit; Konfigurations-Hash offen |
+| Ownership/Prune mit Dry-Run | nur Grundlage (Alarm) | `should_prune` ohne produktiven Aufrufer, kein realer Prune-Pfad außer deaktiviertem Jellyfin-Pruning |
+| Provisionierungs-Vertrag + Tests | nur Grundlage (Alarm) | `ProvisioningContract` Definition+Test, kein produktiver Aufrufer; unbekannte Felder jetzt fail-closed statt still ignoriert |
+| Provisioning-Abdeckung / TRaSH | weit / nur Saat | Abdeckung oben; TRaSH bewusst Saat, kein Zwang (#71) |
+| PostgreSQL, Netns-VPN, theme.park, Riesen-Katalog | verworfen | Zero-Container, kein Netns-Zwang, Least Privilege statt Katalog |
+
 ## Lücken / Reste
 
 - Host-Beweis: Neuinstallation ohne UI-Klicks auf q958, zweiter
