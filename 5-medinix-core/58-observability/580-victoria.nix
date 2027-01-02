@@ -29,6 +29,7 @@ let
   cfg = config.medinix;
   vcfg = cfg.victoria;
   df = import ../lib/framework.nix { inherit lib; };
+  factory = import ../lib/service-factory.nix { inherit lib config pkgs; };
   # Statische Konten statt DynamicUser (Soft-Constraint 2026-12-21): feste
   # UIDs aus dem Dezimalrahmen-Band, damit State-Dirs/Rechte deterministisch
   # bleiben. 580/588 sind Helfer-Slots ohne Manifest-Dienst.
@@ -226,42 +227,27 @@ in
           description = "Hostlokales TLS-Zertifikat fuer VictoriaLogs initialisieren";
           before = [ "victorialogs.service" ];
           requiredBy = [ "victorialogs.service" ];
-          serviceConfig = {
-            Type = "oneshot";
-            RemainAfterExit = true;
-            ExecStart = "${collectorTlsInit}/bin/medinix-collector-tls-init";
-            StateDirectory = [ "medinix" ];
-            StateDirectoryMode = "0755";
-            # --with-key=host braucht kein TPM-Geraet; systemd-creds legt
-            # /var/lib/systemd/credential.secret bei Bedarf selbst an.
-            ReadWritePaths = [ "/var/lib/systemd" ];
-            CapabilityBoundingSet = "";
-            AmbientCapabilities = "";
-            NoNewPrivileges = true;
-            ProtectSystem = "strict";
-            ProtectHome = true;
-            PrivateTmp = true;
-            PrivateDevices = true;
-            ProtectKernelTunables = true;
-            ProtectKernelModules = true;
-            ProtectControlGroups = true;
-            ProtectClock = true;
-            ProtectKernelLogs = true;
-            ProtectHostname = true;
-            RestrictNamespaces = true;
-            LockPersonality = true;
-            MemoryDenyWriteExecute = true;
-            RestrictSUIDSGID = true;
-            RestrictRealtime = true;
-            RestrictAddressFamilies = [ "AF_UNIX" ];
-            SystemCallFilter = [
-              "@system-service"
-              "~@privileged"
-              "~@resources"
-            ];
-            SystemCallArchitectures = "native";
-            UMask = "0077";
-          };
+          serviceConfig =
+            (factory {
+              name = "medinix-collector-tls-init";
+              profile = "script";
+              hardeningOnly = true;
+              ownsAccount = false;
+              extraConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+                ExecStart = "${collectorTlsInit}/bin/medinix-collector-tls-init";
+                StateDirectory = [ "medinix" ];
+                StateDirectoryMode = "0755";
+                ReadWritePaths = [ "/var/lib/systemd" ];
+                SystemCallFilter = [
+                  "@system-service"
+                  "~@privileged"
+                  "~@resources"
+                ];
+                UMask = "0077";
+              };
+            }).serviceConfig;
         };
 
         services.victoriametrics = {
@@ -274,91 +260,69 @@ in
           };
         };
 
-        systemd.services.victorialogs.serviceConfig = {
-          User = lib.mkDefault "victorialogs";
-          Group = lib.mkDefault "victorialogs";
-          DynamicUser = lib.mkForce false;
-          CapabilityBoundingSet = lib.mkDefault "";
-          AmbientCapabilities = lib.mkDefault "";
-          NoNewPrivileges = lib.mkDefault true;
-          ProtectSystem = lib.mkForce "strict";
-          ProtectHome = lib.mkDefault true;
-          PrivateTmp = lib.mkDefault true;
-          PrivateDevices = lib.mkDefault true;
-          ProtectKernelTunables = lib.mkDefault true;
-          ProtectKernelModules = lib.mkDefault true;
-          ProtectControlGroups = lib.mkDefault true;
-          ProtectClock = lib.mkDefault true;
-          ProtectKernelLogs = lib.mkDefault true;
-          ProtectHostname = lib.mkDefault true;
-          RestrictNamespaces = lib.mkDefault true;
-          LockPersonality = lib.mkDefault true;
-          MemoryDenyWriteExecute = lib.mkDefault true;
-          RestrictSUIDSGID = lib.mkDefault true;
-          RestrictRealtime = lib.mkDefault true;
-          RestrictAddressFamilies = lib.mkDefault [
-            "AF_INET"
-            "AF_INET6"
-          ];
-          SystemCallFilter = lib.mkDefault [
-            "@system-service"
-            "~@privileged"
-            "~@resources"
-          ];
-          SystemCallArchitectures = lib.mkDefault "native";
-          UMask = lib.mkDefault "0077";
-          IPAddressDeny = "any";
-          IPAddressAllow = [ "localhost" ];
-        }
-        // lib.optionalAttrs ingestTls {
-          LoadCredential = [ "medinix-collector-tls-cert:${collectorTlsCert}" ];
-          LoadCredentialEncrypted = [ "medinix-collector-tls-key:${collectorTlsKeySealed}" ];
-        }
-        // lib.optionalAttrs (cfg.observability.tier == "lite") {
-          MemoryHigh = lib.mkDefault "192M";
-          MemoryMax = lib.mkDefault "256M";
-        };
+        systemd.services.victorialogs.serviceConfig =
+          (factory {
+            name = "victorialogs";
+            profile = "client";
+            hardeningOnly = true;
+            ownsAccount = false;
+            extraConfig = {
+              User = "victorialogs";
+              Group = "victorialogs";
+              DynamicUser = lib.mkForce false;
+              ProtectSystem = lib.mkForce "strict";
+              RestrictAddressFamilies = [
+                "AF_INET"
+                "AF_INET6"
+              ];
+              SystemCallFilter = [
+                "@system-service"
+                "~@privileged"
+                "~@resources"
+              ];
+              UMask = "0077";
+              IPAddressDeny = "any";
+              IPAddressAllow = [ "localhost" ];
+            }
+            // lib.optionalAttrs ingestTls {
+              LoadCredential = [ "medinix-collector-tls-cert:${collectorTlsCert}" ];
+              LoadCredentialEncrypted = [ "medinix-collector-tls-key:${collectorTlsKeySealed}" ];
+            }
+            // lib.optionalAttrs (cfg.observability.tier == "lite") {
+              MemoryHigh = lib.mkDefault "192M";
+              MemoryMax = lib.mkDefault "256M";
+            };
+          }).serviceConfig;
 
-        systemd.services.victoriametrics.serviceConfig = {
-          User = lib.mkDefault "victoriametrics";
-          Group = lib.mkDefault "victoriametrics";
-          DynamicUser = lib.mkForce false;
-          CapabilityBoundingSet = lib.mkDefault "";
-          AmbientCapabilities = lib.mkDefault "";
-          NoNewPrivileges = lib.mkDefault true;
-          ProtectSystem = lib.mkForce "strict";
-          ProtectHome = lib.mkDefault true;
-          PrivateTmp = lib.mkDefault true;
-          PrivateDevices = lib.mkDefault true;
-          ProtectKernelTunables = lib.mkDefault true;
-          ProtectKernelModules = lib.mkDefault true;
-          ProtectControlGroups = lib.mkDefault true;
-          ProtectClock = lib.mkDefault true;
-          ProtectKernelLogs = lib.mkDefault true;
-          ProtectHostname = lib.mkDefault true;
-          RestrictNamespaces = lib.mkDefault true;
-          LockPersonality = lib.mkDefault true;
-          MemoryDenyWriteExecute = lib.mkDefault true;
-          RestrictSUIDSGID = lib.mkDefault true;
-          RestrictRealtime = lib.mkDefault true;
-          RestrictAddressFamilies = lib.mkDefault [
-            "AF_INET"
-            "AF_INET6"
-            "AF_UNIX"
-          ];
-          SystemCallFilter = lib.mkDefault [
-            "@system-service"
-            "~@privileged"
-            "~@resources"
-          ];
-          SystemCallArchitectures = lib.mkDefault "native";
-          UMask = lib.mkDefault "0077";
-        }
-        // metricsNetworkHardening
-        // lib.optionalAttrs (cfg.observability.tier == "lite") {
-          MemoryHigh = lib.mkDefault "192M";
-          MemoryMax = lib.mkDefault "256M";
-        };
+        systemd.services.victoriametrics.serviceConfig =
+          (factory {
+            name = "victoriametrics";
+            profile = "client";
+            hardeningOnly = true;
+            ownsAccount = false;
+            extraConfig = {
+              User = "victoriametrics";
+              Group = "victoriametrics";
+              DynamicUser = lib.mkForce false;
+              ProtectSystem = lib.mkForce "strict";
+              RestrictAddressFamilies = [
+                "AF_INET"
+                "AF_INET6"
+                "AF_UNIX"
+              ];
+              SystemCallFilter = [
+                "@system-service"
+                "~@privileged"
+                "~@resources"
+              ];
+              UMask = "0077";
+            }
+            // metricsNetworkHardening
+            // lib.optionalAttrs (cfg.observability.tier == "lite") {
+              MemoryHigh = lib.mkDefault "192M";
+              MemoryMax = lib.mkDefault "256M";
+            };
+          }).serviceConfig;
       }
     ]
   );

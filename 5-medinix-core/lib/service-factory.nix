@@ -86,6 +86,11 @@ let
   svc = services.${name} or { };
   reg = services.${name} or null;
   alertUnit = config.medinix.observability.alertUnit or "alert-ntfy@%p.service";
+  # #308: Unbekanntes Profil ist ein Eval-Fehler, kein stiller base-Fallback.
+  # Sonst sieht eine falsch geschriebene Policy wie gehaertet aus.
+  selectedProfile =
+    profiles.${profile}
+      or (throw "service-factory [${name}]: unknown hardening profile '${profile}' (fail-closed, #308)");
   isUds = svc.uds_socket or false;
   targetPort = if port != null then port else (svc.port or null);
   # D6 (Issue #11/#40): Capabilities kommen ausschliesslich aus dem Manifest
@@ -191,7 +196,7 @@ let
     {
       inherit carrier sec maint;
     };
-  profileDefaults = lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base);
+  profileDefaults = lib.mapAttrs (_: asDefault) selectedProfile;
   profileSplit = splitBySection profileDefaults;
   extraSplit = splitBySection extraConfig;
   peerPaths = mkPeerIsolation name stateDir allowedPeers;
@@ -334,7 +339,7 @@ else if hardeningOnly then
         SystemCallErrorNumber = "EPERM";
       }
       socketBindConfig
-      (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
+      (lib.mapAttrs (_: asDefault) selectedProfile)
       capsConfig
       (memoryPolicy.${name} or memoryPolicy.default)
       (lib.optionalAttrs (stateDir != null && lib.hasPrefix "/var/lib/" stateDir) {
@@ -415,7 +420,7 @@ else
         }
         socketBindConfig
         # 1) Zentrales Hardening-Profil (ADR-50) — nie per-Modul dupliziert
-        (lib.mapAttrs (_: asDefault) (profiles.${profile} or profiles.base))
+        (lib.mapAttrs (_: asDefault) selectedProfile)
         capsConfig
         # 1b) Zentrale Memory- & OOM-Policy (50-foundation/503-policies.nix)
         (memoryPolicy.${name} or memoryPolicy.default)
