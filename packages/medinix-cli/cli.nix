@@ -240,24 +240,28 @@ pkgs.writeShellApplication {
           done
           ;;
         show|view|decrypt)
-          [ -z "$name" ] && { echo "usage: medinix secrets show <name>" >&2; return 1; }
-          systemd-creds decrypt "$dir/$name.encrypted" -
+          # P0 #292: never decrypt a secret to stdout (terminal/log capture).
+          echo "medinix secrets show is disabled: secrets are never decrypted to stdout" >&2
+          return 1
           ;;
         set|seal|encrypt)
-          [ -z "$name" ] && { echo "usage: medinix secrets set <name> [wert]" >&2; return 1; }
+          [ -z "$name" ] && { echo "usage: medinix secrets set <name>  (value via stdin, never argv)" >&2; return 1; }
           local cred="$name"
           case "$name" in
             *-apikey) cred="''${name%-apikey}-api-key" ;;
             speedport) cred="speedport-password" ;;
             wg-key) cred="wg-private-key" ;;
           esac
-          install -d -m 0750 "$dir"
+          # P0 #292: value only via stdin (argv is world-readable in ps),
+          # explicit --with-key (never implicit auto), blob 0600.
           if [ -n "''${3:-}" ]; then
-            printf '%s' "$3" | systemd-creds encrypt --name="$cred" - "$dir/$name.encrypted"
-          else
-            systemd-creds encrypt --name="$cred" - "$dir/$name.encrypted"
+            echo "refusing secret value in argv; pipe it via stdin" >&2
+            return 1
           fi
-          chmod 0640 "$dir/$name.encrypted"
+          install -d -m 0700 "$dir"
+          if [ -e /dev/tpmrm0 ]; then key=host+tpm2; else key=host; fi
+          systemd-creds encrypt --name="$cred" --with-key="$key" - "$dir/$name.encrypted"
+          chmod 0600 "$dir/$name.encrypted"
           echo "Secret '$name' versiegelt ($dir/$name.encrypted)"
           ;;
         rm|del|delete)
@@ -266,7 +270,7 @@ pkgs.writeShellApplication {
           echo "Secret '$name' geloescht."
           ;;
         *)
-          echo "Usage: medinix secrets {list|show <name>|set <name> [wert]|rm <name>}" >&2
+          echo "Usage: medinix secrets {list|set <name> (stdin)|rm <name>}" >&2
           ;;
       esac
     }
