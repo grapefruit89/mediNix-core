@@ -70,7 +70,7 @@ in
   options.medinix.firewall.rateLimitPort80 = lib.mkOption {
     type = lib.types.bool;
     default = true;
-    description = "Aktiviert kernel-nahes Rate-Limiting via nftables auf Port 80 (Schutz vor HTTP-Scan-Fluten, D-27-03).";
+    description = "Aktiviert kernel-nahes Rate-Limiting via nftables auf Port 80 und 443 (D-27-03, P0 #292: 443 war ungedrosselt).";
   };
 
   # `medinix.recommended.sysctl` bleibt reine EMPFEHLUNG: Publish-Don't-Apply
@@ -175,7 +175,8 @@ in
       networking.firewall.logRefusedConnections = true;
     })
 
-    # D-27-03: Kernel-nahes Rate-Limiting auf Port 80 (Ersatz fuer caddy-ratelimit).
+    # D-27-03 + P0 #292: Kernel-nahes Rate-Limiting auf Port 80 UND 443
+    # (Ersatz fuer caddy-ratelimit; 443 = Login-Brute-Force-Flaeche).
     # Zaehlt nur neue TCP-Verbindungen (ct state new), getrennt fuer IPv4/IPv6;
     # ACKs etablierter Verbindungen und IPv6-Verkehr werden nicht mehr umgangen.
     (lib.mkIf (cfg.enable && cfg.firewall.rateLimitPort80 && cfg.hostIntegration.nftables == "managed")
@@ -187,6 +188,10 @@ in
               type filter hook input priority filter - 1; policy accept;
               meta nfproto ipv4 tcp dport 80 ct state new meter flood_http_v4 { ip saddr limit rate over 25/minute burst 50 packets } drop
               meta nfproto ipv6 tcp dport 80 ct state new meter flood_http_v6 { ip6 saddr limit rate over 25/minute burst 50 packets } drop
+              meta nfproto ipv4 tcp dport 443 ct state new meter flood_https_v4 { ip saddr limit rate over 100/minute burst 200 packets } drop
+              meta nfproto ipv6 tcp dport 443 ct state new meter flood_https_v6 { ip6 saddr limit rate over 100/minute burst 200 packets } drop
+              meta nfproto ipv4 udp dport 443 ct state new meter flood_quic_v4 { ip saddr limit rate over 100/minute burst 200 packets } drop
+              meta nfproto ipv6 udp dport 443 ct state new meter flood_quic_v6 { ip6 saddr limit rate over 100/minute burst 200 packets } drop
             }
           '';
         };

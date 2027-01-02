@@ -4,7 +4,7 @@ title: "mediNix-core — Architektur & Onboarding Guide"
 domain: 50
 status: active
 complexity: 2
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-29
 tags:
   - architecture
   - onboarding
@@ -23,6 +23,46 @@ links:
 3. **Im Notfall:** [RUNBOOK.md](RUNBOOK.md) §3/§5 und `medinix triage <bereich|service|symptom>`.
 4. **Host anbinden:** [ADMIN-HANDOFF.md](ADMIN-HANDOFF.md) (Publish-Don't-Apply, Tri-State, minimale Host-Integration).
 
+### Lesereihenfolge mit Zeitbudget (#46)
+
+| Budget | Lesen | Danach kannst du |
+|---|---|---|
+| 5 Min | Dieser Abschnitt §0 + [`../README.md`](../README.md) Leitgedanken | Sagen, was mediNix ist und wo was steht |
+| 30 Min | [`../AGENTS.md`](../AGENTS.md) + [`INDEX.md`](INDEX.md) + [`NAVIGATION.md`](NAVIGATION.md) | Eine Aufgabe dem richtigen Ort zuordnen, Regeln kennen |
+| 2 Std | [`gesetz/00-gesetz.md`](gesetz/00-gesetz.md), [`adr/llm-index.json`](adr/llm-index.json), [`RELEASE-POLICY.md`](RELEASE-POLICY.md) | Entscheidungen begründen statt raten |
+| Bei Bedarf | [`RUNBOOK.md`](RUNBOOK.md), [`EMERGENCY-RECOVERY.md`](EMERGENCY-RECOVERY.md), [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Betrieb, Notfall, erster PR |
+
+Generierte Spiegel (`map.md`, `_MANIFEST.tsv`, `_MAP.md`, Ordner-`AGENTS.md`,
+`NAVIGATION-INDEX.md`, `_`-Dateien) nie von Hand editieren — Quelle ändern
+und generieren (siehe README „Repository-Struktur“).
+
+### Erster sicherer PR (Verständnis-Beweis)
+
+1. Kleines, reversibles Thema aus einem Issue wählen (Doku oder Gate),
+   kein Architektur-/Security-Umbau als Erstling.
+2. Vorher: `bash tools/verify.sh --fast` grün als Baseline notieren.
+3. Änderung plus Test/Negativtest; `CHANGELOG.md` unter Unreleased
+   eintragen; PR mit `Refs #<nr>` (kein automatisches Schließen).
+4. Nachher: dieselben Gates grün, Diff klein, Rücknahme im PR genannt.
+   Wer das einmal durch hat, kennt Einstieg, Gates und Review-Weg.
+
+### Komplexitätsbudget
+
+Neue Norm, neues Modul oder neue Schicht nur mit **Falsifikator** (welcher
+Test/Gate wird rot, wenn die Regel bricht?) und **Einstiegs-Doku** (wo liest
+ein Neuer das in der Lesereihenfolge oben?). Ohne beides ist es kein
+Fortschritt, sondern Bus-Faktor-Schuld (#46). Vorhandene schmale
+Mechanismen schlagen neue Abstraktion.
+
+### Notfall zuerst
+
+Host kaputt → [`EMERGENCY-RECOVERY.md`](EMERGENCY-RECOVERY.md);
+Dienst down → [`RUNBOOK.md`](RUNBOOK.md) §3/§5;
+schlechtes Update → Rollback in [`RELEASE-POLICY.md`](RELEASE-POLICY.md) §9;
+Credential verloren → [`RUNBOOK.md`](RUNBOOK.md) §10.
+Host-spezifische Pfade/Zugänge stehen nie hier, nur in der privaten
+Host-Schicht.
+
 Willkommen bei `mediNix-core`. Dieses Repository ist kein herkömmliches "Docker-Compose-Ersatzlager", sondern eine **containerfreie, deklarative, dendritisch organisierte Linux-Plattform**.
 
 Bevor du Änderungen vornimmst oder neue Dienste anlegst, musst du die folgenden Grundgesetze verstehen. Verletzungen dieser Gesetze führen zu Compile-Time-Abbrüchen durch NixOS-Assertions.
@@ -34,7 +74,7 @@ Bevor du Änderungen vornimmst oder neue Dienste anlegst, musst du die folgenden
 1. **Zero Containers:** 
    Wir nutzen weder Docker, Podman noch Container-Bridges. Dienste laufen als native systemd-Services mit strikten Härtungsprofilen (`ProtectSystem=strict`, `DynamicUser` oder dezimale UIDs, systemd-Sandboxing).
 2. **Dezimalrahmen (Single Source of Truth):**
-   Jeder Dienst besitzt eine deterministische Modul-ID `5xx` aus `50-foundation/registry.nix`:
+   Jeder Dienst besitzt eine deterministische Modul-ID `5xx`, deklariert als `num` im eigenen Dienstmodul (`medinix.manifest.<name>`, keine Registry-Datei):
    - `Port = UID = Modul-ID × 10` (z. B. Sonarr: ID 532 -> UID 5320 -> Port 5320).
    - Manuelle, willkürliche Portvergaben sind strikt verboten.
 3. **Drop-a-File (Pub/Sub via Manifest):**
@@ -55,8 +95,8 @@ Für die Außenanbindung verlangt es lediglich:
 
 ```nix
 medinix.host = {
-  domain = "deine-domain.tld";      # Pflicht: Valide Unicast-Domain
-  adminEmail = "admin@domain.tld";   # Pflicht: Valide E-Mail für ACME/Let's Encrypt
+  domain = "example.invalid";      # Pflicht: Valide Unicast-Domain
+  adminEmail = "admin@example.invalid";   # Pflicht: Valide E-Mail für ACME/Let's Encrypt
 };
 ```
 
@@ -111,7 +151,7 @@ NixOS-Generationen rollen ausschließlich `/nix/store`, `/etc` und Pakete zurüc
 ## 6. Service-Packaging-Hierarchie
 
 1. **Primärstandard (Prio 1):** Alle Kern- und Mediendienste (Jellyfin, *arr, SABnzbd, Caddy, Gatus, Pocket ID) laufen ausnahmslos als native Nixpkgs-Pakete direkt unter systemd.
-2. **Ausnahme-Standard (Prio 2):** Sollte ein Drittanbieter-Dienst zwingend als OCI-Container benötigt werden, erfolgt dies **niemals** über Docker, Docker Compose oder `systemd-nspawn`. Die Bereitstellung erfolgt deklarativ über `virtualisation.oci-containers` mit `backend = "podman"` (daemonless), gebunden an `127.0.0.1:<Port>` und deklariert in `config.medinix.manifest.<svc>`.
+2. **Keine Container-Ausnahme:** Auch `virtualisation.oci-containers` ist verboten — eine Assertion in `500-host-baseline.nix` bricht die Eval, wenn dort Container deklariert sind. Ein Dienst ohne natives Paket wird als Nix-Paket gebaut oder nicht aufgenommen; es gibt keinen Container-Umweg.
 3. **Docker & nspawn verboten:** Weder `virtualisation.docker.enable` noch `containers.<name>` sind in mediNix erlaubt.
 
 ---

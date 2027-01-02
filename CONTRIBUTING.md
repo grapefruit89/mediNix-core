@@ -7,7 +7,7 @@ belegt und reversibel sein.
 
 - [`README.md`](README.md) — Überblick und Schnellstart
 - [`AGENTS.md`](AGENTS.md) — verbindliche Arbeitsregeln
-- [`docs/ONBOARDING.md`](docs/ONBOARDING.md) — Orientierung
+- [`docs/ONBOARDING.md`](docs/ONBOARDING.md) §0 — Lesereihenfolge mit Zeitbudget (5 Min / 30 Min / 2 Std), erster sicherer PR, Komplexitätsbudget (#46)
 - [`docs/agents/ISSUE-PROTOCOL.md`](docs/agents/ISSUE-PROTOCOL.md) — Issue-Typen und Labels
 - [`docs/meta/NIX-DATEI-REZEPT.md`](docs/meta/NIX-DATEI-REZEPT.md) — Aufbau und Sektionierung von Nix-Dateien
 
@@ -19,8 +19,10 @@ belegt und reversibel sein.
    Host-Domains oder echten Host-Pfade im Core.
 3. Vor dem Merge die Gates laufen lassen: `order-lint`, `flake-check` (mindestens die
    betroffenen Checks), bei Sektionierung `sektionen --check --links` und `nixfmt --check`.
-4. Risiko und Rücknahme im PR nennen. Bei Norm- oder Architekturentscheidungen auf
-   ADR/Issue verweisen.
+4. `CHANGELOG.md` unter `## [Unreleased]` eintragen (#70).
+5. Risiko und Rücknahme im PR nennen. Bei Norm- oder Architekturentscheidungen auf
+   ADR/Issue verweisen. Neue Norm/Module nur mit Falsifikator (roter Test bei
+   Bruch) und Einstiegs-Doku — Komplexitätsbudget, ONBOARDING §0.
 
 ## Sicherheit
 

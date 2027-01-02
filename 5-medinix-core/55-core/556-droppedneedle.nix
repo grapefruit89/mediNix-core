@@ -190,7 +190,7 @@ in
             Fix: vhost waehrend Bootstrap auf accessGroup = "internal"
             (LAN-only), in DroppedNeedle unter Settings > Sign-in and access >
             Single sign-on die Pocket-ID-Werte eintragen (Issuer z. B.
-            https://pocketid.<domain>, Redirect URI
+            https://pocket-id.<domain>, Redirect URI
             https://droppedneedle.<domain>/api/v3/auth/oidc/callback, Scopes
             openid email profile groups), Test + SSO aktivieren, danach
             setupCompleted = true und stream oeffnen.

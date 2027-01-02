@@ -80,7 +80,7 @@ Hand gepflegt, sondern über `python3 -B tools/medinix-cli.py meta generate-docs
 | `50-foundation` | Host-Baseline, Dezimal-Engine, Policies, Rollen, Netz-Recovery, Smoke-Tests, Installer |
 | `51-access` | Caddy, Pocket-ID, Cloudflare-DNS, ACME, Blocky, CrowdSec, oauth2-proxy, Landingpage |
 | `52-security` | Credentials, Deploy-Lockdown, WireGuard/Killswitch, Zonen, SSH-Guard, GeoIP |
-| `53-ingestion` | Sonarr/Radarr/Prowlarr (Arr-Factory), Readarr, Lidarr, Recyclarr, Provisioning |
+| `53-ingestion` | Sonarr/Radarr/Prowlarr (Arr-Factory), Lidarr, Recyclarr, Provisioning |
 | `54-processing` | reserviert — derzeit leer (SABnzbd in 53, Mover in 57) |
 | `55-core` | Jellyfin, Audiobookshelf, Navidrome, Seerr, ReadMeABook, DroppedNeedle (WAN-fähige Dekade, nur per Manifest-Freigabe) |
 | `56-player` | LAN-only TV-Kiosk: Fladder, Moonfin, Moonlight, YouTube (VacuumTube) |
@@ -101,7 +101,7 @@ Die vollständige, generierte Modul- und Abhängigkeitskarte liegt in
 1. **Ein Programm = eine Datei.** Jede eigenständige Unit bekommt eine Moduldatei `NNN-<programm>.nix`.
    Sammeldateien sind verboten, außer den dokumentierten Arr-Bündeln
    `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr) und
-   `53-ingestion/534-extended-arrs.nix` (Readarr/Lidarr).
+   `53-ingestion/535-lidarr.nix` (Lidarr).
 2. **Keine Splitterdateien.** `*-options.nix`, `*-systemd.nix`, `*-firewall.nix` und Modul-Importe
    untereinander sind unzulässig; geteilte Mechanik lebt als `kind: library`.
 3. **Header-Pflicht.** Neue `.nix`-Dateien tragen einen nixmeta-v3-Header mit `kind`

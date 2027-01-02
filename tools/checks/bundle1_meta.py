@@ -3,7 +3,8 @@
 
 Eine Stufe SSO -> Sicht, messbar und deterministisch:
 - #202: Doku-Allowlist nur mit Grund + Ablauf, Zaehler-Ratsche (38/19/25).
-- #45: Doku-Drift-Ratsche, abgeloeste Begriffe in normativen Texten rot.
+- #45: Doku-Drift-Ratsche, abgeloeste Begriffe in normativen Texten rot
+  (Gesetz/Profil/Handoff + docs/adr/ADR-*.md; #40/#264-Fragen bleiben offen).
 - #201: Invarianten/Ausnahmen mit Ablauf + Kriterium, Register-Lebenszyklus,
   generierte Sichten als generiert markiert.
 - #210: registry_ssot in verify + Gate-Registry verdrahtet, D10 im Register.
@@ -22,6 +23,8 @@ DRIFT_TERMS = {
     "medien_dekaden": "durch D5/PR #39 abgeschafft (#45)",
 }
 NORMATIVE = ("docs/gesetz/00-gesetz.md", "docs/gesetz/05-profil.md", "docs/ADMIN-HANDOFF.md")
+# #45: ADRs sind normative Texte (Issue-Files docs/adr/), Drift-Begriffe auch dort rot.
+NORMATIVE_GLOBS = ("docs/adr/ADR-*.md",)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -87,6 +90,9 @@ def check(root: Path = ROOT) -> list[str]:
     allow = json.loads((root / "tools/checks/docs-spiderweb-allowlist.json").read_text(encoding="utf-8"))
     errors += check_allowlist(allow["entries"])
     texts = {p: (root / p).read_text(encoding="utf-8", errors="ignore") for p in NORMATIVE}
+    for pattern in NORMATIVE_GLOBS:
+        for adr in sorted(root.glob(pattern)):
+            texts[str(adr.relative_to(root))] = adr.read_text(encoding="utf-8", errors="ignore")
     errors += check_drift(texts)
     inv = json.loads((root / "docs/agents/invarianten.json").read_text(encoding="utf-8"))
     errors += check_invarianten(inv)

@@ -71,7 +71,6 @@ let
     radarrApiKeyFile = "radarr-apikey";
     prowlarrApiKeyFile = "prowlarr-apikey";
     lidarrApiKeyFile = "lidarr-apikey";
-    readarrApiKeyFile = "readarr-apikey";
     seerrApiKeyFile = "seerr-apikey";
     sabnzbdApiKeyFile = "sabnzbd-apikey";
     treasureMapsApiKeyFile = "treasuremaps-apikey";

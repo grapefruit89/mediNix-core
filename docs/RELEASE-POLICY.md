@@ -5,7 +5,7 @@ type: specification
 tags: [release, versionierung, calver, governance]
 summary: "Release-Gesetz: Tags und Releases tragen das Kalenderdatum YY.MM.DD. Einzige maschinenlesbare SSoT ist release-policy.json."
 anchors: [single-source-of-truth, policy-as-code]
-updated: 2026-12-19
+updated: 2026-12-29
 ---
 
 # Release-Policy (Gesetz)
@@ -67,3 +67,86 @@ oder Löschen macht `tools/checks/version_ratchet.py` rot. Bricht ein neuer
 Stand, wird vorwärts gefixt oder das Programm entfernt — Downgrade ist kein
 Weg. CVE-Mindestversionen (#119) können über der Major-Grenze liegen; es gilt
 das Maximum.
+
+## 7. Lock-Update-Takt (#157)
+
+Maschinenlesbare Quelle ist `lockUpdate` in `release-policy.json`; dieses
+Kapitel beschreibt den Ablauf, kopiert aber keine zweiten Werte als Regel.
+
+- **Takt:** wöchentlich ein Lock-Update-PR (Verantwortung: Luigi bzw. der
+  beauftragte Agent; kein stiller Direkt-Commit auf `main`).
+- `flake.lock` wird **nur im PR** geändert, nie von Hand editiert und nie mit
+  erfundenen Hashes: ausschließlich `nix flake update` (ggf. gezielt
+  `nix flake update <input>`) erzeugt den neuen Stand.
+- Der PR enthält außer `flake.lock` nur die nötig gewordenen Anpassungen
+  (z. B. umbenannte Optionen) und nennt die geänderten Inputs mit alter und
+  neuer Revision aus dem Lock-Diff.
+- **Gates vor Merge:** `bash tools/verify.sh --fast`, `bash tools/verify.sh
+  --eval` und die Versions-Ratsche (`tools/checks/version_ratchet.py`, §6).
+  Fällt ein Programm unter seine Major-Baseline, wird der PR rot und nicht
+  gemergt — vorwärts fixen oder Update auslassen, nie downgraden.
+- Kein Host-Deploy aus dem Lock-PR heraus; Deploy und Tag folgen §10.
+
+## 8. Closure-Diff: nvd oder Bordmittel (#157)
+
+Der Update-PR macht den Paket-Diff nachvollziehbar (alt → neu), statt nur
+Revisions-Hashes zu zeigen. Bordmittel genügt, kein neues Pflichtwerkzeug:
+
+```bash
+# alte und neue System-Closure bauen (Host-Repo bzw. Fixture), dann:
+nix store diff-closures /run/current-system ./result
+# gleichwertig, falls vorhanden:
+nvd diff /run/current-system ./result
+```
+
+Die Ausgabe (mindestens die Versionswechsel der Programme aus dem Register)
+kommt als Abschnitt in die PR-Beschreibung. Ein Major-Rückfall ist dort
+sichtbar und zusätzlich durch die Versions-Ratsche (§6) rot — der Diff ist
+der Beleg, die Ratsche das Gate.
+
+## 9. Rollback-Runbook (#157)
+
+Drei Wege, in dieser Reihenfolge; der erste, der trägt, gewinnt:
+
+1. **Generation im Boot-Menü:** Beim Start die vorherige NixOS-Generation
+   wählen. Rettet auch, wenn das neue System nicht mehr sauber bootet.
+   Danach Ursache klären, nicht einfach erneut deployen.
+2. **`nixos-rebuild switch --rollback`:** Auf dem laufenden Host die
+   vorherige Generation aktivieren und als Boot-Standard setzen, wenn das
+   System noch erreichbar ist.
+3. **`git revert` des Lock-/Config-Commits:** Den fehlerhaften Stand im Repo
+   zurücknehmen (Revert-Commit im PR, kein History-Rewrite), Gates grün
+   fahren und erst dann erneut deployen. So bleibt der Rückweg im Git
+   nachvollziehbar.
+
+Grenzen: Generationen rollen System und Konfiguration zurück, **keine Daten**
+(`/var/lib`, Datenbanken) — dafür gilt Backup/Restore nach
+[`RUNBOOK.md`](RUNBOOK.md) und [`EMERGENCY-RECOVERY.md`](EMERGENCY-RECOVERY.md).
+Nach jedem Rollback: `systemctl --failed` und Journal prüfen, Befund und
+gewählten Weg im Issue/PR dokumentieren. Der Host-Beweis (echter Rollback
+auf Hardware) bleibt ein eigener, offener Nachweis in #157.
+
+## 10. Tag erst nach Deploy (#157, #70)
+
+Ein CalVer-Tag (§1) wird erst gesetzt, wenn der Stand auf einem Host
+deployt und geprüft ist (keine failed Units, Kern-Dienste erreichbar) —
+nicht schon beim Merge. Reihenfolge: Lock-PR (§7) → Merge → Deploy →
+Prüfung → Tag/Release mit Notes nach `.github/RELEASE_NOTES_TEMPLATE.md`.
+Maschinenlesbar: `lockUpdate.tagOnlyAfterDeploy` in `release-policy.json`.
+
+## 11. Changelog und Doku-Site (#70)
+
+- **Changelog ab jetzt** (Luigi-Entscheidung 2026-12-27): `CHANGELOG.md` im
+  Repo-Root, maschinenlesbar als `changelog` in `release-policy.json`.
+  Jeder PR trägt unter `## [Unreleased]` ein; beim Release wird der
+  Abschnitt zum CalVer-Datum und in die GitHub-Notes übernommen (§10).
+  Die ältere Aussage „kein lokales CHANGELOG“ ist damit ersetzt.
+  `tools/checks/release_policy.py` macht es rot, wenn Unreleased fehlt,
+  ein Abschnitt nicht dem CalVer-Muster folgt oder die Notes-Vorlage die
+  Changelog-Quelle nicht mehr nennt.
+- **Doku-Site:** `mkdocs.yml` generiert aus `docs/` — dieselben
+  Markdown-Quellen, keine zweite Doku. Ein Publish-Workflow existiert
+  bewusst noch nicht; er kommt erst, wenn ein Host/Leser die Site braucht
+  (Rest in #70), statt jetzt einen schweren Prozess zu bauen.
+- **CONTRIBUTING:** `CONTRIBUTING.md` ist der menschliche Einstieg und
+  verweist auf den Einstiegspfad in `docs/ONBOARDING.md` (§0, #46).

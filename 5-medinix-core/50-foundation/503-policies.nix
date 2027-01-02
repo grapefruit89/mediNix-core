@@ -331,12 +331,6 @@ let
         ioWeight = 100;
         memoryHigh = "1536M";
       };
-      readarr = mkLimits {
-        oomScore = 200;
-        cpuWeight = 100;
-        ioWeight = 100;
-        memoryHigh = "1024M";
-      };
       lidarr = mkLimits {
         oomScore = 200;
         cpuWeight = 100;

@@ -41,6 +41,30 @@ summary: "Generische Infrastruktur-Muster aus den Legacy-Repos, die in einen rei
 | `G10` S3/Garage | kein Code nötig (`restic` spricht `s3:` nativ) | `576-backup.nix` Offsite-Pfad |
 | `G11` `--read-data-subset` | **umgesetzt** | `576-backup.nix` + `default.nix` |
 
+## Audit 2026-12-24 (#58) — dateiweiser Abgleich
+
+Abgleich gegen mediNix-core `a7a49186`, Klassifikation über
+Dateinamen/Pfade/Ernte-Doku/Antipatterns (Code, Skripte, CI und Tools
+dateiweise; Doku nicht absatzweise bewiesen — ehrliche Grenze bleibt).
+
+| Klasse | Dateien |
+|---|---:|
+| übernommen | 736 |
+| verworfen / bereits offenes Issue (Antipattern oder #48–#57) | 228 |
+| Halde (Obsidian/Q958/hosts) | 167 |
+| verworfen | 20 |
+| offen → Folgeissues | 25 |
+| **gesamt** (mynixos 127, mynixos-v5 345, Nix-Grok 415, nix-workbench 289) | **1.176** |
+
+Offene Punkte sind Issues, Regel für alle: nur übernehmen, was Sinn
+macht, sonst begründet verwerfen — #59 Impermanence, #60 CVE-Gate,
+#61 TPM2-Unlock gegen 521-creds, #62 Log-Pipeline/G5-Redaktion,
+#63 PostgreSQL/Valkey, #64 Knowledge-DB, #65 HDD-Spinup-Monitor,
+#66 Secrets-Rotation (SOPS-Dateien in öffentlichen Alt-Repos, keine
+Werte hier). NixmitGROK ist gelöscht, kein Zugriff nötig (erledigt).
+Bericht/TSV des Audits lagen nur lokal beim Agenten; diese Tabelle ist
+die im Repo gesicherte Bilanz, die Datei-TSV bleibt Rest von #58.
+
 > Die Abschnitte unten bleiben als **Begründung** stehen — nicht als To-do. Wer einen
 > Punkt erneut aufgreift, liest zuerst den Statusblock: er sagt, warum er so ausging.
 

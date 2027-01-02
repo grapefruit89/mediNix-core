@@ -209,7 +209,7 @@ Der Block, der die Dienstidentität ausmacht (Unit, Konto, Delegationsaufruf), t
 Daraus folgt: Eine Datei hat höchstens einen Trägeranker, der ihre eigene Dekade trägt.
 Alle weiteren Anker sind Querschnitt (§8). **Sammelträger (Factory):** Eine Datei darf in
 `provides` mehrere Dienstidentitäten führen (z. B. `531-core-arrs` für `sonarr`, `radarr`,
-`prowlarr` oder `534-extended-arrs` für `readarr`, `lidarr`); jede Identität wird in genau
+`prowlarr` oder `535-lidarr` für `lidarr`); jede Identität wird in genau
 einer Datei beansprucht, die Nummern kommen aus der Registry.
 
 ---
@@ -498,9 +498,9 @@ Bis zur Freigabe gilt Art. 11 Abs. 3: Der Vollzug meldet **GELB**, nicht GRÜN.
 4. Kopfschema aus §5 (sechs Pflichtfelder).
 5. Ankergrammatik aus §6.
 6. Sektionszuordnung aus §8.
-7. Dateikategorien aus §7 (drei Kategorien inklusive Ausschluss, mit Pflichtanker und SektionenErlaubt).
+7. Dateikategorien aus §7 (Kategorien inklusive Ausschlussklasse, mit Pflichtanker und SektionenErlaubt).
 8. Trägeranker aus §4.7 (Dekade des Dienstes, nicht pauschal `_5`).
-9. Medien-Dekaden aus §4.6 (`3,4,5,7`).
+9. Gemeinsame Gruppe nur per `needsSharedGroup` aus dem Manifest, keine Dekadenliste (§4.6, D5/D6-Stand).
 
 **Was mit der Freigabe nicht entschieden wird:** künftige Dekaden-Umbenennungen und
 Dienst-Umzüge; sie sind eigene Entscheidungen nach §6 des Gesetzes und werden als

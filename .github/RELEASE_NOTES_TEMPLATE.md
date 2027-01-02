@@ -3,7 +3,10 @@
 Diese Vorlage orientiert sich an den Release Notes von Caddy: kuratierte,
 menschenlesbare Abschnitte statt einer automatisch generierten Commit-Liste.
 Die Release Notes werden beim Anlegen eines GitHub Releases als Text
-verwendet; ein lokales `CHANGELOG.md` wird nicht gepflegt.
+verwendet. Quelle ist der Abschnitt `## [Unreleased]` in `CHANGELOG.md`
+(Luigi-Entscheidung 2026-12-27, #70): Jeder PR trägt dort ein, beim Release
+wird der Abschnitt datiert hierher übernommen — keine zweite Historie
+pflegen, nichts aus Commits rekonstruieren.
 
 ## Highlights
 

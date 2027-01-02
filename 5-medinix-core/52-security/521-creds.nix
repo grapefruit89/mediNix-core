@@ -27,7 +27,6 @@ let
     "secrets.radarrApiKeyFile" = cfg.secrets.radarrApiKeyFile;
     "secrets.prowlarrApiKeyFile" = cfg.secrets.prowlarrApiKeyFile;
     "secrets.lidarrApiKeyFile" = cfg.secrets.lidarrApiKeyFile;
-    "secrets.readarrApiKeyFile" = cfg.secrets.readarrApiKeyFile;
     "secrets.seerrApiKeyFile" = cfg.secrets.seerrApiKeyFile;
     "secrets.sabnzbdApiKeyFile" = cfg.secrets.sabnzbdApiKeyFile;
     "secrets.treasureMapsApiKeyFile" = cfg.secrets.treasureMapsApiKeyFile;
@@ -248,11 +247,6 @@ let
       "exportarr-lidarr"
       "overlook"
     ];
-    "readarr-api-key" = [
-      "readarr"
-      "exportarr-readarr"
-      "overlook"
-    ];
     "sabnzbd-api-key" = [
       "sabnzbd"
       "mediNix-provision"
@@ -286,9 +280,6 @@ let
       "mediNix-provision-seerr"
     ];
     "lidarr-apikey" = [
-      "mediNix-provision"
-    ];
-    "readarr-apikey" = [
       "mediNix-provision"
     ];
     "jellyfin-admin-pw" = [
@@ -358,7 +349,6 @@ let
     "radarr"
     "prowlarr"
     "lidarr"
-    "readarr"
   ];
   arrRequired = lib.listToAttrs (
     lib.concatMap (
@@ -563,7 +553,6 @@ let
     "radarr-api-key" = mkSecret (sealed "radarr-apikey") "radarr-api-key" "radarr.service";
     "prowlarr-api-key" = mkSecret (sealed "prowlarr-apikey") "prowlarr-api-key" "prowlarr.service";
     "lidarr-api-key" = mkSecret (sealed "lidarr-apikey") "lidarr-api-key" "lidarr.service";
-    "readarr-api-key" = mkSecret (sealed "readarr-apikey") "readarr-api-key" "readarr.service";
     "seerr-api-key" = mkSecret (sealed "seerr-apikey") "seerr-api-key" "seerr.service";
     "sabnzbd-api-key" = mkSecret (sealed "sabnzbd-apikey") "sabnzbd-api-key" "sabnzbd.service";
     "treasuremaps-apikey" =
@@ -741,7 +730,6 @@ in
       radarrApiKeyFile = lib.mkDefault (sealed "radarr-apikey");
       prowlarrApiKeyFile = lib.mkDefault (sealed "prowlarr-apikey");
       lidarrApiKeyFile = lib.mkDefault (sealed "lidarr-apikey");
-      readarrApiKeyFile = lib.mkDefault (sealed "readarr-apikey");
       seerrApiKeyFile = lib.mkDefault (sealed "seerr-apikey");
       sabnzbdApiKeyFile = lib.mkDefault (sealed "sabnzbd-apikey");
       treasureMapsApiKeyFile = lib.mkDefault (sealed "treasuremaps-apikey");
@@ -763,9 +751,50 @@ in
         {
           assertion =
             !(cfg.security.allowPlainCredentialFiles or false)
-            ||
-              builtins.match "[0-9]{4}-[0-9]{2}-[0-9]{2}" (cfg.security.allowPlainCredentialFilesUntil or "")
-              != null;
+            || (
+              let
+                d = cfg.security.allowPlainCredentialFilesUntil or "";
+                m = builtins.match "([0-9]{4})-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])" d;
+              in
+              if m == null then
+                false
+              else
+                let
+                  digit = {
+                    "0" = 0;
+                    "1" = 1;
+                    "2" = 2;
+                    "3" = 3;
+                    "4" = 4;
+                    "5" = 5;
+                    "6" = 6;
+                    "7" = 7;
+                    "8" = 8;
+                    "9" = 9;
+                  };
+                  toDec = s: lib.foldl' (a: c: a * 10 + digit.${c}) 0 (lib.stringToCharacters s);
+                  y = toDec (builtins.elemAt m 0);
+                  mo = toDec (builtins.elemAt m 1);
+                  da = toDec (builtins.elemAt m 2);
+                  mod = a: b: a - (a / b) * b;
+                  leap = (mod y 4 == 0 && mod y 100 != 0) || mod y 400 == 0;
+                  maxDay =
+                    if mo == 2 then
+                      (if leap then 29 else 28)
+                    else if
+                      builtins.elem mo [
+                        4
+                        6
+                        9
+                        11
+                      ]
+                    then
+                      30
+                    else
+                      31;
+                in
+                da <= maxDay
+            );
           message = ''
             [mediNix/521] allowPlainCredentialFiles = true requires
             allowPlainCredentialFilesUntil = "YYYY-MM-DD" (#236): the

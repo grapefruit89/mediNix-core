@@ -9,6 +9,12 @@ from arr_provision.ownership import OWNERSHIP_MODES
 
 CONTRACT_SCHEMA_VERSION = 1
 FAILURE_POLICIES = ("retry-transient", "fail", "continue")
+# #26 fail-closed: unbekannte Felder sind ein Fehler, kein stilles Ignorieren
+# (sonst driftet der Nix->Python-Vertrag unbemerkt auseinander).
+CONTRACT_FIELDS = frozenset(
+    {"service", "schemaVersion", "desiredState", "ownership",
+     "credentials", "timeout", "failurePolicy"}
+)
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,9 @@ class ProvisioningContract:
     def from_mapping(cls, raw: Mapping[str, Any]) -> "ProvisioningContract":
         if not isinstance(raw, Mapping):
             raise ValueError("contract must be a mapping")
+        unknown = sorted(set(raw) - CONTRACT_FIELDS)
+        if unknown:
+            raise ValueError(f"unknown contract fields: {unknown}")
         service = raw.get("service")
         if not isinstance(service, str) or not service.strip():
             raise ValueError("contract.service must be a non-empty string")

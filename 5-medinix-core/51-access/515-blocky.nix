@@ -88,27 +88,58 @@ let
     mapping = customMapping;
   };
 
-  # #168: Hagezi lists pinned to an immutable commit (no @latest).
-  # Update = deliberately bump the pin + CI; fallback: Blocky download cache
-  # (loading.downloads.cachePath) keeps the last known list, refresh 24h;
-  # fetch/hash errors must not create a silent empty list (assertion below
-  # against @latest, loading.strategy = "fast").
-  # Luigi 2026-12-27: gambling/popupads/empty ads group removed.
+  # #168: Denylist sources, pins, fallback, licences. No moving "latest"
+  # tag and no unhashed runtime fetch; updates only as a deliberate PR.
+  #
+  # HaGeZi (tif.mini, fake, light; wildcard-asterisk format for Blocky):
+  # pinned to the immutable commit below, served by the jsDelivr CDN.
+  # Licence: GPL-3.0 (hagezi/dns-blocklists). The lists are fetched at
+  # runtime, not vendored here; vendoring them would redistribute GPL-3.0
+  # data and needs the corresponding licence/attribution handling.
+  # Fallback, honestly: loading.strategy = "fast" keeps DNS answering even
+  # when the CDN is unreachable or returns 403, and the download cache
+  # (loading.downloads.cachePath) serves the last successfully downloaded
+  # list from disk. On a cold start with an empty cache and a dead CDN the
+  # HaGeZi groups therefore stay empty until a refresh succeeds -- DNS
+  # works, blocking is degraded, and nothing in this module alarms on it.
+  # failOnError would invert that (CDN failure kills DNS) and is rejected.
+  # The remaining fix is a build-time fetchurl hash pin per list (store
+  # path, CDN failure turns the build red, the running generation keeps
+  # its lists); it needs the real sha256 of each file at this pin and is
+  # tracked in #168, not faked here.
+  # Update = bump hageziPin (+ hashes once fetchurl lands) in one PR, CI
+  # green, never automatic. Luigi 2026-12-27: gambling/popupads/empty ads
+  # group removed (rule-4 answer, do not re-add silently).
   hageziPin = "e3ecf06ea1f0fb55d552796dcfc1ac38c73a4bef";
-  # #168: phishing.army has no immutable URL (daily republication, expires 4h).
-  # A fetchurl hash pin on the moving URL would make every CI red after the
-  # next upstream run (hash mismatch, #214 follow-up). Therefore a checked-in
-  # snapshot: phishing-army-extended.txt, manifest generated_at
-  # 2026-12-28T17:00:53Z, 147135 entries, 3193801 bytes,
+  # #168: phishing.army has no immutable URL (daily republication, expires
+  # 4h). A fetchurl hash pin on the moving URL would make every CI red
+  # after the next upstream run (hash mismatch, #214 follow-up). Therefore
+  # a checked-in snapshot: phishing-army-extended.txt, manifest
+  # generated_at 2026-12-28T17:00:53Z, 147135 entries, 3193801 bytes,
   # sha256 42074b92af2618fb224bd3fa32f19605b53428c25542ed4467ee635e5069de59.
-  # Fallback: snapshot remains the last known list, no runtime fetch, no silent
-  # empty list; a missing file fails evaluation, hash drift turns
-  # tools/tests/test_ingress_hardening.py red.
+  # Licence: Phishing Army imposes no extra restriction on its own
+  # aggregation work, but upstream source terms stay with their owners
+  # (https://phishing.army/license/); the snapshot header notes URLAbuse
+  # data as CC BY-NC 4.0 from 2027-01-01, commercial use via NetSSR.
+  # Personal/non-commercial use is the covered case; redistributing this
+  # snapshot commercially needs a per-source terms review first.
+  # Fallback: snapshot remains the last known list, no runtime fetch, no
+  # silent empty list; a missing file fails evaluation, hash/size/entry
+  # drift and a snapshot older than 31 days turn
+  # tools/tests/test_ingress_hardening.py red (update alarm).
   # Update path (deliberate PR, never automatic): fetch manifest
-  # (phishing.army/download/phishing-army-manifest.json), fetch file, verify
-  # sha256 against manifest, replace snapshot, update the status lines here and
-  # the hash in the test, make verify + CI green.
-  phishingList = ./phishing-army-extended.txt;
+  # (phishing.army/download/phishing-army-manifest.json), fetch file,
+  # verify sha256 against manifest, replace snapshot, update the status
+  # lines here and size/hash/date in the test, make verify + CI green.
+  phishingSnapshot = ./phishing-army-extended.txt;
+  # The snapshot is a plain domain list, which Blocky matches exactly
+  # (apex only); upstream publishes a wildcard file for Blocky so that
+  # subdomains are covered too. Derive that format deterministically from
+  # the checked-in snapshot instead of downloading a second copy: comment
+  # and blank lines pass through, every entry gains the "*." prefix.
+  phishingList = pkgs.runCommand "phishing-army-wildcard.txt" { } ''
+    ${pkgs.gawk}/bin/awk '/^#/ || /^$/ { print; next } { print "*." $0 }' ${phishingSnapshot} > $out
+  '';
   defaultDenylists = {
     threats = [
       "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@${hageziPin}/wildcard/tif.mini.txt"
@@ -319,10 +350,20 @@ in
             blockType = "zeroIp";
             blockTTL = "1m";
             loading = {
-              downloads.cachePath = "/var/lib/blocky/lists";
+              downloads = {
+                cachePath = "/var/lib/blocky/lists";
+                # Explicit instead of inherited defaults (5s/3/500ms are
+                # too tight for multi-MB lists on a slow link, #168).
+                timeout = "60s";
+                attempts = 5;
+                cooldown = "10s";
+              };
               refreshPeriod = "24h";
+              # "fast": DNS answers before/without list downloads, so a
+              # CDN failure degrades blocking, never name resolution.
               strategy = "fast";
               concurrency = 4;
+              maxErrorsPerSource = 5;
             };
           };
           caching = {
@@ -424,10 +465,13 @@ in
       # hash) and would silently freeze the list at build state.
       assertions = [
         {
-          assertion = lib.all (urls: lib.all (u: !(lib.hasInfix "@latest" u)) urls) (
-            lib.attrValues effectiveDenylists
-          );
-          message = "[mediNix/515-blocky] Denylists must not contain @latest (#168, immutable pins).";
+          # #168: no silent empty list. Every effective group must carry
+          # at least one source, and the default groups must survive a
+          # host override (denylists replaces whole groups).
+          assertion =
+            lib.all (urls: urls != [ ]) (lib.attrValues effectiveDenylists)
+            && lib.all (g: lib.hasAttr g effectiveDenylists) (lib.attrNames defaultDenylists);
+          message = "[mediNix/515-blocky] Denylist groups must not be empty and default groups (threats/phishing/ads_hagezi_light) must stay present (#168, no silent empty list).";
         }
         {
           # #168/#212: no unhashed runtime fetch anymore. HTTP(S) denylist URLs

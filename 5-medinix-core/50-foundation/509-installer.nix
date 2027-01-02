@@ -524,7 +524,7 @@ let
         trusted-users = [ "root" "medinix" ];
       };
 
-      system.stateVersion = "26.05";
+      system.stateVersion = "26.11";
     }
     EOF
           sudo tee /mnt/etc/nixos/medinix-motd.sh >/dev/null <<'MOTDEOF'

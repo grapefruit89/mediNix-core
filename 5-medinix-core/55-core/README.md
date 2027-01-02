@@ -38,8 +38,8 @@ three pairs over the three media kinds.
 
 - **Playback** = Jellyfin/Audiobookshelf `stream` (native OIDC via Pocket ID / app login); Navidrome is `public` behind Caddy `forward_auth` + ExtAuth header (Pocket ID).
 - **Request** = the only way *into* the core: a user wish becomes an acquisition job in Domain 53. **ReadMeABook (555) and DroppedNeedle (556) have native OIDC and run as `stream` against Pocket ID**; only Seerr (554) remains the accepted `public` + `allowUnauthenticated` exception with its own login (no OIDC).
-  - ReadMeABook: Admin > Settings > Auth (OIDC) — issuer `https://pocketid.<domain>` (or `http://pocketid.lan`), client ID/secret, callback `${PUBLIC_URL}/api/auth/oidc/callback`, scopes `openid profile email groups`. 555 sets `PUBLIC_URL`; `CONFIG_ENCRYPTION_KEY` belongs in `databaseUrlFile`.
-  - DroppedNeedle: Settings > Sign-in and access > Single sign-on — issuer `https://pocketid.<domain>`, client ID/secret, callback `https://droppedneedle.<domain>/api/v3/auth/oidc/callback`, scopes `openid email profile groups`; `ALLOW_PASSWORD_LOGIN=false` by default (`allowPasswordLogin = true` is break-glass).
+  - ReadMeABook: Admin > Settings > Auth (OIDC) — issuer `https://pocket-id.<domain>` (canonical 512 `APP_URL`; no http `.lan` issuer, #225 K-03/K-04), client ID/secret, callback `${PUBLIC_URL}/api/auth/oidc/callback`, scopes `openid profile email groups`. 555 sets `PUBLIC_URL`; `CONFIG_ENCRYPTION_KEY` belongs in `databaseUrlFile`.
+  - DroppedNeedle: Settings > Sign-in and access > Single sign-on — issuer `https://pocket-id.<domain>`, client ID/secret, callback `https://droppedneedle.<domain>/api/v3/auth/oidc/callback`, scopes `openid email profile groups`; `ALLOW_PASSWORD_LOGIN=false` by default (`allowPasswordLogin = true` is break-glass).
 - **555/556 sind nicht in nixpkgs** und werden aus dem Upstream gebaut
   (`packages/readmeabook`, `packages/droppedneedle`). Beide Module verlangen das
   Flake-Paket **explizit** (`package`-Option) — es gibt keinen nixpkgs-Default.
@@ -72,7 +72,7 @@ three pairs over the three media kinds.
   Both modules take the flake package explicitly (`package`); there is no nixpkgs default.
 - **Transcode RAM Disk:** Jellyfin writes transcode chunks to tmpfs, sparing SSD write endurance.
 - **Media Write Access (Entscheidung 2026-12-21):** Jellyfin bindet `storage.mediaRoot` in `ReadWritePaths` (kein `BindReadOnlyPaths`), damit der Admin Medien ueber die Jellyfin-Oberflaeche loeschen kann; die Rechte kommen weiterhin aus der Gruppe `media` und den `2775`-Verzeichnissen.
-- **Declarative Jellyfin Libraries:** `medinix.jellyfin.libraries` derives `Filme`/`Serien`/`Bücher`/`Musik` from active Radarr/Sonarr/Readarr/Lidarr `rootFolder` values and keeps `Hörbücher` as a separate library on `mediaRoot/audiobooks`; explicit entries override defaults per field or add new libraries (e.g. `Anime`). `538` exports the effective list as JSON (`JELLYFIN_LIBRARIES_FILE`); `jellyfin_setup.py` reconciles it via `GET /Library/VirtualFolders` → pure diff → selective `POST` → `GET` verification. It never deletes/prunes libraries or paths, fails closed on `collectionType` drift and path collisions, and Readarr/Lidarr root folders are provisioned over their v1 APIs.
+- **Declarative Jellyfin Libraries:** `medinix.jellyfin.libraries` derives `Filme`/`Serien`/`Bücher`/`Musik` from active Radarr/Sonarr/Lidarr `rootFolder` values and keeps `Hörbücher` as a separate library on `mediaRoot/audiobooks`; explicit entries override defaults per field or add new libraries (e.g. `Anime`). `538` exports the effective list as JSON (`JELLYFIN_LIBRARIES_FILE`); `jellyfin_setup.py` reconciles it via `GET /Library/VirtualFolders` → pure diff → selective `POST` → `GET` verification. It never deletes/prunes libraries or paths, fails closed on `collectionType` drift and path collisions, and Lidarr root folders are provisioned over their v1 APIs.
 
 ## 📚 Guides & Specifications
 

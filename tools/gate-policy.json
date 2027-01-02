@@ -139,7 +139,7 @@
   "mcp_servers": {
     "nixos": "nixpkgs-Pakete, NixOS-/home-manager-Optionen, Flake-Inputs, Cache-Status (tools.nixos.*)",
     "context7": "kuratierte Doku-Snippets (nur Sparformat-Index, nie Wahrheit; bei Widerspruch gewinnt die Live-Quelle)",
-    "arr": "Sonarr/Radarr/Readarr/Lidarr/Prowlarr-API (Provisioning, Queue-Status)",
+    "arr": "Sonarr/Radarr/Lidarr/Prowlarr-API (Provisioning, Queue-Status)",
     "chrome-devtools": "isolierter Chromium per CDP (Seiten inspizieren, Recherche) - NIE der laufende User-Browser",
     "ha-mcp": "Home Assistant Konfiguration/Automationen (Skills, Helpers, Dashboards)",
     "homeassistant": "Home Assistant Intent-API (Geräte schalten, Zustände lesen, Datum/Zeit)",

@@ -482,7 +482,6 @@ in
             "radarr"
             "prowlarr"
             "lidarr"
-            "readarr"
             "sabnzbd"
             "jellyfin"
           ];
@@ -1544,10 +1543,6 @@ in
         default = cfg.secrets.arrApiKeyFile;
       };
       lidarrApiKeyFile = lib.mkOption {
-        type = lib.types.str;
-        default = cfg.secrets.arrApiKeyFile;
-      };
-      readarrApiKeyFile = lib.mkOption {
         type = lib.types.str;
         default = cfg.secrets.arrApiKeyFile;
       };

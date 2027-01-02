@@ -1,6 +1,6 @@
 {
   "schema": "medinix-entscheidungsregeln/v1",
-  "stand": "2026-12-28",
+  "stand": "2026-12-30",
   "zweck": "Jede Frage zuerst aus Gesetz, Profil, ADRs und dokumentierten Entscheidungen ableiten; Luigi nur bei neuen Kosten, neuem Datenabfluss, Unumkehrbarkeit, fehlenden Fakten oder echtem Regelwiderspruch fragen. Diese Datei ist die einzige Quelle der Regeln und des Entscheidungsregisters; andere Dokumente verweisen nur hierher.",
   "regeln": [
     {
@@ -171,6 +171,19 @@
         "#132",
         "#105",
         "#201"
+      ],
+      "status": "proposed",
+      "superseded_by": null,
+      "beweisstufe": "ci"
+    },
+    {
+      "id": "D11",
+      "datum": "2026-12-30",
+      "entscheidung": "mkForce Tri-State-Boundary (#164): managed = Core darf per mkForce uebernehmen (Kategorien host-baseline, proxy-reset, hardening-override, identity, identity-hardening, manifest-caps, deploy-lockdown, recovery); external = Host-Werte (Domains, Hardware, Site, Credentials, Backup-Ziel) setzt der Core nie per mkForce, nur Host-Optionen/Adapter; off/test = test-fixture und installer-generated duerfen nur in Test-/generierter Host-Konfiguration stehen, nie im Produktiv-Host. maintenance-mode (513) und exec-override (537) sind technische Schuld mit Pruefdatum 2027-03-31: bis dahin native Option/StateDirectoryMode bzw. Modul-Default pruefen oder Begruendung erneuern.",
+      "grundlage": "E2 (zulaessig, umkehrbar, kein neuer Datenabfluss) aus #164/#55: Inventar tools/checks/mkforce_inventory.py (103 Stellen, 13 Dateien, Ratsche) kategorisiert bereits jede Stelle; diese Entscheidung ordnet die Kategorien den drei Host-Bereichen zu, statt neue Mechanik zu bauen. Neue mkForce-Stellen nur mit Kategorie + Begruendung + Baseline-Anpassung im selben PR; schwere Umbauten geparkt/gebundelt. Als proposed eingetragen, bis Luigi sie als accepted bestaetigt.",
+      "quellen": [
+        "#164",
+        "#55"
       ],
       "status": "proposed",
       "superseded_by": null,

@@ -20,7 +20,7 @@
 | [50-foundation](5-medinix-core/50-foundation/_MAP.md) | Foundation | 500 Framework/Baseline · 501 Engine · 502–504 · 506 Smoke · 508 Cluster · 509 Installer · `service-factory` · `banned-ratchet.json` |
 | [51-access](5-medinix-core/51-access/_MAP.md) | Ingress | 511 Caddy · 512 Pocket-ID · 513 DDNS/Speedport · 514 ACME · 515 Blocky · 516 CrowdSec · 517 OAuth2 · 518 Landing · 519 Guardrails |
 | [52-security](5-medinix-core/52-security/_MAP.md) | Security | 520 Baseline/nftables · 521 Creds · 525 VPN · 526 Zonen · 527 SSH-Guard · 528 GeoIP · `creds.nix` |
-| [53-ingestion](5-medinix-core/53-ingestion/_MAP.md) | Acquisition | 531 Kern-Trio · 534 Readarr · 535 Lidarr · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
+| [53-ingestion](5-medinix-core/53-ingestion/_MAP.md) | Acquisition | 531 Kern-Trio · 535 Lidarr · 537 Recyclarr · 538 Provisioning · `arr-factory.nix` |
 | [53-ingestion](5-medinix-core/53-ingestion/_MAP.md) | Ingestion | 539 SABnzbd |
 | [55-core](5-medinix-core/55-core/_MAP.md) | Kern | 551 Jellyfin · 552 ABS · 553 Navidrome · 554 Seerr · 555 ReadMeABook · 556 DroppedNeedle |
 | [56-player](5-medinix-core/56-player/_MAP.md) | Player (LAN-only) | 561 Labwc-Kiosk (Fladder/Moonfin/Moonlight/YouTube) · 562 Modus-Umschalter/Moonlight/Keymap |

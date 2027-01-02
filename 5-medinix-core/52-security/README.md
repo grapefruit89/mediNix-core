@@ -47,7 +47,7 @@ Inventar aller Credential-Pfade jenseits der API-Keys (Credential-ID → Unit). 
 
 | Credential-ID | Consumer-Unit(s) | Quelle / Option | Hinweis |
 | --- | --- | --- | --- |
-| `<app>-api-key` (`sonarr`, `radarr`, `prowlarr`, `lidarr`, `readarr`) | `<app>.service`, `mediNix-provision.service`, `recyclarr.service` (nur Sonarr/Radarr), `exportarr-<app>.service`, `overlook.service` | `secrets.<app>ApiKeyFile` → `<storeDir>/<app>-apikey.encrypted` | Consumer-Matrix in 521; App hält eigene DB-/Config-Kopie (App-DB-Ausnahme) |
+| `<app>-api-key` (`sonarr`, `radarr`, `prowlarr`, `lidarr`) | `<app>.service`, `mediNix-provision.service`, `recyclarr.service` (nur Sonarr/Radarr), `exportarr-<app>.service`, `overlook.service` | `secrets.<app>ApiKeyFile` → `<storeDir>/<app>-apikey.encrypted` | Consumer-Matrix in 521; App hält eigene DB-/Config-Kopie (App-DB-Ausnahme) |
 | `<app>-apikey` (Provisioning-Kurzform) | `mediNix-provision.service` bzw. `mediNix-provision-seerr.service` | dieselben `secrets.<app>ApiKeyFile` | Nur für Provisioner; Matrix in 521 |
 | `treasuremaps-apikey` | `mediNix-provision.service` | `secrets.treasureMapsApiKeyFile` | Matrix in 521 |
 | `sabnzbd-api-key` | `sabnzbd.service`, `mediNix-provision.service`, `exportarr-sabnzbd.service`, `overlook.service` | `secrets.sabnzbdApiKeyFile` | Matrix in 521 |

@@ -734,10 +734,8 @@ def run_dendritic(argv=None):
                 `*-firewall.nix`, ...) und keine Modul-Importe: alles, was exklusiv
                 zu einem Programm gehoert, bleibt in seiner Datei; geteilte Mechanik
                 ist eine explizite `kind: library`-Datei.
-    Artikel III Dokumentierte Ausnahmen sind das untrennbare Arr-Kern-Trio
-                `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr) und
-                das Extended-Arr-Paar `53-ingestion/534-extended-arrs.nix`
-                (Readarr/Lidarr).
+    Artikel III Dokumentierte Ausnahme ist das untrennbare Arr-Kern-Trio
+                `53-ingestion/531-core-arrs.nix` (Sonarr/Radarr/Prowlarr).
 
     Exit 1 = Verstoss. Die Ausnahmen stehen als Konstante im Code, nicht in einer
     Konfigurationsdatei: ein weiteres Buendel ist damit automatisch rot.
@@ -760,7 +758,6 @@ def run_dendritic(argv=None):
     # Artikel III: die dokumentierten Ausnahmen (Datei -> erwartete Dienste)
     BUNDLES = {
         Path("53-ingestion/531-core-arrs.nix"): {"sonarr", "radarr", "prowlarr"},
-        Path("53-ingestion/534-extended-arrs.nix"): {"readarr", "lidarr"},
     }
 
     # Artikel II: verbotene Splitter-Endungen fuer Moduldateien

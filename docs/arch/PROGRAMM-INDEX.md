@@ -122,14 +122,13 @@ pruefen, dann OpenAPI/Context7, nie aus dem Gedaechtnis raten.
 
 ## Stand 2026-12-28
 
-27 Programme, alle mit Repo, Changelog, Doku und Lizenz.
+26 Programme, alle mit Repo, Changelog, Doku und Lizenz.
 Context7 bei 20, OpenAPI bei 9, llms.txt bei 1. Fehlend ehrlich:
 NixOS-Referenz 17, CVE-Policy 14, Context7 7, Security-URL 6,
 API 5 (Clients ohne eigene API), nixpkgs-URL 3 (kein Paket:
 droppedneedle, overlook, readmeabook).
 
-Alarme aus der Recherche: Readarr retired/archiviert seit
-2025-06-27. Exportarr im Maintenance-Mode. Audiobookshelf-Repo von
+Alarme aus der Recherche: Exportarr im Maintenance-Mode. Audiobookshelf-Repo von
 advplyr nach audiobookshelf/audiobookshelf umgezogen. Pocket-ID-Doku
 ist pocket-id.org, Manifest pocketid.org ist Drift (Konflikt
 ausgewiesen, Manifest gewinnt bis zur Bereinigung an der Quelle).
@@ -150,4 +149,4 @@ python3 -m unittest tools/tests/test_programm_index.py
   entfallen; die alte Quelldatei ist im Register aufgegangen.
 - Security-Baseline einmal messen und einfrieren; Verschlechterung
   wird dann sofort rot (#201).
-- Readarr-Ersatz und Exportarr-Fork als eigene Entscheidung.
+- Exportarr-Fork als eigene Entscheidung.
