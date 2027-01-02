@@ -43,6 +43,7 @@ Drei Gruppen: **Einstieg** (womit fange ich an) · **Regeln** (was darf ich) ·
 | Wie debugge ich einen Dienst? | [`RUNBOOK.md`](RUNBOOK.md) §5 + `medinix triage <symptom>` | generiert aus `runbook.json` |
 | Wie onboarde ich neue Software? | [`RUNBOOK.md`](RUNBOOK.md) §8 — NixOS/systemd zuerst, dann Upstream-Recherche + `5-medinix-core/50-foundation/programm-register.json` | Mensch |
 | Wie mache ich X mit Nix? (Fremdwissen) | [`NIXOS-ANCHORS.md`](NIXOS-ANCHORS.md) (Denkrahmen + Vokabular) · nixpkgs-Optionen via `nixos`-MCP | Mensch |
+| Legacy-Secrets rotiert? Update-/Logging-Regeln? | [`LEGACY-SECRETS-ROTATION.md`](LEGACY-SECRETS-ROTATION.md) · [`UPDATE-HEALTHCHECK-ROLLBACK.md`](UPDATE-HEALTHCHECK-ROLLBACK.md) · [`LOGGING-INVENTORY.md`](LOGGING-INVENTORY.md) | Mensch |
 | **Warum ist Muster X nicht im Code?** (aus fremden Repos geerntet) | [`meta/LEGACY-REPO-HARVEST.md`](meta/LEGACY-REPO-HARVEST.md) — `G1`–`G11` mit Status + Begründung; Fehlmuster in [`meta/antipatterns.md`](meta/antipatterns.md) | Mensch |
 
 **Nicht als Einstieg gedacht:** `docs/audit/`, `docs/anchors/`.
