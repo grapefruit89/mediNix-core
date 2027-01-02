@@ -2474,6 +2474,84 @@
               };
             };
 
+        # Auth-Matrix (#282 Scheibe 1): Ableitung aus dem Manifest, keine
+        # zweite Liste. Positiv: jede Klasse genau einmal getroffen.
+        checks.mediNix-auth-matrix =
+          let
+            ia = import ./5-medinix-core/lib/ingress-access.nix { inherit lib; };
+            cfg = {
+              ingress.vhosts = { };
+            };
+            svc = num: accessGroup: wanAllowed: authMode: {
+              enable = true;
+              inherit
+                num
+                accessGroup
+                wanAllowed
+                authMode
+                ;
+            };
+            matrix = ia.authMatrixOf cfg {
+              jellyfin = svc 551 "stream" true "oidc-plugin";
+              sonarr = svc 531 "internal" false "unspecified";
+              player = svc 561 "internal" false "unspecified";
+              caddy = svc 511 "public" true "unspecified";
+              pocket-id = svc 512 "idp" true "idp";
+              hidden = svc 539 "none" false "unspecified";
+              core-lan = svc 553 "internal" false "forward-auth";
+            };
+            expected = {
+              jellyfin = "pocket-id";
+              sonarr = "mtls";
+              player = "lan-only";
+              caddy = "edge";
+              pocket-id = "idp";
+              hidden = "none";
+              core-lan = "lan-only";
+            };
+            actual = lib.mapAttrs (_: v: v.authClass) matrix;
+          in
+          if actual == expected then
+            pkgs.runCommand "auth-matrix-ok" { } "echo 'ok: auth matrix 7/7 classes' > $out"
+          else
+            throw "Auth-Matrix drift: expected ${builtins.toJSON expected}, got ${builtins.toJSON actual}";
+
+        # Mutation: exponierter Dienst ohne gueltige Dekade hat keine
+        # Auth-Klasse -> Gate rot.
+        checks.mediNix-negative-auth-matrix-unclassified =
+          expectAssertion "auth-matrix-unclassified" "[mediNix/519] Auth-Matrix: Dienst(e) ohne Auth-Klasse"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.manifest.auth-matrix-test = {
+                enable = true;
+                num = 0;
+                hasDaemon = false;
+                accessGroup = "internal";
+                monitoring.enable = false;
+              };
+            };
+
+        # Mutation: 55-WAN ohne deklarierte Pocket-ID-Auth-Art -> Gate rot.
+        checks.mediNix-negative-auth-matrix-pocket-id-mode =
+          expectAssertion "auth-matrix-pocket-id-mode"
+            "[mediNix/519] Auth-Matrix: 55-WAN-Dienst(e) ohne Pocket-ID-Auth-Art"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.authMode = lib.mkForce "unspecified";
+            };
+
+        # Mutation: Rest-Dienst (mtls-Klasse) mit WAN-Anspruch bleibt rot,
+        # bis Scheibe 2 mTLS in Caddy erzwingt (fail closed).
+        checks.mediNix-negative-auth-matrix-mtls-wan =
+          expectAssertion "auth-matrix-mtls-wan" "[mediNix/519] Auth-Matrix: WAN-Anspruch ohne pocket-id/edge/idp"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.sonarr.enable = true;
+              medinix.ingress.vhosts."sonarr".accessGroup = "public";
+            };
+
         checks.mediNix-negative-wan-without-tls = expectAssertion "wan-without-tls" "without active TLS" {
           medinix.domain = "example.com";
           medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];

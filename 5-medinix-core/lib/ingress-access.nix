@@ -143,6 +143,102 @@ rec {
         ;
     };
 
+
+  # Auth-Matrix (#282 Scheibe 1, Refs #274/#283): EINE Ableitung aus
+  # Manifest/Register (num, accessGroup, wanAllowed, authMode) plus den
+  # Edge-Ausnahmen aus wan-policy.json. Keine handgepflegte zweite Liste.
+  #   pocket-id = 55-core mit WAN-Freigabe: Menschen via Pocket ID/OIDC+Passkey
+  #   mtls      = Rest (ausserhalb 55/Edge/Player): nur Luigi per Geraete-
+  #               Zertifikat; Enforcement ist Scheibe 2, bis dahin fail closed
+  #               (WAN-Anspruch bleibt durch wanGateOf/authMatrixGateOf rot)
+  #   edge/idp  = 511 Caddy / 512 Pocket ID (wan-policy.json)
+  #   lan-only  = benannte LAN-Ausnahme: 56-player oder 55 ohne WAN-Freigabe
+  #   none      = deaktiviert oder accessGroup "none" (kein vHost)
+  #   unclassified = exponiert, aber ohne gueltige Dekade/Auth-Klasse -> Gate rot
+  authClasses = [
+    "pocket-id"
+    "mtls"
+    "edge"
+    "idp"
+    "lan-only"
+    "none"
+  ];
+
+  knownAccessGroups = [
+    "stream"
+    "internal"
+    "public"
+    "idp"
+    "none"
+  ];
+
+  authClassOf =
+    cfg: n: m:
+    let
+      group = accessGroupOf cfg n m;
+      num = m.num or 0;
+    in
+    if !(m.enable or false) || group == "none" then
+      "none"
+    else if !(lib.elem group knownAccessGroups) || num < 500 || num > 599 then
+      "unclassified"
+    else if isWanEdgeException n m then
+      if num == 512 then "idp" else "edge"
+    else if isPlayerService m then
+      "lan-only"
+    else if isCoreService m then
+      if wanAllowedOf cfg n m then "pocket-id" else "lan-only"
+    else
+      "mtls";
+
+  # Maschinenlesbare Matrix aller Manifest-Dienste (eine Stufe, kein
+  # View-von-View): Konsumenten lesen hier, statt Regeln zu kopieren.
+  authMatrixOf =
+    cfg: manifest:
+    lib.mapAttrs (n: m: {
+      num = m.num or 0;
+      accessGroup = accessGroupOf cfg n m;
+      authClass = authClassOf cfg n m;
+      authMode = m.authMode or "unspecified";
+      wanAllowed = wanAllowedOf cfg n m;
+    }) manifest;
+
+  # Gate-Verstoesse der Auth-Matrix (#282 Scheibe 1):
+  #   unclassified            = exponierter Dienst ohne Auth-Klasse
+  #   pocketIdMissingAuthMode = 55-WAN ohne deklarierte Pocket-ID-Auth-Art
+  #   wanWithoutHumanAuth     = WAN-Anspruch ohne pocket-id/edge/idp
+  #                             (mtls-/lan-only-WAN bleibt rot, bis Scheibe 2
+  #                             mTLS in Caddy wirklich erzwingt: fail closed)
+  authMatrixGateOf =
+    cfg: manifest:
+    let
+      names = lib.attrNames manifest;
+      mOf = n: manifest.${n};
+      classOf = n: authClassOf cfg n (mOf n);
+      exposed = n: ((mOf n).enable or false) && accessGroupOf cfg n (mOf n) != "none";
+      effectiveWan = n: exposed n && isWan (accessGroupOf cfg n (mOf n));
+    in
+    {
+      unclassified = lib.filter (n: exposed n && classOf n == "unclassified") names;
+      pocketIdMissingAuthMode = lib.filter (
+        n:
+        classOf n == "pocket-id"
+        && lib.elem ((mOf n).authMode or "unspecified") [
+          "unspecified"
+          "idp"
+        ]
+      ) names;
+      wanWithoutHumanAuth = lib.filter (
+        n:
+        effectiveWan n
+        && !(lib.elem (classOf n) [
+          "pocket-id"
+          "edge"
+          "idp"
+        ])
+      ) names;
+    };
+
   # Einheitlicher customConfig-Pfad: Manifest-Direktiven und der optionale
   # Host-Override am vhost werden additiv zusammengefuehrt (raw Caddy
   # escape hatch, bewusst in der Verantwortung des Operators).
@@ -189,6 +285,7 @@ rec {
       accessGroup = group;
       wan = isWan group;
       wanAllowed = wanAllowedOf cfg n m;
+      authClass = authClassOf cfg n m;
       inherit aliases labels domainHosts;
       lanHost = "${n}.lan";
       hosts = lib.unique ([ "${n}.lan" ] ++ domainHosts);

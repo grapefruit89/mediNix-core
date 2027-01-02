@@ -185,6 +185,40 @@ let
   # `pocketIdGroups = [ ]`); time-limited exceptions carry justification + expiry
   # (`tools/checks/wan_policy.py`).
   wanGate = ia.wanGateOf cfg (cfg.manifest or { });
+  # Auth-Matrix (#282 Scheibe 1): abgeleitet in lib/ingress-access.nix
+  # (authMatrixOf/authMatrixGateOf), hier nur als Assertion erzwungen.
+  # mTLS-Enforcement in Caddy ist Scheibe 2; bis dahin bleibt ein
+  # mtls-/lan-only-WAN-Anspruch rot (fail closed, kein WireGuard-Standard).
+  authGate = ia.authMatrixGateOf cfg (cfg.manifest or { });
+  authAssertions = [
+    {
+      assertion = authGate.unclassified == [ ];
+      message = ''
+        [mediNix/519] Auth-Matrix: Dienst(e) ohne Auth-Klasse: ${lib.concatStringsSep ", " authGate.unclassified}.
+        Jeder exponierte Dienst braucht eine aus dem Manifest ableitbare
+        Auth-Klasse (pocket-id|mtls|edge|idp|lan-only|none): gueltige
+        Dekade (num 500-599) und bekannte accessGroup. Fail closed (#282).
+      '';
+    }
+    {
+      assertion = authGate.pocketIdMissingAuthMode == [ ];
+      message = ''
+        [mediNix/519] Auth-Matrix: 55-WAN-Dienst(e) ohne Pocket-ID-Auth-Art: ${lib.concatStringsSep ", " authGate.pocketIdMissingAuthMode}.
+        55-core ist fuer Menschen ueber Pocket ID/OIDC+Passkey frei;
+        authMode muss die Art deklarieren (oidc-native|oidc-plugin|
+        forward-auth|app-login), nicht "unspecified"/"idp" (#282).
+      '';
+    }
+    {
+      assertion = authGate.wanWithoutHumanAuth == [ ];
+      message = ''
+        [mediNix/519] Auth-Matrix: WAN-Anspruch ohne pocket-id/edge/idp: ${lib.concatStringsSep ", " authGate.wanWithoutHumanAuth}.
+        Nur 55-core (Pocket ID) plus 511/512 duerfen heute WAN sein.
+        Der Rest ist mtls-klassifiziert und bleibt fail closed, bis
+        Scheibe 2 mTLS in Caddy erzwingt (#282).
+      '';
+    }
+  ];
   wanAssertions = [
     {
       assertion = wanGate.outside == [ ];
@@ -229,7 +263,7 @@ in
     # OIDC pin and WAN gate do NOT depend on the guardrails escape hatch: they are
     # architecture invariants (ADR-51 / #121 / #125).
     (lib.mkIf cfg.enable {
-      assertions = oidcPinAssertions ++ wanAssertions;
+      assertions = oidcPinAssertions ++ wanAssertions ++ authAssertions;
     })
   ];
 }
