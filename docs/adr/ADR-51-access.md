@@ -49,15 +49,16 @@ One HTTP edge for every registered vhost. Stock `pkgs.caddy`. Certificates come 
    - `internal` (abort outside `trustedCidrs`), `public` (`encode zstd gzip` + optional `forward_auth`), `idp` (`encode zstd gzip`, no auth, no abort): non-stream routes enforce `transport http` circuit-breaker timeouts (`dial_timeout 5s`, `response_header_timeout 60s`) against hanging backends.
 4. **Names.** `https://{name}.{domain}` and optional `dns.hostnames` alias on the wildcard cert. `http://{name}.{domain}` redirects when TLS is on. `http://{name}.lan` is HTTP only — no TLS, no `forward_auth`, CIDR-gated via `lanAbort`.
 5. **Apex Redirect (#249).** `518-landingpage.nix` and `http://dashboard.lan` were removed; when a domain and IdP target are available, 511 redirects the bare domain apex (`http(s)://{domain}`) to Pocket ID "My apps" (`medinix.ingress.apexRedirect`).
-6. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). Navidrome ist `public` hinter `forward_auth` + ExtAuth-Header (kein natives OIDC, siehe #553). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf, ReadMeABook, DroppedNeedle) are **never** wrapped with `forward_auth` because native OIDC/app auth would break or double-login. IdP vhost stays `idp` so login cannot deadlock.
-7. **TLS files and TLS target values (#165).** `fullchain.pem` + `key.pem` under `/var/lib/acme/{acmeHost}/`. `auto_https off`. Reload target is `caddy.service` or `caddy-media.service`. This point is the canonical record of the TLS target values; `tools/checks/caddy_headers.py` (local gate, no external scanner) enforces them against the declared/generated Caddy configuration (`511-caddy.nix` + `lib/caddy-render.nix`) with negative tests. Sources: Caddy `tls` directive documentation (default minimum `tls1.2`, maximum `tls1.3`; supported curves incl. the post-quantum hybrid, https://caddy.guide/docs/caddyfile/directives/tls) and the Mozilla Server Side TLS intermediate profile (TLS 1.2+1.3, ECDHE AEAD ciphers only).
+6. **Auth ratchet.** The auth mode of every 55-core service is frozen per service in `519 frozenCoreAuth`: 552 Audiobookshelf, 555 ReadMeABook, 556 DroppedNeedle = `oidc-native`/`stream`; 551 Jellyfin = `oidc-plugin`/`stream`; 553 Navidrome, 554 Seerr = `forward-auth`/`public`. Manifest/vhost/customConfig reinterpretation, double auth (`public`/`forward_auth` on native/plugin) and proxy bypass (`stream` on Navidrome/Seerr) fail eval. A new 55 service without a frozen entry fails eval.
+7. **Auth Decoupling.** `forward-auth` needs an explicit `forwardAuthUpstream` (oauth2-proxy, ADR-517) + `authProxyPresent = true`. Applied **exclusively** to `accessGroup == "public"` (unless `allowUnauthenticated = true`). Navidrome ist `public` hinter `forward_auth` + ExtAuth-Header (kein natives OIDC, siehe #553). `skipPaths` honored. `stream` services (Jellyfin, Audiobookshelf, ReadMeABook, DroppedNeedle) are **never** wrapped with `forward_auth` because native OIDC/app auth would break or double-login. IdP vhost stays `idp` so login cannot deadlock.
+8. **TLS files and TLS target values (#165).** `fullchain.pem` + `key.pem` under `/var/lib/acme/{acmeHost}/`. `auto_https off`. Reload target is `caddy.service` or `caddy-media.service`. This point is the canonical record of the TLS target values; `tools/checks/caddy_headers.py` (local gate, no external scanner) enforces them against the declared/generated Caddy configuration (`511-caddy.nix` + `lib/caddy-render.nix`) with negative tests. Sources: Caddy `tls` directive documentation (default minimum `tls1.2`, maximum `tls1.3`; supported curves incl. the post-quantum hybrid, https://caddy.guide/docs/caddyfile/directives/tls) and the Mozilla Server Side TLS intermediate profile (TLS 1.2+1.3, ECDHE AEAD ciphers only).
    - **Protocols:** exactly `protocols tls1.2 tls1.3`, pinned in the renderer (`tlsOptions`) for every TLS vhost. Nothing below TLS 1.2; dropping TLS 1.3 is equally a target-value violation. Pinning (instead of inheriting) makes an upstream default change loud instead of silent.
    - **Ciphers:** exactly the six TLS 1.2 ECDHE AEAD suites `TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256`, `TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`, `TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256`, `TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256` (Mozilla intermediate set; both ECDSA and RSA authentication stay possible). Legacy block/stream ciphers are excluded. TLS 1.3 suites are not configurable in Go/Caddy and stay at the strong upstream set.
    - **Curves/groups:** deliberately **not** pinned. Caddy's default group list (post-quantum hybrid `x25519mlkem768`, `x25519`, `secp256r1` on current Caddy) must keep evolving with upstream instead of being frozen by mediNix. The gate only guards the override path: any `curves` line must keep `x25519mlkem768` + `x25519` and stay within {`x25519mlkem768`, `x25519`, `secp384r1`, `secp521r1`} (no P-256 override, banned-ratchet `crypto-p256-curve`).
    - **Certificates/ACME:** only declared paths — ACME files issued by 514 (Lego DNS-01, `keyType = "ec384"`, renewal pinned there; Caddy itself never speaks ACME, `auto_https off`), `custom` only with both `certFile` and `keyFile` (mutually exclusive with `acmeHost`, 511 assertions), or the explicitly declared `internal` mode (`auto_https disable_redirects`, LAN/secure-context use). On-demand issuance, forced automation, Caddy-side key generation and TLS secret logging are forbidden subdirectives in the gate. WAN classes without active TLS fail evaluation (511 assertion); WAN exposure itself stays limited to 55-core plus the 511/512 edge/IdP exceptions.
    - **Documented exceptions:** no core CSP header (services bring their own CSP; a blanket core header would break them, #68), `.lan` names stay HTTP-only and CIDR-gated (point 4), and curves stay unpinned as decided above. Anything else deviating from these values is a gate failure, not a silent exception.
-8. **One owner per hostname.** Duplicate site labels fail eval.
-9. **Systemd Pacing & Readiness.** Standalone `caddy-media` runs with `Type = "notify"` (`READY=1` via `NOTIFY_SOCKET`), `Restart = "always"`, `RestartSec = "2s"`, and `LimitNOFILE = 1048576` (global `caddy` inherits upstream `Type = "notify"` and `LimitNOFILE = 1048576` as `mkDefault`).
+9. **One owner per hostname.** Duplicate site labels fail eval.
+10. **Systemd Pacing & Readiness.** Standalone `caddy-media` runs with `Type = "notify"` (`READY=1` via `NOTIFY_SOCKET`), `Restart = "always"`, `RestartSec = "2s"`, and `LimitNOFILE = 1048576` (global `caddy` inherits upstream `Type = "notify"` and `LimitNOFILE = 1048576` as `mkDefault`).
 
 ### Not in this module
 
@@ -239,7 +240,7 @@ Zugleich haben nicht alle Dienste ein eigenes OIDC.
 2. OIDC-Plugin/Erweiterung — `551` Jellyfin (SSO-Auth-Plugin);
 3. Caddy-`forward_auth` via oauth2-proxy (517) nur als Notlösung — *arr,
    SABnzbd, ntfy, Gatus; `553` Navidrome via ExtAuth-Header;
-4. App-Login-Ausnahme nur mit ausdrücklicher Ack, wenn 1–3 fehlen — `554` Seerr.
+   `553` Navidrome, `554` Seerr. Keine Stufe 4: App-Login-Ausnahme/`allowUnauthenticated` verboten (Nutzer-Gesetz 2027-01-01), kein 55-Dienst ohne Pocket ID; 519 erzwingt die Rangfolge per Assertion.
 
 `accessGroup` (`stream`/`public`) ist Routing, keine Aussage über OIDC-Fähigkeit.
 `555` ReadMeABook und `556` DroppedNeedle **haben natives OIDC** (Upstream-Doku
@@ -275,8 +276,8 @@ in den Modulköpfen); niemals als „kein OIDC“ = `allowUnauthenticated`/blind
 2. **Dienste OHNE OIDC → Caddy `forward_auth` → oauth2-proxy → Pocket ID:**
    Sonarr/Radarr/Readarr/Lidarr/Prowlarr (532–536), SABnzbd (539),
    ntfy (581), Gatus (582).
-3. **Seerr (554) ist die einzige akzeptierte Anfrage-Ausnahme ohne OIDC:**
-   554 bleibt `public` **mit** `allowUnauthenticated = true` und seinem eigenen
+3. **Seerr (554) hat kein natives OIDC und kein Plugin:**
+   554 bleibt `public` **ohne** `allowUnauthenticated`, Stufe-3-Notfall hinter oauth2-proxy-`forward_auth` gegen Pocket ID; sein eigener
    Mehrbenutzer-Login (Nutzerentscheidung 2026-12-20). Jellyfin (551) ist
    dagegen `stream` mit nativem OIDC per SSO-Plugin (Punkt 1), kein „eigenes
    Login“-Sonderfall.
@@ -317,8 +318,7 @@ kompatibel (`authProxyPresent` + `forwardAuthUpstream` + `forwardAuthUri`).
   `emailDomains`-Eintraege werden abgelehnt. `medinix.authProxyPresent = true` sowie
   `ingress.auth.forwardAuthUpstream = "unix//run/oauth2-proxy/oauth2-proxy.sock"`
   setzt 517 per `mkDefault`; `forwardAuthUri = "/oauth2/auth"` bleibt an 511.
-- **554 Seerr:** `allowUnauthenticated = true` (public ohne Gate, eigener Login;
-  einzige Anfrage-Ausnahme ohne OIDC).
+- **554 Seerr:** `forward-auth` (public hinter oauth2-proxy gegen Pocket ID, kein natives OIDC).
 - **551 Jellyfin:** bleibt `stream` — natives OIDC per SSO-Plugin.
 - **552/555/556:** OIDC-Client in Pocket ID registrieren; die App-Settings setzt
   der Host (552/555/556 haben natives OIDC; 553 nutzt ExtAuth per Header).
@@ -357,8 +357,7 @@ Beide Teile sind gebaut (Review 51-access, Finding 19):
 und ntfy/Gatus hinter den Proxy) heißt für den Host aktiv
 `accessGroup = "public"` setzen — die Registry führt diese Dienste als
 `internal`, und 511 rendert `forward_auth` nur für `public`. Punkt 3 ist
-umgesetzt: `554` Seerr bleibt die akzeptierte `public`+`allowUnauthenticated`-
-Ausnahme (kein OIDC); `555`/`556` sind dagegen `stream` mit nativem OIDC.
+umgesetzt: `554` Seerr ist Stufe-3-Notfall `public` hinter oauth2-proxy (kein natives OIDC, keine App-Login-Ausnahme); `555`/`556` sind dagegen `stream` mit nativem OIDC.
 
 ---
 

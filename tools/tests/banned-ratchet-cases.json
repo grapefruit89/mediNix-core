@@ -571,6 +571,22 @@
       "path": "5-medinix-core/55-core/550-example.nix",
       "text": "boot.loader.systemd-boot.enable = true;",
       "expect": []
+    },
+    {
+      "name": "auth-ratchet-navidrome-override",
+      "path": "5-medinix-core/55-core/553-navidrome.nix",
+      "text": "medinix.manifest.navidrome.authMode = \"oidc-native\";",
+      "expect": [
+        "auth-ratchet-proxy-manifest-override"
+      ]
+    },
+    {
+      "name": "auth-ratchet-seerr-override",
+      "path": "5-medinix-core/55-core/554-seerr.nix",
+      "text": "medinix.manifest.seerr.accessGroup = \"stream\";",
+      "expect": [
+        "auth-ratchet-proxy-manifest-override"
+      ]
     }
   ]
 }

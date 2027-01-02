@@ -117,6 +117,22 @@ in
             active (500 enables networking.firewall.enable). Ref: ADR-52.
           '';
         }
+        {
+          # Security on, not opt-in: mediNix enabled with external/off
+          # packet filter is a silent no-op. Host must hand ownership
+          # to mediNix (managed) explicitly.
+          assertion =
+            (cfg.hostIntegration.firewall != "external"
+              || config.networking.firewall.enable
+              || config.networking.nftables.enable)
+            && (cfg.hostIntegration.nftables != "external" || config.networking.nftables.enable);
+          message = ''
+            [mediNix] Security gate: hostIntegration firewall/nftables =
+            external claims the host runs it, but neither networking.firewall
+            nor networking.nftables is enabled. Enable it on the host or set
+            hostIntegration to "managed".
+          '';
+        }
         # One packet-filter owner only (firewall XOR nftables managed).
         {
           assertion =
@@ -230,8 +246,8 @@ in
         lib.optionalString (restartCmds != [ ]) ''
           media-admin ALL=(root) NOPASSWD: ${cmdString}
         ''
-        + ''
-          media-admin ALL=(root) NOPASSWD: /run/current-system/sw/bin/systemctl status * --no-pager
+        + lib.optionalString (allowed != [ ]) ''
+          media-admin ALL=(root) NOPASSWD: ${lib.concatStringsSep ", " (map (n: "/run/current-system/sw/bin/systemctl --no-pager status ${unitOf n}.service") allowed)}
         '';
 
       assertions = [

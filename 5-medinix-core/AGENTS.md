@@ -29,8 +29,10 @@ Aussage darüber, ob ein Dienst OIDC kann:
 2. **OIDC-Plugin/Erweiterung**: `551` Jellyfin (SSO-Auth-Plugin).
 3. **Caddy `forward_auth` via oauth2-proxy (517)** nur als Notlösung, wenn 1+2
    technisch fehlen: *arr/SABnzbd/ntfy/Gatus; `553` Navidrome via ExtAuth-Header.
-4. **App-Login-Ausnahme** nur mit ausdrücklicher Ack und wenn 1–3 fehlen:
-   `554` Seerr (kein OIDC).
+   `553` Navidrome und `554` Seerr (beide kein natives OIDC/Plugin).
+   **Keine Stufe 4:** App-Login-Ausnahme und `allowUnauthenticated` sind
+   verboten (Nutzer-Gesetz 2027-01-01); kein 55-Dienst ohne Pocket ID,
+   519 erzwingt die Rangfolge per Assertion.
 
 > **NIEMALS WIEDER FALSCH ANNEHMEN:** `555` ReadMeABook und `556` DroppedNeedle
 > **haben natives OIDC** und sind **Pocket-ID-fähig** (Belege: Upstream-Doku in den
