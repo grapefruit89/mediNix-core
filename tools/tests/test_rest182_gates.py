@@ -25,8 +25,24 @@ def test_fuzz_contract():
     # Zwei-Laeufe-Determinismus der Szenario-Erzeugung (ohne nix-Fixture)
     assert m.generate_scenario(20261216)==m.generate_scenario(20261216)
 def test_vm_timeouts():
-    t=(ROOT/"tests/vm/long.nix").read_text(); assert "timeout=90" not in t and "timeout=60" not in t and "timeout=300" in t
-    s=(ROOT/"tests/vm/vm-stability.nix").read_text(); assert "serialLogFilter" in s and "boot = 300" in s
+    # #186: VM-Testbaum-Vertrag statt Stichprobe. Alle Long-Timeouts liegen
+    # in 180-300 s, Fast bleibt <=60 s, Filter-Allowlist bleibt eng/exakt,
+    # README nennt den offenen vm-long-Build-Beweis ehrlich (kein Fake).
+    import re
+    t=(ROOT/"tests/vm/long.nix").read_text()
+    long_timeouts=[int(x) for x in re.findall(r"timeout=(\d+)",t)]
+    assert long_timeouts and all(180<=x<=300 for x in long_timeouts), long_timeouts
+    assert "vmStability.wrap" in t and t.count("machine.fail(")>=4  # kein Softpass
+    f=(ROOT/"tests/vm/fast.nix").read_text()
+    fast_timeouts=[int(x) for x in re.findall(r"timeout=(\d+)",f)]
+    assert fast_timeouts and all(x<=60 for x in fast_timeouts), fast_timeouts
+    s=(ROOT/"tests/vm/vm-stability.nix").read_text()
+    assert "serialLogFilter" in s and "boot = 300" in s and "service = 240" in s and "probe = 180" in s
+    filt=re.search(r"serialLogFilter = \[(.*?)\];",s,re.S).group(1)
+    entries=re.findall(r'"([^"]+)"',filt)
+    assert entries==["iTCO_wdt","watchdog: BUG: soft lockup"], entries
+    readme=(ROOT/"tests/vm/README.md").read_text()
+    assert "noch nicht angewendet" in readme and "nix build -L .#checks.x86_64-linux.vm-long" in readme
 if __name__=="__main__":
     for n,f in sorted(globals().items()):
         if n.startswith("test_"): f(); print("OK",n)

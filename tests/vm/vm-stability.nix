@@ -10,12 +10,14 @@
 # links:
 #   adr: ADR-0000
 # ---
-# vmStability-Helper (#166/#186): iTCO_wdt-Blacklist, Serial-Log-Filter
-# (bekannte harmlose Kernel-Zeilen) und Timeouts 180-300 s als Vertrag;
-# wrap markiert lange Tests via passthru.meta.long.
+# vmStability-Helper (#166/#186): iTCO_wdt-Blacklist und Timeouts
+# 180-300 s als Vertrag; wrap markiert lange Tests via passthru.meta.long.
+# Ehrlich: serialLogFilter ist die definierte Allowlist bekannter harmloser
+# Kernel-Zeilen, wird vom Test-Treiber aber noch nicht angewendet (#186).
 {
-  # Serial-Log-Filter (#186): nur diese bekannten, harmlosen Zeilen duerfen
-  # im seriellen Log ignoriert werden; alles andere bleibt sichtbar/rot.
+  # Serial-Log-Filter-Allowlist (#186): nur diese bekannten, harmlosen
+  # Zeilen duerfen kuenftig im seriellen Log ignoriert werden; alles andere
+  # bleibt sichtbar/rot. Anwendung im Treiber noch offen.
   serialLogFilter = [
     "iTCO_wdt"
     "watchdog: BUG: soft lockup"
