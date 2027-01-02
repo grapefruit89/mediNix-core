@@ -2545,7 +2545,8 @@
         # Mutation: Rest-Dienst (mtls-Klasse) mit WAN-Anspruch bleibt rot,
         # bis Scheibe 2 mTLS in Caddy erzwingt (fail closed).
         checks.mediNix-negative-auth-matrix-mtls-wan =
-          expectAssertion "auth-matrix-mtls-wan" "[mediNix/519] Auth-Matrix: WAN-Anspruch ohne pocket-id/edge/idp"
+          expectAssertion "auth-matrix-mtls-wan"
+            "[mediNix/519] Auth-Matrix: WAN-Anspruch ohne pocket-id/edge/idp"
             {
               medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
               medinix.sonarr.enable = true;

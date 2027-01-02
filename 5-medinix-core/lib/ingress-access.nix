@@ -143,7 +143,6 @@ rec {
         ;
     };
 
-
   # Auth-Matrix (#282 Scheibe 1, Refs #274/#283): EINE Ableitung aus
   # Manifest/Register (num, accessGroup, wanAllowed, authMode) plus den
   # Edge-Ausnahmen aus wan-policy.json. Keine handgepflegte zweite Liste.
