@@ -65,7 +65,7 @@ Die Module in diesem Ordner benoetigen folgende Bibliotheken/Dateien:
 ```mermaid
 graph TD
   core_arrs["core-arrs"] --> arr_factory["arr-factory"]
-  extended_arrs["lidarr"] --> arr_factory["arr-factory"]
+  lidarr["lidarr"] --> arr_factory["arr-factory"]
   provisioning["provisioning"]
   recyclarr["recyclarr"] --> framework["framework"]
   sabnzbd["sabnzbd"]

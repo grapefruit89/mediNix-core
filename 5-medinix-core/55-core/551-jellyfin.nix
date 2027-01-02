@@ -395,7 +395,6 @@ in
         paths = lib.mkDefault [ (managerRoot "sonarr" "${mediaRoot}/series") ];
       };
     })
-)
     (lib.mkIf (managerActive "lidarr") {
       medinix.jellyfin.libraries.Musik = {
         collectionType = lib.mkDefault "music";
