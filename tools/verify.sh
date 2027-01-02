@@ -423,6 +423,11 @@ check_structure_ratchet() {
   PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/structure_ratchet.py check
 }
 
+check_repo_hygiene() {
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/checks/repo_hygiene.py || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 -B tools/tests/test_repo_hygiene.py
+}
+
 eval_stack_eval() {
   nix eval --raw ".#checks.x86_64-linux.mediNix-stack-eval.drvPath" >/dev/null
 }
@@ -702,6 +707,7 @@ run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "nixmeta-kind" python3 -B tools/checks/nixmeta.py nixmeta
   run "security" check_security_fast
   run "hygiene" check_host_hygiene
+  run "repo_hygiene" check_repo_hygiene
   run "banned-ratchet-tests" check_banned_ratchet_tests
   run "version-ratchet" check_version_ratchet
   run "programm-versionen" check_programm_versionen
@@ -774,6 +780,7 @@ run "corridor"            "${CLI[@]}" corridor
 run "anchors"       "${CLI[@]}" anchors
 run "banned" "${CLI[@]}" banned
 run "hygiene" check_host_hygiene
+run "repo_hygiene" check_repo_hygiene
 run "banned-ratchet-tests" check_banned_ratchet_tests
 run "version-ratchet" check_version_ratchet
 run "programm-versionen" check_programm_versionen

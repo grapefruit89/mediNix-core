@@ -41,12 +41,19 @@ POCKET_NEED = ['healthPath = "/healthz"', "ANALYTICS_DISABLED = true",
  "VERSION_CHECK_DISABLED = true", "LOG_JSON = true",
  "LOG_QUERY_ARGS = false", 'ALLOW_USER_SIGNUPS = "disabled"',
  'EMAIL_LOGIN_CODES = "disabled"', "DISABLE_RATE_LIMITING = false",
- 'ICON_LIBRARY_URL = "disabled"', "ALLOW_INSECURE_CALLBACK_URLS = false"]
+ 'ICON_LIBRARY_URL = "disabled"', "ALLOW_INSECURE_CALLBACK_URLS = false",
+ 'APP_URL = "https://pocket-id.${cfg.host.domain}"']
 def validate(caddy: str, pocket: str) -> list[str]:
     errors = [f"511: {n} fehlt" for n in CADDY_NEED if n not in caddy]
     errors += [f"512: {n} fehlt" for n in POCKET_NEED if n not in pocket]
     if "Strict-Transport-Security" in caddy.split("baselineHeaders = ''")[1].split("'';")[0] if "baselineHeaders = ''" in caddy else False:
         errors.append("511: HSTS in Baseline (gehoert nur auf HTTPS)")
+    # #225 K-02 strukturell: Sperre nur WAN-IdP (!isLocal + idp), im route
+    # vor reverse_proxy - Substring allein wuerde Bedingung/Reihenfolge nicht sehen.
+    if 'adminBlock = lib.optionalString (!isLocal && accessGroupOf name m == "idp")' not in caddy:
+        errors.append("511: Admin-Sperre nicht exakt auf !isLocal+idp begrenzt (#225 K-02)")
+    if "${adminBlock}" not in caddy or "reverse_proxy ${upstream}" not in caddy or caddy.index("${adminBlock}") > caddy.index("reverse_proxy ${upstream}"):
+        errors.append("511: Admin-Sperre steht nicht vor reverse_proxy (#225 K-02)")
     # #223 F1: globale unauthenticatedPaths muessen die Ack-Pflicht ausloesen.
     if "vhostBypassPathsOf n m) != [ ]" in caddy:
         errors.append("511: publicBypassPaths prueft nur vhost-Bypass statt unauthenticatedPathsOf (#223 F1)")
