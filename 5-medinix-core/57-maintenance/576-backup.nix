@@ -299,9 +299,11 @@ in
       };
       environment.systemPackages = [ restoreDrillCmd ];
 
-      systemd.services."restic-backups-mediNix".serviceConfig = lib.mkIf (bkp.passwordCredentialPath != null) {
-        LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
-      };
+      systemd.services."restic-backups-mediNix".serviceConfig =
+        lib.mkIf (bkp.passwordCredentialPath != null)
+          {
+            LoadCredentialEncrypted = "restic-password:${toString bkp.passwordCredentialPath}";
+          };
 
       systemd.services."mediNix-backup-offsite-copy" = lib.mkIf bkp.offsite.enable {
         description = "mediNix offsite restic copy";
@@ -330,7 +332,9 @@ in
           {
             Type = "oneshot";
             ExecStart = lib.getExe checkCmd;
-            LoadCredentialEncrypted = lib.mkIf (bkp.passwordCredentialPath != null) "restic-password:${toString bkp.passwordCredentialPath}";
+            LoadCredentialEncrypted = lib.mkIf (
+              bkp.passwordCredentialPath != null
+            ) "restic-password:${toString bkp.passwordCredentialPath}";
           }
         ];
       };
@@ -340,7 +344,6 @@ in
         timerConfig.OnCalendar = "weekly";
         timerConfig.Persistent = true;
       };
-
 
       # ── Restore-Nachweis als Betrieb, nicht nur als Kommando ────────────────
       # Monatlicher Drill in ein eigenes State-Verzeichnis (nie Live-Pfade,
@@ -358,7 +361,9 @@ in
             StateDirectory = "medinix-restore-drill";
             ExecStartPre = "${pkgs.coreutils}/bin/rm -rf /var/lib/medinix-restore-drill/restore";
             ExecStart = lib.getExe restoreDrillCmd;
-            LoadCredentialEncrypted = lib.mkIf (bkp.passwordCredentialPath != null) "restic-password:${toString bkp.passwordCredentialPath}";
+            LoadCredentialEncrypted = lib.mkIf (
+              bkp.passwordCredentialPath != null
+            ) "restic-password:${toString bkp.passwordCredentialPath}";
           }
         ];
       };
