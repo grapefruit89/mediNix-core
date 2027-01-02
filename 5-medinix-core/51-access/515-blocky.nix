@@ -478,8 +478,7 @@ in
           # #205: DNS must never listen on every interface by accident;
           # the LAN address is an explicit host decision.
           assertion = lib.all (
-            addr:
-            !(lib.hasPrefix "0.0.0.0:" addr || lib.hasPrefix "[::]:" addr || addr == ":53")
+            addr: !(lib.hasPrefix "0.0.0.0:" addr || lib.hasPrefix "[::]:" addr || addr == ":53")
           ) cfg.blocky.listenAddresses;
           message = "[mediNix/515-blocky] listenAddresses must not be a wildcard (0.0.0.0/[::]); set the LAN address explicitly (#205).";
         }
