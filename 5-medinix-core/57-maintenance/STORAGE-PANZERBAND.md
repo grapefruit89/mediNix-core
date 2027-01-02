@@ -85,7 +85,7 @@ fileSystems."/srv/media" = {
     "use_ino"
     "category.create=ff"   # Neue Dateien landen IMMER auf der SSD
     "moveonenospc=mfs"      # Weicht bei voller SSD automatisch aus
-    "minfreespace=20G"      # Mindestens 20 GB Puffer
+    "minfreespace=50G"      # Mindestens 50 GB Puffer (ADR-57: XFS-B-Tree-Fragmentierung)
     "cache.readdir=true"    # Verzeichnisbäume im RAM (ersetzt cache_dirs!)
   ];
 };
@@ -107,10 +107,10 @@ fileSystems."/srv/media" = {
 
 ---
 
-## 5. Spindown-Timeout, RAM-Cache & Power-Event-Logging (`587-disk-health`)
+## 5. Spindown-Timeout, RAM-Cache & Power-Event-Logging (`570-storage.nix`)
 
 * **120-Minuten Spindown-Timeout:** `medinix.diskHealth.spindownDelayMinutes = 120` (Default) konfiguriert den ATA-Standby-Timer per `hdparm -S 244` auf allen überwachten Rotations-HDDs.
-* **Kernel Dentry/Inode Cache:** `570-storage.nix` setzt `boot.kernel.sysctl."vm.vfs_cache_pressure" = lib.mkDefault 10;`, damit Verzeichnisbäume maximal lange im RAM bleiben.
+* **Kernel Dentry/Inode Cache:** `vm.vfs_cache_pressure` wird in `570-storage.nix` bewusst **nicht** gesetzt (Kernel-Default bleibt); der RAM-Cache-Effekt kommt aus `cache.readdir` & Co. in den MergerFS-Optionen.
 * **Lautloses Power-Event-Logging (0 Spin-up):** Alle 60 Sekunden (`medinix-disk-power.timer`) prüft `hdparm -C` den SATA-Power-State und loggt ausschließlich echte Zustandswechsel ins Journal (`SYSLOG_IDENTIFIER=medinix-disk-power`):
   ```bash
   # Vollständige Spin-up-/Spindown-Historie anzeigen:
