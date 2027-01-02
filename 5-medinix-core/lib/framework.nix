@@ -179,6 +179,7 @@ let
           inherit stateRoot;
         }
         // {
+          egress = meta.egress or "direct";
           inherit (meta)
             enable
             accessGroup
@@ -256,6 +257,14 @@ let
         "module"
         "factory"
         "external"
+      ];
+
+      # Egress-Klasse: "vpn" = Killswitch-Confinement durch 525 (UID-Routing),
+      # "direct" = normaler Egress. Der Dienst deklariert sie im Manifest;
+      # 525 findet confined Dienste nur hierueber, nie per Instanz-Option.
+      egressClasses = [
+        "direct"
+        "vpn"
       ];
 
       # Einzige Default-Quelle fuer manifest-Optionen (service-contract.nix liest sie).
@@ -337,6 +346,7 @@ let
         transports
         stateModes
         realizations
+        egressClasses
         ;
     };
 in

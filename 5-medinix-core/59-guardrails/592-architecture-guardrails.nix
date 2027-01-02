@@ -91,6 +91,16 @@ let
     in
     map (hit: "${rel}:${toString hit.line}:${hit.id}") hits
   ) (hygieneFiles ++ [ ../default.nix ]);
+  # Confined = Manifest egress = "vpn" + Confinement an (Findung wie 525).
+  confinedNames = lib.attrNames (
+    lib.filterAttrs (
+      _n: m:
+      (config.medinix.enable or false)
+      && (config.medinix.usenet-confinement.enable or false)
+      && m.enable
+      && (m.egress or "direct") == "vpn"
+    ) (config.medinix.manifest or { })
+  );
   hostFiles = collectHostFiles ../host-examples;
   hasHostHack =
     content:
@@ -126,8 +136,7 @@ in
         {
           assertion =
             let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+              active = confinedNames;
               toWords =
                 v:
                 if builtins.isList v then
@@ -155,10 +164,8 @@ in
         {
           assertion =
             let
-              ksCfg = config.services.vpnKillSwitch or { instances = { }; };
-              vpnIf = ksCfg.vpnInterface or "";
-              ksInst = ksCfg.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+              vpnIf = config.medinix.vpn.interface or "";
+              active = confinedNames;
             in
             active == [ ]
             || (
@@ -188,8 +195,7 @@ in
         {
           assertion =
             let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+              active = confinedNames;
             in
             lib.all (
               name:
@@ -249,18 +255,16 @@ in
         {
           assertion =
             let
-              ksInst = config.services.vpnKillSwitch.instances or { };
-              active = lib.attrNames (lib.filterAttrs (_: v: v.enable or false) ksInst);
+              active = confinedNames;
             in
             lib.all (
               name:
               let
-                inst = ksInst.${name};
                 meta = config.medinix.manifest.${name} or null;
               in
-              meta != null && (inst.uid or null) == meta.uid
+              meta != null && (meta.egress or "direct") == "vpn" && meta.uid != null
             ) active;
-          message = "[mediNix/architecture] vpnKillSwitch-Instanz ohne passende Manifest-UID (oder unbekannter Dienst).";
+          message = "[mediNix/architecture] Confined Dienst ohne Manifest-egress/UID (oder unbekannter Dienst).";
         }
         {
           assertion =

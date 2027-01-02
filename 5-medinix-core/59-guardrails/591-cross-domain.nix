@@ -17,8 +17,13 @@ let
       config.medinix.manifest or { }
     );
   };
-  ks = config.services.vpnKillSwitch or { instances = { }; };
-  confined = name: (builtins.hasAttr name ks.instances) && ks.instances.${name}.enable;
+  # Confined = Manifest egress = "vpn" + Confinement an (Findung wie 525).
+  confinedNames = lib.attrNames (
+    lib.filterAttrs (
+      _n: m:
+      cfg.enable && cfg.usenet-confinement.enable && m.enable && (m.egress or "direct") == "vpn"
+    ) (config.medinix.manifest or { })
+  );
 
   enabledOf = n: (config.medinix.manifest.${n}.enable or false);
 
@@ -255,16 +260,16 @@ lib.mkIf cfg.enable {
       '';
     }
     {
-      assertion = cfg.usenet-confinement.enable -> confined "sabnzbd";
+      assertion = cfg.usenet-confinement.enable -> confinedNames != [ ];
       message = ''
-        [mediNix] usenet-confinement.enable is set, but vpnKillSwitch.instances.sabnzbd is not active.
+        [mediNix] usenet-confinement.enable is set, but no enabled manifest service declares egress = "vpn" (525 findet keinen confined Dienst).
         Option path: medinix.usenet-confinement.enable.
       '';
     }
     {
-      assertion = !confined "prowlarr";
+      assertion = ((config.medinix.manifest.prowlarr or { }).egress or "direct") != "vpn";
       message = ''
-        [mediNix] Prowlarr must NEVER be confined under vpnKillSwitch (it requires direct WAN access for indexers).
+        [mediNix] Prowlarr must NEVER declare egress = "vpn" (it requires direct WAN access for indexers).
       '';
     }
     {
@@ -364,14 +369,14 @@ lib.mkIf cfg.enable {
       message = "[mediNix/591] Folgende Dienste haben SystemCallFilter ohne SystemCallErrorNumber: ${lib.concatStringsSep ", " missingSyscallError}. Ohne SystemCallErrorNumber = EPERM tötet SIGSYS den Dienst still!";
     }
     {
-      assertion = (lib.filterAttrs (_: v: v.enable) ks.instances == { }) || cfg.vpn.enable;
-      message = "[mediNix/591] Aktive vpnKillSwitch-Instanz erfordert medinix.vpn.enable = true (useExistingInterface ist nur ein Untermodus davon).";
+      assertion = confinedNames == [ ] || cfg.vpn.enable;
+      message = "[mediNix/591] Confined Dienst (egress = vpn) erfordert medinix.vpn.enable = true (useExistingInterface ist nur ein Untermodus davon).";
     }
     {
       assertion =
         let
-          vpnIf = ks.vpnInterface or "";
-          activeNames = lib.attrNames (lib.filterAttrs (_: v: v.enable) ks.instances);
+          vpnIf = cfg.vpn.interface;
+          activeNames = confinedNames;
           toList =
             v:
             if builtins.isList v then
@@ -389,12 +394,11 @@ lib.mkIf cfg.enable {
             let
               u = config.systemd.services.${name} or { };
               binds = toList (u.bindsTo or [ ]) ++ toList (u.unitConfig.BindsTo or "");
-              routeRefs = binds ++ toList (u.requires or [ ]);
             in
-            lib.elem "wireguard-${vpnIf}.service" binds && lib.elem "medinix-vpn-route.service" routeRefs
+            lib.elem "wireguard-${vpnIf}.service" binds
           ) activeNames
         );
-      message = "[mediNix/591] Jede aktive vpnKillSwitch-Unit muss per BindsTo an wireguard-<if>.service und an medinix-vpn-route.service gebunden sein (Deadswitch-Pflicht).";
+      message = "[mediNix/591] Jede confined Unit muss per BindsTo an wireguard-<if>.service gebunden sein (Deadswitch-Pflicht; Routen macht networkd in 525).";
     }
   ];
 }

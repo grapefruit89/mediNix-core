@@ -50,13 +50,7 @@ let
   );
   tempDir = "/run/sabnzbd-tmp";
 
-  vpnIf =
-    if (config.services.vpnKillSwitch.vpnInterface or "") != "" then
-      config.services.vpnKillSwitch.vpnInterface
-    else if svc.vpn.interface != null && svc.vpn.interface != "" then
-      svc.vpn.interface
-    else
-      "";
+  vpnIf = if svc.vpn.interface != null && svc.vpn.interface != "" then svc.vpn.interface else "";
 
   # Systemd escapes hyphens in device unit names (e.g. wg-medinix -> wg\x2dmedinix)
   vpnDevUnit =
@@ -122,6 +116,9 @@ in
         stateMode = "stateful";
         realization = "module";
         hardeningProfile = "python";
+        # 525 findet diesen Dienst nur ueber Manifest + Programmregister
+        # (Schluessel = nixpkgs-Bezeichnung), nie per Instanz-Option/UID.
+        egress = "vpn";
         accessGroup = "internal";
         needsSharedGroup = true; # nur fuer downloadDir (D5)
 
@@ -189,16 +186,10 @@ in
           message = "[mediNix/539-sabnzbd] 'PrivateNetwork = true' (netns) ist verboten! SABnzbd nutzt UID-Routing (${toString meta.uid}).";
         }
         {
-          assertion =
-            (!svc.usenet-confinement.enable)
-            || ((config.services.vpnKillSwitch.instances.sabnzbd.uid or null) == meta.uid);
-          message = "[mediNix/539-sabnzbd] UID-Mismatch: SABnzbd muss für den Killswitch zwingend UID ${toString meta.uid} nutzen.";
-        }
-        {
           assertion = (!svc.usenet-confinement.enable) || (vpnIf != "");
           message = ''
             [mediNix/539-sabnzbd] FEHLER: VPN-DEADSWITCH KONFIGURATIONSFEHLER!
-            SABnzbd ist aktiv mit usenet-confinement.enable = true, aber weder 'medinix.vpn.interface' noch 'services.vpnKillSwitch.vpnInterface' ist definiert.
+            SABnzbd ist aktiv mit usenet-confinement.enable = true, aber 'medinix.vpn.interface' ist nicht definiert.
 
             ARCHITEKTUR-GRUND:
             SABnzbd lädt geschützte Inhalte. Um IP-Leaks ins WAN bei Verbindungsausfall
@@ -394,11 +385,6 @@ in
 
       medinix.persist.extraPaths = [ stateDir ];
 
-      services.vpnKillSwitch.instances.sabnzbd = {
-        enable = svc.usenet-confinement.enable;
-        inherit uid;
-        localAllow = [ port ];
-      };
     })
   ];
 }

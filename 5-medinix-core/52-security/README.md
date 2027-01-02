@@ -132,25 +132,20 @@ Provenance: `docs/archive/todo/blocks/39-notfallzugang-initrd.json`.
 - `users.users.media-admin`, `security.sudo.extraConfig`
 - `boot.initrd.luks.devices."root"` (systemd Stage 1 ist in 26.11 der einzige Pfad, #212)
 - `networking.wireguard.interfaces.<if>` (525)
-- `networking.nftables.tables.medinix_vpn_{mark,filter}` (526 — written only
-  while `networking.nftables.enable`)
-- `systemd.services.medinix-vpn-route` (526)
+- `networking.nftables.tables.medinix_vpn_filter` (525 — written only
+  while `networking.nftables.enable`; no mark table, uidrange is the
+  single selector)
+- `systemd.network.networks."30-vpn"` (525 — uidrange RoutingPolicyRules
+  + routes incl. unreachable default, table derived from module num)
 - `environment.etc."medinix-killswitch-resolv.conf"` (526)
 - `medinix.recommended.*` (suggestion only — see the host interface)
 
-**Imperative, deliberately** — the `ExecStart` of `medinix-vpn-route` (526):
-
-```
-ip rule add fwmark <mark> table <table> priority 1000
-ip route replace unreachable default table <table> metric 100
-ip route replace default dev <vpnIf> table <table> metric 10
-```
-
-That is **not** a setup script: it is `Type=oneshot` with `RemainAfterExit=true`,
-so the state is re-established on every boot, and `ExecStart` verifies
-fail-closed (`ip rule show | grep`). `networking.iproute2` is **not** an option
-for this on unstable (only `rttablesExtraConfig` exists); a `systemd-networkd`
-rewrite (`[RoutingPolicyRule]`/`[Route]`) is open.
+**No imperative route script anymore:** the former `medinix-vpn-route`
+oneshot (shell, fwmark + uidrange double selector) is replaced by
+systemd-networkd `[RoutingPolicyRule]`/`[Route]` in 525. Caveat: networkd
+withdraws rules when the wg interface disappears; fail-closed then rests
+on `RestrictNetworkInterfaces` (539) + nft drop. The VM wg-down leak test
+is the gate for this.
 
 Two deliberate couplings:
 

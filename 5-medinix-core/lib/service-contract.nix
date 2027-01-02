@@ -135,6 +135,12 @@ in
               description = "Realisierung: module | factory | external.";
             };
 
+            egress = lib.mkOption {
+              type = lib.types.enum df.manifest.egressClasses;
+              default = "direct";
+              description = "Egress-Klasse: direct | vpn. vpn = 525-Killswitch (UID-Routing, nft-Drop, DNS-Lock); nur fuer Dienste, die nie unverschluesselt raus duerfen.";
+            };
+
             # --- VERSIONS-RATSCHE (#119): Defaults aus der Baseline
             # (50-foundation/programm-register.json, eine Quelle). Module
             # deklarieren nur packageVersion des wirksamen Pakets.

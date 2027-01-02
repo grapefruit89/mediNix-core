@@ -53,7 +53,10 @@ vmStability.wrap (
           vpn.enable = true;
           vpn.useExistingInterface = true;
           vpn.interface = "wg0";
-          vpn.dnsServers = [ "192.0.2.53" ];
+          vpn.dns = [
+            "192.0.2.53"
+            "fd00::1"
+          ];
           usenet-confinement.enable = true;
           sabnzbd.enable = true;
         };
@@ -79,12 +82,6 @@ vmStability.wrap (
         # BPF-Allowlist kennt den Test-Store-Typ nicht -> Test-Override auf [].
         systemd.services.caddy-media.serviceConfig.RestrictFileSystems = lib.mkForce [ ];
         systemd.services.blocky.serviceConfig.RestrictFileSystems = lib.mkForce [ ];
-        services.vpnKillSwitch.vpnInterface = "wg0";
-        services.vpnKillSwitch.dnsServers = [
-          "192.0.2.53"
-          "fd00::1"
-        ];
-        services.vpnKillSwitch.ipv6 = true;
 
         environment.systemPackages = [
           pkgs.curl

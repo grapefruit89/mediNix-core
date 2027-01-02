@@ -24,8 +24,10 @@ class TestVpnKillswitch(unittest.TestCase):
         mutations = [
             self.text.replace("meta skuid", "meta skgid"),
             self.text.replace("udp dport { 53, 853, 5353 } counter drop", ""),
-            self.text.replace("unreachable default", "default"),
-            self.text.replace("uidrange", "uid"),
+            self.text.replace("unreachable", "blackhole"),
+            self.text.replace("User = uid", "User = name"),
+            self.text + "\n# fwmark\n",
+            self.text + "\n# vpnKillSwitch\n",
             self.text.replace("meta nfproto ipv6 counter drop", ""),
         ]
         for mutated in mutations:
