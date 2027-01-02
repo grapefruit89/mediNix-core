@@ -108,11 +108,12 @@ INVENTORY: dict[str, tuple[int, str, str]] = {
         "ausschliesslich aus dem Manifest (SSoT), siehe Issue #40.",
     ),
     "flake.nix": (
-        20,
+        21,
         "test-fixture",
         "Negative Eval-Checks und Beispiel-Host-Fixtures setzen Werte "
         "gezielt falsch/anders, um Assertions rot zu beweisen; kein "
-        "Produktiv-Host wird damit uebernommen.",
+        "Produktiv-Host wird damit uebernommen. +1 fuer "
+        "mediNix-negative-core-not-wan-capable (#257).",
     ),
 }
 

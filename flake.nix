@@ -2096,9 +2096,10 @@
               medinix.ingress.vhosts."jellyfin".accessGroup = lib.mkForce "public";
             };
 
-        # Ein 55-Dienst ohne WAN-Freigabe darf LAN-only bleiben (nicht mehr
-        # pauschal "jeder 55-Dienst muss WAN sein", Luigi-Klarstellung
-        # 2026-12-27). Positivtest: Override auf internal erzeugt eval-faehige
+        # Ein 55-Dienst darf per Vhost-Override effektiv LAN-only laufen
+        # (Bootstrap/LAN-only-Host, Luigi-Klarstellung 2026-12-27), bleibt
+        # aber im Manifest WAN-faehig (#257: wanAllowed + WAN-Klasse).
+        # Positivtest: Override auf internal erzeugt eval-faehige
         # Konfiguration; die Assertion-Liste enthaelt keinen WAN-Gate-Fehler.
         checks.mediNix-negative-core-wan-lan-only-allowed =
           let
@@ -2120,6 +2121,20 @@
             throw "Positive test core-wan-lan-only-allowed: unexpected WAN-Gate failure(s): ${
               lib.concatStringsSep "; " (map (a: a.message) wanFailures)
             }";
+
+        # #257 Vollstaendigkeit: ein aktiver 55-core-Dienst, dessen Manifest
+        # auf internal zurueckgestuft wird, ist nicht mehr WAN-faehig und
+        # muss rot sein (wanAllowed=false ist durch
+        # mediNix-negative-core-wan-manifest abgedeckt).
+        checks.mediNix-negative-core-not-wan-capable =
+          expectAssertion "core-not-wan-capable"
+            "[mediNix/519] WAN gate: active 55-core service(s) not WAN-capable"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.jellyfin.enable = true;
+              medinix.jellyfin.sso.enable = true;
+              medinix.manifest.jellyfin.accessGroup = lib.mkForce "internal";
+            };
 
         # #249 Pocket ID "My apps" guest-visibility invariant for 55-core:
         # every WAN-exposed 55-core service must have pocketIdGroupRestricted = false
@@ -2488,6 +2503,44 @@
               medinix.seerr.enable = true;
             };
 
+        # #257: 517 oauth2-proxy ist Auth-Backend hinter Caddy (UDS,
+        # accessGroup = "none"), nie ein direkter WAN-vHost. Ein Override
+        # auf public muss am WAN-Gate rot sein.
+        checks.mediNix-negative-wan-oauth2-proxy-direct =
+          expectAssertion "wan-oauth2-proxy-direct"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.oauth2Proxy.enable = true;
+              medinix.ingress.vhosts."oauth2-proxy".accessGroup = "public";
+            };
+
+        # #257: WAN-Zielscope ist exakt 551-556; ein synthetischer
+        # 557-Dienst mit wanAllowed + WAN-Klasse bleibt draussen.
+        checks.mediNix-negative-wan-core-slot-outside =
+          expectAssertion "wan-core-slot-outside"
+            "[mediNix/519] WAN gate: WAN entry outside 55-core/edge exceptions"
+            {
+              medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+              medinix.manifest.core-slot-test = {
+                enable = true;
+                num = 557;
+                hasDaemon = false;
+                accessGroup = "public";
+                wanAllowed = true;
+                monitoring.enable = false;
+              };
+            };
+
+        # #257 (Alarm aus #258): tls.mode = "internal" ist LAN-only und
+        # darf einen WAN-Dienst nicht legitimieren; WAN braucht ACME/custom.
+        checks.mediNix-negative-wan-internal-tls = expectAssertion "wan-internal-tls" "without active TLS" {
+          medinix.domain = "example.com";
+          medinix.ingress.trustedCidrs = [ "10.0.0.0/8" ];
+          medinix.ingress.tls.mode = "internal";
+          medinix.seerr.enable = true;
+        };
+
         # ADR-51: 517 einschalten ohne https-Issuer, ohne versiegelte Secrets
         # oder mit leeren emailDomains waere ein Auth-Proxy, der still nicht
         # einloggt oder falsch vertraut -> Build-Fehler.
@@ -2597,6 +2650,86 @@
                 echo "FAIL: explicit loopback/gateway deny missing in Caddyfile"; exit 1;
               }
               echo "ok: explicit loopback/gateway deny rendered" > $out
+            '';
+        # #250 LAN/WG: eine oeffentliche CIDR in trustedCidrs wuerde
+        # lanAbort fuer WAN-Quellen oeffnen — Assertion muss greifen
+        # (bisher war nur der zu weite Prefix /1 gepinnt).
+        checks.mediNix-negative-cidr-public = expectAssertion "cidr-public" "overly broad prefix" {
+          medinix.ingress.trustedCidrs = [ "8.8.8.0/24" ];
+          medinix.seerr.enable = true;
+        };
+
+        # #250: RFC 6598 nur als exaktes WG-Peer-Subnetz (Prefix >= /16).
+        # Das pauschale 100.64.0.0/10 vertraut jedem CGNAT-Nachbarn.
+        checks.mediNix-negative-cidr-cgnat-blanket =
+          expectAssertion "cidr-cgnat-blanket" "overly broad prefix"
+            {
+              medinix.ingress.trustedCidrs = [
+                "192.168.2.0/24"
+                "100.64.0.0/10"
+              ];
+              medinix.seerr.enable = true;
+            };
+
+        # #250: Host-Bits gesetzt ist nicht kanonisch — Caddy wuerde still
+        # auf das weitere Netz maskieren als geschrieben.
+        checks.mediNix-negative-cidr-noncanonical =
+          expectAssertion "cidr-noncanonical" "overly broad prefix"
+            {
+              medinix.ingress.trustedCidrs = [ "100.64.15.7/24" ];
+              medinix.seerr.enable = true;
+            };
+
+        # #250 (positive): exaktes LAN- (RFC1918) + WG-Peer-Subnetz
+        # (RFC6598 /24) rendert lanAbort mit genau diesen CIDRs, Loopback
+        # und Gateway bleiben explizit geblockt, und accessGroup = "none"
+        # rendert gar keinen vHost (sonarr.lan darf nicht auftauchen).
+        checks.mediNix-caddy-lan-wg-trusted =
+          let
+            c =
+              (lib.nixosSystem {
+                inherit system;
+                modules = baseModules {
+                  medinix.domain = "example.com";
+                  medinix.ingress.trustedCidrs = [
+                    "192.168.2.0/24"
+                    "100.64.15.0/24"
+                  ];
+                  # Seerr ist WAN (public): Fixture assertion-sauber mit
+                  # ACME statt ohne WAN-TLS (#257).
+                  medinix.ingress.tls.acmeHost = "example.com";
+                  medinix.ingress.tls.acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
+                  medinix.host.lanGateway = "192.168.2.1";
+                  medinix.seerr.enable = true;
+                  medinix.sonarr.enable = true;
+                  medinix.ingress.vhosts.sonarr.accessGroup = "none";
+                };
+              }).config;
+            caddyfile =
+              pkgs.writeText "lan-wg-trusted.Caddyfile"
+                c.environment.etc."caddy-media/Caddyfile".text;
+          in
+          pkgs.runCommand "caddy-lan-wg-trusted-ok"
+            {
+              nativeBuildInputs = [
+                pkgs.gnugrep
+                pkgs.coreutils
+              ];
+            }
+            ''
+              grep -q '@blocked not remote_ip 192.168.2.0/24 100.64.15.0/24' ${caddyfile} || {
+                echo "FAIL: lanAbort does not carry exactly the LAN+WG trustedCidrs"; exit 1;
+              }
+              grep -q '@explicit_blocked remote_ip 127.0.0.0/8 ::1/128 192.168.2.1' ${caddyfile} || {
+                echo "FAIL: explicit loopback/gateway deny missing in Caddyfile"; exit 1;
+              }
+              grep -q 'seerr.lan' ${caddyfile} || {
+                echo "FAIL: active service has no .lan site"; exit 1;
+              }
+              if grep -q 'sonarr.lan' ${caddyfile}; then
+                echo "FAIL: accessGroup = none rendered a vhost"; exit 1;
+              fi
+              echo "ok: LAN/WG trustedCidrs rendered, loopback/gateway denied, none has no vhost" > $out
             '';
         # RT-1/RT-3/RT-5 (positive): ntfy's vhost (enable flag under
         # observability) must render, the admin endpoint must be the hardened

@@ -85,7 +85,46 @@ field is optional; an unset field lets the service manifest decide.
 
 ## LAN & WireGuard reachability (#250)
 
-`ingress.trustedCidrs` accepts RFC1918 and RFC6598 (`100.64.0.0/10` with prefix ≥ `/10`, e.g. a narrow WireGuard peer subnet like `100.64.15.0/24`). Within `51-access`, `accessGroup = "none"` is intentional for non-HTTP / internal-only components:
+Decision (2026-12-29): every app outside `55-core` stays reachable from the
+LAN (RFC 1918) **and** from the WireGuard LAN (RFC 6598) — and from nowhere
+else. WAN exposure remains `55-core` only (plus the `511`/`512`/`517`
+auth chain); a non-55 app never becomes WAN-visible by adding a CIDR here.
+
+How it renders (511 + `lib/caddy-render.nix`): every active service with
+`accessGroup != "none"` gets `http://<name>.lan`; non-WAN services also get
+`https://<name>.<domain>` when a host domain and TLS are set. Both are
+local sites guarded by `lanAbort`: only source IPs inside
+`ingress.trustedCidrs` pass (`@blocked not remote_ip <trustedCidrs>` →
+`abort`). Before that, `lanAbort` explicitly aborts loopback
+(`127.0.0.0/8`, `::1/128`) and the configured `medinix.host.lanGateway`
+(hairpin NAT would otherwise make a WAN request look like a LAN source) —
+even when they fall inside a trusted CIDR. `internal` is exactly this
+class: reachable from LAN/WG, never from WAN, no `forward_auth`.
+
+`ingress.trustedCidrs` is the whole trust boundary, so it is validated
+fail-closed at eval time (`lib/ingress-access.nix` `isPrivateCidr`, asserted
+in 511; there is no implicit trust and no default):
+
+| Entry | Rule |
+| --- | --- |
+| RFC 1918 LAN (`10/8`, `172.16/12`, `192.168/16`) | accepted at or below the reservat prefix; write the exact LAN subnet (e.g. `192.168.2.0/24`), not the whole reservat |
+| RFC 6598 WireGuard (`100.64.0.0/10`) | only the exact WG peer subnet, prefix ≥ `/16` (e.g. `100.64.15.0/24`); blanket `100.64.0.0/10` is a build error — it would trust every CGNAT neighbour |
+| Public / documentation / invalid CIDR | build error (e.g. `8.8.8.0/24`, `192.0.2.0/24`, `/0`, `/1`) |
+| Non-canonical address (host bits set) | build error (e.g. `192.168.2.5/24`); Caddy would silently mask it to a wider net than written |
+| Loopback (`127.0.0.0/8`, `::1/128`) | build error in `trustedCidrs`, and `lanAbort` blocks it regardless |
+| Empty list with any active vhost | build error (no implicit RFC1918/CGNAT trust) |
+
+The concrete values — the real LAN subnet, the exact WG peer subnet, DNS
+and the live WG test — are host configuration and live in the private host
+repo (`grapefruit89/nix-private#20`); the core only defines and validates
+the contract above. No host domain, peer address or secret belongs here.
+
+`accessGroup = "none"` means **no ingress at all**: `enabledServicesOf`
+(`lib/ingress-access.nix`) drops the service before rendering, so 511
+creates neither a `.lan` nor a `.<domain>` site and 513/515 publish no
+route for it. It is not "LAN-only" (that is `internal`) and not a weaker
+form of `public`. Within `51-access`, `accessGroup = "none"` is intentional
+for non-HTTP / internal-only components:
 
 | Module | `accessGroup` | Reason |
 | --- | --- | --- |
@@ -162,7 +201,7 @@ medinix.domain = "example.tld";
 medinix.ingress.enable = true;
 # MANDATORY as soon as any vhost or the landing page is on — 511 aborts
 # otherwise ("no implicit trust of RFC1918/CGNAT"). Put your real LAN nets here.
-medinix.ingress.trustedCidrs = [ "192.168.2.0/24" "10.0.0.0/8" ];
+medinix.ingress.trustedCidrs = [ "192.168.2.0/24" "100.64.15.0/24" ]; # exact LAN + WG peer subnets (#250)
 medinix.ingress.tls.acmeHost = "example.tld";
 medinix.ingress.tls.acmeCredential = "/path/to/cf.cred";
 ```
@@ -183,7 +222,8 @@ in this order:
 | `public vhost(s) without authentication` | `accessGroup = "public"` while `auth.mode != "forward-auth"` | set `auth.mode = "forward-auth"`, or acknowledge with `allowUnauthenticated = true` |
 | `public vhost(s) with unauthenticatedPaths (auth bypass)` | a path allowlist on a `public` vhost without an ack | drop the paths, use `accessGroup = "stream"`, set `acknowledgePathBypass = true`, or `allowUnauthenticated = true` |
 | `declared but unresolvable` | `ingress.vhosts."foo"` without `medinix.foo.enable` | enable the service or drop the vhost entry |
-| `trustedCidrs enthält Nicht-Private-Netze oder /0` | a public CIDR | private ranges only |
+| `trustedCidrs contains non-private, non-canonical or overly broad prefix networks` | a public CIDR, host bits set, `/1`, or blanket `100.64.0.0/10` | exact private LAN / WG peer subnet, canonical network address, RFC 6598 prefix ≥ `/16` |
+| `trustedCidrs contains loopback networks` | `127.0.0.0/8` or `::1/128` in `trustedCidrs` | drop it — loopback is blocked by `lanAbort`, never trusted |
 | `acmeCredential == dns.ddns.cloudflareTokenCredential` | one token for ACME **and** DDNS | issue two separate tokens (ADR-514/R11) |
 
 `unauthenticatedPaths` is deliberately an **authentication bypass** list.
@@ -216,4 +256,4 @@ curl -sI https://seerr.example.tld | grep -i 'strict-transport-security'   # TLS
 dig +short seerr.example.tld          # expliziter WAN-CNAME -> wan.{zone} (513)
 ```
 
-Ohne TLS (`tls.mode = "off"`) antwortet nur ein LAN-only-Vhost auf `http://`; WAN-Vhosts brauchen ACME/custom/internal (511-Assertion).
+Ohne TLS (`tls.mode = "off"`) antwortet nur ein LAN-only-Vhost auf `http://`; WAN-Vhosts brauchen ACME/custom, `internal` ist LAN-only und legitimiert kein WAN (#257, 511-Assertion).

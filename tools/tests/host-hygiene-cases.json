@@ -44,6 +44,20 @@
       "path": "5-medinix-core/host-examples/q958/local.nix",
       "text": "x = \"192.168.2.73\"; y = \"aa:bb:cc:dd:ee:ff\";\n",
       "expect": []
+    },
+    {
+      "name": "trustedcidrs-protocol-constants",
+      "path": "5-medinix-core/default.nix",
+      "text": "example = [ \"192.168.2.0/24\" \"100.64.15.0/24\" ]; # never blanket 100.64.0.0/10\n",
+      "expect": []
+    },
+    {
+      "name": "trustedcidrs-new-literal-rot",
+      "path": "5-medinix-core/51-access/511-caddy.nix",
+      "text": "x = \"192.168.99.0/24\";\n",
+      "expect": [
+        "lan-ipv4"
+      ]
     }
   ]
 }

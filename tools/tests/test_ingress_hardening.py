@@ -137,5 +137,71 @@ class TestRest212Pins(unittest.TestCase):
     def test_core_security_2611(self):
         self.assertNotIn("boot.initrd.systemd.enable = true", self.core_sec)
         self.assertIn('"ssh-mldsa44-ed25519"', self.core_sec)
+class TestWanScope257(unittest.TestCase):
+    """#257: WAN-Zielscope exakt 55-core (551-556) + Edge/IdP 511/512.
+
+    Die Eval-Beweise stehen in den flake-Negativchecks; hier die
+    strukturellen Pins, die ein Refactor nicht still aufweichen darf.
+    """
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[2]
+        cls.ia = (root / "5-medinix-core/lib/ingress-access.nix").read_text()
+        cls.caddy = (root / "5-medinix-core/51-access/511-caddy.nix").read_text()
+        cls.guard = (root / "5-medinix-core/51-access/519-ingress-guardrails.nix").read_text()
+        cls.oauth = (root / "5-medinix-core/51-access/517-oauth2-proxy.nix").read_text()
+        cls.flake = (root / "flake.nix").read_text()
+    def test_core_range_exactly_551_556(self):
+        self.assertIn("num >= 551 && num <= 556", self.ia)
+        self.assertNotIn("num >= 550", self.ia)
+    def test_core_completeness_gate(self):
+        self.assertIn("coreNotWan", self.ia)
+        self.assertIn("wanGate.coreNotWan == [ ]", self.guard)
+        self.assertIn("not WAN-capable", self.guard)
+    def test_wan_tls_excludes_internal(self):
+        block = self.ia.split("wanTlsEnabledOf =", 1)[1].split(";", 1)[0]
+        self.assertIn('ing.tls.mode == "custom"', block)
+        self.assertNotIn('"internal"', block)
+        self.assertIn("assertion = (wanEnabled == { }) || wanTlsEnabled;", self.caddy)
+    def test_oauth2_proxy_never_direct_wan(self):
+        self.assertIn('accessGroup = "none";', self.oauth)
+        self.assertNotIn("wanAllowed = true", self.oauth)
+    def test_flake_negative_checks_present(self):
+        for name in ("mediNix-negative-core-not-wan-capable",
+                     "mediNix-negative-wan-oauth2-proxy-direct",
+                     "mediNix-negative-wan-core-slot-outside",
+                     "mediNix-negative-wan-internal-tls",
+                     "mediNix-negative-wan-non-core",
+                     "mediNix-negative-core-wan-manifest"):
+            self.assertIn(name, self.flake)
+
+class TestTrustedCidrs250(unittest.TestCase):
+    """#250: LAN/WG trustedCidrs-Enge, accessGroup none, lanAbort-Deny."""
+    @classmethod
+    def setUpClass(cls):
+        cls.ia = ih.INGRESS_ACCESS.read_text()
+        cls.render = ih.CADDY_RENDER.read_text()
+        cls.doc = ih.SERVICE_DOC.read_text()
+    def test_repo_green(self):
+        self.assertEqual(ih.validate_trusted_cidrs(self.ia, self.render, self.doc), [])
+    def test_mutations_red(self):
+        muts = [
+            # CGNAT wieder pauschal /10 erlaubt.
+            (self.ia.replace("o2 <= 127 && prefix >= 16", "o2 <= 127 && prefix >= 10"), self.render, self.doc),
+            # Kanonik-Pruefung entfernt (Host-Bits wieder erlaubt).
+            (self.ia.replace("&& canonicalV4", ""), self.render, self.doc),
+            # accessGroup none wieder gerendert.
+            (self.ia.replace('accessGroupOf cfg n m != "none"', "true"), self.render, self.doc),
+            # Loopback-/Gateway-Deny aus lanAbort entfernt.
+            (self.ia, self.render.replace('"127.0.0.0/8"', '"127.0.0.0/9"'), self.doc),
+            (self.ia, self.render.replace("lib.optional (lanGateway != null) lanGateway", ""), self.doc),
+            # CIDR-Abort invertiert/entfernt.
+            (self.ia, self.render.replace("@blocked not remote_ip", "@blocked remote_ip"), self.doc),
+            # Doku-Vertrag aufgeweicht.
+            (self.ia, self.render, self.doc.replace("blanket `100.64.0.0/10` is a build error", "blanket CGNAT is fine")),
+            (self.ia, self.render, self.doc.replace("grapefruit89/nix-private#20", "the host repo")),
+        ]
+        for ia, render, doc in muts:
+            self.assertTrue(ih.validate_trusted_cidrs(ia, render, doc))
 if __name__ == "__main__":
     unittest.main(verbosity=2)

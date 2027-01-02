@@ -48,15 +48,16 @@ rec {
   enabledServicesOf =
     cfg: manifest: lib.filterAttrs (n: m: m.enable && accessGroupOf cfg n m != "none") manifest;
 
-  # Dekade 55 ist der WAN-faehige Kern (551-556); 56-player ist eine
-  # LAN-only-Player-Dekade. Nur 55-Dienste mit expliziter Manifest-Freigabe
+  # WAN-Zielscope ist ausschliesslich 55-core mit den aktiven Diensten
+  # 551-556 (#257); Slot 550 und 557-559 sind kein WAN-Scope, 56-player ist
+  # eine LAN-only-Player-Dekade. Nur 551-556 mit expliziter Manifest-Freigabe
   # (wanAllowed = true UND WAN-accessGroup) duerfen ins WAN.
   isCoreService =
     m:
     let
       num = m.num or 0;
     in
-    num >= 550 && num <= 559;
+    num >= 551 && num <= 556;
 
   isPlayerService =
     m:
@@ -104,9 +105,15 @@ rec {
     && (m.wanAllowed or false)
     && (isCoreService m || isWanEdgeException n m);
 
-  # Categorised violations of the WAN invariant (#121/#125/#249):
+  # Categorised violations of the WAN invariant (#121/#125/#249/#257):
   #   outside             = WAN entry outside 55-core / edge exceptions
   #   unapproved          = WAN entry without manifest approval (wanAllowed + WAN class for 55)
+  #   coreNotWan          = enabled 551-556 service that is not WAN-capable in
+  #                         the manifest (wanAllowed = false or non-WAN class);
+  #                         completeness direction of #257. A vhost override
+  #                         to "internal" (bootstrap / LAN-only host) does NOT
+  #                         trigger this: capability is a manifest property,
+  #                         effective exposure stays an operator decision.
   #   guestRestrictedCore = 55-core WAN service restricted away from Pocket ID guests ("My apps", #249)
   wanGateOf =
     cfg: manifest:
@@ -127,6 +134,7 @@ rec {
         n: claimsWan n && ((core n && !(allowed n && manifestWan n)) || (edge n && !(allowed n)))
       ) names;
       gateOk = n: !(hasValidWanGateException n);
+      coreNotWan = lib.filter (n: enabled n && core n && !(allowed n && manifestWan n)) names;
       guestRestrictedCore = lib.filter (
         n:
         effectiveWan n
@@ -139,6 +147,7 @@ rec {
       inherit
         outside
         unapproved
+        coreNotWan
         guestRestrictedCore
         ;
     };
@@ -227,13 +236,28 @@ rec {
   tlsEnabledOf =
     ing: ing.tls.acmeHost != null || ing.tls.mode == "custom" || ing.tls.mode == "internal";
 
-  # Semantische CIDR-Validierung (D-14-02):
+  # WAN-taugliches TLS (#257, Alarm aus #258): `internal` ist die
+  # LAN-only-CA von Caddy (510: tls.mode "internal" = LAN-only) und darf
+  # eine WAN-Exposition nicht legitimieren. Nur ACME (514) oder ein
+  # eigenes Zertifikat (`custom`) zaehlen fuer WAN-Vhosts; `internal`
+  # bleibt fuer LAN-Vhosts/Secure-Context ueber tlsEnabledOf aktiv.
+  wanTlsEnabledOf = ing: ing.tls.acmeHost != null || ing.tls.mode == "custom";
+
+  # Semantische CIDR-Validierung (D-14-02, #250):
   # Prueft, ob ein gegebener CIDR-String syntaktisch und semantisch in private
   # IP-Bereiche faellt (RFC 1918, RFC 6598 CGNAT, RFC 4193 ULA, Loopback, Link-Local)
   # und weder zu weite Prefixe noch fehlerhafte Adressen enthaelt. Die
   # Prefix-Untergrenze haengt am jeweiligen Bereich (z. B. /12 fuer das
   # mittlere RFC-1918-Reservat), damit ein zu weiter Prefix keine
   # oeffentlichen Netze mitfreigibt.
+  # #250 LAN/WireGuard: RFC 6598 ist nur als enges WG-Peer-Subnetz erlaubt
+  # (Prefix >= /16, z. B. 100.64.15.0/24) — das pauschale 100.64.0.0/10
+  # wuerde jedem CGNAT-Nachbarn vertrauen und ist ein Build-Fehler. IPv4-
+  # Eintraege muessen ausserdem die kanonische Netzadresse sein (Host-Bits
+  # null): Caddy maskiert sonst still auf ein weiteres Netz als geschrieben
+  # (192.168.2.5/24 -> 192.168.2.0/24). Loopback bleibt hier semantisch
+  # "privat", wird fuer trustedCidrs aber in 511 gesondert abgelehnt und
+  # von lanAbort explizit geblockt.
   isPrivateCidr =
     c:
     let
@@ -249,6 +273,17 @@ rec {
       v4Octets = if v4 == null then null else map parseOctet v4;
       v4Valid = v4Octets != null && lib.all (o: o != null && o <= 255) v4Octets;
 
+      # Kanonische IPv4-Netzadresse: Adresse ist ein Vielfaches der
+      # Blockgroesse 2^(32-prefix). Nur bei prefix <= 32 ausgewertet
+      # (&& ist lazy, die Reihenfolge unten ist Teil des Vertrags).
+      pow2 = n: if n == 0 then 1 else 2 * pow2 (n - 1);
+      addrInt = if v4Valid then lib.foldl' (acc: o: acc * 256 + o) 0 v4Octets else 0;
+      canonicalV4 =
+        let
+          blockSize = pow2 (32 - prefix);
+        in
+        addrInt - (addrInt / blockSize) * blockSize == 0;
+
       ula = builtins.match "[fF][cCdD][0-9A-Fa-f]{2}:.*" addr != null;
       linkLocal = builtins.match "[fF][eE][89aAbB][0-9A-Fa-f]:.*" addr != null;
       loopback = addr == "::1";
@@ -258,6 +293,7 @@ rec {
     else if v4Octets != null then
       v4Valid
       && prefix <= 32
+      && canonicalV4
       && (
         let
           o = v4Octets;
@@ -269,7 +305,7 @@ rec {
         || (o1 == 192 && o2 == 168 && prefix >= 16)
         || (o1 == 127 && prefix >= 8)
         || (o1 == 169 && o2 == 254 && prefix >= 16)
-        || (o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 10)
+        || (o1 == 100 && o2 >= 64 && o2 <= 127 && prefix >= 16)
       )
     else
       prefix <= 128

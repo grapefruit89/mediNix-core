@@ -67,14 +67,21 @@
     prowlarr.enable = true;
     seerr.enable = true;
 
-    # Ingress — Caddy; 55-core-Dienste bleiben WAN-faehig (TLS internal als
-    # Platzhalter, bis ACME/acmeHost gesetzt ist).
+    # Ingress — Caddy, LAN-only: die 55-core-Dienste bleiben im Manifest
+    # WAN-faehig (#257), werden hier aber per Vhost-Override effektiv auf
+    # "internal" gesetzt. tls.mode = "internal" ist die LAN-CA und
+    # legitimiert keine WAN-Exposition; fuer WAN waere ACME (acmeHost +
+    # acmeCredential) oder tls.mode = "custom" noetig.
     ingress = {
       enable = true;
       # Kein implizites Vertrauen auf RFC1918: das LAN muss explizit stehen,
       # sonst bricht die Assertion den Build.
       trustedCidrs = [ "192.168.1.0/24" ];
       tls.mode = "internal";
+      vhosts = {
+        jellyfin.accessGroup = "internal";
+        seerr.accessGroup = "internal";
+      };
     };
   };
 }

@@ -176,12 +176,15 @@ let
     }
   ) oidcPinned;
 
-  # WAN gate (#121/#125/#249): only 55-core services with explicit manifest
-  # approval (wanAllowed = true AND WAN class in the manifest) may be
-  # WAN-exposed; all other decades are strictly LAN-only. The only exceptions
-  # are the edge/IdP services 511 Caddy and 512 Pocket ID named centrally in
-  # `51-access/wan-policy.json`. WAN-exposed 55-core services must be visible
-  # to non-admin Pocket ID guests in "My apps" (`pocketIdGroupRestricted = false`,
+  # WAN gate (#121/#125/#249/#257): only 55-core services (551-556) with
+  # explicit manifest approval (wanAllowed = true AND WAN class in the
+  # manifest) may be WAN-exposed, and every enabled 551-556 service must
+  # stay WAN-capable in the manifest (completeness, #257); all other
+  # decades are strictly LAN/WireGuard-only. The only exceptions are the
+  # edge/IdP services 511 Caddy and 512 Pocket ID named centrally in
+  # `51-access/wan-policy.json` (517 oauth2-proxy is internal behind
+  # Caddy, never a direct WAN vhost). WAN-exposed 55-core services must
+  # be visible to non-admin Pocket ID guests in "My apps" (`pocketIdGroupRestricted = false`,
   # `pocketIdGroups = [ ]`); time-limited exceptions carry justification + expiry
   # (`tools/checks/wan_policy.py`).
   wanGate = ia.wanGateOf cfg (cfg.manifest or { });
@@ -205,6 +208,18 @@ let
         55-core services need both: accessGroup = public|stream|idp in the
         manifest and wanAllowed = true. Edge exceptions (511/512) need
         wanAllowed = true. Missing/unclear WAN class is LAN-only (fail-closed).
+      '';
+    }
+    {
+      assertion = wanGate.coreNotWan == [ ];
+      message = ''
+        [mediNix/519] WAN gate: active 55-core service(s) not WAN-capable:
+        ${lib.concatStringsSep ", " wanGate.coreNotWan}.
+        Every enabled 551-556 service must declare wanAllowed = true and a
+        WAN accessGroup (public|stream|idp) in the manifest (#257: 55-core
+        is the only WAN target scope). A vhost override to "internal" for
+        bootstrap or a LAN-only host stays allowed; downgrading the
+        manifest itself does not.
       '';
     }
     {

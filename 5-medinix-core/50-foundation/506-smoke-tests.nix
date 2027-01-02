@@ -49,9 +49,12 @@ _: {
           medinix.ingress.trustedCidrs = [
             "fd00::/8"
           ];
-          # WAN-Klasse (navidrome = public) braucht TLS + Host-Domain.
+          # WAN-Klasse (navidrome = public) braucht WAN-TLS + Host-Domain:
+          # ACME (acmeHost), nicht tls.mode = "internal" (LAN-only, #257).
           medinix.domain = "example.com";
-          medinix.ingress.tls.mode = "internal";
+          medinix.ingress.tls.mode = "off";
+          medinix.ingress.tls.acmeHost = "example.com";
+          medinix.ingress.tls.acmeCredential = "/var/lib/credstore.encrypted/cf-acme.cred";
           # Navidrome ist public (forward_auth -> Pocket ID + ExtAuth-Header).
           medinix.ingress.auth.mode = "forward-auth";
           medinix.ingress.auth.forwardAuthUpstream = "http://127.0.0.1:5170";

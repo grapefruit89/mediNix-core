@@ -105,6 +105,12 @@
       "path": "5-medinix-core/(51-access/516-crowdsec|52-security/526-zonen|52-security/527-ssh-guard)\\.nix",
       "match": "(169\\.254\\.0\\.0/16|100\\.64\\.0\\.0/10|224\\.0\\.0\\.0/4)",
       "reason": "Weitere nicht-oeffentliche Protokollnetze (Link-Local/CGNAT/Multicast) in 516/526/527."
+    },
+    {
+      "rule": "lan-ipv4",
+      "path": "5-medinix-core/(51-access/511-caddy|lib/ingress-access|default)\\.nix",
+      "match": "(100\\.64\\.0\\.0/10|100\\.64\\.15\\.0/24|192\\.168\\.2\\.0/24|192\\.168\\.2\\.5/24)",
+      "reason": "RFC6598-Protokollkonstante und RFC1918/RFC6598-Beispielnetze der trustedCidrs-Doku (#250) in 511/ingress-access/default; keine Host-Werte, andere Literale bleiben rot."
     }
   ]
 }

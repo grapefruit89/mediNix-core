@@ -39,7 +39,12 @@ vmStability.wrap (
           ingress.trustedCidrs = [
             "fd00::/8"
           ];
+          # tls internal ist LAN-only und legitimiert kein WAN (#257):
+          # Jellyfin/Seerr laufen im VM-Test effektiv internal (Manifest
+          # bleibt WAN-faehig), Caddy startet mit der internen CA wie bisher.
           ingress.tls.mode = "internal";
+          ingress.vhosts.jellyfin.accessGroup = "internal";
+          ingress.vhosts.seerr.accessGroup = "internal";
           storage.mediaRoot = "/var/lib/medinix-test/media";
           storage.downloadDir = "/var/lib/medinix-test/downloads";
           # LoadCredentialEncrypted braucht ein systemd-creds-Blob; im VM-Test
