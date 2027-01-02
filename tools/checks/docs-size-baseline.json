@@ -1,0 +1,88 @@
+{
+  "_comment": "#72 Zielgroessen-Baseline: Bestand ueber Decke eingefroren. Eintrag streichen, sobald Datei unter Decke faellt (Gate wird sonst rot). Neue Eintraege nur mit Begruendung im PR.",
+  "caps": {
+    "adr": 160,
+    "readme": 300,
+    "runbook": 500,
+    "arch": 600,
+    "docs": 400
+  },
+  "overCap": [
+    {
+      "path": "docs/adr/ADR-0000-dezimalrahmen-verfassung.md",
+      "kind": "adr",
+      "lines": 730,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-50-foundation.md",
+      "kind": "adr",
+      "lines": 178,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-51-access.md",
+      "kind": "adr",
+      "lines": 373,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-52-security.md",
+      "kind": "adr",
+      "lines": 294,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-55-core.md",
+      "kind": "adr",
+      "lines": 179,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-56-exposition.md",
+      "kind": "adr",
+      "lines": 225,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/adr/ADR-57-maintenance.md",
+      "kind": "adr",
+      "lines": 371,
+      "cap": 160,
+      "reason": "Bestand #72: Dekaden-/Verfassungs-ADR, Register-Charakter; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/meta/LEGACY-REPO-HARVEST.md",
+      "kind": "docs",
+      "lines": 480,
+      "cap": 400,
+      "reason": "Bestand #72: eingefroren; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/meta/SCRATCHBOARD.md",
+      "kind": "docs",
+      "lines": 611,
+      "cap": 400,
+      "reason": "Bestand #72: eingefroren; schrumpfen freiwillig, wachsen rot."
+    },
+    {
+      "path": "docs/meta/antipatterns.md",
+      "kind": "docs",
+      "lines": 530,
+      "cap": 400,
+      "reason": "Bestand #72: eingefroren; schrumpfen freiwillig, wachsen rot."
+    }
+  ],
+  "knownDuplicateIds": {
+    "0000": [
+      "docs/adr/ADR-0000-dezimalrahmen-verfassung.md",
+      "docs/meta/ADR-0000-v2-draft.md"
+    ]
+  }
+}

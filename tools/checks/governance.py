@@ -799,6 +799,51 @@ def run_anchors(argv=None):
     return _with_argv("anchors", argv, main_anchors)
 
 
+# #216: Byte-Decke ist Ratsche (6000 -> 5850 nach budgetneutralem Tausch,
+# Bestand 5776). Senken ist Fortschritt, Anheben braucht Begruendung im PR;
+# die Anker verriegeln die eingetauschten Regeln gegen stilles Streichen.
+COCKPIT_BUDGETS = {
+    "AGENTS.md": (70, 650, 5850),
+    "map.md": (100, 700, 5500),
+}
+AGENTS_ANCHORS = (
+    "git fetch origin --prune",
+    "sofort `git add`",
+    "generierte Spiegel",
+    "Ask first:",
+    "Never:",
+    "Abschluss = Beleg",
+    "tools/tests/test_<name>.py",
+    "3 Probes",
+)
+
+
+def cockpit_errors(root):
+    """Reine Pruefung (testbar): Budgets, Pointer, AGENTS-Anker (#216)."""
+    errors = []
+    for name, (max_lines, max_words, max_bytes) in COCKPIT_BUDGETS.items():
+        path = root / name
+        if not path.is_file():
+            errors.append(f"{name}: Datei nicht gefunden")
+            continue
+        raw = path.read_bytes()
+        text = raw.decode("utf-8")
+        lines, words, size = len(text.splitlines()), len(text.split()), len(raw)
+        if lines > max_lines or words > max_words or size > max_bytes:
+            errors.append(
+                f"{name}: {lines}/{max_lines} Zeilen, {words}/{max_words} "
+                f"Woerter, {size}/{max_bytes} Bytes"
+            )
+        if name == "AGENTS.md":
+            for needle in AGENTS_ANCHORS:
+                if needle not in text:
+                    errors.append(f"AGENTS.md: Anker fehlt: {needle!r} (#216)")
+    for ptr in ("CLAUDE.md", "GEMINI.md"):
+        if not (root / ptr).is_file():
+            errors.append(f"{ptr}: Pointer-Datei nicht gefunden")
+    return errors
+
+
 def run_cockpit(argv=None):
     # ---
     # id: "check-ai-cockpit"
@@ -819,7 +864,8 @@ def run_cockpit(argv=None):
     Zustand und der Token-Gewinn ist nach wenigen Sitzungen weg.
 
     Regeln:
-      1. AGENTS.md existiert, <= 70 Zeilen, <= 650 Woerter, <= 6000 Bytes.
+      1. AGENTS.md existiert, <= 70 Zeilen, <= 650 Woerter, <= 5850 Bytes
+      (Ratsche #216) und traegt alle AGENTS_ANCHORS.
       2. map.md existiert, <= 100 Zeilen, <= 700 Woerter, <= 5500 Bytes.
       3. CLAUDE.md und GEMINI.md existieren als Zeiger auf das Cockpit.
 
@@ -830,10 +876,7 @@ def run_cockpit(argv=None):
     ROOT = _THIS_FILE.parents[2]
 
     # name: (max_lines, max_words, max_bytes)
-    BUDGETS = {
-        "AGENTS.md": (70, 650, 6000),
-        "map.md": (100, 700, 5500),
-    }
+    BUDGETS = COCKPIT_BUDGETS
     POINTERS = ("CLAUDE.md", "GEMINI.md")
 
 
@@ -864,6 +907,14 @@ def run_cockpit(argv=None):
             )
             if not (ok_lines and ok_words and ok_size):
                 failed = True
+
+        agents = ROOT / "AGENTS.md"
+        if agents.is_file():
+            text = agents.read_text(encoding="utf-8")
+            for needle in AGENTS_ANCHORS:
+                if needle not in text:
+                    print(f"ROT     AGENTS.md: Anker fehlt: {needle!r} (#216)")
+                    failed = True
 
         for ptr in POINTERS:
             path = ROOT / ptr

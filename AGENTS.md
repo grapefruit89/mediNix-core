@@ -1,26 +1,21 @@
 # mediNix-core — AGENTS.md
 
-**Mission:** host-agnostic, reusable NixOS flake — separation of concerns, policy-as-code, single source of truth, ports-and-adapters, fail-closed — owning architecture, identities, contracts; site/hardware specifics injected outside, never committed.
+**Mission:** host-agnostic, reusable NixOS flake — separation of concerns, policy-as-code, SSoT, ports-and-adapters, fail-closed; site/hardware specifics injected outside, never committed.
 
 **Anchors:** `host-agnostic-core` · `separation-of-concerns` · `policy-as-code` · `single-source-of-truth` · `ports-and-adapters` · `fail-closed` · `external-instance-inputs`.
 **Extern (nie im Flake):** Keys/Logins, eigene Domains, Hardware-/Board-/Site-Spezifika.
 
-> `map.md`; `SCRATCHBOARD.md`; `CLAUDE.md`/`GEMINI.md` → diese Datei. Budget: 70 Z./650 W./6000 B. Skill (nur hier): `docs/agents/02-medinix-core/medinix-core/SKILL.md`. 🚫 Ratsche (1-SSoT): `5-medinix-core/50-foundation/banned-ratchet.json` + `BANNED-TECHNOLOGIES.md`; `592`/`gate banned`.
+> `map.md`; `SCRATCHBOARD.md`; `CLAUDE.md`/`GEMINI.md` → diese Datei. Budget (Decke, Tausch statt Anhängen): 70 Z./650 W./5850 B. Skill: `docs/agents/02-medinix-core/`. 🚫 Ratsche: `50-foundation/banned-ratchet.json` + `BANNED-TECHNOLOGIES.md`; `gate banned`.
 
 ## 1. Projektstruktur
 
 | Ort | Inhalt / Einstieg |
 |---|---|
-| `flake.nix`, `default.nix` | Outputs: `lib.mkHost`/`mkInstallerSystem`, `installer-img`, Checks. |
-| `5-medinix-core/` | Core-Dekaden `50-foundation` … `59-guardrails`; Einstieg `5-medinix-core/AGENTS.md`, je Dekade generiertes `AGENTS.md`. |
-| `5-medinix-core/lib/` | Bibliotheken ohne Dienstnummer: `framework.nix` (Registry/Ableitung), `service-contract`/`factory`, `gpu.nix`. |
-| `5-medinix-core/tools/` | Core-integrierte Werkzeuge und Prüfskripte (eigenes `AGENTS.md`). |
-| `packages/` | Host-unabhängige Pakete: `hostctl` (USB/Installer), `arr-provision`, `medinix-cli`; Einstieg `packages/AGENTS.md`. |
-| `tools/` | `verify.sh` (Leiter), `checks/` (Gates), `gesetz/` (Prüfer), `tests/`, `gate-policy.json`; Einstieg `tools/AGENTS.md`. |
-| `docs/` | `gesetz/`, `adr/`+`llm-index.json`, `agents/` (Skills, `ISSUE-PROTOCOL.md`), `meta/` (SCRATCHBOARD/ROADMAP), `RELEASE-POLICY.md`; `archive/todo/tasks.json` = offene Arbeit; Einstieg `docs/AGENTS.md`. |
-| `.agents/skills/` | Projektlokale Skills (`medinix-core` nur hier); `skills-lock.json`. |
-| `.github/workflows/` | `order-lint`, `flake-check`, `installer-image`. |
-| Root | `SCRATCHBOARD.md`, `_MANIFEST.tsv`, `release-policy.json` (Release-SSoT). |
+| Root, `flake.nix` | `lib.mkHost`/`mkInstallerSystem`, `installer-img`, Checks; `SCRATCHBOARD.md`, `_MANIFEST.tsv`, `release-policy.json`. |
+| `5-medinix-core/` | Dekaden `50`…`59` (je generiertes `AGENTS.md`), `lib/` (framework/Ableitung), `tools/`. |
+| `packages/` | `hostctl`, `arr-provision`, `medinix-cli` (`packages/AGENTS.md`). |
+| `tools/` | `verify.sh`, `checks/`, `gesetz/`, `tests/`, `gate-policy.json` (`tools/AGENTS.md`). |
+| `docs/`, `.agents/`, `.github/` | `gesetz/`, `adr/`, `agents/` (`ISSUE-PROTOCOL.md`), `meta/`; Skills; Workflows `order-lint`/`flake-check`/`installer-image`. |
 
 ## 2. Single Source of Truth
 
@@ -40,11 +35,13 @@
 
 ## 4. Verifikation & Arbeit
 
-- **Leiter:** `bash tools/verify.sh --fast` (Format/Gates), `--eval` (+stack-eval), `--full` (no-build); Builds/VM nur bei Bedarf: `nix flake check`; kein `--impure`. Rotes Gate: Ursache beheben, nie umgehen. CI: `gh run list --limit 12`.
+- **Session-Start:** `git fetch origin --prune`; main-SHA, offene PRs, Dirty-Tree melden; Abweichung → stoppen, nichts überschreiben.
+- **Grenzen:** Always lesen/messen/Negativtest. Ask first: Merge, Branch löschen, Host/Remote, Push. Never: Secrets lesen, `--no-verify`, Gate schwächen, generierte Spiegel (`map.md`, `_MANIFEST.tsv`, Ordner-`AGENTS.md`) hand-editieren — Generator laufen lassen.
+- **Leiter:** `bash tools/verify.sh --fast|--eval|--full`; Builds/VM nur bei Bedarf (`nix flake check`, kein `--impure`). Rotes Gate: Ursache beheben, nie umgehen. Einzeltest: `python3 -B tools/tests/test_<name>.py` / `tools/medinix-cli.py gate <name>`. CI: `gh run list --limit 12`.
 - **Gates:** nixfmt, statix, deadnix, `gate banned/manifest/sources/adrs/corridor/idioms/dendritic/nixmeta`, `negative-*`/`mediNix-*`; Neue Prüfregel braucht Negativtest; Rename hält Referenz-`drvPath`.
 - **Upstream:** Gepinntes `nixpkgs` (`nix eval`/Option), Noogle, Release-Doku. **VERBOTEN:** Upstream-Quellcode (C/C++/C#/JS/TS/QML) oder Binär-DBs lesen/analysieren. **ERLAUBT:** NixOS-Optionen, `--help`, Konfigdateien, eigener Code; sonst abbrechen.
-- **Lokal-First:** Remote (`ssh`/`ping`/`nixos-rebuild`) und Push nur mit Freigabe. Releases: Tag `YY.MM.DD`, SSOT `release-policy.json`, Notes-Template `.github/RELEASE_NOTES_TEMPLATE.md`.
-- **Disziplin:** Gezielt lesen, nie `/` scannen; nach 3 Fehlversuchen fragen. Scope nur Aufgabe; „alle Hosts“=alle. Neue `.nix`: nixmeta-Header (`gate nixmeta`). ADR→`docs/adr/llm-index.json`; Quelle→`docs/UPSTREAM-SOURCES.md`; Doku-Drift (`README.md`, `AGENTS.md`, `*-SERVICE.md`, `meta`, Ordner-`AGENTS.md`) mitfixen; Issues nur per `docs/agents/ISSUE-PROTOCOL.md`.
+- **Lokal-First:** Remote/Push nur mit Freigabe. Release-Tag `YY.MM.DD`, SSOT `release-policy.json`.
+- **Disziplin:** Gezielt lesen, nie `/` scannen; nach 3 Fehlversuchen fragen. Scope nur Aufgabe; „alle Hosts“=alle. Neue `.nix`: sofort `git add` (Flake sieht Untracked nicht) + nixmeta-Header (`gate nixmeta`). ADR→`docs/adr/llm-index.json`; Quelle→`docs/UPSTREAM-SOURCES.md`; Doku-Drift mitfixen; Issues nur per `docs/agents/ISSUE-PROTOCOL.md`.
 - **Entscheidungen:** `docs/agents/entscheidungsregeln.json` (E1–E5, Register).
 - **Nur main:** `main` in `/home/moritz/repos/mediNix-core`, sync mit `origin/main`; keine Branches/Worktrees.
-- **Abschluss:** `RECHERCHE-CALLS: n | EXTERN: n`; `git diff --stat`; Restrisiken nennen.
+- **Abschluss = Beleg:** Datei:Zeile/Commit/PR, Testzahlen, CI-Link, Reste ausgegliedert; ohne Beleg kein Schließen. `RECHERCHE-CALLS: n | EXTERN: n`. Diese Datei ändern: frische Session, 3 Probes; Zeile streichen, sobald Gate sie erzwingt.

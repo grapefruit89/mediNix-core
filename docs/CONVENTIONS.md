@@ -2,6 +2,8 @@
 title: CONVENTIONS — mediNix-core Ordnung
 sections: [1-ordner-regel-maschinell-geprueft, 2-weitere-ordnungs-regeln, 3-wenn-eine-ausnahme-doch-zu-klein-wirkt, 4-whitelist-kanonische-struktur, 5-nicht-ins-repo-blacklist, 6-arbeitsweise-denken-vor-tippen-methodenwahl-reflexe, adrs-formregel-verbindlich, projekt-skills-sichtbarkeit-per-symlink, die-kette-sechs-knoten-sieben-kanten, die-kette-checks-statt-handarbeit, recherche-verifikations-hierarchie-ground-truth-whitelist]
 status: active
+id: doc-conventions
+ref.code: tools/checks/docs_standards.py
 ---
 # CONVENTIONS — mediNix-core Ordnung
 
@@ -252,3 +254,37 @@ Um Halluzinationen und veraltete Workarounds bei KI-Recherchen (Meister/Recherch
    - Veraltete Medium-Blogs, Dev.to-Artikel oder Tutorials vor 2024.
    - Ungeprüfte Reddit-Snippets (`r/NixOS`), GitHub-Gists ohne Flake-Kontext oder Chat-Zusammenfassungen.
    - Drittanbieter-Flake-Generatoren oder Wrapper, die nicht im Projekt sanktioniert sind.
+
+## Doku-Zielgrößen und Metadaten (#72/#56, maschinell geprüft)
+
+Ein Dokument, eine Leserfrage: „Warum entschieden" = ADR, „Wie bediene ich
+das" = README, „Was tue ich um 3 Uhr nachts" = Runbook. Zielgrößen sind
+Decken in Zeilen, keine Füllziele:
+
+| Typ | Decke | Regel |
+|---|---|---|
+| ADR (`docs/adr/`) | 160 | Eine Entscheidung; länger = zwei ADRs |
+| Modul-/Dienst-README | 300 | Bedienung + Grenzen; mehr gehört in Code/Runbook |
+| Runbook | 500 | Checklisten statt Prosa |
+| Architektur (`docs/arch/`) | 600 | Diagramm + Links nach unten |
+| Sonstige Doku (`docs/`) | 400 | Teilen statt wachsen lassen |
+| Gesetz/Verfassung, Archiv, Audit, generiert | — | Ausnahme bzw. Beleg/Spiegel, keine Leser-Doku |
+
+Geprüft von `tools/checks/docs_standards.py` (über das Spiderweb-Gate in
+`verify.sh --fast`): Bestand über der Decke ist in
+`tools/checks/docs-size-baseline.json` eingefroren. Rot wird nur
+Verschlechterung — neues Dokument über Decke, Wachstum eines
+eingefrorenen, veralteter Baseline-Eintrag. Schrumpfen ist freiwillig;
+fällt eine Datei unter ihre Decke, wird ihr Eintrag gestrichen (Ratsche).
+Benennung/Gruppierung bleiben wie gewachsen (Dezimalrahmen bzw.
+Leserfrage); eine Umbenennungs-Welle ohne Leser wäre Massen-Edit ohne
+Nutzen und findet nicht statt.
+
+Metadaten bleiben schlank (#56): Pflicht ist nur, was ein Gate liest —
+`title` + `status` (Spiderweb-Minimum). `id` und `ref.code` werden
+geprüft, **wenn sie dastehen** (Eindeutigkeit bzw. Ziel existiert;
+diese Datei ist der Pilot), sind aber keine neue Pflicht für alle
+Dokumente: kein Leser, kein Nutzen, nur Massen-Edit. ADR-IDs prüft
+bereits `tools/checks/graph.py`, `provides`/`requires` leben in den
+nixmeta-Headern der Module, Audit-Daten ersetzt die Git-Historie.
+Bekannte ID-Dubletten sind in der Baseline eingefroren; neue werden rot.
