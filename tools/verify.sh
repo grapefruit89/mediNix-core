@@ -691,6 +691,7 @@ run_fast_stage() {
   run "caddy_headers" check_caddy_headers
   run "bearer_token" check_bearer_token
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
+  run "ingress_reste" python3 -B tools/tests/test_ingress_reste.py
 run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
   run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
@@ -752,6 +753,7 @@ run "mkforce_inventory" check_mkforce_inventory
 run "caddy_headers" check_caddy_headers
   run "bearer_token" check_bearer_token
   run "ingress_hardening" python3 -B tools/tests/test_ingress_hardening.py
+  run "ingress_reste" python3 -B tools/tests/test_ingress_reste.py
 run "vpn_killswitch" python3 -B tools/tests/test_vpn_killswitch.py
 run "verfassung_gate" python3 -B tools/tests/test_verfassung_gate.py
   run "vorrang_matrix" python3 -B tools/checks/vorrang_matrix.py
