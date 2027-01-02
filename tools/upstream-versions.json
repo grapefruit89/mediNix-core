@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-29",
+  "checked_at": "2027-01-02",
   "projects": {
     "audiobookshelf": {
       "latest_version": "3.0.1",
@@ -30,11 +30,11 @@
       "url": "https://github.com/crowdsecurity/crowdsec/releases/tag/v1.8.3"
     },
     "droppedneedle": {
-      "latest_version": "3.5.0",
-      "published_at": "2026-12-21T23:06:46Z",
+      "latest_version": "3.6.1",
+      "published_at": "2027-01-01T16:06:13Z",
       "source": "github-release",
-      "tag": "v3.5.0",
-      "url": "https://github.com/DroppedNeedle/DroppedNeedle/releases/tag/v3.5.0"
+      "tag": "v3.6.1",
+      "url": "https://github.com/DroppedNeedle/DroppedNeedle/releases/tag/v3.6.1"
     },
     "exportarr": {
       "latest_version": "2.3.0",
@@ -86,11 +86,11 @@
       "url": "https://github.com/navidrome/navidrome/releases/tag/v0.66.0"
     },
     "ntfy": {
-      "latest_version": "2.40.0",
-      "published_at": "2026-12-28T16:45:37Z",
+      "latest_version": "2.41.0",
+      "published_at": "2026-12-30T13:59:42Z",
       "source": "github-release",
-      "tag": "v2.40.0",
-      "url": "https://github.com/binwiederhier/ntfy/releases/tag/v2.40.0"
+      "tag": "v2.41.0",
+      "url": "https://github.com/binwiederhier/ntfy/releases/tag/v2.41.0"
     },
     "oauth2-proxy": {
       "latest_version": "7.15.6",
@@ -107,11 +107,11 @@
       "url": "https://github.com/bnlqn/overlook/releases/tag/v0.9.0"
     },
     "pocket-id": {
-      "latest_version": "3.5.0",
-      "published_at": "2026-12-27T21:09:39Z",
+      "latest_version": "3.6.0",
+      "published_at": "2026-12-30T22:38:19Z",
       "source": "github-release",
-      "tag": "v3.5.0",
-      "url": "https://github.com/pocket-id/pocket-id/releases/tag/v3.5.0"
+      "tag": "v3.6.0",
+      "url": "https://github.com/pocket-id/pocket-id/releases/tag/v3.6.0"
     },
     "prowlarr": {
       "latest_version": "3.2.1.5871",
@@ -149,11 +149,11 @@
       "url": "https://github.com/kikootwo/ReadMeABook/releases/tag/v1.4.0"
     },
     "recyclarr": {
-      "latest_version": "9.3.0",
-      "published_at": "2026-12-27T02:55:39Z",
+      "latest_version": "9.4.0",
+      "published_at": "2027-01-01T05:52:08Z",
       "source": "github-release",
-      "tag": "v9.3.0",
-      "url": "https://github.com/recyclarr/recyclarr/releases/tag/v9.3.0"
+      "tag": "v9.4.0",
+      "url": "https://github.com/recyclarr/recyclarr/releases/tag/v9.4.0"
     },
     "restic": {
       "latest_version": "0.20.0",
@@ -163,11 +163,11 @@
       "url": "https://github.com/restic/restic/releases/tag/v0.20.0"
     },
     "sabnzbd": {
-      "latest_version": "5.2.0",
-      "published_at": "2026-12-14T10:32:37Z",
+      "latest_version": "5.2.1",
+      "published_at": "2026-12-30T09:42:52Z",
       "source": "github-release",
-      "tag": "5.2.0",
-      "url": "https://github.com/sabnzbd/sabnzbd/releases/tag/5.2.0"
+      "tag": "5.2.1",
+      "url": "https://github.com/sabnzbd/sabnzbd/releases/tag/5.2.1"
     },
     "seerr": {
       "latest_version": "3.5.2",
