@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Negativtests Doku-Spinnennetz (#187-#191)."""
+"""Negativtests Doku-Spinnennetz (#187-#191) + Einstiegspfad-Anker (#46)."""
 import json
 import sys
 import tempfile
@@ -52,7 +52,20 @@ def main() -> int:
         assert any("Backlink" in e for e in d.check(root))
     # Echtes Repo gruen
     assert d.check(ROOT) == [], d.check(ROOT)[:5]
-    print("OK docs_spiderweb: 7 Negativ-/Positivfaelle + Repo gruen.")
+
+    # #46 Einstiegspfad: Lesereihenfolge/Zeitbudget/erster PR bleiben auffindbar,
+    # veraltete Ist-Stand-Aussagen kommen nicht zurueck.
+    onboarding = (ROOT / "docs/ONBOARDING.md").read_text(encoding="utf-8")
+    for anker in ("Lesereihenfolge mit Zeitbudget", "Erster sicherer PR",
+                  "Komplexitätsbudget", "Falsifikator", "EMERGENCY-RECOVERY.md",
+                  "RELEASE-POLICY.md"):
+        assert anker in onboarding, f"ONBOARDING ohne Anker {anker!r} (#46)"
+    for stale in ("50-foundation/registry.nix", "Ausnahme-Standard (Prio 2)",
+                  "deine-domain.tld"):
+        assert stale not in onboarding, f"ONBOARDING mit Altstand {stale!r} (#46)"
+    contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert "ONBOARDING.md" in contributing and "CHANGELOG.md" in contributing
+    print("OK docs_spiderweb: 7 Negativ-/Positivfaelle + Repo gruen + Einstiegspfad-Anker #46.")
     return 0
 
 
